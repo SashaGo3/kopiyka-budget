@@ -495,12 +495,13 @@ function buildDocs(messages) {
   for (const page of DOC_PAGES) {
     const available = LANGS.filter((l) => existsSync(docSource(l, page)));
     for (const lang of LANGS) {
-      if (!available.includes(lang)) {
-        warn(`${relative(ROOT, docSource(lang, page))} is missing — ${lang.dir}${page.file} not built`);
-        continue;
-      }
+      // A language with no translation of a document gets the English text in its own page, so its
+      // links (the footer's Privacy) still lead somewhere: a policy is not machine-translated.
+      const own = available.includes(lang);
+      if (!own && lang !== SOURCE) warn(`${relative(ROOT, docSource(lang, page))} is missing — ${lang.dir}${page.file} shows the English text`);
+      if (!own && !available.includes(SOURCE)) continue;
       const msgs = messages[lang.code];
-      const src = docSource(lang, page);
+      const src = own ? docSource(lang, page) : docSource(SOURCE, page);
       let html = rewriteLinks(marked.parse(readFileSync(src, 'utf8'), { gfm: true }), src);
       if (page.copyable) html = addCopyButtons(html, msgs);
       html = html
