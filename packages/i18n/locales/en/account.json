@@ -1,29 +1,69 @@
 {
-  "moreA11y": { "message": "Archive or delete", "note": "VoiceOver label of the corner button that holds Archive and Delete when the account sheet is short of room." },
-  "typeTitle": { "message": "Account type", "note": "Title of the picker the account sheet's type chip opens." },
+  "moreA11y": {
+    "message": "Archive or delete",
+    "note": "VoiceOver label of the corner button that holds Archive and Delete when the account sheet is short of room."
+  },
+  "typeTitle": {
+    "message": "Account type",
+    "note": "Title of the picker the account sheet's type chip opens."
+  },
   "$comment": "The account sheet (app/account/edit.tsx) and an account's own screen (app/accounts/[id].tsx).",
   "newTitle": "New account",
   "editTitle": "Edit account",
-  "nameTitle": { "message": "Account name", "note": "Title of the text field that names an account." },
-  "name": { "message": "Name", "note": "Chip that opens the name field while the account has none." },
+  "nameTitle": {
+    "message": "Account name",
+    "note": "Title of the text field that names an account."
+  },
+  "name": {
+    "message": "Name",
+    "note": "Chip that opens the name field while the account has none."
+  },
   "balanceNow": "Balance now",
   "openingBalance": "Opening balance",
-  "balanceA11y": { "message": "Balance {amount}", "note": "VoiceOver label; amount is formatted with its currency code, \"1 200.00 PLN\"." },
-  "openingA11y": { "message": "Opening balance {amount}", "note": "VoiceOver label; amount is formatted with its currency code." },
-  "openingBecomes": { "message": "Opening balance becomes {amount}; transactions are not changed", "note": "Under the balance while it is being changed; amount is formatted with its currency code." },
-  "openingIs": { "message": "Opening balance {amount}", "note": "Under the balance of an existing account; amount is formatted with its currency code." },
-  "typeToReplace": { "message": "Type to replace, ⌫ to edit", "note": "Hint under a prefilled balance: a digit replaces it, backspace edits it." },
+  "balanceA11y": {
+    "message": "Balance {amount}",
+    "note": "VoiceOver label; amount is formatted with its currency code, \"1 200.00 PLN\"."
+  },
+  "openingA11y": {
+    "message": "Opening balance {amount}",
+    "note": "VoiceOver label; amount is formatted with its currency code."
+  },
+  "openingBecomes": {
+    "message": "Opening balance becomes {amount}; transactions are not changed",
+    "note": "Under the balance while it is being changed; amount is formatted with its currency code."
+  },
+  "openingIs": {
+    "message": "Opening balance {amount}",
+    "note": "Under the balance of an existing account; amount is formatted with its currency code."
+  },
+  "typeToReplace": {
+    "message": "Type to replace, ⌫ to edit",
+    "note": "Hint under a prefilled balance: a digit replaces it, backspace edits it."
+  },
   "type": {
     "bank": "Bank",
     "cash": "Cash",
     "card": "Card",
     "savings": "Savings",
     "investment": "Investment",
-    "other": "Other"
+    "other": "Other",
+    "deposit": {
+      "message": "Deposit",
+      "note": "Account type."
+    }
   },
-  "inNetWorth": { "message": "In net worth", "note": "Chip: the account counts towards net worth." },
-  "excluded": { "message": "Excluded", "note": "Same chip when the account is left out of net worth." },
-  "current": { "message": "Current account", "note": "Chip: the account logging defaults to. Not the bank product." },
+  "inNetWorth": {
+    "message": "In net worth",
+    "note": "Chip: the account counts towards net worth."
+  },
+  "excluded": {
+    "message": "Excluded",
+    "note": "Same chip when the account is left out of net worth."
+  },
+  "current": {
+    "message": "Current account",
+    "note": "Chip: the account logging defaults to. Not the bank product."
+  },
   "currentHint": "Logging defaults to this account and Budgets shows it with its own budgets.",
   "confirm": {
     "setBalance": "Tap to set the balance",
@@ -44,16 +84,66 @@
     "body": "It has no transactions, so nothing else is removed."
   },
   "screen": {
-    "edit": { "message": "Edit account", "note": "VoiceOver label of the header button." },
+    "edit": {
+      "message": "Edit account",
+      "note": "VoiceOver label of the header button."
+    },
     "balance": "Balance · tap to adjust",
-    "adjustHint": { "message": "Adjust the balance", "note": "VoiceOver hint." },
-    "afterPlanned": { "message": "After planned:", "note": "Followed by the balance once planned and pending entries are counted." },
+    "adjustHint": {
+      "message": "Adjust the balance",
+      "note": "VoiceOver hint."
+    },
+    "afterPlanned": {
+      "message": "After planned:",
+      "note": "Followed by the balance once planned and pending entries are counted."
+    },
     "expense": "Expense",
     "income": "Income",
-    "transfer": "Transfer"
+    "transfer": "Transfer",
+    "topUp": {
+      "message": "Top up",
+      "note": "Chip on a deposit, savings or investment account: a transfer into it."
+    }
   },
   "numbers": {
-    "chip": { "message": "Bank number", "note": "Chip on the account sheet: the last four digits the bank prints for this account.", "max": 16 },
-    "title": { "message": "Last 4 digits, as the bank prints them", "note": "Placeholder of the text field for the account's numbers; several may be separated by commas." }
+    "chip": {
+      "message": "Bank number",
+      "note": "Chip on the account sheet: the last four digits the bank prints for this account.",
+      "max": 16
+    },
+    "title": {
+      "message": "Last 4 digits, as the bank prints them",
+      "note": "Placeholder of the text field for the account's numbers; several may be separated by commas."
+    }
+  },
+  "deposit": {
+    "rateChip": {
+      "message": "Rate",
+      "note": "Chip on a deposit with no rate yet."
+    },
+    "rate": {
+      "message": "{rate} % a year",
+      "note": "Chip with the deposit's rate."
+    },
+    "rateTitle": {
+      "message": "Yearly rate, %",
+      "note": "Title of the field."
+    },
+    "endsChip": {
+      "message": "Ends on",
+      "note": "Chip on a deposit with no end date."
+    },
+    "ends": {
+      "message": "Until {day}",
+      "note": "Chip with the end date."
+    },
+    "endsIn": {
+      "message": "{count, plural, one {ends {day}, in # day} other {ends {day}, in # days}}",
+      "note": "On a deposit's page."
+    },
+    "earns": {
+      "message": "will earn about {amount}",
+      "note": "On a deposit's page: interest to the end of the term."
+    }
   }
 }

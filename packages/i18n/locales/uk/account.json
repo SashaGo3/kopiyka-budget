@@ -18,7 +18,8 @@
     "card": "Картка",
     "savings": "Заощадження",
     "investment": "Інвестиції",
-    "other": "Інше"
+    "other": "Інше",
+    "deposit": "Депозит"
   },
   "inNetWorth": "У статках",
   "excluded": "Не враховується",
@@ -49,10 +50,20 @@
     "afterPlanned": "Після запланованих:",
     "expense": "Витрата",
     "income": "Дохід",
-    "transfer": "Переказ"
+    "transfer": "Переказ",
+    "topUp": "Поповнити"
   },
   "numbers": {
     "chip": "Номер у банку",
     "title": "Останні 4 цифри, як у банку"
+  },
+  "deposit": {
+    "rateChip": "Ставка",
+    "rate": "{rate} % річних",
+    "rateTitle": "Річна ставка, %",
+    "endsChip": "Кінець терміну",
+    "ends": "До {day}",
+    "endsIn": "{count, plural, one {до {day}, лишився # день} few {до {day}, лишилося # дні} many {до {day}, лишилося # днів} other {до {day}, лишилося # дня}}",
+    "earns": "дасть приблизно {amount}"
   }
 }

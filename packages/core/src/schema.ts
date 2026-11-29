@@ -229,6 +229,14 @@ export const MIGRATIONS: string[][] = [
     // `categoryName` (presets.ts). The stored `name` stays the name everywhere a language has none.
     `ALTER TABLE categories ADD COLUMN names TEXT`,
   ],
+  [
+    // v28: a split put off for later keeps what was worked out (`split_draft`, JSON `SplitDraft`,
+    // bill.ts) — who was there, who paid, whose each receipt line was — until the split is written,
+    // which clears it. And a deposit's terms on its account (`deposit`, JSON `DepositTerms`,
+    // deposits.ts): the rate and the day it ends, for the reminder and the forecast.
+    `ALTER TABLE transactions ADD COLUMN split_draft TEXT`,
+    `ALTER TABLE accounts ADD COLUMN deposit TEXT`,
+  ],
 ];
 
 const ADD_COLUMN = /^\s*ALTER TABLE (\w+) ADD COLUMN (\w+)/i;

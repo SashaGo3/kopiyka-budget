@@ -113,7 +113,10 @@
     "transferInferred": "Другу сторону додано за тебе — натисни, щоб перевірити.",
     "transferWaiting": "Схоже на переказ — чекаємо на другу сторону.",
     "eveningTitle": "Платежі на перевірку",
-    "eveningBody": "{count, plural, one {# платіж чекає} few {# платежі чекають} many {# платежів чекають} other {# платежу чекають}} на категорію. Торкнись, щоб переглянути."
+    "eveningBody": "{count, plural, one {# платіж чекає} few {# платежі чекають} many {# платежів чекають} other {# платежу чекають}} на категорію. Торкнись, щоб переглянути.",
+    "batchTitle": "{count, plural, one {# платіж} few {# платежі} many {# платежів} other {# платежу}}",
+    "batchMore": "{count, plural, one {і ще #} few {і ще #} many {і ще #} other {і ще #}}",
+    "batchAttention": "{count, plural, one {# потребує уваги} few {# потребують уваги} many {# потребують уваги} other {# потребують уваги}}"
   },
   "receipt": {
     "noImage": "Не вдалося прочитати фото.",

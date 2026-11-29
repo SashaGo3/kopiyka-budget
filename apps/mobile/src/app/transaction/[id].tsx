@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/build/react-navigation/core/usePreventRemove";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { rowIsIncome, accountBalanceMinor, applyReturn, itemsToStore, sharesOf, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, type EntryNow, type SplitPart, type Transaction } from "@kopiyka/core";
+import { rowIsIncome, accountBalanceMinor, applyReturn, itemsToStore, sharesOf, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, draftToStore, PAID_BY_SOURCE, purchaseLinks, type EntryNow, type ShareItem, type SplitPart, type Transaction } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
@@ -112,6 +112,8 @@ export default function TransactionSheet() {
   const [pending, setPending] = useState(existing ? false : p.pending === "1");
   // Marked to be split later (core/people.ts): it waits in the To split queue until it is.
   const [toSplit, setToSplit] = useState(existing?.to_split === 1);
+  // What the split screen worked out before "Later" (core bill.ts), handed back to it next time.
+  const [splitDraftJson, setSplitDraftJson] = useState<string | null>(existing?.split_draft ?? null);
   const [coords, setCoords] = useState<Coords | null>(
     existing && existing.lat != null && existing.lon != null ? { lat: existing.lat, lon: existing.lon }
       : !existing && p.lat && p.lon ? { lat: Number(p.lat), lon: Number(p.lon) } : null);
@@ -324,6 +326,7 @@ export default function TransactionSheet() {
       key: keys.split, currency, kind, total: String(toMinor(value, currency)),
       main: JSON.stringify({ category_id: with_ ? with_.category_id : categoryId, tag_ids: with_?.tag_ids ?? tagIds, note: with_?.note ?? note }), parts: JSON.stringify(with_ ? with_.parts : parts),
       ...(photoSrc ? { photo: photoSrc } : {}),
+      ...(!with_ && !parts.length && splitDraftJson ? { draft: splitDraftJson } : {}),
       // A tip changes what the entry is for. Not on a payment the bank charged in another currency:
       // its original is shared out in proportion, and nothing says what the tip was in that currency.
       ...(existing?.entered_amount_minor ? {} : { tips: "1" }),
@@ -410,6 +413,8 @@ export default function TransactionSheet() {
   });
   // On an entry that already has returns: the amount it was paid at, and a way back out of a mistype.
   const refunded = existing?.refunded_minor ?? 0;
+  // Money between you and friends about this purchase (core/people.ts): shown on a line of its own.
+  const links = useQuery((d) => (existing ? purchaseLinks(d, existing.id) : []), [existing?.id]);
   const undoReturns = () => existing && Alert.alert(t("transaction.entry.forgetReturns.title"),
     t("transaction.entry.forgetReturns.body", { amount: formatMinor(paidAmountMinor(existing), currency), currency }), [
       { text: t("common.cancel"), style: "cancel" },
@@ -489,18 +494,20 @@ export default function TransactionSheet() {
   }, [isNew]);
 
   // `split` is what the split editor just handed back, saved before the state it also sets has landed.
-  const persist = (split?: { categoryId: string | null; tagIds: string[]; parts: SplitPart[]; note?: string; toSplit?: boolean; total?: number }) => {
+  const persist = (split?: { categoryId: string | null; tagIds: string[]; parts: SplitPart[]; note?: string; toSplit?: boolean; total?: number; draft?: string | null; paidBy?: string; mine?: number; mineItems?: ShareItem[] }) => {
     const cat = split ? split.categoryId : categoryId;
     const tagList = split ? split.tagIds : tagIds;
     const partList = split ? split.parts : parts;
     // The split's total, tip included, when one was added there; otherwise the amount on the sheet.
-    const whole = split?.total ?? (value !== null ? toMinor(value, currency) : null);
+    const bill = split?.total ?? (value !== null ? toMinor(value, currency) : null);
+    // A friend paid the bill: the entry is only your part (DATA.md rule 23).
+    const whole = split?.paidBy && split.mine ? split.mine : bill;
     const minors = split ? (whole !== null && partList.length ? splitAmounts(whole, partList.map((x) => x.amount_minor)) : null) : splitMinors;
     if (whole === null || whole <= 0 || !account || (partList.length && !minors)) return false;
     const minor = whole * (kind === "expense" ? -1 : 1);
     // A receipt converted from another currency keeps its original and the rate (rule 6), unless the
     // row already had one of its own (the bank's).
-    const kept = foreign && foreign.currency !== currency && foreign.minor > 0 && !existing?.entered_amount_minor ? {
+    const kept = foreign && foreign.currency !== currency && foreign.minor > 0 && !existing?.entered_amount_minor && !split?.paidBy ? {
       entered_amount_minor: foreign.minor * (kind === "expense" ? -1 : 1), entered_currency: foreign.currency,
       exchange_rate: Math.round((fromMinor(whole, currency) / fromMinor(foreign.minor, foreign.currency)) * 1e6) / 1e6,
     } : null;
@@ -510,7 +517,16 @@ export default function TransactionSheet() {
     else if (existing?.photo && !photo) releasePhoto(existing.photo, existing.id);
     mutate((d) => {
       const marked = split?.toSplit ?? toSplit;
-      const base = { account_id: account.id, date, amount_minor: minor, category_id: cat, debt_id: debtId, payee, notes: (split?.note ?? note).trim() || null, tag_ids: JSON.stringify(tagList), pending: pending ? 1 : 0, lat: coords?.lat ?? null, lon: coords?.lon ?? null, place, photo: photoName, to_split: marked ? 1 as const : 0 as const, ...(kept ?? {}) } as const;
+      const draft = marked ? (split?.draft !== undefined ? split.draft : splitDraftJson) : null;
+      const base = { account_id: account.id, date, amount_minor: minor, category_id: cat, debt_id: debtId, payee, notes: (split?.note ?? note).trim() || null, tag_ids: JSON.stringify(tagList), pending: pending ? 1 : 0, lat: coords?.lat ?? null, lon: coords?.lon ?? null, place, photo: photoName, to_split: marked ? 1 as const : 0 as const, split_draft: draft, ...(kept ?? {}) } as const;
+      if (split?.paidBy && split.mine) {
+        // Your part, as your spending, and beside it the friend paying it: nothing left the account.
+        // The bank's own original, if the row had one, is scaled to your part (rule 6).
+        const scaled = existing?.entered_amount_minor && bill ? { entered_amount_minor: Math.round((existing.entered_amount_minor * split.mine) / bill) } : {};
+        const row = existing ? save(d, "transactions", { ...existing, ...base, ...scaled } as Transaction) : createTransaction(d, base);
+        createTransaction(d, { account_id: base.account_id, date, amount_minor: split.mine, payee, person_id: split.paidBy, share_of: row.id, items: itemsToStore(split.mineItems), source: PAID_BY_SOURCE, place, lat: base.lat, lon: base.lon });
+        return;
+      }
       if (!partList.length || !minors) {
         if (existing) {
           const saved = save(d, "transactions", { ...existing, ...base } as Transaction);
@@ -541,7 +557,7 @@ export default function TransactionSheet() {
       minors.forEach((magnitude, i) => {
         const money = { amount_minor: magnitude * sign, ...(entered ? { entered_amount_minor: entered[i]!, entered_currency: original!.entered_currency, exchange_rate: original!.exchange_rate } : {}) };
         if (i === 0) {
-          const first = { ...shared, ...money, category_id: cat, debt_id: debtId, tag_ids: JSON.stringify(tagList), to_split: 0 as const };
+          const first = { ...shared, ...money, category_id: cat, debt_id: debtId, tag_ids: JSON.stringify(tagList), to_split: 0 as const, split_draft: null };
           if (existing) save(d, "transactions", { ...existing, ...first } as Transaction);
           else mainId = createTransaction(d, first).id;
           return;
@@ -575,7 +591,9 @@ export default function TransactionSheet() {
     // "Later" saves the entry as it stands, marked; nothing is split yet.
     if (r.later) {
       setToSplit(true);
-      if (persist({ categoryId, tagIds, parts: [], toSplit: true })) setLeave(true);
+      const kept = draftToStore(r.draft);
+      setSplitDraftJson(kept);
+      if (persist({ categoryId, tagIds, parts: [], toSplit: true, draft: kept })) setLeave(true);
       else router.back();
       return;
     }
@@ -589,7 +607,7 @@ export default function TransactionSheet() {
     setParts(r.parts);
     setNote(nextNote);
     if (r.total) { const v = trimNumber(fromMinor(r.total, currency)); setExpr(kind === "expense" ? `−${v}` : String(v)); }
-    if (persist({ categoryId: r.main.category_id, tagIds: r.main.tag_ids, parts: r.parts, note: nextNote, toSplit: false, total: r.total })) setLeave(true);
+    if (persist({ categoryId: r.main.category_id, tagIds: r.main.tag_ids, parts: r.parts, note: nextNote, toSplit: false, total: r.total, paidBy: r.paidBy, mine: r.mine, mineItems: r.mineItems })) setLeave(true);
     else router.back();
   });
   // After the render that sets `done`, so the unsaved-entry prompt below is already switched off.
@@ -797,6 +815,14 @@ export default function TransactionSheet() {
                 <Text style={styles.lineText}>
                   {splitMinors.map((minor, i) => `${formatMinor(minor, currency)} ${i === 0 ? (category ? catName(category) : t("transaction.entry.splitThisEntry")) : (catNames.get(parts[i - 1]!.category_id ?? "") ?? t("transaction.entry.splitNoCategory"))}`).join(" · ")}
                 </Text>
+              </Tap>
+            ) : null}
+            {/* Friends' shares of this purchase and what came back of them: one line, opening the list. */}
+            {links.length ? (
+              <Tap onPress={() => router.push({ pathname: "/shares/[id]", params: { id: existing!.id } })} style={styles.line} accessibilityRole="button"
+                accessibilityLabel={t("people.shares.lineA11y", { count: links.length })}>
+                <SymbolView name="person.2" size={14} tintColor={C.secondary} />
+                <Text style={[styles.lineText, { color: C.tint }]}>{t("people.shares.line", { count: links.length })}</Text>
               </Tap>
             ) : null}
             {refunded ? (

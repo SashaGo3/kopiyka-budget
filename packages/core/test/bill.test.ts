@@ -1,0 +1,71 @@
+import { describe, expect, test } from "bun:test";
+import { openBunDb } from "../src/drivers/bun";
+import { migrate } from "../src/schema";
+import { createAccount, createPerson, createTransaction } from "../src/repo";
+import { ALL, ME, billFromReceipt, draftToStore, shareBill, splitDraft, type BillItem } from "../src/bill";
+import { NOT_REPAYMENT, PAID_BY_SOURCE, REPAY_SOURCE, coveredRows, owingCounts, personBalances, purchaseLinks, repayTarget } from "../src/people";
+
+const item = (key: string, amount_minor: number, holder: string): BillItem => ({ key, name: key, amount_minor, holder });
+
+describe("sharing a bill", () => {
+  test("lines go to whoever had them; the rest is divided equally, you taking the odd cent", () => {
+    // 296.00: coffee 13 for you, latte 21 for Ola, a teapot 40 for everyone, the rest unread.
+    const bill = [item("coffee", 1300, ME), item("latte", 2100, "ola"), item("teapot", 4000, ALL)];
+    const s = shareBill(29600, bill, [{ person_id: "ola", fixed: null, items: [] }, { person_id: "max", fixed: null, items: [] }])!;
+    // Pool: 296 − 13 − 21 = 262, three ways: 87.34 / 87.33 / 87.33.
+    expect(s.pool).toBe(26200);
+    expect(s.me).toBe(1300 + 8734);
+    expect(s.friends).toEqual([2100 + 8733, 8733]);
+    expect(s.me + s.friends[0]! + s.friends[1]!).toBe(29600);
+  });
+  test("a typed amount is the whole of that friend's part, and too much is no split", () => {
+    const s = shareBill(10000, [], [{ person_id: "a", fixed: 7000, items: [] }])!;
+    expect(s).toMatchObject({ me: 3000, friends: [7000] });
+    expect(shareBill(10000, [item("x", 20000, ME)], [{ person_id: "a", fixed: null, items: [] }])).toBeNull();
+  });
+  test("a receipt's lines are measured against its total, so a foreign one still adds up", () => {
+    expect(billFromReceipt([{ name: "A", price: 10 }, { name: "B", price: 30 }], 40, 16000)).toEqual([
+      { name: "A", amount_minor: 4000 }, { name: "B", amount_minor: 12000 }]);
+  });
+  test("a draft survives the round trip, and nonsense reads as none", () => {
+    const d = { friends: [{ person_id: "ola", fixed: null, items: [] }], bill: [item("tea", 500, "ola")], payer: "ola" };
+    expect(splitDraft(draftToStore(d))).toEqual(d);
+    expect(splitDraft("{")).toBeNull();
+    expect(splitDraft(JSON.stringify({ ...d, payer: "nobody" }))!.payer).toBeNull();
+  });
+});
+
+describe("repayments belong to a purchase", () => {
+  const setup = () => {
+    const db = openBunDb(); migrate(db);
+    const acc = createAccount(db, { name: "A", currency: "PLN" });
+    const ola = createPerson(db, { name: "Ola" });
+    const dinner = createTransaction(db, { account_id: acc.id, date: "2026-11-01T12:00:00Z", amount_minor: -6200 });
+    const lunch = createTransaction(db, { account_id: acc.id, date: "2026-11-05T12:00:00Z", amount_minor: -3000 });
+    createTransaction(db, { account_id: acc.id, date: "2026-11-01T12:00:00Z", amount_minor: -10200, person_id: ola.id, share_of: dinner.id });
+    createTransaction(db, { account_id: acc.id, date: "2026-11-05T12:00:00Z", amount_minor: -5000, person_id: ola.id, share_of: lunch.id });
+    return { db, acc, ola, dinner, lunch };
+  };
+  test("money back pays the oldest open share, and is listed with that purchase", () => {
+    const { db, acc, ola, dinner, lunch } = setup();
+    expect(repayTarget(db, ola.id, "PLN", 1)).toBe(dinner.id);
+    createTransaction(db, { account_id: acc.id, date: "2026-11-06T12:00:00Z", amount_minor: 10200, person_id: ola.id, source: REPAY_SOURCE, share_of: dinner.id });
+    expect(repayTarget(db, ola.id, "PLN", 1)).toBe(lunch.id);
+    const links = purchaseLinks(db, dinner.id);
+    expect(links.map((l) => l.kind)).toEqual(["share", "repaid"]);
+    expect(links[0]!.covered_minor).toBe(10200);
+    expect(coveredRows(db, ola.id, "PLN").size).toBe(2);
+    expect(owingCounts(personBalances(db))).toEqual({ owe_you: 1, you_owe: 0 });
+  });
+  test("a friend paying your part is owed to them, and the list leaves it and repayments out", () => {
+    const { db, acc, ola, lunch } = setup();
+    const mine = createTransaction(db, { account_id: acc.id, date: "2026-11-07T12:00:00Z", amount_minor: -6200 });
+    createTransaction(db, { account_id: acc.id, date: "2026-11-07T12:00:00Z", amount_minor: 20000, person_id: ola.id, source: PAID_BY_SOURCE, share_of: mine.id });
+    expect(personBalances(db, ola.id)[0]!.owed_minor).toBe(15200 - 20000);
+    expect(repayTarget(db, ola.id, "PLN", -1)).toBe(mine.id);
+    const shown = db.all<{ id: string }>(`SELECT t.id FROM transactions t WHERE t.deleted=0 AND ${NOT_REPAYMENT}`).map((r) => r.id);
+    expect(shown).toContain(mine.id);
+    expect(shown).toContain(lunch.id);
+    expect(shown.length).toBe(5);
+  });
+});

@@ -248,7 +248,8 @@ that a merge will read — the deletion would be forgotten and the row would com
 
 ## 9. `source` records where a row came from, and how sure it is
 
-`"shortcut"` (a notification automation), `"shortcut-guess"` (the same, but its category was guessed
+`"repay"` (a repayment between you and a friend, either way — rule 23), `"paid-by"` (a friend paid
+your part of a bill — rule 23), `"shortcut"` (a notification automation), `"shortcut-guess"` (the same, but its category was guessed
 from the shop's name rather than filed before — the Pending queue shows it in the tint colour with
 "· guess"), `"shortcut-transfer"` (the other leg of a transfer the app wrote itself, because the
 bank only ever notified one side — rule 18), `"receipt"`, `"watch"`, `"siri"`, or `null` for
@@ -736,6 +737,24 @@ still add up to what left the account.
   members' balances for display only: shares and repayments still name one person each. Not in
   `ROW_DEFAULTS`, so a backup from before v26 leaves the phone's groups alone.
 - **`to_split = 1`** marks a payment to be split later (`toSplitQueue`); writing a split clears it.
+  What was worked out before "Later" — who was there, who paid, whose each receipt line was — waits
+  in `transactions.split_draft` (v28, JSON `SplitDraft`, read through `splitDraft`, `bill.ts`) and is
+  cleared by the split. It is work in progress, not money: nothing counts it.
+- **A receipt's lines are sorted between people** (`shareBill`, `bill.ts`): yours, a friend's, or
+  everyone's. Everyone's, and whatever the receipt does not account for, is divided equally between
+  you and every friend whose amount was not typed. Only the totals are written; a friend's lines go
+  into their share's `items`.
+- **A friend may have paid.** Then nothing left your account: the entry becomes your part (your
+  spending, filed as usual), and beside it a row of theirs going in, `source = "paid-by"`, `share_of`
+  the entry — they lent you your part, so you owe them. The others' parts are theirs to settle with
+  the payer and are written nowhere (the screen shows them, and shares them as text).
+- **A repayment belongs to a purchase.** Money back from a friend (`source = "repay"`, positive) and
+  you paying one back (`"repay"`, negative) carry `share_of` = the oldest purchase still open that way
+  (`repayTarget`), so they are listed with it (`purchaseLinks`, the `shares/[id]` screen). Coverage is
+  oldest first (`coveredRows`), the same rule as the balance. The transaction list leaves out every
+  repayment and every `"paid-by"` row (`NOT_REPAYMENT`); they are seen on the purchase and on the
+  friend's page, and deleted there. A friend is never deleted from their page: their rows would be left
+  naming nobody.
 - **`budgets.people`** is who a trip or an event is with (JSON person ids, read through
   `budgetPeople`): the friends the entry sheet offers to split with while it runs.
 - **None of the new columns is in `ROW_DEFAULTS`**: a backup from before v25 leaves the phone's
@@ -754,7 +773,7 @@ back. What to tell it:
    Leave `bank_ref` and an account's `numbers` alone too: they are how bank notifications find
    accounts and pair transfers (rule 18). And `debt_id`: it is what a debt counts as paid (rule 19).
    And `bank_note`: it is what the bank said, which nothing else records (rule 20). And `person_id`,
-   `share_of` and `items`: they are what a friend owes you (rule 23). `type` may be
+   `share_of`, `items` and `split_draft`: they are what a friend owes you (rule 23). `type` may be
    set to any key of `CATEGORY_TYPES`, or `"none"` (rule 21).
 4. Leave `amount_minor` and every transaction alone unless the point of the pass is the transactions.
    Leave `importance` alone too, or say nothing about it: a column the file omits keeps whatever the
