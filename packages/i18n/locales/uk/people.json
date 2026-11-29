@@ -28,10 +28,10 @@
     "whoPaid": "Хто платив",
     "youName": "Ти",
     "youLower": "ти",
-    "youOwe": "Ти винен: {name}",
+    "youOwe": "Твій борг: {name}",
     "others": "Частки інших",
-    "paidAll": "Заплатив(-ла) за все",
-    "paidNoteLine": "{name} заплатив(-ла) {total}: {list}"
+    "paidAll": "Платить за всіх",
+    "paidNoteLine": "Платить {name}, {total}: {list}"
   },
   "items": {
     "title": "Що було в {name}",
@@ -61,11 +61,11 @@
     "rename": "Перейменувати",
     "renameTitle": "Імʼя",
     "noAccount": "Спершу додай рахунок у цій валюті.",
-    "iPaid": "Я віддав(-ла)",
-    "iPaidTitle": "Віддати: {name}",
-    "lent": "Заплатив(-ла) за тебе: {what}",
-    "paidThem": "Ти віддав(-ла)",
-    "remindText1": "Привіт, {name}! Ти винен(-на) мені {amount}:\n{lines}",
+    "iPaid": "Віддати борг",
+    "iPaidTitle": "Віддати борг: {name}",
+    "lent": "Платить за тебе: {what}",
+    "paidThem": "Твоє повернення",
+    "remindText1": "Привіт, {name}! За тобою {amount}:\n{lines}",
     "remindText2": "Привіт, {name}! Сірюся веде облік і каже, що з тебе {amount}:\n{lines}\nСмаколики не приймаються, лише переказ.",
     "remindText3": "{name}, ніжне «мяу»: на тебе досі чекають {amount}.\n{lines}",
     "remindText4": "Привіт, {name}! Кожна копійка рахується, а тут їх аж {amount}:\n{lines}",
@@ -81,7 +81,7 @@
     "owed": "ти винен(-на) {amount}",
     "even": "усе повернуто",
     "oweYouCount": "{count, plural, one {# людина винна тобі} few {# людини винні тобі} many {# людей винні тобі} other {# людини винні тобі}}",
-    "youOweCount": "{count, plural, one {ти винен(-на) # людині} few {ти винен(-на) # людям} many {ти винен(-на) # людям} other {ти винен(-на) # людини}}"
+    "youOweCount": "{count, plural, one {твій борг # людині} few {твої борги # людям} many {твої борги # людям} other {твої борги # людини}}"
   },
   "group": {
     "and": "і",
@@ -122,7 +122,7 @@
     "itemHint": "Обрати, чия вона",
     "share": "Поділитися розрахунком",
     "shareTitle": "Рахунок",
-    "paidBy": "Платив(-ла) {name}",
+    "paidBy": "Платить {name}",
     "sharedPart": "спільне {amount}"
   },
   "shares": {
@@ -131,15 +131,15 @@
     "movesTitle": "Повернення",
     "kind": {
       "share": "Частка: {name}",
-      "lent": "{name} заплатив(-ла) за тебе",
-      "repaid": "{name} повернув(-ла)",
-      "paidThem": "Ти віддав(-ла): {name}"
+      "lent": "{name}: платить за тебе",
+      "repaid": "{name}: повернення",
+      "paidThem": "Твоє повернення: {name}"
     },
     "paid": "Повернуто",
-    "partly": "Повернуто {amount}",
+    "partly": "Погашено {amount}",
     "open": "Ще не повернуто",
-    "youPaid": "Ти вже віддав(-ла)",
-    "youOweIt": "Це ти винен(-на)",
+    "youPaid": "Повернуто",
+    "youOweIt": "Борг на тобі",
     "openFriend": "Відкрити: {name}",
     "delete": "Видалити запис",
     "empty": "У цій покупці немає друзів",

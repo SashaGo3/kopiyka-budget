@@ -155,7 +155,7 @@
     "renameTitle": "Name",
     "noAccount": "Add an account in this currency first.",
     "iPaid": {
-      "message": "I paid back",
+      "message": "Pay back",
       "note": "Button on a friend's page when you owe them."
     },
     "iPaidTitle": {
@@ -373,7 +373,7 @@
       "note": "Status of a share."
     },
     "partly": {
-      "message": "{amount} paid back",
+      "message": "{amount} settled",
       "note": "Status of a share paid in part."
     },
     "open": {

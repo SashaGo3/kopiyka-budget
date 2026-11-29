@@ -8,14 +8,14 @@
   "fixed": "Fixed",
   "notes": {
    "v1_1_3": {
-    "kyrgyz": "Kopiyka now speaks Kyrgyz, and knows Bishkek’s shops: Globus, Navat, Neman, MegaCom and more.",
+    "kyrgyz": "Kopiyka now speaks Kyrgyz, counts in Kyrgyz som, and knows Bishkek’s shops: Globus, Navat, Neman, MegaCom and more.",
     "receiptSplit": "Splitting a bill with friends uses the receipt: drag each line to whoever had it, and what nobody took, like a pot of tea, is shared equally.",
     "whoPaid": "A friend paid the bill? Pick who paid: only your part is saved, as what you owe them, and the whole split can be sent round as text.",
     "deposits": "Deposits: an account with a rate and an end date. It shows what it will earn, reminds you a week before it ends, and Top up moves money onto it.",
     "fiveYears": "Siriusia’s new first tab, In 5 years: say how much you put away a month and see what you will have, deposits included.",
     "later": "Later remembers the split: who was there, who paid and whose each line was.",
     "repayments": "Repayments live with the purchase they pay off, not in your list of entries. Open a purchase to see who has paid back, and open or delete any of it.",
-    "friendPage": "A friend’s page: every line opens its purchase, I paid back for when you owe them, and Remind picks one of a few cat-approved messages.",
+    "friendPage": "A friend’s page: every line opens its purchase, Pay back for when you owe them, and Remind picks one of a few cat-approved messages.",
     "groups": "Friends kept together can be picked for a split in one tap, and Debts says how many people owe you.",
     "notifications": "One notification for all new payments: a list of what was logged and how many need a look, instead of only the last one.",
     "forecastYears": "Siriusia’s calculators start at five years instead of twenty, so the numbers mean something.",
