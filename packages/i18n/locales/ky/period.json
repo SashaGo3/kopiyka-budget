@@ -1,0 +1,27 @@
+{
+  "pill": {
+    "label": "{title} мезгили",
+    "labelRange": "{title} мезгили, {range}",
+    "previous": "Мурунку мезгил",
+    "next": "Кийинки мезгил",
+    "choose": "{title}, айды танда",
+    "chooseHint": "Бүгүнкү күнгө кайтуу үчүн узагыраак бас"
+  },
+  "scope": {
+    "all": "Бардык эсептер",
+    "allCurrency": "Бардыгы {currency} менен",
+    "accounts": "{count, plural, one {# эсеп} other {# эсеп}}",
+    "group": "Топ · {count, plural, one {# эсеп} other {# эсеп}}",
+    "label": "{scope} боюнча чыгашалар",
+    "hint": "Эсепти же топту танда"
+  },
+  "calendar": {
+    "previous": "Мурунку ай",
+    "next": "Кийинки ай"
+  },
+  "netWorth": {
+    "title": "Жалпы байлык",
+    "fetching": "{currencies} курсу алынып жатат",
+    "noRate": "{currencies} үчүн курс табылган жок. Интернетке бир жолу туташ."
+  }
+}

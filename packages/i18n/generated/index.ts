@@ -16,6 +16,12 @@ export const LANGUAGES = [
     "name": "Українська",
     "english": "Ukrainian",
     "locale": "uk-UA"
+  },
+  {
+    "code": "ky",
+    "name": "Кыргызча",
+    "english": "Kyrgyz",
+    "locale": "ky-KG"
   }
 ] as const;
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
@@ -25,6 +31,7 @@ declare const require: (id: string) => { default: Catalog };
 const loaders: Record<LanguageCode, () => Catalog> = {
   "en": () => require("./en").default as Catalog,
   "uk": () => require("./uk").default as Catalog,
+  "ky": () => require("./ky").default as Catalog,
 };
 const loaded: Partial<Record<string, Catalog>> = {};
 export function catalog(lang: string): Catalog | null {

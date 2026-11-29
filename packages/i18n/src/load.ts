@@ -74,5 +74,8 @@ export function loadLocale(lang: string, root = LOCALES, onError?: (e: LoadError
 }
 
 export function loadAll(root = LOCALES, onError?: (e: LoadError) => void): Map<string, Locale> {
-  return new Map(config.languages.map((l) => [l.code, loadLocale(l.code, root, onError)]));
+  // A language with no folder at all is not started yet (or a test's fixture leaves it out): skipped,
+  // rather than reported as every key missing. The source language is always loaded.
+  return new Map(config.languages.filter((l) => l.code === config.source || existsSync(join(root, l.code)))
+    .map((l) => [l.code, loadLocale(l.code, root, onError)]));
 }

@@ -55,6 +55,7 @@ const APP_STORE = 'https://apps.apple.com/us/app/kopiyka-budget/id6809896169';
 const LANGS = [
   { code: 'en', dir: '', label: 'EN', name: 'English', og: 'en_GB', appStore: 'en-US' },
   { code: 'uk', dir: 'uk/', label: 'УКР', name: 'Українська', og: 'uk_UA', appStore: 'uk' },
+  { code: 'ky', dir: 'ky/', label: 'КЫР', name: 'Кыргызча', og: 'ky_KG', appStore: 'ky' },
 ];
 const SOURCE = LANGS[0];
 

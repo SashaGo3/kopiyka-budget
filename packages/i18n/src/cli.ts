@@ -61,6 +61,7 @@ export function build(opts: { partial?: boolean } = {}): Map<string, string> {
     files.set(join(MOBILE, "screenshots", "i18n", `${lang}.json`), json(m));
     // The App Store listing as App Store Connect wants it: one text file per field, per store language.
     const store = config.languages.find((l) => l.code === lang)!.appStore;
+    if (!store) continue;
     for (const [key, text] of Object.entries(m)) {
       if (!key.startsWith("store.listing.")) continue;
       files.set(join(MOBILE, "screenshots", "metadata", store, `${key.slice("store.listing.".length).replace(/\./g, "_")}.txt`), text + "\n");

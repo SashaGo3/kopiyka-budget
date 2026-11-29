@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ky">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Купуялуулук саясаты — Копийка</title>
+    <meta name="description" content="Копийка эч нерсени чогултпайт. Маалыматтарың кайда сакталат, тиркеменин жалгыз тармактык сурамы жана ар бир уруксат эмне үчүн керек экени жөнүндө." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="canonical" href="https://sashago3.github.io/kopiyka-budget/ky/privacy.html" />
+    <link rel="alternate" hreflang="en" href="https://sashago3.github.io/kopiyka-budget/privacy.html" />
+    <link rel="alternate" hreflang="uk" href="https://sashago3.github.io/kopiyka-budget/uk/privacy.html" />
+    <link rel="alternate" hreflang="x-default" href="https://sashago3.github.io/kopiyka-budget/privacy.html" />
+    <link rel="icon" href="../img/icon-180.png" sizes="180x180" type="image/png" />
+    <link rel="apple-touch-icon" href="../img/icon-180.png" />
+    <link rel="stylesheet" href="../themes.css" />
+    <link rel="stylesheet" href="../styles.css" />
+    <meta name="theme-color" content="#F4F4F1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
+    <script>
+      (function () {
+        var T = {"graphite":["#F4F4F1","#141413"],"siri":["#EEEAE5","#1A1715"],"tadeusz":["#FAEFE2","#1C120B"],"catppuccin":["#E6E9EF","#1E1E2E"]}, K = "kopiyka-budget.theme", D = "graphite";
+        function apply(id) {
+          if (!Object.prototype.hasOwnProperty.call(T, id)) id = D;
+          document.documentElement.setAttribute('data-theme', id);
+          var m = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < m.length; i++) m[i].setAttribute('content', T[id][/dark/.test(m[i].media) ? 1 : 0]);
+          return id;
+        }
+        var saved = null;
+        try { saved = localStorage.getItem(K); } catch (e) {}
+        apply(saved);
+        window.kopiykaTheme = function (id) {
+          id = apply(id);
+          try { localStorage.setItem(K, id); } catch (e) {}
+          return id;
+        };
+      })();
+    </script>
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Копийка" />
+    <meta property="og:url" content="https://sashago3.github.io/kopiyka-budget/ky/privacy.html" />
+    <meta property="og:locale" content="ky_KG" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta property="og:locale:alternate" content="uk_UA" />
+    <meta property="og:title" content="Купуялуулук саясаты — Копийка" />
+    <meta property="og:description" content="Копийка эч нерсени чогултпайт. Маалыматтарың кайда сакталат, тиркеменин жалгыз тармактык сурамы жана ар бир уруксат эмне үчүн керек экени жөнүндө." />
+    <meta property="og:image" content="https://sashago3.github.io/kopiyka-budget/img/og.png" />
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">Мазмунга өтүү</a>
+
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="index.html">
+          <img src="../img/icon-180.png" alt="" width="32" height="32" />
+          <span>Копийка</span>
+        </a>
+        <nav class="site-nav" aria-label="Бөлүмдөр">
+          <a href="index.html#features">Мүмкүнчүлүктөр</a>
+          <a href="index.html#watch">Саат</a>
+          <a href="privacy.html">Купутулуу</a>
+          <a href="index.html#open-source">Ачык код</a>
+        </nav>
+        <div class="brand-actions">
+          <nav class="lang-switch" aria-label="Тил">
+            <a href="../privacy.html" hreflang="en" lang="en" title="English">EN</a>
+            <a href="../uk/privacy.html" hreflang="uk" lang="uk" title="Українська">УКР</a>
+          </nav>
+          <a class="btn" href="https://apps.apple.com/us/app/kopiyka-budget/id6809896169" rel="noopener"
+            ><span class="long">App Store-дон жүктөп ал</span><span class="short">App Store</span></a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="doc">
+        <div class="wrap">
+          <a class="doc-back" href="index.html">&#8592; Копийка</a>
+          <h1>Kopiyka Budget — Privacy Policy</h1>
+          <p><em>Last updated: 29 November 2026</em></p>
+          <p>Kopiyka Budget (&quot;Kopiyka&quot;, the app) is an open-source app published by its maintainer (&quot;the developer&quot;). The source code and the issue tracker are at the repository linked below.</p>
+          <p><strong>Kopiyka does not collect any personal data.</strong> There is no account, no server, and no way for the
+          developer to see what you enter. This page explains where your data actually lives and what the
+          app asks your permission for.</p>
+          <h2>What Kopiyka is</h2>
+          <p>Kopiyka is a personal finance app for iPhone, iPad and Apple Watch. You record what you spend and earn,
+          set budgets, and look at your own numbers. Everything happens on your device.</p>
+          <p>It is a record-keeping tool, <strong>not financial advice</strong>. Nothing it shows you — a budget, an insight,
+          a total — is a recommendation, and decisions about your money are yours. The
+          <a href="terms.html">Terms of Use</a> say more.</p>
+          <h2>What it stores, and where</h2>
+          <table>
+          <thead>
+          <tr>
+          <th>What</th>
+          <th>Where it lives</th>
+          </tr>
+          </thead>
+          <tbody><tr>
+          <td>Accounts (deposits included), transactions, categories, tags, budgets, recurring rules, debts, notes, and your preferences</td>
+          <td>A database file inside the app on your device</td>
+          </tr>
+          <tr>
+          <td>Friends you split bills with: the name you typed or picked from Contacts, and what each owes</td>
+          <td>The same database on your device</td>
+          </tr>
+          <tr>
+          <td>The same data, in a form the Apple Watch app, the widgets and the Shortcuts actions can read</td>
+          <td>A shared container on your device that only Kopiyka&#39;s own parts can open (the &quot;App Group&quot;)</td>
+          </tr>
+          <tr>
+          <td>Receipt photos you attach</td>
+          <td>Files in the app&#39;s own Documents folder on your device</td>
+          </tr>
+          <tr>
+          <td>Backups, if you turn them on</td>
+          <td><strong>Your own iCloud Drive</strong>, in a folder named <strong>Kopiyka</strong> — visible to you in the Files app. This is your Apple Account&#39;s storage, not the developer&#39;s. With iCloud Drive turned off, backups stay in the app&#39;s folder on the device instead.</td>
+          </tr>
+          </tbody></table>
+          <p>Nothing on that list is ever sent to the developer of Kopiyka, or to anyone else.</p>
+          <h2>What Kopiyka never does</h2>
+          <ul>
+          <li>No accounts, no sign-in, no profile.</li>
+          <li>No analytics, no usage statistics, no crash reporting service.</li>
+          <li>No advertising, no advertising identifier (IDFA), no trackers or tracking SDKs of any kind — the app never shows the App Tracking Transparency prompt because there is nothing to ask permission for.</li>
+          <li>No third-party software development kits that collect data.</li>
+          <li><strong>No connection to your bank.</strong> Kopiyka has no banking API, no card credentials, and no access
+          to your bank account. See the section on Shortcuts below for what it does instead.</li>
+          <li>No selling, sharing, or transferring of your data, because the developer never has it.</li>
+          </ul>
+          <h2>What leaves your phone</h2>
+          <p>Nothing you enter is ever sent to the developer. Kopiyka itself makes only the requests below, each
+          only when you use the feature it belongs to. None of them carries an identifier, an account or
+          anything you recorded beyond what is described.</p>
+          <p><strong>Exchange rates.</strong> When you record something in a currency that differs from the account&#39;s
+          currency and the app has no rate stored for that day, it asks <strong>api.frankfurter.dev</strong> — a free
+          public service that publishes the European Central Bank&#39;s reference rates — and, for currencies
+          the European Central Bank does not publish (the Ukrainian hryvnia, for example), <strong>api.nbp.pl</strong>,
+          the National Bank of Poland&#39;s public rate table. The request contains two currency codes and a
+          date: no amount, nothing else. Rates are stored on your phone so the same day is never asked for
+          twice, and offline the app falls back to the last rate it knows. If you only ever use one currency,
+          this never happens.</p>
+          <p><strong>A website&#39;s icon.</strong> When you choose a picture for a recurring payment by typing a website
+          (&quot;netflix.com&quot;), Kopiyka downloads that website&#39;s own icon from that website, once, the way a
+          browser would. The website sees an ordinary request from your phone; it is not told why. The icon
+          is then kept in your database and never fetched again. If you never type a website there, this
+          never happens.</p>
+          <p><strong>Place names (Apple).</strong> With location turned on, a place name for an entry, and the position of an
+          address printed on a receipt, are looked up through Apple&#39;s own maps service (the same one Apple
+          Maps uses), as is a place you search for when you pin an entry on the map. That request goes to
+          Apple, under Apple&#39;s privacy policy, never to the developer. With location off, it never happens.</p>
+          <p><strong>Reading receipts and notifications stays on the phone.</strong> The text on a receipt photo is read with
+          Apple&#39;s on-device text recognition, and its lines are understood by Apple&#39;s on-device model where
+          your iPhone has one. A bank notification handed over by your Shortcuts automation is read the same
+          way. Neither leaves the device.</p>
+          <h2>Permissions</h2>
+          <p>Each of these is optional. Kopiyka works without any of them, and you can change your mind at any
+          time in the iOS Settings app.</p>
+          <ul>
+          <li><strong>Location (while using the app).</strong> Off until you turn it on. When enabled, Kopiyka attaches a
+          rough location to an entry you log, and uses it to suggest the category you last chose at that
+          same place — so the coffee shop you visit every week fills itself in. The location is written
+          into your own database on the phone and is never sent to the developer; only the lookup of a
+          place name goes to Apple&#39;s maps service, as described above. You can also set a &quot;home&quot;
+          location, where no suggestion is made because anything can be bought there.</li>
+          <li><strong>Camera.</strong> Used only to photograph a receipt and attach it to a transaction.</li>
+          <li><strong>Photo library.</strong> Used only to attach a receipt picture you have already taken, or to choose a
+          picture as a recurring payment&#39;s icon.</li>
+          <li><strong>Contacts.</strong> Kopiyka never asks for access to your contacts. &quot;From Contacts&quot;, when you add a
+          friend to split a bill with, opens Apple&#39;s own contact picker: the app receives only the one
+          contact you tap, keeps that person&#39;s name (and the contact&#39;s identifier, to recognise them next
+          time) and nothing else from your address book.</li>
+          <li><strong>Notifications.</strong> Used only for notices scheduled or posted on your own device: a recurring
+          payment coming up, a debt or a deposit falling due, payments waiting to be checked, and the
+          payments your Shortcuts automation has just logged. Kopiyka has no push notification server and
+          cannot send you anything from the internet.</li>
+          </ul>
+          <h2>The Shortcuts automation (beta)</h2>
+          <p>iOS never gives an app your card transactions. What it does allow is an automation you build
+          yourself in Apple&#39;s Shortcuts app: when your bank&#39;s app shows you a notification about a payment,
+          the automation hands that notification to Kopiyka.</p>
+          <p>Kopiyka reads the amount, the shop or sender, the card and the time <strong>out of that text, on your
+          device</strong>, and saves an entry for you to review. The notification text is never sent anywhere. The
+          app still has no link to your bank — it is reading a message your phone already received.</p>
+          <p>If you add Shortcuts&#39; own &quot;Get Current Location&quot; action to the automation, where you paid is passed
+          to Kopiyka by the Shortcuts app and stored in your own database like any other entry — Kopiyka never
+          asks for a location itself while the automation runs, and the step is optional.</p>
+          <p>If you do not set this automation up, none of it happens.</p>
+          <h2>Apple Watch</h2>
+          <p>If you use the watch app, your accounts, categories, tags and budgets travel between your iPhone
+          and your Apple Watch over Apple&#39;s WatchConnectivity, which is a direct link between two devices
+          you own. That data does not pass through the developer, and it is not stored anywhere else.</p>
+          <h2>Backups, export, and deleting everything</h2>
+          <ul>
+          <li><strong>Backups</strong> are written to your own iCloud Drive folder, described above. They are yours: open
+          them in Files, move them, or delete them.</li>
+          <li><strong>Export.</strong> At any time you can export everything from Settings → Data management, as a JSON
+          backup, a CSV file, or a ZIP bundle that includes your receipt photos.</li>
+          <li><strong>Deleting your data.</strong> Settings → Reset all data erases every account, category, tag, budget
+          and transaction from the phone. Deleting the app removes its database and its receipt photos
+          along with it. Backups already written to iCloud Drive are separate — delete the <strong>Kopiyka</strong>
+          folder in the Files app to remove those too.</li>
+          </ul>
+          <p>Because the developer receives no data at all, <strong>there is nothing held on the developer&#39;s side to
+          request, correct, or delete.</strong> Any right you have over your data you exercise directly, on your
+          own device and in your own iCloud account, using the controls above.</p>
+          <h2>Children</h2>
+          <p>Kopiyka is not directed at children and collects no data from anyone, of any age.</p>
+          <h2>Changes to this policy</h2>
+          <p>If this policy changes, the updated version will be published at this address with a new date at
+          the top. The app is open source, so any change to what it actually does is visible in the
+          repository&#39;s history as well.</p>
+          <h2>Contact</h2>
+          <p>Questions about this policy:</p>
+          <ul>
+          <li>Repository and issue tracker: <a href="https://github.com/SashaGo3/kopiyka-budget">https://github.com/SashaGo3/kopiyka-budget</a></li>
+          <li>Email: <a href="mailto:kopiyka_budget@icloud.com">kopiyka_budget@icloud.com</a></li>
+          </ul>
+
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <a href="privacy.html">Купутулуу</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="terms.html">Шарттар</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="https://github.com/SashaGo3/kopiyka-budget">GitHub</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="index.html#bug">Катаны билдирүү</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <span>© Копийка авторлору</span>
+        <span class="made">React Native жана бир аз Swift менен жасалган.</span>
+        <div class="theme-switch" role="group" aria-label="Түс темасы" hidden>
+          <button type="button" class="swatch" data-set-theme="graphite" aria-pressed="false" aria-label="Пусик" title="Пусик"><span data-palette="graphite"></span></button>
+          <button type="button" class="swatch" data-set-theme="siri" aria-pressed="false" aria-label="Сири" title="Сири"><span data-palette="siri"></span></button>
+          <button type="button" class="swatch" data-set-theme="tadeusz" aria-pressed="false" aria-label="Тадеуш жана Кастусь" title="Тадеуш жана Кастусь"><span data-palette="tadeusz"></span></button>
+          <button type="button" class="swatch" data-set-theme="catppuccin" aria-pressed="false" aria-label="Уна" title="Уна"><span data-palette="catppuccin"></span></button>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // The theme switcher: the footer swatches and the landing page's previews. Without JS there is
+      // nothing to press, so the swatches stay hidden and the page keeps the default theme.
+      (function () {
+        if (!window.kopiykaTheme) return;
+        var buttons = document.querySelectorAll('[data-set-theme]');
+        var sync = function () {
+          var current = document.documentElement.getAttribute('data-theme');
+          for (var i = 0; i < buttons.length; i++) {
+            buttons[i].setAttribute('aria-pressed', String(buttons[i].getAttribute('data-set-theme') === current));
+          }
+        };
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].addEventListener('click', function () {
+            window.kopiykaTheme(this.getAttribute('data-set-theme'));
+            sync();
+          });
+        }
+        var row = document.querySelectorAll('.theme-switch');
+        for (var j = 0; j < row.length; j++) row[j].hidden = false;
+        sync();
+      })();
+    </script>
+  </body>
+</html>

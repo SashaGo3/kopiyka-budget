@@ -108,15 +108,18 @@ export function suggestName(name: string, lang: string): string | null {
 }
 
 /**
- * Is `name` written in `lang`, as far as a name can tell? Cyrillic is Ukrainian, any other letters
- * are English — the two languages the app speaks. A name with no letters ("2024") is in every one.
+ * Is `name` written in `lang`, as far as a name can tell? Cyrillic is Ukrainian or Kyrgyz (told apart
+ * by the letters only one of them has), any other letters are English. A name with no letters ("2024") is in every one.
  * What decides whether a category is offered a translation at all: one named in the language the
  * app is in now has nothing to translate.
  */
 export function nameLooksIn(name: string, lang: string): boolean {
   const cyr = /[Ѐ-ӿ]/.test(name), latin = /[A-Za-zÀ-ɏ]/.test(name);
   if (!cyr && !latin) return true;
-  return lang === "uk" ? cyr : !cyr;
+  // Kyrgyz is Cyrillic too: its own letters (ң ө ү) tell it from Ukrainian, and Ukrainian's (і ї є ґ) the other way.
+  if (lang === "ky") return cyr && !/[іїєґІЇЄҐ]/.test(name);
+  if (lang === "uk") return cyr && !/[ңөүҢӨҮ]/.test(name);
+  return !cyr;
 }
 
 /** A category named by its user — not a ready-made one still under the preset's name — in another language than `lang`. */

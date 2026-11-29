@@ -1,0 +1,40 @@
+{
+  "recurring": {
+    "fallbackName": "Туруктуу төлөм",
+    "upcoming": "Жакында: {name}",
+    "notSeen": "Көрүнбөдү: {name}",
+    "posted": "Жазылды: {name}",
+    "due": "Төлөнүүчү: {name}",
+    "willPostTomorrow": "{amount} эртең жазылат.",
+    "willPostOn": "{amount} {date} күнү жазылат.",
+    "dueTomorrow": "Эртең {amount} төлөнүшү керек.",
+    "dueOn": "{date} күнү {amount} төлөнүшү керек.",
+    "lateAuto": "{date} баштап эч нерсе алынган жок, ошондуктан эреже боюнча {amount} кошулду.",
+    "lateManual": "{date} баштап эч нерсе алынган жок. Жазуу үчүн же өткөрүп жиберүү үчүн бас.",
+    "postedTo": "{amount} «{account}» эсебине жазылды.",
+    "postedToYours": "{amount} сенин эсебиңе жазылды.",
+    "dueToday": "Бүгүн {amount} төлөнүшү керек. Тастыктоо үчүн бас.",
+    "missedFallback": "Туруктуу",
+    "neverArrived": "{count, plural, one {# туруктуу төлөм келген жок} other {# туруктуу төлөмдөр келген жок}}",
+    "neverArrivedBody": "Убагында эч нерсе алынган жок, ошондуктан эреже колдонулду: {list}",
+    "postedMissed": "{count, plural, one {Өткөрүлүп кеткен # туруктуу операция жазылды} other {Өткөрүлүп кеткен # туруктуу операциялар жазылды}}"
+  },
+  "pending": {
+    "title": "Текшериле турган төлөмдөр",
+    "body": "{count, plural, one {# төлөм категория күтүүдө} other {# төлөм категория күтүүдө}}. Аларды карап чыгуу үчүн бас."
+  },
+  "debt": {
+    "tomorrowTitle": "Эртең: {person}",
+    "todayTitle": "Бүгүн: {person}",
+    "backTomorrow": "Эртең сага {amount} кайтарылат.",
+    "backToday": "Бүгүн сага {amount} кайтарылат.",
+    "oweTomorrow": "{person}га эртең {amount} кайтарышың керек.",
+    "oweToday": "{person}га бүгүн {amount} кайтарышың керек."
+  },
+  "deposit": {
+    "soonTitle": "{name} жакында бүтөт",
+    "soonBody": "Мөөнөтү {date} күнү бүтөт. Узартуу керек же жок, чечим чыгаруу убактысы келди.",
+    "endsTitle": "{name} бүгүн бүтөт",
+    "endsBody": "Депозитти узарт же акчаны керектүү жерге котор."
+  }
+}

@@ -41,6 +41,7 @@ const RULES: Record<string, Rule> = {
   },
   de: ({ i, v }) => (i === 1 && v === 0 ? "one" : "other"),
   es: ({ n, i, v }) => (n === 1 ? "one" : i !== 0 && i % 1_000_000 === 0 && v === 0 ? "many" : "other"),
+  ky: ({ n }) => (n === 1 ? "one" : "other"),
 };
 
 /** The categories a language uses, in CLDR order — what the checker requires every plural to cover. */
@@ -50,6 +51,7 @@ export const CATEGORIES: Record<string, PluralCategory[]> = {
   pl: ["one", "few", "many", "other"],
   de: ["one", "other"],
   es: ["one", "many", "other"],
+  ky: ["one", "other"],
 };
 
 export function hasPluralRule(lang: string): boolean { return lang in RULES; }
