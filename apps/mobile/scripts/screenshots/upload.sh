@@ -7,6 +7,7 @@
 #   bun run screenshots:upload                        # the version open for editing on App Store Connect
 #   bun run screenshots:upload -- 1.1.0               # that version (created if it does not exist yet)
 #   bun run screenshots:upload -- --screenshots-only  # leave the listing text alone
+#   bun run screenshots:upload -- 1.1.3 --text-only   # only the listing text (what's new…): no images at all
 #   bun run screenshots:upload -- --lang uk           # one language (en or en-US, uk); the others stay as they are
 #   bun run screenshots:upload -- --no-creative       # leave the header and search results art alone
 #   bun run screenshots:upload -- --creative-only     # only that art: no screenshots, no text
@@ -31,10 +32,11 @@ cd "$MOBILE_DIR"
 
 # No version given: deliver edits whichever version App Store Connect has open for editing (the
 # newest one not yet live or in review) and never creates one. A version given is used as named.
-VERSION=""; TEXT=true; ONLY_LANG=""; CREATIVE=true; CREATIVE_ONLY=false; DUO=true; DUO_ONLY=false
+VERSION=""; TEXT=true; SHOTS=true; ONLY_LANG=""; CREATIVE=true; CREATIVE_ONLY=false; DUO=true; DUO_ONLY=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --screenshots-only) TEXT=false ;;
+    --text-only) SHOTS=false; CREATIVE=false; DUO=false ;;
     --no-creative) CREATIVE=false ;;
     --creative-only) CREATIVE_ONLY=true ;;
     --no-duo) DUO=false ;;
@@ -121,7 +123,8 @@ FASTLANE_SKIP_UPDATE_CHECK=1 fastlane deliver \
   --app_identifier "$BUNDLE_ID" \
   "${VERSION_ARGS[@]}" \
   --screenshots_path "$WORK/shots" \
-  --overwrite_screenshots true \
+  --overwrite_screenshots "$SHOTS" \
+  --skip_screenshots "$($SHOTS && echo false || echo true)" \
   --skip_binary_upload true \
   --skip_metadata "$($TEXT && echo false || echo true)" \
   --submit_for_review false \
