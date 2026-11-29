@@ -1,5 +1,5 @@
 import * as Notifications from "expo-notifications";
-import { getRow, listRows, listDebts, plannedNotifications, plannedDebtNotifications, postDueRecurring, formatMinor, DEFAULT_DEBT_NOTIFY_TIME, type RecurringRule } from "@kopiyka/core";
+import { getRow, listRows, listDebts, plannedNotifications, plannedDebtNotifications, plannedDepositNotifications, depositOf, postDueRecurring, formatMinor, DEFAULT_DEBT_NOTIFY_TIME, type RecurringRule } from "@kopiyka/core";
 import { mutate } from "@/store";
 import { pendingCount } from "./nativeWrites";
 import { db } from "@/db";
@@ -138,6 +138,26 @@ export async function rescheduleRecurringNotifications(): Promise<number> {
       : t(tomorrow ? "notify.debt.oweTomorrow" : "notify.debt.oweToday", { person, amount });
     await Notifications.scheduleNotificationAsync({
       content: { title: t(tomorrow ? "notify.debt.tomorrowTitle" : "notify.debt.todayTitle", { person }), body, data: { url: "kopiyka://settings/debts" } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
+    });
+    n++;
+  }
+  // A deposit about to end: a week before (time to decide whether to renew it) and on the day, at
+  // ten in the morning (core deposits.ts). Few at a time: there is rarely more than one ending soon.
+  const deposits = listRows(db, "accounts", "deleted=0 AND archived=0 AND type='deposit'");
+  for (const p of plannedDepositNotifications(deposits, today, 60).slice(0, 4)) {
+    const acc = deposits.find((a) => a.id === p.account_id)!;
+    const [y, m, d] = p.fire_day.split("-").map(Number) as [number, number, number];
+    const fireAt = new Date(y, m - 1, d, 10, 0, 0);
+    if (fireAt.getTime() < Date.now()) continue;
+    const terms = depositOf(acc)!;
+    const name = acctName(acc);
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: t(p.kind === "soon" ? "notify.deposit.soonTitle" : "notify.deposit.endsTitle", { name }),
+        body: p.kind === "soon" ? t("notify.deposit.soonBody", { date: humanDayTime(terms.ends!) }) : t("notify.deposit.endsBody"),
+        data: { url: `kopiyka://accounts/${acc.id}` },
+      },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
     });
     n++;

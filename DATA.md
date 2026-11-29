@@ -760,6 +760,22 @@ still add up to what left the account.
 - **None of the new columns is in `ROW_DEFAULTS`**: a backup from before v25 leaves the phone's
   links alone, and an older build ignores them.
 
+## 24. A deposit is an account with terms
+
+A deposit — money put away for a term at a rate — is an account of type `deposit` (v28), so its
+money counts wherever an account's does, and putting money on it is a transfer ("Top up" on the
+account is one into it). Its terms live on the account: `accounts.deposit`, JSON `DepositTerms`
+(`rate_pct`, `ends`, optional `remind_days`), read through `depositOf` and written through
+`depositToStore` (`packages/core/src/deposits.ts`), never off the column.
+
+- **What it earns is worked out, never written.** The account page shows the interest to the end of
+  the term (simple interest, `depositInterest`); Siriusia's "In 5 years" grows each deposit at its own
+  rate, renewed yearly (`depositIn`). The interest itself is income when the bank pays it.
+- **Its end is a reminder.** `plannedDepositNotifications` asks for one a week before and one on the
+  day, rebuilt with the other local notifications in one pass (`rescheduleRecurringNotifications`).
+- **Not in `ROW_DEFAULTS`**: a backup from before v28 leaves the phone's terms alone, and an older
+  build ignores the column (and shows a deposit as an account of a type it does not know: Other).
+
 ## Handing an export to an AI to restructure
 
 The workflow this is written for: export, have a model reorganise categories/tags/folders, import
@@ -773,7 +789,8 @@ back. What to tell it:
    Leave `bank_ref` and an account's `numbers` alone too: they are how bank notifications find
    accounts and pair transfers (rule 18). And `debt_id`: it is what a debt counts as paid (rule 19).
    And `bank_note`: it is what the bank said, which nothing else records (rule 20). And `person_id`,
-   `share_of`, `items` and `split_draft`: they are what a friend owes you (rule 23). `type` may be
+   `share_of`, `items` and `split_draft`: they are what a friend owes you (rule 23). And an account's
+   `deposit`: its rate and end (rule 24). `type` may be
    set to any key of `CATEGORY_TYPES`, or `"none"` (rule 21).
 4. Leave `amount_minor` and every transaction alone unless the point of the pass is the transactions.
    Leave `importance` alone too, or say nothing about it: a column the file omits keeps whatever the

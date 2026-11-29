@@ -163,6 +163,7 @@ export function accountIcon(type: string): SFSymbol {
     case "card": return "creditcard";
     case "investment": return "chart.line.uptrend.xyaxis";
     case "savings": return "building.columns";
+    case "deposit": return "lock.square";
     default: return "building.columns.fill";
   }
 }
