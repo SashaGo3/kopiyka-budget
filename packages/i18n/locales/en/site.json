@@ -210,7 +210,7 @@
   },
   "privacy": {
     "title": "Privacy",
-    "text": "There's no account and no server, so there's nothing to collect. The app goes online for one thing only: exchange rates from the European Central Bank.",
+    "text": "There's no account and no server, so there's nothing to collect. Nothing you enter ever goes online. The app only asks for exchange rates, a website’s icon when you type one, and, with location on, Apple’s maps for a place’s name.",
     "policy": "Privacy Policy",
     "terms": "Terms of Use"
   },
