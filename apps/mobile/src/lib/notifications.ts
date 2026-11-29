@@ -57,11 +57,17 @@ export async function dismissSettledPaymentNotices(opened?: string): Promise<voi
     for (const n of shown) {
       // The evening reminder is about the queue as a whole, so it goes once the queue is empty.
       if (n.request.content.data?.kind === PENDING_EVENING) { if (empty) await Notifications.dismissNotificationAsync(n.request.identifier); continue; }
-      const id = noticeRow(n.request.content.data);
-      if (!id) continue;
-      const row = getRow(db, "transactions", id);
-      const done = !row || row.deleted === 1 || row.pending !== 1 || id === opened || (!!opened && row.transfer_id === opened);
-      if (done) await Notifications.dismissNotificationAsync(n.request.identifier);
+      // One notification can list several payments (native/KPNotify.swift): it goes once every one
+      // of them is dealt with, or when any of them is opened — that is the notification being read.
+      const many = n.request.content.data?.transaction_ids;
+      const ids = Array.isArray(many) ? many.filter((x): x is string => typeof x === "string") : [noticeRow(n.request.content.data)].filter((x): x is string => !!x);
+      if (!ids.length) continue;
+      const settled = (id: string) => {
+        const row = getRow(db, "transactions", id);
+        return !row || row.deleted === 1 || row.pending !== 1;
+      };
+      const openedOne = !!opened && ids.some((id) => id === opened || getRow(db, "transactions", id)?.transfer_id === opened);
+      if (openedOne || ids.every(settled)) await Notifications.dismissNotificationAsync(n.request.identifier);
     }
   } catch { /* a stale notification is not worth a crash */ }
 }

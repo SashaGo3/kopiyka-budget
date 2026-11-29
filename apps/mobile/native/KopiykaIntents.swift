@@ -643,23 +643,26 @@ struct LogPaymentIntent: AppIntent {
       let money = KPFormat.money(abs(KPFormat.major(shownMinor, shownCurrency)), shownCurrency)
       let held = pending && !known
       let title: String, body: String, link: String
+      var attention = held || guessed
       if let transfer = saved.reply["transfer"] as? [String: Any], let tid = transfer["id"] as? String {
         let from = transfer["from"] as? String ?? "", to = transfer["to"] as? String ?? ""
         let route = from.isEmpty || to.isEmpty ? accountName : "\(from) → \(to)"
         title = L10n.Notify.transfer
         body = "\(money) · \(route)\n" + (transfer["kind"] as? String == "inferred" ? L10n.Notify.transferInferred : L10n.Notify.transferPaired)
         link = "transfer/\(tid)"
+        attention = true
       } else {
         let name = categoryId.flatMap { id in KPStore.categories().first { $0.id == id }?.name }
         let verdict: String
         if transferLike { verdict = L10n.Notify.transferWaiting }
         else if let name { verdict = guessed ? L10n.Notify.guess(category: name) : held ? L10n.Notify.check(category: name) : L10n.Notify.filed(category: name) }
-        else { verdict = L10n.Notify.unknown }
+        else { verdict = L10n.Notify.unknown; attention = true }
+        if transferLike { attention = true }
         title = shop ?? (income ? L10n.Notify.received : L10n.Notify.logged)
         body = "\(money) · \(accountName)\n\(verdict)"
         link = "transaction/\(rowId)"
       }
-      await KPNotify.payment(id: rowId, link: link, title: title, body: body,
+      await KPNotify.payment(id: rowId, link: link, title: title, body: body, line: "\(title) · \(income ? "+" : "−")\(money)", attention: attention,
                              badge: saved.reply["pending"] as? Int ?? KPStore.pendingCount())
     } else if let count = saved.reply["pending"] as? Int ?? KPStore.pendingCount() {
       // Silent, but the badge still counts what waits — it is the one sign left that anything did.
