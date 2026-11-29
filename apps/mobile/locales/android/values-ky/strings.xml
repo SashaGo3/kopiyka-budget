@@ -99,7 +99,7 @@
   </plurals>
   <string name="native_notify_eveningTitle">Текшериле турган төлөмдөр</string>
   <string name="native_notify_filed">Таанылды: %1$s.</string>
-  <string name="native_notify_guess">«%1$s» болушу мүмкүн — ырастаңыз же өзгөртүү үчүн бас.</string>
+  <string name="native_notify_guess">«%1$s» болушу мүмкүн — ырастоо же өзгөртүү үчүн бас.</string>
   <string name="native_notify_logged">Төлөм жазылды</string>
   <string name="native_notify_received">Төлөм алынды</string>
   <string name="native_notify_transfer">Которуу</string>
@@ -125,7 +125,7 @@
   <string name="native_sample_food">Тамак-аш</string>
   <string name="native_sample_fun">Көңүл ачуу</string>
   <string name="native_watch_addExpense">Чыгаша кошуу</string>
-  <string name="native_watch_amount">Сума %1$s</string>
+  <string name="native_watch_amount">Сумма %1$s</string>
   <string name="native_watch_budgets_budgetA11y">%1$s, %2$s калды</string>
   <string name="native_watch_budgets_empty">Бюджеттер жок. iPhone-дон кошуп ал.</string>
   <string name="native_watch_budgets_event">Окуя</string>

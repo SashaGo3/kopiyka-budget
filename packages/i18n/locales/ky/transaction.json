@@ -46,14 +46,14 @@
     },
     "tapToSave": "Сактоо үчүн бас",
     "tapToAdd": "Кошуу үчүн бас",
-    "enterAmount": "Сумасын жаз",
+    "enterAmount": "Суммасын жаз",
     "receiptCurrency": {
       "title": "Чек {currency} валютасында",
       "body": "Офлайн режиминде курс жеткиликсиз; сумма өзгөртүлгөн жок."
     },
     "convert": {
       "title": "{currency} валютасына которсунбу?",
-      "body": "Сума — {amount} {from}. «{account}» эсеби {to} валютасында.",
+      "body": "Сумма — {amount} {from}. «{account}» эсеби {to} валютасында.",
       "keep": "Санды калтыруу",
       "action": "{currency} валютасына котор"
     },

@@ -6,7 +6,7 @@
   "changeSign": "Белгини өзгөртүү",
   "delete": "Өчүрүү",
   "clear": "Тазалоо",
-  "clearTitle": "Суманы тазалоо керекпи?",
+  "clearTitle": "Сумманы тазалоо керекпи?",
   "decimal": "Ондук бөлүү белгиси",
   "decimalTyping": "Ондук бөлүү белгиси, бөлчөк бөлүгү жазылууда",
   "decimalWhole": "Ондук бөлүү белгиси, бүтүн бөлүгү жазылууда",
@@ -16,7 +16,7 @@
   "tags": "Тегдер",
   "tagsA11y": "Тегдер: {names}",
   "amount": {
-    "title": "Сума",
+    "title": "Сумма",
     "tooMuch": "Бул бар суммадан көп",
     "available": "{amount} {currency} бар",
     "othersEach": "Калгандарына: ар бирине {amount} {currency}",

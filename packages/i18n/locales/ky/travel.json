@@ -137,7 +137,7 @@
     "amount": "Суммасы",
     "amountTitle": "«{name}» үчүн бюджет",
     "noLimit": "Лимит жок — чыгымдар гана эсептелет",
-    "changeLimit": "Суманы өзгөртүү",
+    "changeLimit": "Сумманы өзгөртүү",
     "removeLimit": "Лимит жок",
     "currency": "Валюта",
     "currencyHint": "{currency} · каалаган валютадагы төлөмдөр конвертацияланат",
