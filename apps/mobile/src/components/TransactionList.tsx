@@ -5,7 +5,7 @@ import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { ENTER_MS, keepsPosition } from "@/lib/listMotion";
-import { formatMinor, jsonIds, numberFormat, paidAmountMinor, type Transaction } from "@kopiyka/core";
+import { NOT_REPAYMENT, formatMinor, jsonIds, numberFormat, paidAmountMinor, type Transaction } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { useCloudRefresh } from "@/lib/backup";
 import { AmountPill, CategoryIcon, Empty, Money, TagPill } from "@/components/ui";
@@ -30,7 +30,7 @@ export function useTransactions(where: string, params: (string | number)[] = [],
     `SELECT t.*, a.currency, a.name AS account_name, c.name AS category_name, p.name AS parent_name, c.preset AS cat_preset, p.preset AS parent_preset, c.names AS cat_names, p.names AS parent_names, c.icon AS cat_icon, c.color AS cat_color, p.icon AS parent_icon, p.color AS parent_color, d.person AS debt_person, pp.name AS person_name, pp.color AS person_color
      FROM transactions t JOIN accounts a ON a.id=t.account_id
      LEFT JOIN categories c ON c.id=t.category_id LEFT JOIN categories p ON p.id=c.parent_id LEFT JOIN debts d ON d.id=t.debt_id LEFT JOIN people pp ON pp.id=t.person_id
-     WHERE t.deleted=0 AND ${where} ORDER BY t.date DESC, t.rowid DESC LIMIT ${limit}`, params) as unknown as TxRow[], [where, ...params]);
+     WHERE t.deleted=0 AND ${NOT_REPAYMENT} AND ${where} ORDER BY t.date DESC, t.rowid DESC LIMIT ${limit}`, params) as unknown as TxRow[], [where, ...params]);
 }
 
 /**
@@ -336,7 +336,7 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
   return (
     <Pressable
       onPress={() => mode.on.current ? onToggle?.(tx.id) : router.push(tx.transfer_id ? { pathname: "/transfer/[id]", params: { id: tx.transfer_id } }
-        : tx.person_id ? { pathname: "/person/[id]", params: { id: tx.person_id } } : { pathname: "/transaction/[id]", params: { id: tx.id } })}
+        : tx.person_id ? (tx.share_of ? { pathname: "/shares/[id]", params: { id: tx.share_of } } : { pathname: "/person/[id]", params: { id: tx.person_id } }) : { pathname: "/transaction/[id]", params: { id: tx.id } })}
       // Touch and hold starts selecting, with this row chosen; while selecting it is a tap like any other.
       onLongPress={onSelect ? () => { if (mode.on.current) onToggle?.(tx.id); else { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onSelect(tx.id); } } : undefined}
       delayLongPress={350}

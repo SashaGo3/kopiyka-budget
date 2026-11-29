@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import type { SFSymbol } from "expo-symbols";
 import { Host, Slider } from "@expo/ui/swift-ui";
 import {
-  categoryImportance, categorySpend, convertMinor, crossoverYear, currencyDecimals, doublingYears, formatMinor, freedomNumber, futureInputs, getRow, growth, listRows, monthAfter, monthsToTarget,
+  accountBalanceMinor, categoryImportance, categorySpend, convertMinor, depositIn, depositOf, crossoverYear, currencyDecimals, doublingYears, formatMinor, freedomNumber, futureInputs, getRow, growth, listRows, monthAfter, monthsToTarget,
   moneyPace, mortgage, numberFormat, paceIn, parseInsightParams, periodWindows, realValue, roundNice, save, type Category, type FutureInputs, type Insight, type MoneyPace,
 } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
@@ -123,12 +123,12 @@ export function PurrphecyCardBody({ cat = true }: { insight: Insight; cat?: bool
 
 /* ── The details ──────────────────────────────────────────────────────────────────────────── */
 
-type Tab = "you" | "grow" | "home" | "freedom" | "habit" | "inflation";
-const TABS: Tab[] = ["you", "grow", "home", "freedom", "habit", "inflation"];
+type Tab = "soon" | "you" | "grow" | "home" | "freedom" | "habit" | "inflation";
+const TABS: Tab[] = ["soon", "you", "grow", "home", "freedom", "habit", "inflation"];
 
 export function PurrphecyDetails({ insight }: { insight: Insight }) {
   const { pace, f: saved, set, rateFor, own } = useFuture(insight);
-  const [tab, setTab] = useState<Tab>("you");
+  const [tab, setTab] = useState<Tab>("soon");
   // What a slider shows while it is being dragged, before it is let go and written.
   const [live, setLive] = useState<Partial<FutureInputs>>({});
   const f: Inputs = { ...saved, ...live } as Inputs;
@@ -143,6 +143,7 @@ export function PurrphecyDetails({ insight }: { insight: Insight }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
         {TABS.map((x) => <Chip key={x} label={t(`future.tab.${x}`)} active={tab === x} onPress={() => setTab(x)} />)}
       </ScrollView>
+      {tab === "soon" ? <Soon {...io} /> : null}
       {tab === "you" ? <You {...io} /> : null}
       {tab === "grow" ? <Grow {...io} /> : null}
       {tab === "home" ? <Home {...io} /> : null}
@@ -165,6 +166,87 @@ function Hero({ mood, children }: { mood: SiriusiaMood; children: string }) {
 interface IO {
   f: Inputs; pace: Pace; rateFor: Rate; own: FutureInputs;
   change: (p: Partial<FutureInputs>) => void; commit: (p: Partial<FutureInputs>) => void;
+}
+
+/* ── In a few years ── */
+
+const SOON_YEARS = [1, 3, 5, 10] as const;
+
+/**
+ * The first tab, and the simple one: you a few years from now (five, unless another is picked). One
+ * question — how much will you put away a month — and one answer: what you will have, split into
+ * what you have now, what you put away, and what your deposits earn at their own rates (core
+ * deposits.ts). Nothing else is assumed: money that is not on a deposit is not invested, so the
+ * number is one you can actually reach, not a market's best case.
+ */
+function Soon({ f, pace, commit, own, rateFor }: IO) {
+  const cur = f.currency;
+  const [years, setYears] = useState<number>(5);
+  const ids = f.account_ids;
+  const deposits = useQuery((d) => listRows(d, "accounts", "deleted=0 AND archived=0 AND type='deposit'")
+    .filter((a) => !ids.length || ids.includes(a.id))
+    .map((a) => ({ a, terms: depositOf(a), balance: accountBalanceMinor(d, a.id) }))
+    .filter((x) => x.balance > 0), [ids.join(",")]);
+  const inCur = (minor: number, from: string) => { const r = rateFor(from, cur); return r === null ? null : convertMinor(minor, from, cur, r); };
+  const dep = deposits.map((x) => {
+    const now = inCur(x.balance, x.a.currency) ?? 0;
+    return { ...x, now, later: depositIn(now, x.terms?.rate_pct ?? 0, years) };
+  });
+  const depNow = dep.reduce((a, x) => a + x.now, 0);
+  const depLater = dep.reduce((a, x) => a + x.later, 0);
+  const rest = Math.max(0, f.start_minor - depNow);
+  const monthly = Math.max(0, f.monthly_minor);
+  const put = monthly * 12 * years;
+  const total = rest + put + depLater;
+  // Year by year, for the bars: what you have and put away, and what the deposits added on top.
+  const stacks = Array.from({ length: years + 1 }, (_, y) => {
+    const later = dep.reduce((a, x) => a + depositIn(x.now, x.terms?.rate_pct ?? 0, y), 0);
+    return [rest + depNow + monthly * 12 * y, later - depNow];
+  });
+  const grew = themeHue("#34C759");
+  const mood: SiriusiaMood = !known(pace) && !f.start_minor && !monthly ? "sleep" : monthly > 0 ? "wow" : "seer";
+  return (
+    <>
+      <Hero mood={mood}>{mood === "sleep" ? t("future.card.noData") : t("future.soon.says", { count: years, amount: money(total, cur) })}</Hero>
+      <SectionHeader>{t("future.soon.ask")}</SectionHeader>
+      <Card>
+        <AmountRow icon="arrow.down.circle" iconColor="#FF9F0A" title={t("future.soon.monthly")} minor={monthly} currency={cur}
+          subtitle={own.monthly_minor !== undefined ? t("future.setup.yours") : t("future.soon.monthlySub")} onPick={(v) => commit({ monthly_minor: v })} />
+      </Card>
+      <View style={[styles.chips, { marginTop: S.md }]}>
+        {SOON_YEARS.map((y) => <Chip key={y} label={t("future.yearsCount", { count: y })} active={years === y} onPress={() => setYears(y)} />)}
+      </View>
+      <SectionHeader>{t("future.soon.result", { count: years })}</SectionHeader>
+      <Card>
+        <StackChart currency={cur} height={110} stacks={stacks} colors={[C.tint, grew]}
+          describe={(i) => t("future.soon.at", { year: i, total: money(stacks[i]![0]! + stacks[i]![1]!, cur) })}
+          startLabel={t("future.now")} endLabel={t("future.yearsCount", { count: years })}
+          legend={<Legend items={[{ color: C.tint, label: t("future.soon.saved") }, { color: grew, label: t("future.soon.interest") }]} />} />
+        <Row title={t("future.soon.total")} right={<Amount minor={total} currency={cur} big />} style={styles.divider} />
+        <Row title={t("future.soon.now")} subtitle={depNow ? t("future.soon.nowSub", { amount: money(depNow, cur) }) : undefined} right={<Amount minor={rest + depNow} currency={cur} />} style={styles.divider} />
+        <Row title={t("future.soon.put", { amount: money(monthly, cur) })} right={<Amount minor={put} currency={cur} />} style={styles.divider} />
+        {dep.length ? <Row title={t("future.soon.depositsGrow")} right={<Amount minor={depLater - depNow} currency={cur} color={C.green} sign />} style={styles.divider} /> : null}
+      </Card>
+      {dep.length ? (
+        <>
+          <SectionHeader>{t("future.soon.deposits")}</SectionHeader>
+          <Card>
+            {dep.map((x, i) => (
+              <Row key={x.a.id} icon="lock.square" iconColor="#30B0C7" title={acctName(x.a)}
+                subtitle={[x.terms ? `${decimal(x.terms.rate_pct)}%` : null, x.terms?.ends ? t("future.soon.ends", { when: monthPill(x.terms.ends) }) : null].filter(Boolean).join(" · ")}
+                right={<Amount minor={x.later} currency={cur} />} style={i ? styles.divider : undefined}
+                onPress={() => router.push({ pathname: "/accounts/[id]", params: { id: x.a.id } })} />
+            ))}
+          </Card>
+        </>
+      ) : (
+        <Card style={{ marginTop: S.lg }}>
+          <Row icon="lock.square" iconColor="#30B0C7" title={t("future.soon.addDeposit")} subtitle={t("future.soon.addDepositSub")}
+            onPress={() => router.push({ pathname: "/account/edit", params: { id: "new", type: "deposit" } })} />
+        </Card>
+      )}
+    </>
+  );
 }
 
 /* ── You ── */

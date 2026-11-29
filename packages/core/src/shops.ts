@@ -45,7 +45,7 @@ export const SHOPS: Shop[] = [
     "mcdonalds", "mcdonald", "макдональдз", "kfc", "burger king", "subway", "pizza hut", "dominos", "domino s",
     "telepizza", "max burgers", "north fish", "sushi master", "sushiya", "puzata hata", "пузата хата",
     "salateira", "салатейра", "mafia", "мафія", "uber eats", "bolt food", "glovo", "wolt", "pyszne", "pyszne pl",
-    "deliveroo", "just eat", "lieferando", "foodpanda", "five guys", "nando s", "vapiano", "sphinx", "dodo pizza",
+    "deliveroo", "just eat", "lieferando", "foodpanda", "five guys", "nando s", "vapiano", "sphinx",
     "restauracja", "pizzeria", "kebab", "bar mleczny", "pasibus", "bobby burger", "da grasso", "sfinks", "pizza dominium", "thai wok", "mcdonald s", "ресторан", "піцерія", "шаурма", "celentano", "челентано", "pizza celentano", "mister cat", "містер кет", "sushi wok", "дім шаурми", "chicken hut", "україночка", "чорноморка", "chornomorka", "veterano", "ветерано", "kyiv food market",
   ] },
   // ── Coffee & snacks ─────────────────────────────────────────────────────────────────────────
@@ -53,11 +53,11 @@ export const SHOPS: Shop[] = [
     "starbucks", "costa coffee", "green caffe nero", "caffe nero", "tim hortons", "pret a manger", "so coffee",
     "aroma kava", "арома кава", "lviv croissants", "львівські круасани", "coffee life", "dunkin",
     "grycan", "wedel",
-    "kawiarnia", "cukiernia", "piekarnia", "blikle", "etno cafe", "coffeedesk", "lody", "inmedio", "кавʼярня", "кав ярня", "кофейня", "пекарня", "цукерня", "roshen", "рошен", "kulikov", "куліков", "one love espresso", "kredens", "креденс", "львівська майстерня шоколаду", "vsi svoi", "first point",
+    "kawiarnia", "cukiernia", "piekarnia", "blikle", "etno cafe", "coffeedesk", "lody", "inmedio", "кавʼярня", "кав ярня", "пекарня", "цукерня", "roshen", "рошен", "kulikov", "куліков", "one love espresso", "kredens", "креденс", "львівська майстерня шоколаду", "vsi svoi", "first point",
   ] },
   // ── Fuel ────────────────────────────────────────────────────────────────────────────────────
   { type: "transport.fuel", terms: [
-    "orlen", "bp", "shell", "circle k", "lotos", "amic", "moya", "lukoil", "esso", "aral", "total", "totalenergies",
+    "orlen", "bp", "shell", "circle k", "lotos", "amic", "moya", "esso", "aral", "total", "totalenergies",
     "mol", "omv", "statoil", "wog", "окко", "okko", "upg", "socar", "сокар", "klo", "кло", "brsm", "брсм",
     "avias", "авіас", "ukrnafta", "укрнафта", "glusco",
     "stacja paliw", "azs", "азс", "motto", "мотто", "autotrade", "автотрейд",
@@ -218,6 +218,16 @@ export const SHOPS: Shop[] = [
   { type: "fun.presents", terms: [
     "kwiaciarnia", "kwiaty", "квіти", "flowwow", "букет", "karta podarunkowa", "подарунковий сертифікат", "uaflora", "starsflowers",
   ] },
+  // ── Kyrgyzstan (1.1.3): the chains a Bishkek card statement is full of, both spellings ──────────
+  { type: "food.groceries", terms: ["globus", "глобус", "narodnyi", "narodnyy", "фрунзе супермаркет", "frunze supermarket", "bereke market"] },
+  { type: "food.restaurants", terms: ["navat", "нават", "faiza", "фаиза", "namba food", "намба фуд", "imperia pizza", "дасторкон"] },
+  { type: "food.coffee", terms: ["sierra coffee", "сиерра", "bublik", "бублик"] },
+  { type: "transport.fuel", terms: ["kyrgyzmunaizat", "кыргызмунайзат"] },
+  { type: "transport.taxi", terms: ["namba taxi", "намба такси"] },
+  { type: "health.pharmacy", terms: ["neman", "неман", "bimed", "бимед", "аптека"] },
+  { type: "home.internet", terms: ["megacom", "мегаком", "nur telecom", "aknet", "акнет", "saima telecom"] },
+  { type: "shopping.electronics", terms: ["sulpak", "сулпак", "technodom", "технодом"] },
+  { type: "home.utilities", terms: ["бишкектеплосеть", "бишкекводоканал", "северэлектро", "severelectro", "кыргызгаз"] },
 ];
 
 /** Every term, normalised once, with its type, longest first. */

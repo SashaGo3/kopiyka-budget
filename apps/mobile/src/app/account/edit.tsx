@@ -3,7 +3,8 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { ActionSheetIOS, Alert, StyleSheet, Text, View } from "react-native";
 import { SymbolView } from "expo-symbols";
 import { router, useLocalSearchParams } from "expo-router";
-import { DEFAULT_ACCOUNT_GROUP, accountBalanceMinor, accountNumbers, createAccount, formatMinor, getRow, remove, save, toMinor, fromMinor, type Account, type AccountType } from "@kopiyka/core";
+import { DEFAULT_ACCOUNT_GROUP, accountBalanceMinor, accountNumbers, createAccount, depositOf, numberFormat, depositToStore, formatMinor, getRow, remove, save, toMinor, fromMinor, type Account, type AccountType } from "@kopiyka/core";
+import { humanDayTime } from "@/lib/dates";
 import { db } from "@/db";
 import { mutate } from "@/store";
 import { Keypad, CalcLine, ConfirmBar, evalPartial } from "@/components/Keypad";
@@ -16,7 +17,7 @@ import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
 
-const TYPES: AccountType[] = ["bank", "cash", "card", "savings", "investment", "other"];
+const TYPES: AccountType[] = ["bank", "cash", "card", "savings", "deposit", "investment", "other"];
 const typeLabel = (v: AccountType) => t(`account.type.${v}`);
 
 /**
@@ -25,16 +26,22 @@ const typeLabel = (v: AccountType) => t(`account.type.${v}`);
  * so every transaction stays as it was. The prefilled number behaves like a selected value:
  * typing a digit replaces it, ⌫ and the operators work on it. Accounts are archived rather
  * than deleted (see `archive`).
+ *
+ * A deposit (core deposits.ts) is an account with terms: its rate and the day it ends, two more
+ * chips while the type is Deposit. The end is what the reminder to renew it is set by.
  */
 export default function AccountEdit() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, type: typeParam } = useLocalSearchParams<{ id: string; type?: string }>();
   const existing = id === "new" ? null : getRow(db, "accounts", id) ?? null;
   // A default name ("Main") is edited as it is shown, in the app's language; left alone, it goes
   // back as stored, so it keeps following the language (DATA.md rule 17).
   const shownName = existing ? acctName(existing) : null;
   const [name, setName] = useState(shownName ?? "");
   const [currency, setCurrency] = useState(existing?.currency ?? "PLN");
-  const [type, setType] = useState<AccountType>(existing?.type ?? "bank");
+  const [type, setType] = useState<AccountType>(existing?.type ?? ((TYPES as string[]).includes(typeParam ?? "") ? typeParam as AccountType : "bank"));
+  const terms = depositOf(existing);
+  const [rate, setRate] = useState<number | null>(terms?.rate_pct ?? null);
+  const [ends, setEnds] = useState<string | null>(terms?.ends ?? null);
   const [group, setGroup] = useState(existing?.group_name || DEFAULT_ACCOUNT_GROUP);   // an account always belongs to one
   const balanceNow = useMemo(() => (existing ? accountBalanceMinor(db, existing.id) : 0), [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [amount, setAmount] = useState(existing ? String(fromMinor(balanceNow, existing.currency)).replace("-", "−") : "");
@@ -43,7 +50,12 @@ export default function AccountEdit() {
   // notification lands on it and a transfer between two of your accounts is recognised as one
   // (DATA.md rule 18). Usually learned by approving such a payment; typed here for the first time.
   const [numbers, setNumbers] = useState<string[]>(existing ? accountNumbers(existing) : []);
-  const keys = useMemo(() => ({ name: newPickKey("aname"), group: newPickKey("agroup"), currency: newPickKey("acur"), numbers: newPickKey("anum"), type: newPickKey("atype") }), []);
+  const keys = useMemo(() => ({ name: newPickKey("aname"), group: newPickKey("agroup"), currency: newPickKey("acur"), numbers: newPickKey("anum"), type: newPickKey("atype"), rate: newPickKey("arate"), ends: newPickKey("aends") }), []);
+  usePickResult<string>(keys.rate, useCallback((v: string) => {
+    const n = Number(v.replace(",", ".").replace(/[^0-9.]/g, ""));
+    setRate(v.trim() && Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 100) / 100 : null);
+  }, []));
+  usePickResult<string>(keys.ends, useCallback((v: string) => setEnds(v || null), []));
   usePickResult<string>(keys.type, useCallback((v: string) => { if ((TYPES as string[]).includes(v)) setType(v as AccountType); }, []));
   usePickResult<string>(keys.numbers, useCallback((v: string) => setNumbers(parseNumbers(v)), []));
   usePickResult<string>(keys.currency, useCallback((v: string) => setCurrency(v), []));
@@ -52,7 +64,7 @@ export default function AccountEdit() {
   const [inNet, setInNet] = useState(existing ? existing.include_in_net_worth === 1 : true);
   const [current, setCurrent] = useState(!!existing && getCurrentAccount() === existing.id);
   // Closing with changes asks first (lib/discard.ts); saving, deleting and converting leave through `leave`.
-  const exit = useDiscardGuard(useDirty([name, currency, type, group, amount, inNet, current, numbers]));
+  const exit = useDiscardGuard(useDirty([name, currency, type, group, amount, inNet, current, numbers, rate, ends]));
   const leave = useCallback(() => exit(() => router.back()), [exit]);
   // `evalPartial`, as on the entry sheet: the big number is where the sum stands, the sum is spelled out under it.
   const partial = evalPartial(amount);
@@ -75,7 +87,8 @@ export default function AccountEdit() {
     if (!valid) return;
     const saved = mutate((d) => {
       const opening = existing ? existing.opening_balance_minor + (toMinor(value, currency) - balanceNow) : toMinor(value, currency);
-      const base = { name: nameToSave(), currency, type, group_name: group.trim() || DEFAULT_ACCOUNT_GROUP, opening_balance_minor: opening, include_in_net_worth: inNet ? 1 : 0, numbers: JSON.stringify(numbers) } as const;
+      const base = { name: nameToSave(), currency, type, group_name: group.trim() || DEFAULT_ACCOUNT_GROUP, opening_balance_minor: opening, include_in_net_worth: inNet ? 1 : 0, numbers: JSON.stringify(numbers),
+        deposit: type === "deposit" ? depositToStore({ rate_pct: rate ?? 0, ends, ...(terms?.remind_days !== undefined ? { remind_days: terms.remind_days } : {}) }) : null } as const;
       return existing ? save(d, "accounts", { ...existing, ...base } as Account) : createAccount(d, base);
     });
     if (current) setCurrentAccount(saved.id); else if (getCurrentAccount() === saved.id) setCurrentAccount("");
@@ -149,6 +162,14 @@ export default function AccountEdit() {
             <Chip icon="number" label={numbers.length ? numbers.map((n) => `••${n}`).join(" ") : t("account.numbers.chip")} active={numbers.length > 0}
               onPress={() => router.push({ pathname: "/pick/text", params: { key: keys.numbers, title: t("account.numbers.title"), value: numbers.join(", ") } })} />
           </ChipRow>
+          {type === "deposit" ? (
+            <ChipRow>
+              <Chip icon="percent" label={rate !== null ? t("account.deposit.rate", { rate: String(rate).replace(".", numberFormat().decimal) }) : t("account.deposit.rateChip")} active={rate !== null}
+                onPress={() => router.push({ pathname: "/pick/text", params: { key: keys.rate, title: t("account.deposit.rateTitle"), value: rate !== null ? String(rate) : "" } })} />
+              <Chip icon="calendar" label={ends ? t("account.deposit.ends", { day: humanDayTime(ends, null, undefined, true) }) : t("account.deposit.endsChip")} active={!!ends}
+                onPress={() => router.push({ pathname: "/pick/date", params: { key: keys.ends, ...(ends ? { selected: ends } : {}) } })} />
+            </ChipRow>
+          ) : null}
           <Keypad keyHeight={sheetFit.keyHeight} value={amount} onChange={onKeypad} onToggleSign={toggleSign} />
           {/* Nameless is not a dead end: the bar opens the name field instead of sitting there greyed out. */}
           <ConfirmBar amount={shown} label={valid ? (existing ? (changed ? t("account.confirm.setBalance") : t("account.confirm.save")) : t("account.confirm.add")) : t("account.confirm.name")} onPress={valid ? commit : pickName} />

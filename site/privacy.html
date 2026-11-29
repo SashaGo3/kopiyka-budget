@@ -78,7 +78,7 @@
         <div class="wrap">
           <a class="doc-back" href="index.html">&#8592; Kopiyka Budget</a>
           <h1>Kopiyka Budget — Privacy Policy</h1>
-          <p><em>Last updated: 20 October 2026</em></p>
+          <p><em>Last updated: 29 November 2026</em></p>
           <p>Kopiyka Budget (&quot;Kopiyka&quot;, the app) is an open-source app published by its maintainer (&quot;the developer&quot;). The source code and the issue tracker are at the repository linked below.</p>
           <p><strong>Kopiyka does not collect any personal data.</strong> There is no account, no server, and no way for the
           developer to see what you enter. This page explains where your data actually lives and what the
@@ -98,8 +98,12 @@
           </tr>
           </thead>
           <tbody><tr>
-          <td>Accounts, transactions, categories, tags, budgets, recurring rules, debts, notes, and your preferences</td>
+          <td>Accounts (deposits included), transactions, categories, tags, budgets, recurring rules, debts, notes, and your preferences</td>
           <td>A database file inside the app on your device</td>
+          </tr>
+          <tr>
+          <td>Friends you split bills with: the name you typed or picked from Contacts, and what each owes</td>
+          <td>The same database on your device</td>
           </tr>
           <tr>
           <td>The same data, in a form the Apple Watch app, the widgets and the Shortcuts actions can read</td>
@@ -125,15 +129,31 @@
           to your bank account. See the section on Shortcuts below for what it does instead.</li>
           <li>No selling, sharing, or transferring of your data, because the developer never has it.</li>
           </ul>
-          <h2>The one thing that leaves your phone</h2>
-          <p>Kopiyka makes a single kind of network request: an exchange rate lookup.</p>
-          <p>When you record something in a currency that differs from the account&#39;s currency and the app has
-          no rate stored for that day, it asks <strong>api.frankfurter.dev</strong> — a free public service that
-          publishes the European Central Bank&#39;s reference rates — for that rate.</p>
-          <p>The request contains two currency codes and a date. It contains no personal data, no identifier,
-          no account information, and no amount. Rates are then stored on your phone so the same day is
-          never asked for twice, and if you are offline the app falls back to the last rate it knows.</p>
-          <p>If you only ever use one currency, this request never happens at all.</p>
+          <h2>What leaves your phone</h2>
+          <p>Nothing you enter is ever sent to the developer. Kopiyka itself makes only the requests below, each
+          only when you use the feature it belongs to. None of them carries an identifier, an account or
+          anything you recorded beyond what is described.</p>
+          <p><strong>Exchange rates.</strong> When you record something in a currency that differs from the account&#39;s
+          currency and the app has no rate stored for that day, it asks <strong>api.frankfurter.dev</strong> — a free
+          public service that publishes the European Central Bank&#39;s reference rates — and, for currencies
+          the European Central Bank does not publish (the Ukrainian hryvnia, for example), <strong>api.nbp.pl</strong>,
+          the National Bank of Poland&#39;s public rate table. The request contains two currency codes and a
+          date: no amount, nothing else. Rates are stored on your phone so the same day is never asked for
+          twice, and offline the app falls back to the last rate it knows. If you only ever use one currency,
+          this never happens.</p>
+          <p><strong>A website&#39;s icon.</strong> When you choose a picture for a recurring payment by typing a website
+          (&quot;netflix.com&quot;), Kopiyka downloads that website&#39;s own icon from that website, once, the way a
+          browser would. The website sees an ordinary request from your phone; it is not told why. The icon
+          is then kept in your database and never fetched again. If you never type a website there, this
+          never happens.</p>
+          <p><strong>Place names (Apple).</strong> With location turned on, a place name for an entry, and the position of an
+          address printed on a receipt, are looked up through Apple&#39;s own maps service (the same one Apple
+          Maps uses), as is a place you search for when you pin an entry on the map. That request goes to
+          Apple, under Apple&#39;s privacy policy, never to the developer. With location off, it never happens.</p>
+          <p><strong>Reading receipts and notifications stays on the phone.</strong> The text on a receipt photo is read with
+          Apple&#39;s on-device text recognition, and its lines are understood by Apple&#39;s on-device model where
+          your iPhone has one. A bank notification handed over by your Shortcuts automation is read the same
+          way. Neither leaves the device.</p>
           <h2>Permissions</h2>
           <p>Each of these is optional. Kopiyka works without any of them, and you can change your mind at any
           time in the iOS Settings app.</p>
@@ -141,13 +161,20 @@
           <li><strong>Location (while using the app).</strong> Off until you turn it on. When enabled, Kopiyka attaches a
           rough location to an entry you log, and uses it to suggest the category you last chose at that
           same place — so the coffee shop you visit every week fills itself in. The location is written
-          into your own database on the phone and is never transmitted. You can also set a &quot;home&quot;
+          into your own database on the phone and is never sent to the developer; only the lookup of a
+          place name goes to Apple&#39;s maps service, as described above. You can also set a &quot;home&quot;
           location, where no suggestion is made because anything can be bought there.</li>
           <li><strong>Camera.</strong> Used only to photograph a receipt and attach it to a transaction.</li>
-          <li><strong>Photo library.</strong> Used only to attach a receipt picture you have already taken.</li>
-          <li><strong>Notifications.</strong> Used only for reminders scheduled on your own device: a recurring payment
-          coming up, or a debt falling due. Kopiyka has no push notification server and cannot send you
-          anything from the internet.</li>
+          <li><strong>Photo library.</strong> Used only to attach a receipt picture you have already taken, or to choose a
+          picture as a recurring payment&#39;s icon.</li>
+          <li><strong>Contacts.</strong> Kopiyka never asks for access to your contacts. &quot;From Contacts&quot;, when you add a
+          friend to split a bill with, opens Apple&#39;s own contact picker: the app receives only the one
+          contact you tap, keeps that person&#39;s name (and the contact&#39;s identifier, to recognise them next
+          time) and nothing else from your address book.</li>
+          <li><strong>Notifications.</strong> Used only for notices scheduled or posted on your own device: a recurring
+          payment coming up, a debt or a deposit falling due, payments waiting to be checked, and the
+          payments your Shortcuts automation has just logged. Kopiyka has no push notification server and
+          cannot send you anything from the internet.</li>
           </ul>
           <h2>The Shortcuts automation (beta)</h2>
           <p>iOS never gives an app your card transactions. What it does allow is an automation you build

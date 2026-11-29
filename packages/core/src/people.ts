@@ -156,11 +156,36 @@ export function personBalances(db: SqlDriver, personId?: string): PersonBalance[
     .sort((a, b) => a.currency.localeCompare(b.currency));
 }
 
+/**
+ * What a friend's row is, by its sign and its `source`:
+ * - "share": their part of something you paid (going out);
+ * - "repaid": them paying you back (coming in);
+ * - "lent": they paid your part of a bill (coming in, `source` "paid-by" — the split where a friend paid);
+ * - "paidThem": you paying them back (going out, `source` "repay").
+ */
+export type PersonLineKind = "share" | "repaid" | "lent" | "paidThem";
+
+export function personLineKind(row: Pick<Transaction, "amount_minor" | "source">): PersonLineKind {
+  if (row.amount_minor < 0) return row.source === REPAY_SOURCE ? "paidThem" : "share";
+  return row.source === PAID_BY_SOURCE ? "lent" : "repaid";
+}
+
+/** `source` of a repayment, either way (DATA.md rule 9). */
+export const REPAY_SOURCE = "repay";
+/** `source` of the row saying a friend paid your part of a bill. */
+export const PAID_BY_SOURCE = "paid-by";
+
+/**
+ * The rows the transaction list leaves out: money between you and a friend that is not a purchase —
+ * a repayment either way, or a friend paying your part. Each is shown with the purchase it belongs
+ * to (`purchaseLinks`) and on the friend's page instead. `t` is the transactions alias.
+ */
+export const NOT_REPAYMENT = `NOT (t.person_id IS NOT NULL AND (t.amount_minor > 0 OR COALESCE(t.source, '')='${REPAY_SOURCE}'))`;
+
 export interface PersonLine {
   row: Transaction;
   currency: string;
-  /** "share": their part of something you paid. "repaid": money from them. */
-  kind: "share" | "repaid";
+  kind: PersonLineKind;
   /** The purchase a share came from, when it is still there. */
   purchase: Transaction | null;
   items: ShareItem[];
@@ -179,7 +204,7 @@ export function personHistory(db: SqlDriver, personId: string): PersonLine[] {
     running.set(currency, balance);
     const purchase = row.share_of ? getRow(db, "transactions", row.share_of) ?? null : null;
     return {
-      row: row as Transaction, currency, kind: row.amount_minor < 0 ? "share" : "repaid",
+      row: row as Transaction, currency, kind: personLineKind(row),
       purchase: purchase && !purchase.deleted ? purchase : null, items: shareItems(row.items), balance_minor: balance,
     };
   });
@@ -239,4 +264,60 @@ export function letItGo(db: SqlDriver, personId: string, currency: string, o: { 
     }
     return owed - left;
   });
+}
+
+/**
+ * How much of each of a friend's rows in `currency` the rows going the other way have covered,
+ * oldest first: a repayment pays off the oldest share, and your paying them back covers the oldest
+ * bill they paid for you. Keyed by row id; a row not in the map is not covered at all.
+ */
+export function coveredRows(db: SqlDriver, personId: string, currency: string): Map<string, number> {
+  const lines = personHistory(db, personId).filter((l) => l.currency === currency);
+  const out = new Map<string, number>();
+  for (const sign of [-1, 1]) {
+    // Rows of this sign are covered by the opposite sign's total.
+    let left = lines.filter((l) => Math.sign(l.row.amount_minor) === -sign).reduce((a, l) => a + Math.abs(l.row.amount_minor), 0);
+    for (const l of lines) {
+      if (Math.sign(l.row.amount_minor) !== sign || left <= 0) continue;
+      const c = Math.min(Math.abs(l.row.amount_minor), left);
+      out.set(l.row.id, c);
+      left -= c;
+    }
+  }
+  return out;
+}
+
+/**
+ * The purchase a repayment of `direction` belongs to: money in (+1) pays off the oldest share still
+ * open, money out (−1) the oldest bill they paid for you. That purchase is what the repayment's
+ * `share_of` names, so it is listed with it. Null when nothing is open that way.
+ */
+export function repayTarget(db: SqlDriver, personId: string, currency: string, direction: 1 | -1): string | null {
+  const covered = coveredRows(db, personId, currency);
+  const open = personHistory(db, personId).find((l) => l.currency === currency && Math.sign(l.row.amount_minor) === -direction
+    && (covered.get(l.row.id) ?? 0) < Math.abs(l.row.amount_minor) && (l.kind === "share" || l.kind === "lent"));
+  return open?.row.share_of ?? null;
+}
+
+/** Money between you and a friend about one purchase, with how much of each share is paid back. */
+export interface PurchaseLink { row: Transaction; kind: PersonLineKind; currency: string; covered_minor: number }
+
+/** Every friend's row tied to a purchase — the shares carved from it and the repayments of them. */
+export function purchaseLinks(db: SqlDriver, purchaseId: string): PurchaseLink[] {
+  const rows = db.all(
+    `SELECT t.*, a.currency FROM transactions t JOIN accounts a ON a.id=t.account_id
+     WHERE t.deleted=0 AND t.share_of=? AND t.person_id IS NOT NULL ORDER BY t.date, t.rowid`, [purchaseId]) as unknown as (Transaction & { currency: string })[];
+  const cover = new Map<string, Map<string, number>>();
+  return rows.map(({ currency, ...row }) => {
+    const k = `${row.person_id}|${currency}`;
+    if (!cover.has(k)) cover.set(k, coveredRows(db, row.person_id!, currency));
+    return { row: row as Transaction, kind: personLineKind(row), currency, covered_minor: cover.get(k)!.get(row.id) ?? 0 };
+  });
+}
+
+/** How many friends owe you something, and how many you owe — for the line under "Friends". */
+export function owingCounts(balances: PersonBalance[]): { owe_you: number; you_owe: number } {
+  const them = new Set<string>(), me = new Set<string>();
+  for (const b of balances) (b.owed_minor > 0 ? them : me).add(b.person_id);
+  return { owe_you: them.size, you_owe: me.size };
 }

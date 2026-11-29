@@ -214,6 +214,7 @@ export default function RootLayout() {
           <Stack.Screen name="tosplit" options={{ ...pushed, title: t("people.toSplit.title"), headerBackTitle: t("common.back") }} />
           <Stack.Screen name="transaction/[id]" options={fit} />
           <Stack.Screen name="transaction/split" options={modal} />
+          <Stack.Screen name="shares/[id]" options={modal} />
           {/* A list that has to be read before it is agreed to, so a full card rather than a sheet. */}
           <Stack.Screen name="transaction/bulk" options={modal} />
           <Stack.Screen name="transfer/[id]" options={fit} />

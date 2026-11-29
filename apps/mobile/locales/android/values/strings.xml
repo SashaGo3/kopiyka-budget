@@ -80,6 +80,18 @@
   <string name="native_intents_shortcut_logPayment">Log payment</string>
   <string name="native_intents_shortcut_scanReceipt">Scan receipt</string>
   <string name="native_intents_whichCategory">Which category?</string>
+  <plurals name="native_notify_batchAttention">
+    <item quantity="one">%1$d needs a look</item>
+    <item quantity="other">%1$d need a look</item>
+  </plurals>
+  <plurals name="native_notify_batchMore">
+    <item quantity="one">and %1$d more</item>
+    <item quantity="other">and %1$d more</item>
+  </plurals>
+  <plurals name="native_notify_batchTitle">
+    <item quantity="one">%1$d payment</item>
+    <item quantity="other">%1$d payments</item>
+  </plurals>
   <string name="native_notify_check">Recognised as %1$s — tap to check.</string>
   <plurals name="native_notify_eveningBody">
     <item quantity="one">%1$d payment is waiting for a category. Tap to go through them.</item>

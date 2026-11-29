@@ -111,7 +111,7 @@ The user's standing rule, and `test/buttons.test.ts` holds buttons to it.
 | A sheet's title bar | `ModalHeader` (text actions) or `PickerHeader` (a picker's Done count) on `HeaderBar` |
 | A picker | `PickerList` / `PickerSections` + `PickerHeader` + `PickCheck`. Never hand-built |
 | An amount, a category, tags, a note | the `pick/*` sheets (`pick/amount` with `kind`). Reuse them; never a bespoke editor |
-| A group of rows | `Card` holding `Row` / `ToggleRow`, with `SectionHeader` above it and `Footnote` below |
+| A group of rows | `Card` holding `Row` / `ToggleRow`, with `SectionHeader` above it and `Footnote` below. `Card` has no padding of its own: a row built by hand inside it pads itself (`S.lg`), or the text touches the card's edges (`test/layout.test.ts`) |
 | The main action | `BigButton` or `ConfirmBar`. One per screen |
 | Choices | `Chip` in `ChipRow` (wrapping) or `ChipGrid` (fixed cells), `Segmented` for 2–4 modes |
 | Delete | `DeleteRow` under the confirm bar, plus a confirmation or an undo |
@@ -138,6 +138,13 @@ The user's standing rule, and `test/buttons.test.ts` holds buttons to it.
   because inside a presented screen the inset reads 0). A screen that places its own sides goes on
   `OWN_SIDES` there: a `SheetFrame` sheet pads only its top, so the keypad keeps the full width. Never do symmetric math on
   insets (`width - insets.left * 2`), and branch on the window's width, never on the device.
+
+- **Glass is for what stays put.** A `Glass` view under an `entering` animation starts at opacity 0
+  and is drawn with no material at all — bare text over the screen. A toast, a banner or anything else
+  that fades in takes a solid background (`C.card`, a hairline, `Elevation`). `test/layout.test.ts`
+  holds both this and the card inset.
+- **A new or reworked screen is looked at before it is handed over**: screenshots in light and dark
+  and at the largest text size. Typecheck and tests cannot see an edge a row runs into.
 
 ## 9. Dynamic Type
 

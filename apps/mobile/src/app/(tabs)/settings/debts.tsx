@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SymbolView } from "expo-symbols";
 import { BarButton, BottomBar, useScrollHide } from "@/components/BottomBar";
 import { Stack, router } from "expo-router";
-import { debtPaid, debtTotals, formatMinor, groupName, groupPeople, isOverdue, listDebts, listPeople, listRows, peopleGroups, personBalances, type Debt, type DebtTotal, type Person, type PersonBalance } from "@kopiyka/core";
+import { debtPaid, debtTotals, formatMinor, groupName, groupPeople, isOverdue, listDebts, listPeople, listRows, peopleGroups, personBalances, owingCounts, type Debt, type DebtTotal, type Person, type PersonBalance } from "@kopiyka/core";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
@@ -29,7 +29,7 @@ export default function DebtsSettings() {
     const balances = personBalances(db);
     const friends = listPeople(db).map((p) => ({ ...p, balances: balances.filter((b) => b.person_id === p.id) }))
       .sort((a, b) => Number(b.balances.length > 0) - Number(a.balances.length > 0));
-    return { debts, totals: debtTotals(debts), friends };
+    return { debts, totals: debtTotals(debts), friends, counts: owingCounts(balances) };
   });
   // Groups first-class in the list: each sits where its first member would, and owes what its
   // members owe added up, per currency (core/people.ts peopleGroups — a group of one is no group).
@@ -77,6 +77,13 @@ export default function DebtsSettings() {
           <SectionHeader right={data.friends.length > 1
             ? <Tap onPress={() => pickGroup()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("people.group.makeA11y")}><ButtonText style={styles.link}>{t("people.group.make")}</ButtonText></Tap>
             : undefined}>{t("people.list.title")}</SectionHeader>
+        ) : null}
+        {/* How many are on each side, before the names: "2 people owe you · you owe 1". */}
+        {data.counts.owe_you || data.counts.you_owe ? (
+          <Text style={styles.counts}>{[
+            data.counts.owe_you ? t("people.list.oweYouCount", { count: data.counts.owe_you }) : null,
+            data.counts.you_owe ? t("people.list.youOweCount", { count: data.counts.you_owe }) : null,
+          ].filter(Boolean).join(" · ")}</Text>
         ) : null}
         {entries.length ? (
           <Card>
@@ -180,6 +187,7 @@ function DebtRow({ d, first, today, settled }: { d: DebtWithAccount; first: bool
 const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   disabled: { opacity: 0.45 },
+  counts: { fontSize: 13, color: C.secondary, paddingHorizontal: S.xl, marginBottom: S.sm },
   link: { color: C.tint, fontSize: 15, fontWeight: "600" },
   members: { backgroundColor: C.bgGrouped, paddingLeft: S.lg },
   editGroup: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 44, paddingHorizontal: S.lg },

@@ -1,44 +1,103 @@
 {
   "card": {
-    "teaser": { "message": "What your money becomes in years", "note": "Forecast card on the Insights tab, first line." },
+    "teaser": {
+      "message": "What your money becomes in years",
+      "note": "Forecast card on the Insights tab, first line."
+    },
     "noData": "Siriusia needs a month or two of income and spending to read your future. The calculators work already."
   },
   "compact": {
-    "thousand": { "message": "{n}k", "note": "Chart axis label for thousands: \"350k\". n is already formatted.", "max": 8 },
-    "million": { "message": "{n}M", "note": "Chart axis label for millions: \"1.2M\". n is already formatted.", "max": 8 }
+    "thousand": {
+      "message": "{n}k",
+      "note": "Chart axis label for thousands: \"350k\". n is already formatted.",
+      "max": 8
+    },
+    "million": {
+      "message": "{n}M",
+      "note": "Chart axis label for millions: \"1.2M\". n is already formatted.",
+      "max": 8
+    }
   },
   "disclaimer": "A forecast, not a promise: markets go up and down, and Siriusia is a cat. The figures assume the same rates every year and no taxes or fees.",
   "setup": {
     "title": "Your numbers",
     "accounts": "Accounts",
-    "accountsAll": { "message": "All", "note": "Value of the Accounts row: every account counts.", "max": 16 },
+    "accountsAll": {
+      "message": "All",
+      "note": "Value of the Accounts row: every account counts.",
+      "max": 16
+    },
     "accountsSome": "{count, plural, one {# account} other {# accounts}}",
     "currency": "Currency",
-    "missing": { "message": "{list} left out: no exchange rate yet", "note": "list = \"USD, EUR\"." },
+    "missing": {
+      "message": "{list} left out: no exchange rate yet",
+      "note": "list = \"USD, EUR\"."
+    },
     "have": "You have now",
     "haveSub": "On these accounts",
     "monthly": "You put away a month",
     "yours": "Set by you",
-    "pace": { "message": "{count, plural, one {{income} in, {spend} out · last month} other {{income} in, {spend} out · last # months}}", "note": "Under \"You put away a month\": where the number comes from." }
+    "pace": {
+      "message": "{count, plural, one {{income} in, {spend} out · last month} other {{income} in, {spend} out · last # months}}",
+      "note": "Under \"You put away a month\": where the number comes from."
+    }
   },
   "tab": {
-    "you": { "message": "You", "note": "Forecast tab chip: your own forecast.", "max": 20 },
-    "grow": { "message": "Compound interest", "note": "Forecast tab chip.", "max": 24 },
-    "home": { "message": "A home", "note": "Forecast tab chip: the home-buying calculator.", "max": 20 },
-    "freedom": { "message": "Freedom", "note": "Forecast tab chip: financial independence.", "max": 20 },
-    "habit": { "message": "Small habits", "note": "Forecast tab chip: what cutting a category would grow into.", "max": 20 },
-    "inflation": { "message": "Inflation", "note": "Forecast tab chip.", "max": 20 }
+    "you": {
+      "message": "You",
+      "note": "Forecast tab chip: your own forecast.",
+      "max": 20
+    },
+    "grow": {
+      "message": "Compound interest",
+      "note": "Forecast tab chip.",
+      "max": 24
+    },
+    "home": {
+      "message": "A home",
+      "note": "Forecast tab chip: the home-buying calculator.",
+      "max": 20
+    },
+    "freedom": {
+      "message": "Freedom",
+      "note": "Forecast tab chip: financial independence.",
+      "max": 20
+    },
+    "habit": {
+      "message": "Small habits",
+      "note": "Forecast tab chip: what cutting a category would grow into.",
+      "max": 20
+    },
+    "inflation": {
+      "message": "Inflation",
+      "note": "Forecast tab chip.",
+      "max": 20
+    },
+    "soon": {
+      "message": "In 5 years",
+      "note": "First tab of Siriusia's forecast."
+    }
   },
-  "now": { "message": "Now", "note": "Left end of a forecast chart's axis.", "max": 12 },
+  "now": {
+    "message": "Now",
+    "note": "Left end of a forecast chart's axis.",
+    "max": 12
+  },
   "yearsCount": "{count, plural, one {# year} other {# years}}",
   "yearsLabel": "Years ahead",
   "never": "Not at this pace",
-  "inMonths": { "message": "{when} · in {span}", "note": "when = \"Feb 2029\", span = \"2 years 3 months\"." },
+  "inMonths": {
+    "message": "{when} · in {span}",
+    "note": "when = \"Feb 2029\", span = \"2 years 3 months\"."
+  },
   "milestones": "Milestones",
   "span": {
     "years": "{count, plural, one {# year} other {# years}}",
     "months": "{count, plural, one {# month} other {# months}}",
-    "both": { "message": "{years} {months}", "note": "\"2 years 3 months\"; both parts already formatted." }
+    "both": {
+      "message": "{years} {months}",
+      "note": "\"2 years 3 months\"; both parts already formatted."
+    }
   },
   "rate": {
     "market": "Invested, a year",
@@ -49,15 +108,27 @@
     "subtitle": "Prices rising {rate} a year"
   },
   "path": {
-    "market": { "message": "Invested at {rate}", "note": "Chart legend and row. rate = \"7%\"." },
-    "deposit": { "message": "Deposit at {rate}", "note": "Chart legend and row. rate = \"4%\"." },
+    "market": {
+      "message": "Invested at {rate}",
+      "note": "Chart legend and row. rate = \"7%\"."
+    },
+    "deposit": {
+      "message": "Deposit at {rate}",
+      "note": "Chart legend and row. rate = \"4%\"."
+    },
     "mattress": "Under the mattress"
   },
   "you": {
-    "says": { "message": "{count, plural, one {At your pace, in # year: {amount}. {grew} of it is growth.} other {At your pace, in # years: {amount}. {grew} of it is growth.}}", "note": "Siriusia's speech bubble on the You tab." },
+    "says": {
+      "message": "{count, plural, one {At your pace, in # year: {amount}. {grew} of it is growth.} other {At your pace, in # years: {amount}. {grew} of it is growth.}}",
+      "note": "Siriusia's speech bubble on the You tab."
+    },
     "negative": "More goes out than comes in, so this is only the money you have. Set what you could put away a month below.",
     "paths": "{count, plural, one {Your money in # year} other {Your money in # years}}",
-    "at": { "message": "Year {year}: invested {market} · deposit {deposit} · mattress {mattress}", "note": "Line above the chart for the touched year." },
+    "at": {
+      "message": "Year {year}: invested {market} · deposit {deposit} · mattress {mattress}",
+      "note": "Line above the chart for the touched year."
+    },
     "putInSub": "Only what you put in"
   },
   "nudge": {
@@ -73,14 +144,23 @@
     "monthly": "Add every month",
     "mine": "Use my own numbers",
     "raise": "Raise the monthly amount, a year",
-    "says": { "message": "{count, plural, one {In # year: {total}. {grew} of it grew on its own.} other {In # years: {total}. {grew} of it grew on its own.}}", "note": "Siriusia's speech bubble on the Compound interest tab." },
+    "says": {
+      "message": "{count, plural, one {In # year: {total}. {grew} of it grew on its own.} other {In # years: {total}. {grew} of it grew on its own.}}",
+      "note": "Siriusia's speech bubble on the Compound interest tab."
+    },
     "result": "{count, plural, one {After # year} other {After # years}}",
-    "at": { "message": "Year {year}: {total} · you put in {put}, it grew {grew}", "note": "Line above the columns for the touched year." },
+    "at": {
+      "message": "Year {year}: {total} · you put in {put}, it grew {grew}",
+      "note": "Line above the columns for the touched year."
+    },
     "youPut": "You put in",
     "itGrew": "It grew on its own",
     "total": "You end up with",
     "real": "In today's money ({rate} inflation)",
-    "doubles": { "message": "Money doubles every {years} years", "note": "years is a formatted decimal, \"10.2\"." },
+    "doubles": {
+      "message": "Money doubles every {years} years",
+      "note": "years is a formatted decimal, \"10.2\"."
+    },
     "doublesSub": "At this rate, without adding anything",
     "cross": "From year {year} it earns more than you add",
     "noCross": "It does not earn more than you add yet",
@@ -126,7 +206,11 @@
     "progress": "{pct}% there · you have {have}",
     "withdraw": "Taken out a year",
     "road": "The road there",
-    "line": { "message": "Freedom", "note": "Label on the target line of the chart.", "max": 16 },
+    "line": {
+      "message": "Freedom",
+      "note": "Label on the target line of the chart.",
+      "max": 16
+    },
     "at": "Year {year}: {total} · {pct}% of the way",
     "saveMore": "Save {amount} more a month",
     "sooner": "Free {span} sooner",
@@ -137,7 +221,11 @@
   },
   "habit": {
     "which": "What could you spend less on?",
-    "other": { "message": "Other", "note": "Chip that opens the category picker.", "max": 16 },
+    "other": {
+      "message": "Other",
+      "note": "Chip that opens the category picker.",
+      "max": 16
+    },
     "none": "Pick a category to see what it would grow into.",
     "average": "{category}, a month",
     "averageSub": "Average of the last six months",
@@ -151,15 +239,25 @@
     "says": "{count, plural, one {In # year, {amount} will buy only what {real} buys today.} other {In # years, {amount} will buy only what {real} buys today.}}",
     "title": "What your money is worth",
     "rate": "Prices rise, a year",
-    "today": { "message": "Today", "note": "Label on the line marking today's value.", "max": 16 },
+    "today": {
+      "message": "Today",
+      "note": "Label on the line marking today's value.",
+      "max": 16
+    },
     "at": "Year {year}, in today's money: invested {market} · deposit {deposit} · cash {cash}",
     "keep": "{count, plural, one {Needed in # year} other {Needed in # years}}",
     "keepSub": "To buy what your money buys today",
     "hint": "Above the “Today” line, money keeps its worth; below it, money quietly loses it."
   },
   "goal": {
-    "of": { "message": "of {target}", "note": "Goal card: \"<balance> of 20 000 PLN\"." },
-    "by": { "message": "by {deadline}", "note": "Goal card, after the account name: \"Savings · by 1 Jun 2027\"." },
+    "of": {
+      "message": "of {target}",
+      "note": "Goal card: \"<balance> of 20 000 PLN\"."
+    },
+    "by": {
+      "message": "by {deadline}",
+      "note": "Goal card, after the account name: \"Savings · by 1 Jun 2027\"."
+    },
     "done": "Goal reached. Siriusia is proud of you.",
     "onTrack": "On track: {when} at this pace, before {deadline}",
     "behind": "Behind: needs {need} a month, you put away {pace}",
@@ -168,7 +266,11 @@
     "stalledBy": "Nothing has gone in lately · {need} a month makes it by {deadline}",
     "open": "At {pace} a month: {when}",
     "road": "The road there",
-    "target": { "message": "Goal", "note": "Label on the target line of the chart.", "max": 16 },
+    "target": {
+      "message": "Goal",
+      "note": "Label on the target line of the chart.",
+      "max": 16
+    },
     "atPast": "{month}: {amount}",
     "atAhead": "{month}, at this pace: {amount}",
     "pace": "Goes in a month, on average",
@@ -184,5 +286,75 @@
     "milestone": "{pct}% · {amount}",
     "reachedIn": "Reached in {when}",
     "etaIn": "{count, plural, one {{when}, in # month} other {{when}, in # months}}"
+  },
+  "soon": {
+    "says": {
+      "message": "{count, plural, one {In a year you will have about {amount}.} other {In # years you will have about {amount}.}}",
+      "note": "Siriusia's sentence."
+    },
+    "ask": {
+      "message": "How much will you put away?",
+      "note": "Section header."
+    },
+    "monthly": {
+      "message": "Every month",
+      "note": "Row with the monthly amount."
+    },
+    "monthlySub": {
+      "message": "What you save now, on average. Tap to change.",
+      "note": "Under the monthly amount."
+    },
+    "result": {
+      "message": "{count, plural, one {In a year} other {In # years}}",
+      "note": "Section header."
+    },
+    "at": {
+      "message": "Year {year}: {total}",
+      "note": "VoiceOver for a bar."
+    },
+    "saved": {
+      "message": "What you have and put away",
+      "note": "Legend."
+    },
+    "interest": {
+      "message": "Deposit interest",
+      "note": "Legend."
+    },
+    "total": {
+      "message": "You will have",
+      "note": "Row."
+    },
+    "now": {
+      "message": "You have now",
+      "note": "Row."
+    },
+    "nowSub": {
+      "message": "{amount} of it on deposits",
+      "note": "Under the row."
+    },
+    "put": {
+      "message": "Put away at {amount} a month",
+      "note": "Row."
+    },
+    "depositsGrow": {
+      "message": "Deposits will earn",
+      "note": "Row."
+    },
+    "deposits": {
+      "message": "Your deposits then",
+      "note": "Section header."
+    },
+    "ends": {
+      "message": "ends {when}",
+      "note": "Under a deposit."
+    },
+    "addDeposit": {
+      "message": "Add a deposit",
+      "note": "Row when there are none."
+    },
+    "addDepositSub": {
+      "message": "Its rate is counted here, and you are reminded before it ends.",
+      "note": "Under the row."
+    }
   }
 }

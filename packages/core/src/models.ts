@@ -5,7 +5,7 @@ export interface Synced {
   deleted: 0 | 1;
 }
 
-export type AccountType = "cash" | "bank" | "card" | "investment" | "savings" | "other";
+export type AccountType = "cash" | "bank" | "card" | "investment" | "savings" | "deposit" | "other";
 
 /**
  * Every account belongs to a group: the scope picker, the Accounts screen and the account pickers
@@ -40,6 +40,8 @@ export interface Account extends Synced {
    * sheet. What lets a bank notification name the account, and a transfer's other side be one of yours.
    */
   numbers: string;
+  /** A deposit's terms (v28), JSON `DepositTerms` read through `depositOf` (deposits.ts); NULL on any other account. */
+  deposit?: string | null;
 }
 
 export interface Category extends Synced {
@@ -161,6 +163,8 @@ export interface Transaction extends Synced {
   items?: string | null;
   /** 1 = marked to be split later (the To split queue); cleared when it is split. */
   to_split?: 0 | 1;
+  /** What was worked out before "Later" (v28), JSON `SplitDraft` read through `splitDraft` (bill.ts); cleared by the split. */
+  split_draft?: string | null;
   /**
    * What the bank's notification said about this payment — the reference, the shop and town as
    * printed, the original currency — written by the notification automation and never edited in the

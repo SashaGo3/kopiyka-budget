@@ -84,7 +84,7 @@ export function emitSwift(locales: Map<string, Locale>): Record<string, string> 
   for (const e of entries) {
     const args = orderedArgs(parse(e.message));
     const localizations: Record<string, unknown> = {};
-    for (const { code } of config.languages) {
+    for (const { code } of config.languages.filter((l) => locales.has(l.code))) {
       const m = locales.get(code)?.get(e.key);
       if (!m) continue;
       const form = nativeForm(m.message, args);

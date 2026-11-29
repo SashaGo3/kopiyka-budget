@@ -1,0 +1,27 @@
+{
+  "divide": "Бөлүү",
+  "multiply": "Көбөйтүү",
+  "subtract": "Кемитүү",
+  "add": "Кошуу",
+  "changeSign": "Белгини өзгөртүү",
+  "delete": "Өчүрүү",
+  "clear": "Тазалоо",
+  "clearTitle": "Сумманы тазалоо керекпи?",
+  "decimal": "Ондук бөлүү белгиси",
+  "decimalTyping": "Ондук бөлүү белгиси, бөлчөк бөлүгү жазылууда",
+  "decimalWhole": "Ондук бөлүү белгиси, бүтүн бөлүгү жазылууда",
+  "category": "Категория",
+  "categoryA11y": "Категория: {name}",
+  "categoryNone": "Категория: жок",
+  "tags": "Тегдер",
+  "tagsA11y": "Тегдер: {names}",
+  "amount": {
+    "title": "Сумма",
+    "tooMuch": "Бул бар суммадан көп",
+    "available": "{amount} {currency} бар",
+    "othersEach": "Калгандарына: ар бирине {amount} {currency}",
+    "yoursLeft": "Сага: {amount} {currency}",
+    "tooMuchShort": "Бар суммадан көп",
+    "use": "Бул сумманы колдонуу"
+  }
+}

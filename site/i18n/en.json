@@ -87,7 +87,7 @@
   "site.openSource.title": "Open source",
   "site.privacy.policy": "Privacy Policy",
   "site.privacy.terms": "Terms of Use",
-  "site.privacy.text": "There's no account and no server, so there's nothing to collect. The app goes online for one thing only: exchange rates from the European Central Bank.",
+  "site.privacy.text": "There's no account and no server, so there's nothing to collect. Nothing you enter ever goes online. The app only asks for exchange rates, a website’s icon when you type one, and, with location on, Apple’s maps for a place’s name.",
   "site.privacy.title": "Privacy",
   "site.shots.budgets.alt": "Budgets for a month that runs from one payday to the next",
   "site.shots.data.alt": "Data management: iCloud backups, exports and receipt photos",

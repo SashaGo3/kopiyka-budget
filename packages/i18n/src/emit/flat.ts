@@ -14,7 +14,7 @@ export function emitFlat(locales: Map<string, Locale>, output: Output): Record<s
   const source = locales.get(config.source)!;
   const keys = [...source.values()].filter((e) => outputsOf(e.namespace).includes(output)).map((e) => e.key).sort();
   const out: Record<string, Record<string, string>> = {};
-  for (const { code } of config.languages) {
+  for (const { code } of config.languages.filter((l) => locales.has(l.code))) {
     const locale = locales.get(code)!;
     out[code] = Object.fromEntries(keys.map((k) => [k, plainText(parse(locale.get(k)?.message ?? source.get(k)!.message))]));
   }
@@ -34,7 +34,7 @@ export function emitFlat(locales: Map<string, Locale>, output: Output): Record<s
 export function emitExpo(locales: Map<string, Locale>): Record<string, string> {
   const flat = emitFlat(locales, "expo");
   const files: Record<string, string> = {};
-  for (const { code } of config.languages) {
+  for (const { code } of config.languages.filter((l) => locales.has(l.code))) {
     const ios: Record<string, string> = {};
     for (const [key, text] of Object.entries(flat[code]!)) {
       const last = key.split(".").pop()!;

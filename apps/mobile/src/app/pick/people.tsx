@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { createPerson, listPeople, save, type Person } from "@kopiyka/core";
+import { createPerson, groupName, listPeople, peopleGroups, save, type Person } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { PickerHeader, PickerList, Tap } from "@/components/ui";
@@ -16,7 +16,9 @@ import { t } from "@/i18n";
  * Anyone can be added by typing their name — nobody has to be in Contacts. "From Contacts" opens the
  * system's own picker, which hands over only the one contact tapped and needs no permission; the
  * name is what is kept (and the contact's id, only to recognise them if they are picked again).
- * The ones picked most often come first, so a group you go out with is three taps at the top.
+ * The ones picked most often come first, so a group you go out with is three taps at the top — and
+ * friends kept together (a couple, flatmates: Debts → Group) are offered as one row above them, which
+ * picks or drops the whole group at once.
  */
 export default function PickPeople() {
   const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
@@ -29,6 +31,7 @@ export default function PickPeople() {
     return listPeople(db).map((p) => ({ ...p, uses: uses.get(p.id) ?? 0 }))
       .sort((a, b) => Number(initial.has(b.id)) - Number(initial.has(a.id)) || b.uses - a.uses || a.sort - b.sort);
   }, [initial]);
+  const groups = useQuery((db) => [...peopleGroups(listPeople(db)).entries()].map(([id, members]) => ({ id, members })), []);
   const name = q.trim();
   const filtered = name ? people.filter((p) => p.name.toLowerCase().includes(name.toLowerCase())) : people;
   const canCreate = !!name && !people.some((p) => p.name.toLowerCase() === name.toLowerCase());
@@ -84,6 +87,19 @@ export default function PickPeople() {
             <SymbolView name="person.crop.circle.badge.plus" size={22} tintColor={C.tint} />
             <Text style={[styles.name, { color: C.tint }]}>{t("people.pick.contacts")}</Text>
           </Tap>
+          {!name ? groups.map((g) => {
+            const ids = g.members.map((m) => m.id);
+            const all = ids.every((x) => chosen.includes(x));
+            const label = groupName(g.members.map((m) => m.name), t("people.group.and"));
+            return (
+              <Tap key={g.id} onPress={() => setChosen((c) => (all ? c.filter((x) => !ids.includes(x)) : [...c, ...ids.filter((x) => !c.includes(x))]))} style={styles.row}
+                accessibilityRole="button" accessibilityLabel={t("people.group.a11y", { name: label, count: ids.length })} accessibilityState={{ selected: all }}>
+                <View style={styles.stack}>{g.members.slice(0, 2).map((m, i) => <View key={m.id} style={i ? styles.second : null}><PersonAvatar person={m} size={28} /></View>)}</View>
+                <Text style={styles.name}>{label}</Text>
+                <SymbolView name={all ? "checkmark.circle.fill" : "circle"} size={22} tintColor={all ? C.tint : C.tertiary} />
+              </Tap>
+            );
+          }) : null}
         </PickerHeader>
       }
       renderItem={({ item: p }) => {
@@ -106,5 +122,7 @@ const styles = themed(() => StyleSheet.create({
   input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52 },
   name: { flex: 1, fontSize: 17, color: C.label },
+  stack: { flexDirection: "row", width: 40 },
+  second: { marginLeft: -16 },
   empty: { fontSize: 15, color: C.secondary, textAlign: "center", padding: S.xl },
 }));

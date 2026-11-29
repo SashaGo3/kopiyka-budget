@@ -18,6 +18,20 @@ export interface Messages {
   "account.delete.body": undefined;
   "account.delete.row": undefined;
   "account.delete.title": undefined;
+  /** On a deposit's page: interest to the end of the term. */
+  "account.deposit.earns": { amount: string | number };
+  /** Chip with the end date. */
+  "account.deposit.ends": { day: string | number };
+  /** Chip on a deposit with no end date. */
+  "account.deposit.endsChip": undefined;
+  /** On a deposit's page. */
+  "account.deposit.endsIn": { count: number; day: string | number };
+  /** Chip with the deposit's rate. */
+  "account.deposit.rate": { rate: string | number };
+  /** Chip on a deposit with no rate yet. */
+  "account.deposit.rateChip": undefined;
+  /** Title of the field. */
+  "account.deposit.rateTitle": undefined;
   "account.editTitle": undefined;
   /** Same chip when the account is left out of net worth. */
   "account.excluded": undefined;
@@ -50,10 +64,14 @@ export interface Messages {
   "account.screen.edit": undefined;
   "account.screen.expense": undefined;
   "account.screen.income": undefined;
+  /** Chip on a deposit, savings or investment account: a transfer into it. */
+  "account.screen.topUp": undefined;
   "account.screen.transfer": undefined;
   "account.type.bank": undefined;
   "account.type.card": undefined;
   "account.type.cash": undefined;
+  /** Account type. */
+  "account.type.deposit": undefined;
   "account.type.investment": undefined;
   "account.type.other": undefined;
   "account.type.savings": undefined;
@@ -964,6 +982,40 @@ export interface Messages {
   "future.setup.pace": { count: number; income: string | number; spend: string | number };
   "future.setup.title": undefined;
   "future.setup.yours": undefined;
+  /** Row when there are none. */
+  "future.soon.addDeposit": undefined;
+  /** Under the row. */
+  "future.soon.addDepositSub": undefined;
+  /** Section header. */
+  "future.soon.ask": undefined;
+  /** VoiceOver for a bar. */
+  "future.soon.at": { year: string | number; total: string | number };
+  /** Section header. */
+  "future.soon.deposits": undefined;
+  /** Row. */
+  "future.soon.depositsGrow": undefined;
+  /** Under a deposit. */
+  "future.soon.ends": { when: string | number };
+  /** Legend. */
+  "future.soon.interest": undefined;
+  /** Row with the monthly amount. */
+  "future.soon.monthly": undefined;
+  /** Under the monthly amount. */
+  "future.soon.monthlySub": undefined;
+  /** Row. */
+  "future.soon.now": undefined;
+  /** Under the row. */
+  "future.soon.nowSub": { amount: string | number };
+  /** Row. */
+  "future.soon.put": { amount: string | number };
+  /** Section header. */
+  "future.soon.result": { count: number };
+  /** Legend. */
+  "future.soon.saved": undefined;
+  /** Siriusia's sentence. */
+  "future.soon.says": { count: number; amount: string | number };
+  /** Row. */
+  "future.soon.total": undefined;
   /** "2 years 3 months"; both parts already formatted. */
   "future.span.both": { years: string | number; months: string | number };
   "future.span.months": { count: number };
@@ -978,6 +1030,8 @@ export interface Messages {
   "future.tab.home": undefined;
   /** Forecast tab chip. */
   "future.tab.inflation": undefined;
+  /** First tab of Siriusia's forecast. */
+  "future.tab.soon": undefined;
   /** Forecast tab chip: your own forecast. */
   "future.tab.you": undefined;
   "future.yearsCount": { count: number };
@@ -1419,6 +1473,14 @@ export interface Messages {
   "notify.debt.todayTitle": { person: string | number };
   /** Title of a debt reminder the day before it is due; person is who the debt is with. */
   "notify.debt.tomorrowTitle": { person: string | number };
+  /** Notification body. */
+  "notify.deposit.endsBody": undefined;
+  /** Notification on the day a deposit ends. */
+  "notify.deposit.endsTitle": { name: string | number };
+  /** Notification body. */
+  "notify.deposit.soonBody": { date: string | number };
+  /** Notification a week before a deposit ends. */
+  "notify.deposit.soonTitle": { name: string | number };
   /** count is how many entries wait in the Pending queue. */
   "notify.pending.body": { count: number };
   /** Title of the evening reminder (default 22:00) scheduled while entries wait in the Pending queue. */
@@ -1545,6 +1607,24 @@ export interface Messages {
   "pending.transfer.fill": undefined;
   /** Title of a pending transfer between two of your accounts, found in bank notifications. */
   "pending.transfer.title": undefined;
+  /** Under the shared receipt lines. */
+  "people.bill.hint": undefined;
+  /** VoiceOver label of a receipt line chip. */
+  "people.bill.itemA11y": { name: string | number; amount: string | number };
+  /** VoiceOver hint of a receipt line chip. */
+  "people.bill.itemHint": undefined;
+  /** In the shared split text's first line. */
+  "people.bill.paidBy": { name: string | number };
+  /** Link under the friends: sends who owes what. */
+  "people.bill.share": undefined;
+  /** First line of the shared split text. */
+  "people.bill.shareTitle": undefined;
+  /** Header over the receipt lines nobody has taken yet. */
+  "people.bill.shared": undefined;
+  /** When every receipt line is given to someone. */
+  "people.bill.sharedEmpty": undefined;
+  /** Last line under each person in the shared split text. */
+  "people.bill.sharedPart": { amount: string | number };
   /** Line on the card for the debts screen. */
   "people.card.debts": undefined;
   /** Subtitle of the Owed to you section on the Budgets reorder screen. */
@@ -1582,15 +1662,25 @@ export interface Messages {
   /** amount is "52,00 PLN". */
   "people.items.total": { amount: string | number };
   "people.list.even": undefined;
+  /** Line under Friends on Debts. */
+  "people.list.oweYouCount": { count: number };
   /** Under a friend's name when you owe them. */
   "people.list.owed": { amount: string | number };
   /** Under a friend's name; amount is "40,00 PLN". */
   "people.list.owes": { amount: string | number };
   /** Section header on the Debts screen and the Budgets card. */
   "people.list.title": undefined;
+  /** Line under Friends on Debts. */
+  "people.list.youOweCount": { count: number };
   /** Running balance after a history line; amount is "85,00 PLN". */
   "people.page.after": { amount: string | number };
   "people.page.history": undefined;
+  /** Button on a friend's page when you owe them. */
+  "people.page.iPaid": undefined;
+  /** Title over the calculator. */
+  "people.page.iPaidTitle": { name: string | number };
+  /** History line: the friend paid your part of a bill. */
+  "people.page.lent": { what: string | number };
   "people.page.letGo": undefined;
   "people.page.letGoAction": undefined;
   /** Confirmation; amount is "40,00 PLN". */
@@ -1602,14 +1692,21 @@ export interface Messages {
   "people.page.paidBack": undefined;
   /** Title over the calculator. */
   "people.page.paidBackTitle": { name: string | number };
+  /** History line for your repayment. */
+  "people.page.paidThem": undefined;
   "people.page.remind": undefined;
   /** One line of the reminder message. */
   "people.page.remindLine": { what: string | number; date: string | number; amount: string | number };
-  /** Message sent from the share sheet; lines are "Bistro, 7 Nov: 40,00 PLN" one per line. */
-  "people.page.remindText": { name: string | number; amount: string | number; lines: string | number };
-  "people.page.remove": undefined;
-  "people.page.removeBody": undefined;
-  "people.page.removeTitle": { name: string | number };
+  /** Reminder message; lines are "Bistro, 7 Nov: 40,00 PLN" one per line. */
+  "people.page.remindText1": { name: string | number; amount: string | number; lines: string | number };
+  /** Joking reminder message. */
+  "people.page.remindText2": { name: string | number; amount: string | number; lines: string | number };
+  /** Joking reminder message. */
+  "people.page.remindText3": { name: string | number; amount: string | number; lines: string | number };
+  /** Joking reminder message. */
+  "people.page.remindText4": { name: string | number; amount: string | number; lines: string | number };
+  /** Joking reminder message. */
+  "people.page.remindText5": { name: string | number; amount: string | number; lines: string | number };
   "people.page.rename": undefined;
   "people.page.renameTitle": undefined;
   /** A history line for money from the friend. */
@@ -1632,6 +1729,42 @@ export interface Messages {
   "people.row.repaid": { name: string | number };
   /** In place of a category on a friend's share of a purchase. */
   "people.row.share": { name: string | number };
+  /** Action sheet button that deletes a share or a repayment. */
+  "people.shares.delete": undefined;
+  /** Empty state. */
+  "people.shares.empty": undefined;
+  /** Footnote. */
+  "people.shares.hint": undefined;
+  /** Row title. */
+  "people.shares.kind.lent": { name: string | number };
+  /** Row title. */
+  "people.shares.kind.paidThem": { name: string | number };
+  /** Row title. */
+  "people.shares.kind.repaid": { name: string | number };
+  /** Row title. */
+  "people.shares.kind.share": { name: string | number };
+  /** Line on the entry sheet opening the friends' shares. */
+  "people.shares.line": { count: number };
+  /** VoiceOver. */
+  "people.shares.lineA11y": { count: number };
+  /** Section header over repayments. */
+  "people.shares.movesTitle": undefined;
+  /** Status of a share. */
+  "people.shares.open": undefined;
+  /** Action sheet button. */
+  "people.shares.openFriend": { name: string | number };
+  /** Status of a share. */
+  "people.shares.paid": undefined;
+  /** Status of a share paid in part. */
+  "people.shares.partly": { amount: string | number };
+  /** Section header. */
+  "people.shares.sharesTitle": undefined;
+  /** Title of the screen listing friends' shares and repayments of one purchase. */
+  "people.shares.title": undefined;
+  /** Status when a friend paid your part. */
+  "people.shares.youOweIt": undefined;
+  /** Status when a friend paid your part and you returned it. */
+  "people.shares.youPaid": undefined;
   "people.split.addItems": undefined;
   /** Link beside the friends header: opens the people picker to add or remove friends. */
   "people.split.edit": undefined;
@@ -1647,17 +1780,31 @@ export interface Messages {
   "people.split.items": { list: string | number };
   /** Line added to the entry's note; list is "Ola 40,00 PLN, Max 40,00 PLN". */
   "people.split.noteLine": { list: string | number };
+  /** Header over the friends' parts when one of them paid. */
+  "people.split.others": undefined;
   /** Section header over the friends' shares on the split screen. */
   "people.split.owes": undefined;
+  /** Under the name of the friend who paid. */
+  "people.split.paidAll": undefined;
+  /** Line added to the note when a friend paid; list is "Ola 40,00 PLN, you 62,00 PLN". */
+  "people.split.paidNoteLine": { name: string | number; total: string | number; list: string | number };
   "people.split.receiptA11y": undefined;
   "people.split.removeFriend": { name: string | number };
   "people.split.showReceipt": undefined;
+  /** Section header over the chips choosing who paid the bill. */
+  "people.split.whoPaid": undefined;
   /** One-tap suggestion while an event or trip with people runs; names are "Ola, Max". */
   "people.split.withEvent": { names: string | number };
   /** Button on the split screen. */
   "people.split.withFriends": undefined;
   /** Section header over your own parts once friends are in the split. */
   "people.split.you": undefined;
+  /** Inside a list in the note: "Ola 40,00 PLN, you 62,00 PLN". */
+  "people.split.youLower": undefined;
+  /** Chip and line for yourself among the people at the table. */
+  "people.split.youName": undefined;
+  /** Header over your own part when a friend paid the bill. */
+  "people.split.youOwe": { name: string | number };
   "people.toSplit.empty": undefined;
   "people.toSplit.emptyHint": undefined;
   /** Header button on the split screen: save the entry marked to split later. */
@@ -2289,6 +2436,8 @@ export interface Messages {
   /** Footer; version is "1.0.3 (43)". The app's name as the App Store shows it. */
   "settings.version": { version: string | number };
   "settingsLists.accounts.add": undefined;
+  /** Row on the Accounts screen. */
+  "settingsLists.accounts.addDeposit": undefined;
   "settingsLists.accounts.archived": undefined;
   /** Row subtitle of an archived account; type is "Card". */
   "settingsLists.accounts.archivedType": { type: string | number };
@@ -2306,9 +2455,13 @@ export interface Messages {
   "settingsLists.accounts.type.bank": undefined;
   "settingsLists.accounts.type.card": undefined;
   "settingsLists.accounts.type.cash": undefined;
+  /** Account type. */
+  "settingsLists.accounts.type.deposit": undefined;
   "settingsLists.accounts.type.investment": undefined;
   "settingsLists.accounts.type.other": undefined;
   "settingsLists.accounts.type.savings": undefined;
+  /** In a deposit's subtitle. */
+  "settingsLists.accounts.until": { day: string | number };
   "settingsLists.categories.add": undefined;
   "settingsLists.categories.addHere": undefined;
   "settingsLists.categories.archived": undefined;
@@ -3214,6 +3367,19 @@ export interface Messages {
   "whatsNew.notes.v1_1_2.taps": undefined;
   "whatsNew.notes.v1_1_2.types": undefined;
   "whatsNew.notes.v1_1_2.undo": undefined;
+  "whatsNew.notes.v1_1_3.deposits": undefined;
+  "whatsNew.notes.v1_1_3.fiveYears": undefined;
+  "whatsNew.notes.v1_1_3.forecastYears": undefined;
+  "whatsNew.notes.v1_1_3.friendInsets": undefined;
+  "whatsNew.notes.v1_1_3.friendPage": undefined;
+  "whatsNew.notes.v1_1_3.groups": undefined;
+  "whatsNew.notes.v1_1_3.kyrgyz": undefined;
+  "whatsNew.notes.v1_1_3.later": undefined;
+  "whatsNew.notes.v1_1_3.notifications": undefined;
+  "whatsNew.notes.v1_1_3.receiptSplit": undefined;
+  "whatsNew.notes.v1_1_3.repayments": undefined;
+  "whatsNew.notes.v1_1_3.undoToast": undefined;
+  "whatsNew.notes.v1_1_3.whoPaid": undefined;
   /** Beside an older version's heading, when more than one release is shown. */
   "whatsNew.skipped": undefined;
   "whatsNew.title": undefined;

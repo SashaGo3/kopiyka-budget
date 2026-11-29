@@ -60,7 +60,7 @@ export function suggestInsights(db: SqlDriver, o: { today: string; startDay: num
   // its name when it was set up as a plain bank account ("Savings - Euro"). A name only ever chooses
   // what to suggest here; it labels nothing and changes nothing (DATA.md rule 1).
   const goals = new Set(params.filter((x) => x.kind === "savings_goal").map((x) => x.p.account_id));
-  const savingsLike = (a: { type: string; name: string }) => a.type === "savings" || a.type === "investment" || SAVINGS_WORDS.test(a.name);
+  const savingsLike = (a: { type: string; name: string }) => a.type === "savings" || a.type === "deposit" || a.type === "investment" || SAVINGS_WORDS.test(a.name);
   const unwatched = listRows(db, "accounts", "deleted=0 AND archived=0", [], "sort, name")
     .filter((a) => savingsLike(a) && !goals.has(a.id) && accountBalanceMinor(db, a.id) > 0);
   for (const a of unwatched.slice(0, 2)) {

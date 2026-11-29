@@ -237,6 +237,15 @@ enum L10n {
     }
   }
   enum Notify {
+    /// Line saying how many listed payments wait in Pending.
+    /// "{count, plural, one {# needs a look} other {# need a look}}"
+    static func batchAttention(count: Int) -> String { KPL.string("native.notify.batchAttention", count) }
+    /// Last line when more payments are listed than shown.
+    /// "{count, plural, one {and # more} other {and # more}}"
+    static func batchMore(count: Int) -> String { KPL.string("native.notify.batchMore", count) }
+    /// Title of the one notification listing several logged payments.
+    /// "{count, plural, one {# payment} other {# payments}}"
+    static func batchTitle(count: Int) -> String { KPL.string("native.notify.batchTitle", count) }
     /// Second line of the notification: the category comes from an earlier entry, but the entry still waits for approval (converted currency, a shop filed several ways).
     /// "Recognised as {category} — tap to check."
     static func check(category: String) -> String { KPL.string("native.notify.check", category) }

@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { activeTrip, budgetPeople, divideShares, formatMinor, iconFor, listPeople, listRows, splitAmounts, type ShareItem, type SplitPart } from "@kopiyka/core";
+import { ALL, ME, activeTrip, billFromReceipt, billText, budgetPeople, formatMinor, iconFor, itemsOf, listPeople, listRows, shareBill, splitAmounts, splitDraft, type BillItem, type Holder, type ShareItem, type SplitDraft, type SplitPart } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { ConfirmBar } from "@/components/Keypad";
 import type { AmountPick } from "@/app/pick/amount";
-import { ButtonText, ModalHeader, TagPill, Tap } from "@/components/ui";
+import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap } from "@/components/ui";
+import { BillChips, BillDrag, useDropZone } from "@/components/BillDrag";
+import { usePhotoReading } from "@/lib/photoText";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, R, S, themed } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
@@ -38,22 +41,15 @@ export interface SplitResult {
   total?: number;
   /** "Later": nothing is split; the entry is saved marked to be split later (the To split queue). */
   later?: boolean;
-}
-
-/**
- * What each friend owes: the pool — the total less your own parts, the typed shares and everybody's
- * items — divided equally between you and the friends on an equal share (you first, so the odd
- * cent is yours: `divideShares`), plus each one's items. `null` when the claims come to more than
- * the total.
- */
-export function friendAmounts(total: number, ownParts: number, friends: Friend[]): number[] | null {
-  const auto = friends.filter((f) => f.fixed === null);
-  const items = (f: Friend) => f.items.reduce((a, it) => a + it.amount_minor, 0);
-  const pool = total - ownParts - friends.reduce((a, f) => a + (f.fixed ?? items(f)), 0);
-  if (pool < 0) return null;
-  const shares = divideShares(pool, [1, ...auto.map(() => 1)]).slice(1);
-  let n = 0;
-  return friends.map((f) => (f.fixed !== null ? f.fixed : shares[n++]! + items(f)));
+  /** With "Later": what was worked out, kept on the entry until it is split (`split_draft`). */
+  draft?: SplitDraft | null;
+  /**
+   * A friend paid the whole bill: nothing left your account, and your part is owed to them. The
+   * entry becomes your part (`mine`, with what you had), and a row of theirs says they paid it.
+   */
+  paidBy?: string;
+  mine?: number;
+  mineItems?: ShareItem[];
 }
 
 /**
@@ -81,7 +77,9 @@ export function friendAmounts(total: number, ownParts: number, friends: Friend[]
  */
 export default function SplitEditor() {
   const insets = useSafeAreaInsets();
-  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string }>();
+  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string }>();
+  // What "Later" kept the last time this was opened: the friends, who paid, whose each line was.
+  const [draft] = useState(() => splitDraft(p.draft));
   const focused = useIsFocused();
   const { height } = useWindowDimensions();
   const [receipt, setReceipt] = useState(!!p.photo);
@@ -106,13 +104,27 @@ export default function SplitEditor() {
     try { return (JSON.parse(p.parts) as SplitPart[]).filter((x) => !x.person_id).map((x) => ({ ...x, key: newPickKey("part") })); } catch { return []; }
   });
   const [friends, setFriends] = useState<Friend[]>(() => {
+    if (draft?.friends.length) return draft.friends.map((f) => ({ ...f, key: newPickKey("friend") }));
     try {
       return (JSON.parse(p.parts) as SplitPart[]).filter((x) => x.person_id)
         .map((x) => ({ key: newPickKey("friend"), person_id: x.person_id!, items: x.items ?? [], fixed: x.amount_minor }));
     } catch { return []; }
   });
+  // The receipt's lines, each yours, a friend's or everyone's; read from the photo the first time,
+  // from the draft after that. Everyone's is where every line starts.
+  const [bill, setBill] = useState<BillItem[]>(() => draft?.bill ?? []);
+  const [payer, setPayer] = useState<string | null>(() => draft?.payer ?? null);
+  const reading = usePhotoReading(draft?.bill.length ? null : p.photo);
+  const seeded = useRef(!!draft?.bill.length);
+  useEffect(() => {
+    const r = reading.parse;
+    if (seeded.current || !r?.items.length) return;
+    seeded.current = true;
+    setBill(billFromReceipt(r.items, r.total, total).map((it, i) => ({ ...it, key: `b${i}`, holder: ALL })));
+  }, [reading.parse]); // eslint-disable-line react-hooks/exhaustive-deps
+  const moveItem = useCallback((key: string, to: Holder) => setBill((list) => list.map((b) => (b.key === key ? { ...b, holder: to } : b))), []);
   // Closing with parts added or changed asks first (lib/discard.ts); keeping the split does not.
-  const exit = useDiscardGuard(useDirty([tip, main, rows.map(({ key: _k, ...part }) => part), friends.map(({ key: _k, ...f }) => f)]));
+  const exit = useDiscardGuard(useDirty([tip, main, rows.map(({ key: _k, ...part }) => part), friends.map(({ key: _k, ...f }) => f), bill.map((b) => b.holder), payer]));
 
   // One handler per field rather than per row: rows come and go, and a hook cannot.
   const keys = useMemo(() => ({ cat: newPickKey("scat"), tags: newPickKey("stags"), amt: newPickKey("samt"), people: newPickKey("speople"), famt: newPickKey("sfamt"), items: newPickKey("sitems"), tip: newPickKey("stip"), note: newPickKey("snote") }), []);
@@ -127,10 +139,15 @@ export default function SplitEditor() {
   usePickResult<number>(keys.famt, useCallback((v: number) => patchFriend((f) => ({ ...f, fixed: Math.abs(v) })), [patchFriend]));
   usePickResult<ShareItem[]>(keys.items, useCallback((v: ShareItem[]) => patchFriend((f) => ({ ...f, items: v })), [patchFriend]));
   // Picking again keeps who was already in (with their items and typed amounts) and adds the rest.
-  const setPeople = useCallback((ids: string[]) => setFriends((list) => [
-    ...list.filter((f) => ids.includes(f.person_id)),
-    ...ids.filter((id) => !list.some((f) => f.person_id === id)).map((id) => ({ key: newPickKey("friend"), person_id: id, items: [], fixed: null })),
-  ]), []);
+  // A friend taken out hands their lines back to everyone, and stops being the one who paid.
+  const setPeople = useCallback((ids: string[]) => {
+    setFriends((list) => [
+      ...list.filter((f) => ids.includes(f.person_id)),
+      ...ids.filter((id) => !list.some((f) => f.person_id === id)).map((id) => ({ key: newPickKey("friend"), person_id: id, items: [], fixed: null })),
+    ]);
+    setBill((list) => list.map((b) => (b.holder !== ALL && b.holder !== ME && !ids.includes(b.holder) ? { ...b, holder: ALL } : b)));
+    setPayer((x) => (x && ids.includes(x) ? x : null));
+  }, []);
   usePickResult<string[]>(keys.people, setPeople);
   const editing = useRef<string | null>(null);   // the row being edited, or null for the entry itself
   const patch = useCallback((change: (r: SplitPart) => SplitPart) => {
@@ -168,8 +185,12 @@ export default function SplitEditor() {
   // A trip or an event with people on it: the friends are probably the same ones.
   const eventPeople = useQuery((d) => budgetPeople(activeTrip(d)?.people).filter((id) => people.has(id)), [people]);
 
-  const owed = friendAmounts(total, rows.reduce((a, r) => a + r.amount_minor, 0), friends);
-  const friendParts: SplitPart[] = owed ? friends.map((f, i) => ({ amount_minor: owed[i]!, category_id: null, tag_ids: [], person_id: f.person_id, items: f.items })) : [];
+  // The receipt's lines only count once friends are in: sorting lines is what splitting with them is.
+  const lines = friends.length ? bill : [];
+  const shares = shareBill(total, lines, friends, rows.reduce((a, r) => a + r.amount_minor, 0));
+  const owed = shares?.friends ?? null;
+  const friendItems = (f: Friend) => itemsOf(lines, f.person_id, f.items);
+  const friendParts: SplitPart[] = owed ? friends.map((f, i) => ({ amount_minor: owed[i]!, category_id: null, tag_ids: [], person_id: f.person_id, items: friendItems(f) })) : [];
   const allParts = [...rows.map(({ key: _k, ...part }) => part), ...friendParts];
   const amounts = owed ? splitAmounts(total, allParts.map((r) => r.amount_minor)) : null;
   const rest = amounts?.[0] ?? total - allParts.reduce((a, r) => a + r.amount_minor, 0);
@@ -179,11 +200,32 @@ export default function SplitEditor() {
     : !amounts ? (rows.some((r) => !r.amount_minor) || friendParts.some((f) => !f.amount_minor) ? t("transaction.split.hint.needAmount") : t("transaction.split.hint.tooMuch"))
       : t("transaction.split.hint.needCategory");
   const personName = (id: string) => people.get(id)?.name ?? "?";
+  const money2 = (minor: number) => `${formatMinor(minor, currency)} ${currency}`;
+  const list = friends.map((f, i) => `${personName(f.person_id)} ${money2(owed?.[i] ?? 0)}`).join(", ");
   const noteLine = friends.length && owed
-    ? t("people.split.noteLine", { list: friends.map((f, i) => `${personName(f.person_id)} ${formatMinor(owed[i]!, currency)} ${currency}`).join(", ") })
+    ? payer ? t("people.split.paidNoteLine", { name: personName(payer), total: money2(total), list: `${list}, ${t("people.split.youLower")} ${money2(shares!.me)}` })
+      : t("people.split.noteLine", { list })
     : null;
-  // The entry sheet saves and leaves from here, taking this screen with it.
-  const done = () => exit(() => resolvePick(p.key, { main, parts: allParts, noteLine, ...(tip ? { total } : {}) } satisfies SplitResult));
+  const draftNow: SplitDraft = { friends: friends.map(({ key: _k, ...f }) => f), bill, payer };
+  // The entry sheet saves and leaves from here, taking this screen with it. When a friend paid, the
+  // entry is only your part, and nothing of anyone else's is written: what they owe each other is theirs.
+  const done = () => exit(() => resolvePick(p.key, payer && shares
+    ? { main, parts: [], noteLine, paidBy: payer, mine: shares.me, mineItems: itemsOf(lines, ME), ...(tip ? { total } : {}) } satisfies SplitResult
+    : { main, parts: allParts, noteLine, ...(tip ? { total } : {}) } satisfies SplitResult));
+  // The whole bill as text, for the share sheet: who owes what, and what for.
+  const shareBillText = () => {
+    if (!shares) return;
+    const mine = itemsOf(lines, ME);
+    const text = billText({
+      title: t("people.bill.shareTitle"), total: money2(total), paidBy: payer ? t("people.bill.paidBy", { name: personName(payer) }) : null,
+      // Everyone on an equal share gets the line saying so; a typed amount is the whole of it.
+      lines: [
+        { name: t("people.split.youName"), amount: money2(shares.me), items: mine.map((it) => `${it.name} ${money2(it.amount_minor)}`), equal: true },
+        ...friends.map((f, i) => ({ name: personName(f.person_id), amount: money2(owed?.[i] ?? 0), items: friendItems(f).map((it) => `${it.name} ${money2(it.amount_minor)}`), equal: f.fixed === null })),
+      ].map(({ equal, ...l }) => (equal && shares.pool > 0 ? { ...l, items: [...l.items, t("people.bill.sharedPart", { amount: money2(Math.round(shares.pool / shares.ways)) })] } : l)),
+    });
+    void Share.share({ message: text });
+  };
   const openTip = () => router.push({ pathname: "/pick/split-amount", params: { key: keys.tip, title: t("transaction.split.total"), currency, value: String(total) } });
   const openPeople = () => router.push({ pathname: "/pick/people", params: { key: keys.people, selected: friends.map((f) => f.person_id).join(",") } });
   // Typing one friend's amount takes them out of the equal share and leaves everyone else on it: the
@@ -193,7 +235,8 @@ export default function SplitEditor() {
   const openFriendAmount = (f: Friend, amount: number) => {
     editingFriend.current = f.key;
     const others = friends.filter((x) => x.key !== f.key);
-    const pool = total - rows.reduce((a, r) => a + r.amount_minor, 0) - others.reduce((a, x) => a + (x.fixed ?? x.items.reduce((b, it) => b + it.amount_minor, 0)), 0);
+    const pool = total - rows.reduce((a, r) => a + r.amount_minor, 0) - itemsOf(lines, ME).reduce((a, it) => a + it.amount_minor, 0)
+      - others.reduce((a, x) => a + (x.fixed ?? friendItems(x).reduce((b, it) => b + it.amount_minor, 0)), 0);
     // The most it can be is the whole pool less a minor unit for each share still divided equally
     // (yours included): those shrink to make room, but none of them may reach zero.
     const ways = 1 + others.filter((x) => x.fixed === null).length;
@@ -248,10 +291,13 @@ export default function SplitEditor() {
   );
   const mainIcon = catIcon(main.category_id);
 
+  const mineLines = lines.filter((b) => b.holder === ME);
+  const sharedLines = lines.filter((b) => b.holder === ALL);
   return (
-    <View style={{ flex: 1, backgroundColor: C.bgGrouped }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bgGrouped }}>
+    <BillDrag currency={currency} onMove={moveItem}>
       <ModalHeader title={t("transaction.split.title")} left={{ label: t("common.cancel"), onPress: () => router.back() }}
-        right={{ label: t("people.toSplit.later"), onPress: () => exit(() => resolvePick(p.key, { main, parts: [], later: true } satisfies SplitResult)) }} />
+        right={{ label: t("people.toSplit.later"), onPress: () => exit(() => resolvePick(p.key, { main, parts: [], later: true, draft: draftNow } satisfies SplitResult)) }} />
       {p.photo ? (
         <Animated.View style={[{ overflow: "hidden" }, receiptStyle]} pointerEvents={receipt ? "auto" : "none"}>
           <ScrollView style={[styles.receipt, { height: receiptH }]} contentContainerStyle={{ flexGrow: 1 }}
@@ -283,11 +329,35 @@ export default function SplitEditor() {
           ) : null}
         </View>
 
+        {/* Who paid the bill. You, as a rule; when a friend did, your part is what you owe them, and
+            the others' parts are shown only so the whole bill can be sent round. */}
+        {friends.length ? (
+          <View>
+            <View style={styles.header} accessibilityRole="header"><Text style={styles.headerText}>{t("people.split.whoPaid")}</Text></View>
+            <ChipRow>
+              <Chip label={t("people.split.youName")} active={!payer} onPress={() => setPayer(null)} />
+              {friends.map((f) => <Chip key={f.key} label={personName(f.person_id)} active={payer === f.person_id} onPress={() => setPayer(f.person_id)} />)}
+            </ChipRow>
+          </View>
+        ) : null}
+
+        {/* The receipt's lines nobody has taken: shared equally. Each is dragged (or tapped) onto
+            whoever had it, below. */}
+        {lines.length ? (
+          <Zone holder={ALL} label={t("people.bill.shared")}>
+            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{t("people.bill.shared")}</Text></View>
+            <View style={[styles.card, styles.zoneCard]}>
+              {sharedLines.length ? <BillChips items={sharedLines} /> : <Text style={styles.caption}>{t("people.bill.sharedEmpty")}</Text>}
+              <Text style={styles.caption}>{t("people.bill.hint")}</Text>
+            </View>
+          </Zone>
+        ) : null}
+
         {/* The explanation is for the empty screen; once there is something on it, the rows say it. */}
         {!rows.length && !friends.length ? <Text style={styles.intro}>{t("transaction.split.intro")}</Text> : null}
 
-        <View>
-          {friends.length ? <View style={styles.header} accessibilityRole="header"><Text style={styles.headerText}>{t("people.split.you")}</Text></View> : null}
+        <Zone holder={ME} label={t("people.split.youName")}>
+          {friends.length ? <View style={styles.header} accessibilityRole="header"><Text style={styles.headerText}>{payer ? t("people.split.youOwe", { name: personName(payer) }) : t("people.split.you")}</Text></View> : null}
           <View style={styles.card}>
             <View style={styles.row}>
               {mainIcon.view}
@@ -305,6 +375,7 @@ export default function SplitEditor() {
                   {main.note ? <Text style={styles.noteText} numberOfLines={3}>{main.note}</Text> : <Text style={styles.tagHint}>{t("transaction.split.addNote")}</Text>}
                 </Tap>
                 ) : null}
+                {friends.length && mineLines.length ? <BillChips items={mineLines} /> : null}
               </View>
               <View style={styles.right}>
                 {money(rest, false, rest <= 0)}
@@ -343,7 +414,7 @@ export default function SplitEditor() {
               </Pressable>
             )}
           </View>
-        </View>
+        </Zone>
 
         {/* Two ways to split, and the first step picks one: parts of your own spending, or the bill
             shared with friends. Once a part of your own is added the split is about your spending,
@@ -367,7 +438,7 @@ export default function SplitEditor() {
         {friends.length ? (
           <View>
             <View style={styles.header}>
-              <Text style={styles.headerText} accessibilityRole="header">{t("people.split.owes")}</Text>
+              <Text style={styles.headerText} accessibilityRole="header">{payer ? t("people.split.others") : t("people.split.owes")}</Text>
               <Tap onPress={openPeople} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("people.split.edit")}><ButtonText style={styles.headerLink}>{t("people.split.edit")}</ButtonText></Tap>
             </View>
             <View style={styles.card}>
@@ -376,15 +447,19 @@ export default function SplitEditor() {
                 const amount = owed?.[i] ?? 0;
                 const name = personName(f.person_id);
                 const remove = () => setFriends((list) => list.filter((x) => x.key !== f.key));
+                const theirLines = lines.filter((b) => b.holder === f.person_id);
                 return (
-                  <Pressable key={f.key} onPress={() => openFriendAmount(f, amount)} style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && { opacity: 0.6 }]}
+                  <Zone key={f.key} holder={f.person_id} label={name}>
+                  <Pressable onPress={() => openFriendAmount(f, amount)} style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && { opacity: 0.6 }]}
                     accessibilityRole="button" accessibilityLabel={t("people.split.friendA11y", { name, amount: formatMinor(amount, currency), currency })}
                     accessibilityActions={[{ name: "items", label: t("people.split.addItems") }, { name: "remove", label: t("people.split.removeFriend", { name }) }]}
                     onAccessibilityAction={(e) => (e.nativeEvent.actionName === "remove" ? remove() : openItems(f))}>
                     {person ? <PersonAvatar person={person} /> : <View style={styles.catIcon} />}
                     <View style={styles.middle}>
                       <Text style={styles.catText}>{name}</Text>
-                      {f.items.length ? <Text style={styles.itemsText} numberOfLines={2}>{f.items.map((it) => it.name).join(", ")}</Text> : null}
+                      {f.items.length ? <Text style={styles.itemsText}>{f.items.map((it) => it.name).join(", ")}</Text> : null}
+                      {payer === f.person_id ? <Text style={styles.caption}>{t("people.split.paidAll")}</Text> : null}
+                      <BillChips items={theirLines} />
                     </View>
                     <View style={styles.right}>
                       {money(amount, !amount)}
@@ -403,9 +478,16 @@ export default function SplitEditor() {
                       <SymbolView name={f.items.length ? "basket.fill" : "basket"} size={19} tintColor={f.items.length ? C.onTint : C.tint} />
                     </Tap>
                   </Pressable>
+                  </Zone>
                 );
               })}
             </View>
+            {shares ? (
+              <Tap onPress={shareBillText} style={styles.shareLink} accessibilityRole="button" accessibilityLabel={t("people.bill.share")}>
+                <SymbolView name="square.and.arrow.up" size={15} tintColor={C.tint} />
+                <ButtonText style={styles.suggestText}>{t("people.bill.share")}</ButtonText>
+              </Tap>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
@@ -415,11 +497,21 @@ export default function SplitEditor() {
           label={ready ? t("transaction.split.save") : hint}
           disabled={!ready} onPress={done} />
       </View>
-    </View>
+    </BillDrag>
+    </GestureHandlerRootView>
   );
 }
 
+/** A place a receipt line can be dropped (components/BillDrag.tsx); it lights up while one is held over it. */
+function Zone({ holder, label, children }: { holder: Holder; label: string; children: ReactNode }) {
+  const z = useDropZone(holder, label);
+  return <View ref={z.ref} collapsable={false} style={z.active ? styles.zoneOn : null}>{children}</View>;
+}
+
 const styles = themed(() => StyleSheet.create({
+  zoneOn: { borderRadius: R.card, backgroundColor: C.fill },
+  zoneCard: { paddingVertical: S.md, gap: S.sm },
+  shareLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 44, marginTop: S.sm },
   content: { padding: S.md, gap: S.md },
   intro: { fontSize: 15, lineHeight: 20, color: C.secondary, paddingHorizontal: S.xs },
   card: { backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: S.md },

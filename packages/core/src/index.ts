@@ -21,6 +21,8 @@ export * from "./forecast";
 export * from "./trips";
 export * from "./debts";
 export * from "./people";
+export * from "./bill";
+export * from "./deposits";
 export * from "./returns";
 export * from "./split";
 export * from "./receipt";

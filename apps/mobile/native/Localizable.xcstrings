@@ -15,6 +15,12 @@
             "state" : "translated",
             "value" : "Неправильна назва резервної копії"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камдык көчүрмөнүн туура эмес аталышы"
+          }
         }
       }
     },
@@ -32,6 +38,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ ще завантажується з iCloud. Спробуй трохи згодом."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ дагы деле iCloud-дан жүктөлүүдө. Бир азdan кайра аракет кылып көр."
           }
         }
       }
@@ -51,6 +63,12 @@
             "state" : "translated",
             "value" : "День %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@-күн"
+          }
         }
       }
     },
@@ -69,6 +87,12 @@
             "state" : "translated",
             "value" : "День %1$@ з %2$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ күндүн %1$@-чиси"
+          }
         }
       }
     },
@@ -83,6 +107,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бюджет"
+          }
+        },
+        "ky" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Бюджет"
@@ -105,6 +135,12 @@
             "state" : "translated",
             "value" : "лишилося %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ калды"
+          }
         }
       }
     },
@@ -122,6 +158,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@: лишилося %2$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ калды"
           }
         }
       }
@@ -141,6 +183,12 @@
             "state" : "translated",
             "value" : "%1$@/день"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/күн"
+          }
         }
       }
     },
@@ -158,6 +206,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "витрачено %1$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ жумшалды"
           }
         }
       }
@@ -177,6 +231,12 @@
             "state" : "translated",
             "value" : "На iPhone ще немає бази даних"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone-до база даних али жок"
+          }
         }
       }
     },
@@ -194,6 +254,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сьогодні"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бүгүн"
           }
         }
       }
@@ -213,6 +279,12 @@
             "state" : "translated",
             "value" : "Переказ"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Которуу"
+          }
         }
       }
     },
@@ -230,6 +302,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Без категорії"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория жок"
           }
         }
       }
@@ -249,6 +327,12 @@
             "state" : "translated",
             "value" : "Учора"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кечээ"
+          }
         }
       }
     },
@@ -266,6 +350,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Додати витрату"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша кошуу"
           }
         }
       }
@@ -285,6 +375,12 @@
             "state" : "translated",
             "value" : "Відкриває Копійку, готову до введення суми."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сумманы киргизүү үчүн Копийканы ачат."
+          }
         }
       }
     },
@@ -302,6 +398,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Витрата"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша"
           }
         }
       }
@@ -321,6 +423,12 @@
             "state" : "translated",
             "value" : "Додати витрату"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша кошуу"
+          }
         }
       }
     },
@@ -338,6 +446,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запиши витрату чи дохід: сума, потім категорія, потім теги — не відкриваючи застосунок."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгашаны же кирешени жаз: сумма, андан кийин категория, анан тегдер — тиркемени ачпай эле."
           }
         }
       }
@@ -357,6 +471,12 @@
             "state" : "translated",
             "value" : "Скільки?"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Канча сумма?"
+          }
         }
       }
     },
@@ -374,6 +494,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Додати витрату (без відкриття застосунку)"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша кошуу (тиркемени ачпай)"
           }
         }
       }
@@ -393,6 +519,12 @@
             "state" : "translated",
             "value" : "Додано %1$@."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ кошулду."
+          }
         }
       }
     },
@@ -410,6 +542,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Додано %1$@ на рахунок «%2$@»."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ суммасы «%2$@» эсебине кошулду."
           }
         }
       }
@@ -429,6 +567,12 @@
             "state" : "translated",
             "value" : "Додано %1$@ у категорію «%2$@»."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ суммасы «%2$@» категориясына кошулду."
+          }
         }
       }
     },
@@ -446,6 +590,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Додано %1$@ у категорію «%2$@» на рахунок «%3$@»."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ суммасы «%2$@» категориясына, «%3$@» эсебине кошулду."
           }
         }
       }
@@ -465,6 +615,12 @@
             "state" : "translated",
             "value" : "Теги: %1$@."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тегдер: %1$@."
+          }
         }
       }
     },
@@ -482,6 +638,12 @@
             "state" : "translated",
             "value" : "Ще тег?"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дагы бир тег?"
+          }
         }
       }
     },
@@ -498,6 +660,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Додати теги?"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тегдерди кошолуңбу?"
           }
         }
       }
@@ -517,6 +685,12 @@
             "state" : "translated",
             "value" : "Облік"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эсептөө"
+          }
         }
       }
     },
@@ -534,6 +708,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Рахунок"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эсеп"
           }
         }
       }
@@ -553,6 +733,12 @@
             "state" : "translated",
             "value" : "Категорія"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория"
+          }
         }
       }
     },
@@ -567,6 +753,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тег"
+          }
+        },
+        "ky" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тег"
@@ -589,6 +781,12 @@
             "state" : "translated",
             "value" : "Папка"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка"
+          }
         }
       }
     },
@@ -606,6 +804,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Витрата"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша"
           }
         }
       }
@@ -625,6 +829,12 @@
             "state" : "translated",
             "value" : "Дохід"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Киреше"
+          }
         }
       }
     },
@@ -643,6 +853,12 @@
             "state" : "translated",
             "value" : "Тип"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Түрү"
+          }
         }
       }
     },
@@ -659,6 +875,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Рахунків ще немає. Спершу відкрий Копійку на iPhone."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Азырынча эсептер жок. Алгач Копийканы iPhone-дон ач."
           }
         }
       }
@@ -678,6 +900,12 @@
             "state" : "translated",
             "value" : "Без категорії"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категориясыз"
+          }
         }
       }
     },
@@ -696,6 +924,12 @@
             "state" : "translated",
             "value" : "Більше без тегів"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тегдер жок"
+          }
         }
       }
     },
@@ -713,6 +947,12 @@
             "state" : "translated",
             "value" : "Не вдалося знайти суму на цьому чеку."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бул чекте жалпы сумма табылган жок."
+          }
         }
       }
     },
@@ -729,6 +969,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Цей файл — не фото."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бул файл сүрөт эмес."
           }
         }
       }
@@ -748,6 +994,12 @@
             "state" : "translated",
             "value" : "Відкриває Копійку на екрані нової витрати."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копийка тиркемесин жаңы чыгаша кошуу барагын ачат."
+          }
         }
       }
     },
@@ -766,6 +1018,12 @@
             "state" : "translated",
             "value" : "Додати витрату в застосунку"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тиркемеден чыгаша кошуу"
+          }
         }
       }
     },
@@ -782,6 +1040,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Рахунок"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эсеп"
           }
         }
       }
@@ -800,6 +1064,12 @@
             "state" : "translated",
             "value" : "Сума"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сумма"
+          }
         }
       }
     },
@@ -816,6 +1086,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Питати категорію й теги"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория жана тегдерди суроо"
           }
         }
       }
@@ -834,6 +1110,12 @@
             "state" : "translated",
             "value" : "Повідомлення"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Билдирүү"
+          }
         }
       }
     },
@@ -850,6 +1132,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Картка"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Карта"
           }
         }
       }
@@ -868,6 +1156,12 @@
             "state" : "translated",
             "value" : "Категорія"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория"
+          }
         }
       }
     },
@@ -884,6 +1178,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Розташування"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жайлашкан жері"
           }
         }
       }
@@ -902,6 +1202,12 @@
             "state" : "translated",
             "value" : "Необовʼязково. Додай перед цією дією «Отримати поточне розташування» і передай сюди її результат, щоб запис памʼятав, де була оплата."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Милдеттүү эмес. Бул аракеттен мурун «Учурдагы жайганы алуу» дегенди кошуп, анын жыйынтыгын бул жерге жазсаң, төлөм кайсы жерде болгону сакталат."
+          }
         }
       }
     },
@@ -918,6 +1224,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Магазин"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дүкөн"
           }
         }
       }
@@ -936,6 +1248,12 @@
             "state" : "translated",
             "value" : "Нотатка"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эскертүү"
+          }
         }
       }
     },
@@ -952,6 +1270,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сповіщення"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Билдирүү"
           }
         }
       }
@@ -970,6 +1294,12 @@
             "state" : "translated",
             "value" : "Чекає на перевірку"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текшерүүнү күтүүдө"
+          }
         }
       }
     },
@@ -986,6 +1316,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фото чека"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чектин сүрөтү"
           }
         }
       }
@@ -1004,6 +1340,12 @@
             "state" : "translated",
             "value" : "Підзаголовок"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кошумча заголовок"
+          }
         }
       }
     },
@@ -1021,6 +1363,12 @@
             "state" : "translated",
             "value" : "Теги"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тегдер"
+          }
         }
       }
     },
@@ -1034,6 +1382,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заголовок"
+          }
+        },
+        "ky" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Заголовок"
@@ -1055,6 +1409,12 @@
             "state" : "translated",
             "value" : "Тип"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Түрү"
+          }
         }
       }
     },
@@ -1073,6 +1433,12 @@
             "state" : "translated",
             "value" : "Записує платіж зі сповіщення банку або Wallet. Для автоматизації «Коли я отримую сповіщення» у Швидких командах: передай її змінну «Сповіщення»."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Банктын же Wallet билдирүүсүнөн төлөмдү жазат. Shortcuts тиркемесиндеги «Билдирүү алганда» деген автоматташтыруу үчүн: анын «Билдирүү» өзгөрмөсүн өткөрүп бер."
+          }
         }
       }
     },
@@ -1089,6 +1455,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "У Копійці ще немає рахунків. Спершу відкрий її на iPhone."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копийкада азырынча эсептер жок. Алгач аны iPhone-дон ач."
           }
         }
       }
@@ -1108,6 +1480,12 @@
             "state" : "translated",
             "value" : "%1$@ — немає курсу, вкажи суму"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ — exchange rate жок, сумманы көрсөт"
+          }
         }
       }
     },
@@ -1124,6 +1502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Копійка не змогла зберегти цей платіж. Відкрий застосунок і додай його вручну."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копийка бул төлөмдү сактай алган жок. Тиркемени ачып, аны кол менен кошуң."
           }
         }
       }
@@ -1143,6 +1527,12 @@
             "state" : "translated",
             "value" : "Копійка не змогла зберегти цей платіж: %1$@. Відкрий застосунок і додай його вручну."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копийка бул төлөмдү сактай алган жок: %1$@. Тиркемени ачып, аны кол менен кошуң."
+          }
         }
       }
     },
@@ -1161,6 +1551,12 @@
             "state" : "translated",
             "value" : "Записати платіж зі сповіщення застосунку"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тиркеменин билдирүүсүнөн төлөмдү жаз"
+          }
         }
       }
     },
@@ -1177,6 +1573,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не вдалося зберегти. Відкрий Копійку і спробуй ще раз."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сактоо мүмкүн болгон жок. Копийканы ачып, кайра аракет кылып көр."
           }
         }
       }
@@ -1196,6 +1598,12 @@
             "state" : "translated",
             "value" : "Не вдалося зберегти: %1$@. Відкрий Копійку і спробуй ще раз."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сактоо мүмкүн болгон жок: %1$@. Копийканы ачып, кайра аракет кылып көр."
+          }
         }
       }
     },
@@ -1213,6 +1621,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сфотографуй чек: сума, магазин, позиції й категорія розпізнаються на пристрої, а витрата зберігається й чекає на перевірку."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чекти сүрөткө ал: сумма, дүкөн, товарлар жана категория түзүлүмдүн өзүндө окулуп, текшерүүнү күтүүдөгү чыгаша катары сакталат."
           }
         }
       }
@@ -1232,6 +1646,12 @@
             "state" : "translated",
             "value" : "Сканувати чек"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чекти сканерлөө"
+          }
         }
       }
     },
@@ -1250,6 +1670,12 @@
             "state" : "translated",
             "value" : "На чеку — %1$@."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чекте %1$@ деп жазылган."
+          }
         }
       }
     },
@@ -1266,6 +1692,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Транзакція чекає на перевірку — підтверди її в Копійці."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Операция текшерүүнү күтүүдө — аны Копийкадан ыраста."
           }
         }
       }
@@ -1285,6 +1717,12 @@
             "state" : "translated",
             "value" : "Збережено %1$@, %2$@."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ дүкөнүнөн %1$@ суммасы сакталды."
+          }
         }
       }
     },
@@ -1303,6 +1741,12 @@
             "state" : "translated",
             "value" : "Збережено %1$@, %2$@, у категорію «%3$@»."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ дүкөнүнөн %1$@ суммасы «%3$@» категориясына сакталды."
+          }
         }
       }
     },
@@ -1319,6 +1763,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Додати витрату"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша кошуу"
           }
         }
       }
@@ -1337,6 +1787,12 @@
             "state" : "translated",
             "value" : "Витрата в застосунку"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тиркемеде чыгаша"
+          }
         }
       }
     },
@@ -1353,6 +1809,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записати платіж"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Төлөмдү жаз"
           }
         }
       }
@@ -1371,6 +1833,12 @@
             "state" : "translated",
             "value" : "Сканувати чек"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чекти сканерлөө"
+          }
         }
       }
     },
@@ -1387,6 +1855,228 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Яка категорія?"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кайсы категория?"
+          }
+        }
+      }
+    },
+    "native.notify.batchAttention" : {
+      "comment" : "Line saying how many listed payments wait in Pending.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld needs a look"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld need a look"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld потребує уваги"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld потребують уваги"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld потребують уваги"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld потребують уваги"
+                }
+              }
+            }
+          }
+        },
+        "ky" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld көңүл буруу керек"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld көңүл буруу керек"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "native.notify.batchMore" : {
+      "comment" : "Last line when more payments are listed than shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %1$lld more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %1$lld more"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "і ще %1$lld"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "і ще %1$lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "і ще %1$lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "і ще %1$lld"
+                }
+              }
+            }
+          }
+        },
+        "ky" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "жана дагы %1$lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "жана дагы %1$lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "native.notify.batchTitle" : {
+      "comment" : "Title of the one notification listing several logged payments.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld payment"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld payments"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld платіж"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld платежі"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld платежів"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld платежу"
+                }
+              }
+            }
+          }
+        },
+        "ky" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld төлөм"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld төлөм"
+                }
+              }
+            }
           }
         }
       }
@@ -1405,6 +2095,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Розпізнано як «%1$@» — натисни, щоб перевірити."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» катары таанылды — текшерүү үчүн бас."
           }
         }
       }
@@ -1460,6 +2156,24 @@
               }
             }
           }
+        },
+        "ky" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld төлөм категорияны күтүүдө. Аларды карап чыгуу үчүн бас."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld төлөм категорияны күтүүдө. Аларды карап чыгуу үчүн бас."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1477,6 +2191,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Платежі на перевірку"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текшериле турган төлөмдөр"
           }
         }
       }
@@ -1496,6 +2216,12 @@
             "state" : "translated",
             "value" : "Розпізнано: %1$@."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Таанылды: %1$@."
+          }
         }
       }
     },
@@ -1513,6 +2239,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Схоже на «%1$@» — натисни, щоб підтвердити чи змінити."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» болушу мүмкүн — ырастоо же өзгөртүү үчүн бас."
           }
         }
       }
@@ -1532,6 +2264,12 @@
             "state" : "translated",
             "value" : "Платіж записано"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Төлөм жазылды"
+          }
         }
       }
     },
@@ -1549,6 +2287,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Платіж отримано"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Төлөм алынды"
           }
         }
       }
@@ -1568,6 +2312,12 @@
             "state" : "translated",
             "value" : "Переказ"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Которуу"
+          }
         }
       }
     },
@@ -1585,6 +2335,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Другу сторону додано за тебе — натисни, щоб перевірити."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экинчи тарабы автоматтык түрдө кошулду — текшерүү үчүн бас."
           }
         }
       }
@@ -1604,6 +2360,12 @@
             "state" : "translated",
             "value" : "Обидві сторони знайдено — натисни, щоб перевірити."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эки тарабы тең табылды — текшерүү үчүн бас."
+          }
         }
       }
     },
@@ -1622,6 +2384,12 @@
             "state" : "translated",
             "value" : "Схоже на переказ — чекаємо на другу сторону."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Которууга окшойт — экинчи тарабын күтүүдө."
+          }
         }
       }
     },
@@ -1639,6 +2407,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не розпізнано — натисни, щоб обрати категорію."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Таанылган жок — категорияны тандоо үчүн бас."
           }
         }
       }
@@ -1694,6 +2468,24 @@
               }
             }
           }
+        },
+        "ky" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld буюм"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld буюм"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1710,6 +2502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не вдалося прочитати фото."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сүрөттү окуу мүмкүн болгон жок."
           }
         }
       }
@@ -1729,6 +2527,12 @@
             "state" : "translated",
             "value" : "%1$@ (у %2$@, немає курсу)"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@ менен, курс жок)"
+          }
         }
       }
     },
@@ -1745,6 +2549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Текст не знайдено. Тримай телефон рівно над чеком при доброму освітленні."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст табылган жок. Телефонду чекке түз кармап, жарык жерде жаса."
           }
         }
       }
@@ -1764,6 +2574,12 @@
             "state" : "translated",
             "value" : "сплачено %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "төлөндү %1$@"
+          }
         }
       }
     },
@@ -1781,6 +2597,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Доступ до камери вимкнено. Увімкніть його в застосунку «Параметри»."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камерага кирүү жабык. Аны «Жөндөөлөр» тиркемесинен күйгүз."
           }
         }
       }
@@ -1800,6 +2622,12 @@
             "state" : "translated",
             "value" : "Закрити"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жабуу"
+          }
         }
       }
     },
@@ -1817,6 +2645,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обрати з медіатеки"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Галереядан танда"
           }
         }
       }
@@ -1836,6 +2670,12 @@
             "state" : "translated",
             "value" : "Зробити фото"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сүрөткө тар"
+          }
         }
       }
     },
@@ -1854,6 +2694,12 @@
             "state" : "translated",
             "value" : "разом %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "жалпы %1$@"
+          }
         }
       }
     },
@@ -1868,6 +2714,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чек"
+          }
+        },
+        "ky" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Чек"
@@ -1889,6 +2741,12 @@
             "state" : "translated",
             "value" : "Рахунок"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эсеп"
+          }
         }
       }
     },
@@ -1906,6 +2764,12 @@
             "state" : "translated",
             "value" : "Їжа"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тамак-аш"
+          }
         }
       }
     },
@@ -1922,6 +2786,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Розваги"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Көңүл ачуу"
           }
         }
       }
@@ -1941,6 +2811,12 @@
             "state" : "translated",
             "value" : "Додати витрату"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша кошуу"
+          }
         }
       }
     },
@@ -1958,6 +2834,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сума %1$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сумма %1$@"
           }
         }
       }
@@ -1977,6 +2859,12 @@
             "state" : "translated",
             "value" : "%1$@, лишилося %2$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ калды"
+          }
         }
       }
     },
@@ -1993,6 +2881,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Бюджетів ще немає. Додай на iPhone."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бюджеттер жок. iPhone-дон кошуп ал."
           }
         }
       }
@@ -2012,6 +2906,12 @@
             "state" : "translated",
             "value" : "Подія"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окуя"
+          }
         }
       }
     },
@@ -2029,6 +2929,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подія %1$@, лишилося %2$@, %3$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окуя %1$@, %2$@ калды, %3$@"
           }
         }
       }
@@ -2048,6 +2954,12 @@
             "state" : "translated",
             "value" : "Подія %1$@, витрачено %2$@, %3$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окуя %1$@, %2$@ жумшалды, %3$@"
+          }
         }
       }
     },
@@ -2065,6 +2977,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Режим подорожі"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Саякат режими"
           }
         }
       }
@@ -2084,6 +3002,12 @@
             "state" : "translated",
             "value" : "Подорож %1$@, лишилося %2$@, %3$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Саякат %1$@, %2$@ калды, %3$@"
+          }
         }
       }
     },
@@ -2101,6 +3025,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подорож %1$@, витрачено %2$@, %3$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Саякат %1$@, %2$@ жумшалды, %3$@"
           }
         }
       }
@@ -2120,6 +3050,12 @@
             "state" : "translated",
             "value" : "Додати нотатку"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Белги жазуу"
+          }
         }
       }
     },
@@ -2137,6 +3073,12 @@
             "state" : "translated",
             "value" : "Категорії надходять з iPhone."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категориялар iPhone-дон синхрондолот."
+          }
         }
       }
     },
@@ -2151,6 +3093,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка"
+          }
+        },
+        "ky" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Папка"
@@ -2173,6 +3121,12 @@
             "state" : "translated",
             "value" : "Обрати цю категорію"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бул категорияны танда"
+          }
         }
       }
     },
@@ -2190,6 +3144,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, у папці %2$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ папкасында"
           }
         }
       }
@@ -2209,6 +3169,12 @@
             "state" : "translated",
             "value" : "Папка %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ папкасы"
+          }
         }
       }
     },
@@ -2227,6 +3193,12 @@
             "state" : "translated",
             "value" : "Поруч: %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жакын жерде: %1$@"
+          }
         }
       }
     },
@@ -2243,6 +3215,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Без категорії"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория жок"
           }
         }
       }
@@ -2262,6 +3240,12 @@
             "state" : "translated",
             "value" : "Зберегти без категорії"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категориясыз сактоо"
+          }
         }
       }
     },
@@ -2279,6 +3263,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Надиктуй або напиши нотатку до запису"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бул жазууга белгини айт же жаз"
           }
         }
       }
@@ -2298,6 +3288,12 @@
             "state" : "translated",
             "value" : "Нотатка"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Белги"
+          }
         }
       }
     },
@@ -2314,6 +3310,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Категорія"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория"
           }
         }
       }
@@ -2333,6 +3335,12 @@
             "state" : "translated",
             "value" : "Десяткова кома"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ондук чекит"
+          }
         }
       }
     },
@@ -2350,6 +3358,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Стерти останню цифру"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Акыркы цифраны өчүр"
           }
         }
       }
@@ -2369,6 +3383,12 @@
             "state" : "translated",
             "value" : "Далі: обери категорію"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кийинки: категорияны танда"
+          }
         }
       }
     },
@@ -2386,6 +3406,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Введи суму на клавіатурі нижче"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Төмөндөгү клавиатурадан сумманы жаз"
           }
         }
       }
@@ -2405,6 +3431,12 @@
             "state" : "translated",
             "value" : "о %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ саатта"
+          }
         }
       }
     },
@@ -2422,6 +3454,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "очікує"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "күтүүдө"
           }
         }
       }
@@ -2441,6 +3479,12 @@
             "state" : "translated",
             "value" : "теги %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "тегдер %1$@"
+          }
         }
       }
     },
@@ -2458,6 +3502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "чекає на iPhone"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone күтүлүүдө"
           }
         }
       }
@@ -2477,6 +3527,12 @@
             "state" : "translated",
             "value" : "Рахунок"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эсеп"
+          }
         }
       }
     },
@@ -2494,6 +3550,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Підтвердити"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ырастатуу"
           }
         }
       }
@@ -2513,6 +3575,12 @@
             "state" : "translated",
             "value" : "Обрати категорію"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категорияны танда"
+          }
         }
       }
     },
@@ -2531,6 +3599,12 @@
             "state" : "translated",
             "value" : "Від банку"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Банктан"
+          }
         }
       }
     },
@@ -2547,6 +3621,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сьогодні й учора нічого."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бүгүн жана кечээ эч нерсе жок."
           }
         }
       }
@@ -2566,6 +3646,12 @@
             "state" : "translated",
             "value" : "Нотатка"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эскертүү"
+          }
         }
       }
     },
@@ -2583,6 +3669,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Списано"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Алынган сумма"
           }
         }
       }
@@ -2602,6 +3694,12 @@
             "state" : "translated",
             "value" : "Очікує"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Күтүүдө"
+          }
         }
       }
     },
@@ -2619,6 +3717,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Розташування"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жайы"
           }
         }
       }
@@ -2638,6 +3742,12 @@
             "state" : "translated",
             "value" : "Перекази змінюй на iPhone."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Которууларды iPhone-дон өзгөрт."
+          }
         }
       }
     },
@@ -2655,6 +3765,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Чекає на iPhone"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone күтүлүүдө"
           }
         }
       }
@@ -2674,6 +3790,12 @@
             "state" : "translated",
             "value" : "Відкриває Копійку на годиннику, готову до введення суми."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сааттагы Копийканы ачып, сумманы киргизүүгө даярдайт."
+          }
         }
       }
     },
@@ -2692,6 +3814,12 @@
             "state" : "translated",
             "value" : "Додати витрату"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша кошуу"
+          }
         }
       }
     },
@@ -2708,6 +3836,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iPhone підключено"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone туташтырылды"
           }
         }
       }
@@ -2726,6 +3860,12 @@
             "state" : "translated",
             "value" : "Записи одразу зберігаються на iPhone"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жазуулар дароо iPhone-го сакталат"
+          }
         }
       }
     },
@@ -2743,6 +3883,12 @@
             "state" : "translated",
             "value" : "Дані з iPhone"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone маалыматтары"
+          }
         }
       }
     },
@@ -2759,6 +3905,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Останній запис"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Акыркы жазуу"
           }
         }
       }
@@ -2778,6 +3930,12 @@
             "state" : "translated",
             "value" : "ніколи"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "эч качан"
+          }
         }
       }
     },
@@ -2794,6 +3952,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нічого не чекає"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эч нерсе күтпөйт"
           }
         }
       }
@@ -2812,6 +3976,12 @@
             "state" : "translated",
             "value" : "Усі записи з годинника доставлено"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сааттагы бардык жазуулар жөнөтүлдү"
+          }
         }
       }
     },
@@ -2828,6 +3998,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оновити"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жаңыртуу"
           }
         }
       }
@@ -2847,6 +4023,12 @@
             "state" : "translated",
             "value" : "Запитує в iPhone актуальні рахунки, категорії та історію"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone-дон акыркы эсептерди, категорияларды жана тарыхты сурайт"
+          }
         }
       }
     },
@@ -2863,6 +4045,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оновлення"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жаңыртылууда"
           }
         }
       }
@@ -2881,6 +4069,12 @@
             "state" : "translated",
             "value" : "Стан"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Абалы"
+          }
         }
       }
     },
@@ -2898,6 +4092,12 @@
             "state" : "translated",
             "value" : "iPhone недоступний"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone жеткиликсиз"
+          }
         }
       }
     },
@@ -2914,6 +4114,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записи чекатимуть на годиннику до звʼязку"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Байланыш орногуча жазуулар саатта күтөт"
           }
         }
       }
@@ -2968,6 +4174,24 @@
               }
             }
           }
+        },
+        "ky" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld iPhone-ду күтүүдө"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld iPhone-ду күтүүдө"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2985,6 +4209,12 @@
             "state" : "translated",
             "value" : "Доставляються самі, коли iPhone поруч"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone жакын болгондо автоматтуу жөнөтүлөт"
+          }
         }
       }
     },
@@ -3001,6 +4231,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Відкрий Копійку на iPhone для синхронізації."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхрондоо үчүн iPhone-до Копийканы бир жолу ач."
           }
         }
       }
@@ -3056,6 +4292,24 @@
               }
             }
           }
+        },
+        "ky" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld тег"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld тегдер"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3074,6 +4328,12 @@
             "state" : "translated",
             "value" : "Лише тег події"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окуя теги гана"
+          }
         }
       }
     },
@@ -3091,6 +4351,12 @@
             "state" : "translated",
             "value" : "Натисни двічі, щоб додати тег"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бул тегди кошуу үчүн эки жолу бас"
+          }
         }
       }
     },
@@ -3107,6 +4373,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Натисни двічі, щоб прибрати тег"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бул тегди алып салуу үчүн эки жолу бас"
           }
         }
       }
@@ -3126,6 +4398,12 @@
             "state" : "translated",
             "value" : "Без тегів"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тегдер жок"
+          }
         }
       }
     },
@@ -3144,6 +4422,12 @@
             "state" : "translated",
             "value" : "не обрано"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "тандалбаган"
+          }
         }
       }
     },
@@ -3160,6 +4444,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Інші теги"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Башка тегдер"
           }
         }
       }
@@ -3178,6 +4468,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Зберегти %1$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ суммасын сактоо"
           }
         }
       }
@@ -3233,6 +4529,24 @@
               }
             }
           }
+        },
+        "ky" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Сактоо · %1$lld тег"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Сактоо · %1$lld тегдер"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3250,6 +4564,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Зберегти %1$@ · %2$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ суммасын %2$@ үчүн сактоо"
           }
         }
       }
@@ -3269,6 +4589,12 @@
             "state" : "translated",
             "value" : "обрано"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "тандалган"
+          }
         }
       }
     },
@@ -3285,6 +4611,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Теги"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тегдер"
           }
         }
       }
@@ -3304,6 +4636,12 @@
             "state" : "translated",
             "value" : "Лише тег подорожі"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Саякат теги гана"
+          }
         }
       }
     },
@@ -3321,6 +4659,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "З категорією %1$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ менен колдонулат"
           }
         }
       }
@@ -3340,6 +4684,12 @@
             "state" : "translated",
             "value" : "Додано %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ кошулду"
+          }
         }
       }
     },
@@ -3358,6 +4708,12 @@
             "state" : "translated",
             "value" : "Додано %1$@ · %2$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ кошулду · %2$@"
+          }
         }
       }
     },
@@ -3374,6 +4730,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Підтвердження чекає на iPhone"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ырастоо iPhone-до күтүлүүдө"
           }
         }
       }
@@ -3392,6 +4754,12 @@
             "state" : "translated",
             "value" : "Підтверджено"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ырасталды"
+          }
         }
       }
     },
@@ -3408,6 +4776,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iPhone не зміг зберегти"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone сактай алган жок"
           }
         }
       }
@@ -3427,6 +4801,12 @@
             "state" : "translated",
             "value" : "iPhone не зміг зберегти: %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone сактай алган жок: %1$@"
+          }
         }
       }
     },
@@ -3443,6 +4823,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iPhone не підключено"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone-го туташтырылган эмес"
           }
         }
       }
@@ -3462,6 +4848,12 @@
             "state" : "translated",
             "value" : "У черзі для iPhone: %1$@"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone үчүн кезекте: %1$@"
+          }
         }
       }
     },
@@ -3479,6 +4871,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "У черзі для iPhone: %1$@ · %2$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone үчүн кезекте: %1$@ · %2$@"
           }
         }
       }
@@ -3498,6 +4896,12 @@
             "state" : "translated",
             "value" : "Скільки лишилося в кожному бюджеті цього місяця."
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бул айда ар бир бюджетте канча калды."
+          }
         }
       }
     },
@@ -3514,6 +4918,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Бюджетів ще немає"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Азырынча бюджеттер жок"
           }
         }
       }
@@ -3533,6 +4943,12 @@
             "state" : "translated",
             "value" : "Бюджети"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бюджеттер"
+          }
         }
       }
     },
@@ -3550,6 +4966,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скільки лишилося у твоєму першому бюджеті."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Биринчи бюджетиңде калган сумма."
           }
         }
       }
@@ -3569,6 +4991,12 @@
             "state" : "translated",
             "value" : "Залишок бюджету"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бюджеттин калдыгы"
+          }
         }
       }
     },
@@ -3586,6 +5014,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Баланси всіх твоїх рахунків."
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бардык эсептериңдеги баланстар."
           }
         }
       }
@@ -3605,6 +5039,12 @@
             "state" : "translated",
             "value" : "Статки"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жалпы байлык"
+          }
         }
       }
     },
@@ -3621,6 +5061,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Статки"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жалпы байлык"
           }
         }
       }
@@ -3639,6 +5085,12 @@
             "state" : "translated",
             "value" : "застосунок не відповів"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "тиркеме жооп берген жок"
+          }
         }
       }
     },
@@ -3655,6 +5107,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "не знайдено"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "табылган жок"
           }
         }
       }
@@ -3673,6 +5131,12 @@
             "state" : "translated",
             "value" : "застосунок не запущено"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "тиркеме иштебейт"
+          }
         }
       }
     },
@@ -3690,6 +5154,12 @@
             "state" : "translated",
             "value" : "нічого заповнювати"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "толтурула турган эч нерсе жок"
+          }
         }
       }
     },
@@ -3706,6 +5176,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "застосунок перезапустився"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "тиркеме кайра жүктөлдү"
           }
         }
       }
@@ -3725,6 +5201,12 @@
             "state" : "translated",
             "value" : "Основний"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Негизги"
+          }
         }
       }
     },
@@ -3743,6 +5225,12 @@
             "state" : "translated",
             "value" : "Особисті"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жеке"
+          }
         }
       }
     },
@@ -3759,6 +5247,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "комісія, комісія банку, обслуговування рахунку, обслуговування картки, зняття готівки, переказ, конвертація валюти, відсотки за кредитом"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "комиссия, банк комиссиясы, эсеп үчүн төлөм, карта үчүн төлөм, банкомат төлөмү, которуу акысы, валюта конвертациясы, пайыздар"
           }
         }
       }
@@ -3777,6 +5271,12 @@
             "state" : "translated",
             "value" : "Комісії банку"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Банк комиссиялары"
+          }
         }
       }
     },
@@ -3793,6 +5293,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "страховка, медичне страхування, страхування життя"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "камсыздандыруу, медициналык камсыздандыруу, өмүр бою камсыздандыруу"
           }
         }
       }
@@ -3811,6 +5317,12 @@
             "state" : "translated",
             "value" : "Страхування"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камсыздандыруу"
+          }
         }
       }
     },
@@ -3827,6 +5339,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обовʼязкові платежі"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Төлөмдөр"
           }
         }
       }
@@ -3845,6 +5363,12 @@
             "state" : "translated",
             "value" : "бухгалтер, бухгалтерія, юрист, нотаріус, юридичні послуги, перекладач, консультація"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "бухгалтер, бухгалтерия, юрист, нотариус, юридикалык кызматтар, котормочу, консультация"
+          }
         }
       }
     },
@@ -3861,6 +5385,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Бухгалтер і юрист"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бухгалтер жана юрист"
           }
         }
       }
@@ -3879,6 +5409,12 @@
             "state" : "translated",
             "value" : "підписка, Netflix, Spotify, YouTube, iCloud, застосунки, стримінг"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "жазылуу, Netflix, Spotify, iCloud, тиркемелер, стриминг"
+          }
         }
       }
     },
@@ -3895,6 +5431,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Підписки"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жазылуулар"
           }
         }
       }
@@ -3913,6 +5455,12 @@
             "state" : "translated",
             "value" : "податок, ПДФО, ЄСВ, єдиний податок, ПДВ, держмито, штраф"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "салык, киреше салыгы, КНС, социалдык камсыздандыруу, мамлекеттик алымдар, айып пул"
+          }
         }
       }
     },
@@ -3929,6 +5477,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Податки"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Салыктар"
           }
         }
       }
@@ -3947,6 +5501,12 @@
             "state" : "translated",
             "value" : "немовля, діти, іграшки, підгузки, садок, шкільне приладдя, дитина, вагітність, візочок"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "бөбөк, балдар, оюнчуктар, памперс, бала бакча, мектеп куралдары, бала, кош бойлуулук, коляска"
+          }
         }
       }
     },
@@ -3963,6 +5523,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Діти"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Балдар"
           }
         }
       }
@@ -3981,6 +5547,12 @@
             "state" : "translated",
             "value" : "Родина"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Үй-бүлө"
+          }
         }
       }
     },
@@ -3997,6 +5569,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "корм, ветеринар, кіт, пес, наповнювач, коти, собаки, зоомагазин, грумінг"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ийне-корм, ветеринар, мышык, ит, кум, зоомагазин, груминг"
           }
         }
       }
@@ -4015,6 +5593,12 @@
             "state" : "translated",
             "value" : "Тварини"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Үй жаныбарлары"
+          }
         }
       }
     },
@@ -4031,6 +5615,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "кава з собою, кавʼярня, перекус, морозиво, випічка, напої"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "кофе, закуска, балмуздак, нандар, суусундуктар"
           }
         }
       }
@@ -4049,6 +5639,12 @@
             "state" : "translated",
             "value" : "Кава й перекуси"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кофе жана закускалар"
+          }
         }
       }
     },
@@ -4065,6 +5661,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "супермаркет, продуктовий магазин, ринок, пекарня, продукти, Сільпо, АТБ, Novus, Фора, Varus"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "супермаркет, продуктовий магазин, базар, нан быккан жай, азык-түлүк сатып алуу"
           }
         }
       }
@@ -4083,6 +5685,12 @@
             "state" : "translated",
             "value" : "Продукти"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Азык-түлүк"
+          }
         }
       }
     },
@@ -4099,6 +5707,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Їжа"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тамак"
           }
         }
       }
@@ -4117,6 +5731,12 @@
             "state" : "translated",
             "value" : "ресторан, кафе, бар, обід, вечеря, їжа з собою, доставка, Glovo, піца, суші"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ресторан, кафе, бар, түшкү тамак, кечки тамак, даяр тамактар, жеткирүү, пицца, суши"
+          }
         }
       }
     },
@@ -4133,6 +5753,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ресторани й кафе"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ресторандар жана кафелер"
           }
         }
       }
@@ -4151,6 +5777,12 @@
             "state" : "translated",
             "value" : "кіно, концерт, театр, події, квитки"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "кино, концерт, театр, иш-чаралар, түнкү шаар, билеттер"
+          }
         }
       }
     },
@@ -4167,6 +5799,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Розваги"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Көңүл ачуу"
           }
         }
       }
@@ -4185,6 +5823,12 @@
             "state" : "translated",
             "value" : "Розваги й подорожі"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Көңүл ачуу жана саякат"
+          }
         }
       }
     },
@@ -4201,6 +5845,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "подарунки, квіти, свято"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "белектер, гүлдөр, майрам"
           }
         }
       }
@@ -4219,6 +5869,12 @@
             "state" : "translated",
             "value" : "Подарунки"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Белектер"
+          }
         }
       }
     },
@@ -4235,6 +5891,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "авіаквитки, готель, бронювання, відпустка, поїздка, Airbnb"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "учак билеттери, мейманкана, брондоо, эс алуу, саякат, Airbnb"
           }
         }
       }
@@ -4253,6 +5915,12 @@
             "state" : "translated",
             "value" : "Подорожі"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Саякат"
+          }
         }
       }
     },
@@ -4269,6 +5937,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "лікар, стоматолог, клініка, прийом, аналізи, здоровʼя, лікарня, лабораторія"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "дарыгер, стоматолог, клиника, кабыл алуу, анализдер, ден соолук, оорукана, лаборатория"
           }
         }
       }
@@ -4287,6 +5961,12 @@
             "state" : "translated",
             "value" : "Лікар"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дарыгер"
+          }
         }
       }
     },
@@ -4303,6 +5983,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "абонемент у зал, фітнес, спорт, басейн, йога, спорядження"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "зал абонементи, фитнес, спорт, бассейн, йога, жабдуулар"
           }
         }
       }
@@ -4321,6 +6007,12 @@
             "state" : "translated",
             "value" : "Спорт і зал"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спорт жана зал"
+          }
         }
       }
     },
@@ -4337,6 +6029,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Здоровʼя"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ден соолук"
           }
         }
       }
@@ -4355,6 +6053,12 @@
             "state" : "translated",
             "value" : "аптека, ліки, АНЦ, Подорожник, Аптека 9-1-1"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "дарыкана, дары-дармектер"
+          }
         }
       }
     },
@@ -4371,6 +6075,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Аптека"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дарыкана"
           }
         }
       }
@@ -4389,6 +6099,12 @@
             "state" : "translated",
             "value" : "вітаміни, добавки, протеїн"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "витаминдер, кошумчалар, протеин"
+          }
         }
       }
     },
@@ -4405,6 +6121,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вітаміни й добавки"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Витаминдер жана кошумчалар"
           }
         }
       }
@@ -4423,6 +6145,12 @@
             "state" : "translated",
             "value" : "меблі, IKEA, Епіцентр, ремонт, інструменти, декор"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "эмеректер, үйү-жайды жакшыртуу, оңдоо, куралдар, декор"
+          }
         }
       }
     },
@@ -4439,6 +6167,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Меблі й ремонт"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эмерек жана оңдоо"
           }
         }
       }
@@ -4457,6 +6191,12 @@
             "state" : "translated",
             "value" : "інтернет, мобільний звʼязок, Київстар, Vodafone, lifecell, телебачення"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "интернет, мобилдик байланыш, телефон төлөмү, ТВ"
+          }
         }
       }
     },
@@ -4473,6 +6213,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Інтернет і звʼязок"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Интернет жана байланыш"
           }
         }
       }
@@ -4491,6 +6237,12 @@
             "state" : "translated",
             "value" : "Дім"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Үй"
+          }
         }
       }
     },
@@ -4507,6 +6259,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "оренда, квартира, іпотека, житло"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ижара, ипотека, турак жай үчүн төлөм"
           }
         }
       }
@@ -4525,6 +6283,12 @@
             "state" : "translated",
             "value" : "Оренда"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ижара"
+          }
         }
       }
     },
@@ -4541,6 +6305,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "комуналка, електроенергія, газ, вода, опалення, вивіз сміття"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "электр энергиясы, газ, суу, жылытуу, тазалык"
           }
         }
       }
@@ -4559,6 +6329,12 @@
             "state" : "translated",
             "value" : "Комуналка"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коммуналдык кызматтар"
+          }
         }
       }
     },
@@ -4576,6 +6352,12 @@
             "state" : "translated",
             "value" : "фриланс, підробіток, рахунки клієнтам"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "фриланс, кошумча киреше, эсеп-фактуралар"
+          }
         }
       }
     },
@@ -4589,6 +6371,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фриланс"
+          }
+        },
+        "ky" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фриланс"
@@ -4610,6 +6398,12 @@
             "state" : "translated",
             "value" : "гроші в подарунок, повернення коштів, кешбек, компенсація"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "белек катары алынган акча, кайтарылган каражаттар, кешбек, компенсация"
+          }
         }
       }
     },
@@ -4626,6 +6420,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подарунки й повернення"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Белектер жана кайтарылган каражаттар"
           }
         }
       }
@@ -4644,6 +6444,12 @@
             "state" : "translated",
             "value" : "Доходи"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кирешелер"
+          }
         }
       }
     },
@@ -4660,6 +6466,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "відсотки, дивіденди, продаж речей, інші доходи"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "пайыздар, дивиденддер, буюмдарды сатуу, башка кирешелер"
           }
         }
       }
@@ -4678,6 +6490,12 @@
             "state" : "translated",
             "value" : "Інші доходи"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Башка кирешелер"
+          }
         }
       }
     },
@@ -4694,6 +6512,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "зарплата, заробітна плата, аванс"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "эмгек акы, айлык, аванс"
           }
         }
       }
@@ -4712,6 +6536,12 @@
             "state" : "translated",
             "value" : "Зарплата"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эмгек акы"
+          }
         }
       }
     },
@@ -4728,6 +6558,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "стрижка, барбер, перукар, косметика, салон краси, манікюр"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "чач кесүү, барбер, чач устасы, косметика, сулуулук салону, тынак"
           }
         }
       }
@@ -4746,6 +6582,12 @@
             "state" : "translated",
             "value" : "Стрижка й краса"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чач кесүү жана сулуулук"
+          }
         }
       }
     },
@@ -4762,6 +6604,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "зняття готівки, банкомат, готівка"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "накталай акча алуу, банкомат"
           }
         }
       }
@@ -4780,6 +6628,12 @@
             "state" : "translated",
             "value" : "Готівка"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Накталай акча"
+          }
         }
       }
     },
@@ -4796,6 +6650,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "донат, благодійність, збір, волонтери, ЗСУ, Повернись живим, Притула, monobank банка, церква"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "донат, кайрымдуулук, жыйноо, волонтерлер, чиркөө, краудфандинг, Patreon"
           }
         }
       }
@@ -4814,6 +6674,12 @@
             "state" : "translated",
             "value" : "Донати"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Донорлук"
+          }
         }
       }
     },
@@ -4830,6 +6696,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "курси, уроки мови, книжки, навчання, школа, уроки, репетитор, мовна школа"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "курстар, тил сабактары, китептер, окуу акысы, мектеп, сабактар, репетитор, тил курсу"
           }
         }
       }
@@ -4848,6 +6720,12 @@
             "state" : "translated",
             "value" : "Навчання"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Билим алуу"
+          }
         }
       }
     },
@@ -4864,6 +6742,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "хобі, рукоділля, музика, ігри, спорядження"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "хобби, кол өнөрчүлүк, музыка, оюндар, спорттук жабдуулар"
           }
         }
       }
@@ -4882,6 +6766,12 @@
             "state" : "translated",
             "value" : "Хобі"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хобби"
+          }
         }
       }
     },
@@ -4898,6 +6788,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Особисте"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жеке"
           }
         }
       }
@@ -4916,6 +6812,12 @@
             "state" : "translated",
             "value" : "інвестиції, акції, ETF, криптовалюта, облігації, ОВДП"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "инвестициялар, акциялар, ETF, крипто, облигациялар"
+          }
         }
       }
     },
@@ -4932,6 +6834,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Інвестиції"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инвестициялар"
           }
         }
       }
@@ -4950,6 +6858,12 @@
             "state" : "translated",
             "value" : "Заощадження"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Топтолгон акча"
+          }
         }
       }
     },
@@ -4966,6 +6880,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "відкладені гроші, депозит, банка"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "бөлүп алынган акча, депозит"
           }
         }
       }
@@ -4984,6 +6904,12 @@
             "state" : "translated",
             "value" : "Заощадження"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Топтолгон акча"
+          }
         }
       }
     },
@@ -5000,6 +6926,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "одяг, взуття, аксесуари, мода"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "кийимдер, бут кийимдер, аксессуарлар, мода"
           }
         }
       }
@@ -5018,6 +6950,12 @@
             "state" : "translated",
             "value" : "Одяг і взуття"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кийим жана бут кийим"
+          }
         }
       }
     },
@@ -5034,6 +6972,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "електроніка, гаджети, компʼютер, телефон, кабелі, техніка, Rozetka, Comfy, Фокстрот"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "электроника, гаджеттер, компьютер, телефон, кабелдер, техника"
           }
         }
       }
@@ -5052,6 +6996,12 @@
             "state" : "translated",
             "value" : "Електроніка"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Электроника"
+          }
         }
       }
     },
@@ -5068,6 +7018,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "побутові товари, прибирання, засоби гігієни, EVA, Watsons, Prostor, кухонне приладдя, необхідне, побутова хімія"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "үй-бүлөлүк товарлар, тазалоо каражаттары, гигиеналык каражаттар, дарыкана, ашкана үчүн буюмдар"
           }
         }
       }
@@ -5086,6 +7042,12 @@
             "state" : "translated",
             "value" : "Для дому"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Үй-бүлө үчүн"
+          }
         }
       }
     },
@@ -5102,6 +7064,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Покупки"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сатып алуулар"
           }
         }
       }
@@ -5120,6 +7088,12 @@
             "state" : "translated",
             "value" : "те, чого хочеться, а не треба, приємності, спонтанні покупки"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "зарыл эмес, бирок каалаган нерселер, жагымдуулуктар, спонтандуу сатып алуулар"
+          }
         }
       }
     },
@@ -5136,6 +7110,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Бажання"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каалоолор"
           }
         }
       }
@@ -5154,6 +7134,12 @@
             "state" : "translated",
             "value" : "велосипед, велопрокат, електросамокат, прокат самокатів, веломайстерня"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "велосипед, велопрокат, шаардык велосипед, электросамокат, самокат жалдатуу, велосервис"
+          }
         }
       }
     },
@@ -5170,6 +7156,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Велосипед і самокат"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Велосипед жана самокат"
           }
         }
       }
@@ -5188,6 +7180,12 @@
             "state" : "translated",
             "value" : "СТО, запчастини, паркування, мийка, страховка авто, техобслуговування, шиномонтаж, заміна масла, техогляд"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "автосервис, тетиктер, токтотуу жай, жуу, авто-камсыздандыруу, техникалык тейлөө, шиналар, май алмаштыруу, техосмотр"
+          }
         }
       }
     },
@@ -5201,6 +7199,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто"
+          }
+        },
+        "ky" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Авто"
@@ -5222,6 +7226,12 @@
             "state" : "translated",
             "value" : "бензин, дизель, пальне, АЗС, WOG, ОККО, UPG, SOCAR, зарядка"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "бензин, дизель, күйүүчү, майлоочу станция (АЗС), заряддоо"
+          }
         }
       }
     },
@@ -5239,6 +7249,12 @@
             "state" : "translated",
             "value" : "Пальне"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Күйүүчү"
+          }
         }
       }
     },
@@ -5252,6 +7268,12 @@
           }
         },
         "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Транспорт"
+          }
+        },
+        "ky" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Транспорт"
@@ -5273,6 +7295,12 @@
             "state" : "translated",
             "value" : "паркування, парковка, стоянка, паркомат, гараж"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "парковка, унаа токтотуучу жай, паркомат, акы төлөнүүчү аймак, гараж"
+          }
         }
       }
     },
@@ -5289,6 +7317,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Паркування"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Парковка"
           }
         }
       }
@@ -5307,6 +7341,12 @@
             "state" : "translated",
             "value" : "автобус, трамвай, метро, квиток на потяг, Укрзалізниця, проїзний, велопрокат, прокат самокатів"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "автобус, трамвай, метро, поезд билеттери, айлык төлөм, велопрокат, самокат жалдатуу"
+          }
         }
       }
     },
@@ -5323,6 +7363,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Громадський транспорт"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коомдук транспорт"
           }
         }
       }
@@ -5341,6 +7387,12 @@
             "state" : "translated",
             "value" : "таксі, Uklon, Bolt, Uber, поїздка"
           }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "такси, Uber, Bolt, саякат"
+          }
         }
       }
     },
@@ -5357,6 +7409,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Таксі"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Такси"
           }
         }
       }

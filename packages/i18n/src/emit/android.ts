@@ -48,7 +48,7 @@ export function emitAndroid(locales: Map<string, Locale>): Record<string, string
   const source = locales.get(config.source)!;
   const keys = [...source.values()].filter((e) => outputsOf(e.namespace).includes("android")).map((e) => e.key).sort();
   const files: Record<string, string> = {};
-  for (const { code } of config.languages) {
+  for (const { code } of config.languages.filter((l) => locales.has(l.code))) {
     const locale = locales.get(code)!;
     const out: string[] = [];
     for (const k of keys) {

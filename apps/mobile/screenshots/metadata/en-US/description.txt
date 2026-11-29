@@ -22,6 +22,6 @@ BANK NOTIFICATIONS (BETA)
 
 iOS never hands card transactions to an app. What it does allow is a Shortcuts automation: when your bank notifies you about a payment, it passes the notification to Kopiyka, which reads the amount, the shop, the card and the time out of the text on the device, silently, with the app closed. The entry waits in Pending until you approve it, on the phone or on your watch, and what the bank said stays beside it, apart from your own note. Settings walks you through the setup once.
 
-Kopiyka is open source. No analytics, no trackers, no third-party SDKs: nothing is collected and nothing is sent anywhere.
+Kopiyka is open source. No analytics, no trackers, no third-party SDKs: nothing is collected and nothing you enter is ever sent to us.
 
 Kopiyka is a record-keeping tool, not financial, tax or investment advice.

@@ -1,23 +1,24 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { accountBalanceMinor, listRows } from "@kopiyka/core";
+import { accountBalanceMinor, depositOf, listRows, numberFormat, type Account } from "@kopiyka/core";
+import { humanDayTime } from "@/lib/dates";
 import { useQuery } from "@/store";
 import { Card, Money, Row, ScreenNote, SectionHeader, accountIcon, Empty, Tap } from "@/components/ui";
 import { NetWorth } from "@/components/AccountsSummary";
-import { C, themed } from "@/constants/theme";
+import { C, S, themed } from "@/constants/theme";
 import { getCurrentAccount } from "@/lib/settings";
 import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
-const TYPES = ["cash", "bank", "card", "investment", "savings", "other"] as const;
+const TYPES = ["cash", "bank", "card", "investment", "savings", "deposit", "other"] as const;
 /** "Card", "Готівка": an account's type as shown; anything unknown reads as Other. */
 const typeLabel = (type: string) => t(`settingsLists.accounts.type.${(TYPES as readonly string[]).includes(type) ? (type as (typeof TYPES)[number]) : "other"}`);
 
 export default function AccountsSettings() {
   const data = useQuery((db) => {
     const current = getCurrentAccount();
-    const accounts = listRows(db, "accounts", "deleted=0", [], "archived, sort, name").map((a) => ({ ...a, balance: accountBalanceMinor(db, a.id), label: a.id === current ? t("settingsLists.accounts.current", { type: typeLabel(a.type) }) : typeLabel(a.type) }));
+    const accounts = listRows(db, "accounts", "deleted=0", [], "archived, sort, name").map((a) => ({ ...a, balance: accountBalanceMinor(db, a.id), label: depositLine(a) ?? (a.id === current ? t("settingsLists.accounts.current", { type: typeLabel(a.type) }) : typeLabel(a.type)) }));
     const nw = new Map<string, number>();
     for (const a of accounts) if (!a.archived && a.include_in_net_worth) nw.set(a.currency, (nw.get(a.currency) ?? 0) + a.balance);
     return { accounts, totals: [...nw].map(([currency, minor]) => ({ currency, minor })) };
@@ -34,10 +35,22 @@ export default function AccountsSettings() {
         {[...groups].map(([group, accounts]) => (
           <SectionGroup key={group} title={groupName(group) || t("settingsLists.accounts.group")} accounts={accounts} />
         ))}
+        {/* A deposit is an account with a rate and an end (core deposits.ts): its own way in, so it is found. */}
+        <Card style={{ marginTop: S.lg }}>
+          <Row title={t("settingsLists.accounts.addDeposit")} icon="lock.square" onPress={() => router.push({ pathname: "/account/edit", params: { id: "new", type: "deposit" } })} />
+        </Card>
         {archived.length ? <SectionGroup title={t("settingsLists.accounts.archived")} accounts={archived} disabled /> : null}
       </ScrollView>
     </>
   );
+}
+
+/** "Deposit · 5,5 % · until 12 Mar 2027" for a deposit; null for any other account. */
+function depositLine(a: Account): string | null {
+  const terms = a.type === "deposit" ? depositOf(a) : null;
+  if (!terms) return null;
+  const rate = `${String(terms.rate_pct).replace(".", numberFormat().decimal)} %`;
+  return [typeLabel("deposit"), rate, terms.ends ? t("settingsLists.accounts.until", { day: humanDayTime(terms.ends, null, undefined, true) }) : null].filter(Boolean).join(" · ");
 }
 
 function SectionGroup({ title, accounts, disabled }: { title: string; accounts: { id: string; name: string; type: string; label: string; currency: string; balance: number; color: string | null }[]; disabled?: boolean }) {

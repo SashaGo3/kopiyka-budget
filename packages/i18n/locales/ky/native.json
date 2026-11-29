@@ -1,0 +1,267 @@
+{
+  "common": {
+    "today": "Бүгүн",
+    "yesterday": "Кечээ",
+    "transfer": "Которуу",
+    "uncategorized": "Категория жок",
+    "noDatabase": "iPhone-до база даних али жок"
+  },
+  "budget": {
+    "left": "{amount} калды",
+    "spent": "{amount} жумшалды",
+    "namedLeft": "{name}: {amount} калды",
+    "fallback": "Бюджет",
+    "perDay": "{amount}/күн",
+    "day": "{day}-күн",
+    "dayOf": "{days} күндүн {day}-чиси"
+  },
+  "sample": {
+    "account": "Эсеп",
+    "food": "Тамак-аш",
+    "fun": "Көңүл ачуу"
+  },
+  "intents": {
+    "category": {
+      "logging": "Эсептөө"
+    },
+    "kind": {
+      "type": "Түрү",
+      "expense": "Чыгаша",
+      "income": "Киреше"
+    },
+    "entity": {
+      "account": "Эсеп",
+      "category": "Категория",
+      "tag": "Тег"
+    },
+    "param": {
+      "amount": "Сумма",
+      "type": "Түрү",
+      "category": "Категория",
+      "tags": "Тегдер",
+      "account": "Эсеп",
+      "note": "Эскертүү",
+      "ask": "Категория жана тегдерди суроо",
+      "photo": "Чектин сүрөтү",
+      "notification": "Билдирүү",
+      "title": "Заголовок",
+      "subtitle": "Кошумча заголовок",
+      "body": "Билдирүү",
+      "merchant": "Дүкөн",
+      "card": "Карта",
+      "location": "Жайлашкан жері",
+      "locationHelp": "Милдеттүү эмес. Бул аракеттен мурун «Учурдагы жайганы алуу» дегенди кошуп, анын жыйынтыгын бул жерге жазсаң, төлөм кайсы жерде болгону сакталат.",
+      "pending": "Текшерүүнү күтүүдө"
+    },
+    "add": {
+      "title": "Чыгаша кошуу (тиркемени ачпай)",
+      "description": "Чыгашаны же кирешени жаз: сумма, андан кийин категория, анан тегдер — тиркемени ачпай эле.",
+      "howMuch": "Канча сумма?"
+    },
+    "scan": {
+      "title": "Чекти сканерлөө",
+      "description": "Чекти сүрөткө ал: сумма, дүкөн, товарлар жана категория түзүлүмдүн өзүндө окулуп, текшерүүнү күтүүдөгү чыгаша катары сакталат."
+    },
+    "open": {
+      "title": "Тиркемеден чыгаша кошуу",
+      "description": "Копийка тиркемесин жаңы чыгаша кошуу барагын ачат."
+    },
+    "payment": {
+      "title": "Тиркеменин билдирүүсүнөн төлөмдү жаз",
+      "description": "Банктын же Wallet билдирүүсүнөн төлөмдү жазат. Shortcuts тиркемесиндеги «Билдирүү алганда» деген автоматташтыруу үчүн: анын «Билдирүү» өзгөрмөсүн өткөрүп бер.",
+      "noAccounts": "Копийкада азырынча эсептер жок. Алгач аны iPhone-дон ач.",
+      "saveFailed": "Копийка бул төлөмдү сактай алган жок. Тиркемени ачып, аны кол менен кошуң.",
+      "saveFailedWhy": "Копийка бул төлөмдү сактай алган жок: {reason}. Тиркемени ачып, аны кол менен кошуң.",
+      "noRate": "{amount} — exchange rate жок, сумманы көрсөт"
+    },
+    "shortcut": {
+      "addExpense": "Чыгаша кошуу",
+      "expenseInApp": "Тиркемеде чыгаша",
+      "scanReceipt": "Чекти сканерлөө",
+      "logPayment": "Төлөмдү жаз"
+    },
+    "noAccounts": "Азырынча эсептер жок. Алгач Копийканы iPhone-дон ач.",
+    "noCategory": "Категориясыз",
+    "noMoreTags": "Тегдер жок",
+    "folder": "Папка",
+    "whichCategory": "Кайсы категория?",
+    "anyTags": "Тегдерди кошолуңбу?",
+    "anotherTag": "Дагы бир тег?",
+    "saveFailed": "Сактоо мүмкүн болгон жок. Копийканы ачып, кайра аракет кылып көр.",
+    "saveFailedWhy": "Сактоо мүмкүн болгон жок: {reason}. Копийканы ачып, кайра аракет кылып көр.",
+    "added": "{amount} кошулду.",
+    "addedCategory": "{amount} суммасы «{category}» категориясына кошулду.",
+    "addedAccount": "{amount} суммасы «{account}» эсебине кошулду.",
+    "addedCategoryAccount": "{amount} суммасы «{category}» категориясына, «{account}» эсебине кошулду.",
+    "addedTags": "Тегдер: {tags}.",
+    "notAPhoto": "Бул файл сүрөт эмес.",
+    "noTotal": "Бул чекте жалпы сумма табылган жок.",
+    "scanSaved": "{merchant} дүкөнүнөн {amount} суммасы сакталды.",
+    "scanSavedCategory": "{merchant} дүкөнүнөн {amount} суммасы «{category}» категориясына сакталды.",
+    "scanOriginal": "Чекте {amount} деп жазылган.",
+    "scanPending": "Операция текшерүүнү күтүүдө — аны Копийкадан ыраста."
+  },
+  "notify": {
+    "received": "Төлөм алынды",
+    "logged": "Төлөм жазылды",
+    "transfer": "Которуу",
+    "filed": "Таанылды: {category}.",
+    "check": "«{category}» катары таанылды — текшерүү үчүн бас.",
+    "guess": "«{category}» болушу мүмкүн — ырастоо же өзгөртүү үчүн бас.",
+    "unknown": "Таанылган жок — категорияны тандоо үчүн бас.",
+    "transferPaired": "Эки тарабы тең табылды — текшерүү үчүн бас.",
+    "transferInferred": "Экинчи тарабы автоматтык түрдө кошулду — текшерүү үчүн бас.",
+    "transferWaiting": "Которууга окшойт — экинчи тарабын күтүүдө.",
+    "eveningTitle": "Текшериле турган төлөмдөр",
+    "eveningBody": "{count, plural, one {# төлөм} other {# төлөм}} категорияны күтүүдө. Аларды карап чыгуу үчүн бас.",
+    "batchTitle": "{count, plural, one {# төлөм} other {# төлөм}}",
+    "batchMore": "{count, plural, one {жана дагы #} other {жана дагы #}}",
+    "batchAttention": "{count, plural, one {# көңүл буруу керек} other {# көңүл буруу керек}}"
+  },
+  "receipt": {
+    "scan": {
+      "take": "Сүрөткө тар",
+      "library": "Галереядан танда",
+      "close": "Жабуу",
+      "cameraOff": "Камерага кирүү жабык. Аны «Жөндөөлөр» тиркемесинен күйгүз."
+    },
+    "noImage": "Сүрөттү окуу мүмкүн болгон жок.",
+    "noText": "Текст табылган жок. Телефонду чекке түз кармап, жарык жерде жаса.",
+    "untitled": "Чек",
+    "items": "{count, plural, one {# буюм} other {# буюм}}",
+    "total": "жалпы {amount}",
+    "paid": "төлөндү {amount}",
+    "noRate": "{note} ({currency} менен, курс жок)"
+  },
+  "writes": {
+    "reloaded": "тиркеме кайра жүктөлдү",
+    "noAnswer": "тиркеме жооп берген жок",
+    "notRunning": "тиркеме иштебейт",
+    "notFound": "табылган жок",
+    "nothingToFill": "толтурула турган эч нерсе жок"
+  },
+  "backup": {
+    "downloading": "{name} дагы деле iCloud-дан жүктөлүүдө. Бир азdan кайра аракет кылып көр.",
+    "badName": "Камдык көчүрмөнүн туура эмес аталышы"
+  },
+  "watch": {
+    "syncOnce": "Синхрондоо үчүн iPhone-до Копийканы бир жолу ач.",
+    "addExpense": "Чыгаша кошуу",
+    "amount": "Сумма {amount}",
+    "hintNext": "Кийинки: категорияны танда",
+    "hintType": "Төмөндөгү клавиатурадан сумманы жаз",
+    "deleteDigit": "Акыркы цифраны өчүр",
+    "decimalPoint": "Ондук чекит",
+    "category": {
+      "addNote": "Белги жазуу",
+      "noteHint": "Бул жазууга белгини айт же жаз",
+      "notePrompt": "Белги",
+      "title": "Категория",
+      "empty": "Категориялар iPhone-дон синхрондолот.",
+      "none": "Категория жок",
+      "noneHint": "Категориясыз сактоо",
+      "folder": "Папка",
+      "inFolder": "{name}, {folder} папкасында",
+      "isFolder": "{name} папкасы",
+      "near": "Жакын жерде: {label}",
+      "hint": "Бул категорияны танда"
+    },
+    "tags": {
+      "title": "Тегдер",
+      "none": "Тегдер жок",
+      "tripOnly": "Саякат теги гана",
+      "eventOnly": "Окуя теги гана",
+      "usedWith": "{category} менен колдонулат",
+      "other": "Башка тегдер",
+      "save": "{amount} суммасын сактоо",
+      "saveFor": "{amount} суммасын {category} үчүн сактоо",
+      "saveCount": "{count, plural, one {Сактоо · # тег} other {Сактоо · # тегдер}}",
+      "count": "{count, plural, one {# тег} other {# тегдер}}",
+      "selected": "тандалган",
+      "notSelected": "тандалбаган",
+      "hintAdd": "Бул тегди кошуу үчүн эки жолу бас",
+      "hintRemove": "Бул тегди алып салуу үчүн эки жолу бас"
+    },
+    "history": {
+      "approve": "Ырастатуу",
+      "approveAs": "Категорияны танда",
+      "transferOnPhone": "Которууларды iPhone-дон өзгөрт.",
+      "account": "Эсеп",
+      "original": "Алынган сумма",
+      "note": "Эскертүү",
+      "bankNote": "Банктан",
+      "place": "Жайы",
+      "pendingLabel": "Күтүүдө",
+      "a11yPending": "күтүүдө",
+      "empty": "Бүгүн жана кечээ эч нерсе жок.",
+      "waiting": "iPhone күтүлүүдө",
+      "a11yWaiting": "iPhone күтүлүүдө",
+      "a11yTags": "тегдер {list}",
+      "a11yAt": "{time} саатта"
+    },
+    "write": {
+      "approved": "Ырасталды",
+      "approveQueued": "Ырастоо iPhone-до күтүлүүдө",
+      "added": "{amount} кошулду",
+      "addedFor": "{amount} кошулду · {category}",
+      "queued": "iPhone үчүн кезекте: {amount}",
+      "queuedFor": "iPhone үчүн кезекте: {amount} · {category}",
+      "notPaired": "iPhone-го туташтырылган эмес",
+      "failed": "iPhone сактай алган жок",
+      "failedWhy": "iPhone сактай алган жок: {reason}"
+    },
+    "budgets": {
+      "travel": "Саякат режими",
+      "travelA11y": "Саякат {name}, {amount} калды, {day}",
+      "event": "Окуя",
+      "eventA11y": "Окуя {name}, {amount} калды, {day}",
+      "travelSpentA11y": "Саякат {name}, {amount} жумшалды, {day}",
+      "eventSpentA11y": "Окуя {name}, {amount} жумшалды, {day}",
+      "budgetA11y": "{name}, {amount} калды",
+      "empty": "Бюджеттер жок. iPhone-дон кошуп ал."
+    },
+    "status": {
+      "title": "Абалы",
+      "refresh": "Жаңыртуу",
+      "refreshing": "Жаңыртылууда",
+      "refreshHint": "iPhone-дон акыркы эсептерди, категорияларды жана тарыхты сурайт",
+      "never": "эч качан",
+      "connected": "iPhone туташтырылды",
+      "connectedDetail": "Жазуулар дароо iPhone-го сакталат",
+      "unreachable": "iPhone жеткиликсиз",
+      "unreachableDetail": "Байланыш орногуча жазуулар саатта күтөт",
+      "data": "iPhone маалыматтары",
+      "nothingWaiting": "Эч нерсе күтпөйт",
+      "nothingWaitingDetail": "Сааттагы бардык жазуулар жөнөтүлдү",
+      "waiting": "{count, plural, one {# iPhone-ду күтүүдө} other {# iPhone-ду күтүүдө}}",
+      "waitingDetail": "iPhone жакын болгондо автоматтуу жөнөтүлөт",
+      "lastEntry": "Акыркы жазуу"
+    },
+    "intent": {
+      "title": "Чыгаша кошуу",
+      "description": "Сааттагы Копийканы ачып, сумманы киргизүүгө даярдайт."
+    }
+  },
+  "complication": {
+    "name": "Чыгаша кошуу",
+    "description": "Сумманы киргизүү үчүн Копийканы ачат.",
+    "label": "Чыгаша",
+    "a11y": "Чыгаша кошуу"
+  },
+  "widget": {
+    "netWorth": {
+      "name": "Жалпы байлык",
+      "description": "Бардык эсептериңдеги баланстар.",
+      "title": "Жалпы байлык"
+    },
+    "budgets": {
+      "name": "Бюджеттер",
+      "description": "Бул айда ар бир бюджетте канча калды.",
+      "empty": "Азырынча бюджеттер жок"
+    },
+    "lock": {
+      "name": "Бюджеттин калдыгы",
+      "description": "Биринчи бюджетиңде калган сумма."
+    }
+  }
+}

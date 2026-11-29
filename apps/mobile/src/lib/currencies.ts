@@ -49,6 +49,7 @@ export const CURRENCY_LIST: CurrencyInfo[] = [
   { code: "CLP", name: "Chilean peso", symbol: "$" },
   { code: "COP", name: "Colombian peso", symbol: "$" },
   { code: "KZT", name: "Kazakhstani tenge", symbol: "₸" },
+  { code: "KGS", name: "Kyrgyzstani som", symbol: "сом" },
   { code: "AMD", name: "Armenian dram", symbol: "֏" },
   { code: "AZN", name: "Azerbaijani manat", symbol: "₼" },
 ];

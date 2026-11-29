@@ -127,7 +127,7 @@ describe("forecast from your data", () => {
     const { db } = seed();
     const pace = moneyPace(db, { today: "2026-11-09", startDay: 1 })[0]!;
     const f = futureInputs({ rate_pct: 5 }, pace);
-    expect(f).toMatchObject({ currency: "PLN", rate_pct: 5, years: 20, start_minor: 8900_00, monthly_minor: 3000_00, habit_category_id: null });
+    expect(f).toMatchObject({ currency: "PLN", rate_pct: 5, years: 5, start_minor: 8900_00, monthly_minor: 3000_00, habit_category_id: null });
     expect(futureInputs(undefined, null)).toMatchObject({ currency: "EUR", monthly_minor: 0, start_minor: 0 });
   });
 

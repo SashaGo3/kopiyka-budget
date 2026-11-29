@@ -7,7 +7,6 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onUndoOffer, settleUndo, takeUndo, type UndoOffer } from "@/lib/undo";
 import { Tap, ButtonText } from "@/components/ui";
-import { Glass } from "@/components/glass";
 import { C, Elevation, R, S, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 
@@ -19,8 +18,8 @@ const UNDO_MS = 5000;
  * screen the action left you on. Reanimated's entering and exiting animations follow the system's
  * Reduce Motion setting on their own, so it simply appears and goes there.
  *
- * It floats, so it is drawn like the rest of the floating layer — the bottom bar's glass, the app's
- * own label and tint colours — rather than an inverted slab that belonged to no theme. A swipe down
+ * It floats, so it is drawn as a raised card in the theme's own colours — the card, the label and
+ * the tint — rather than an inverted slab that belonged to no theme. A swipe down
  * sends it away: the action stands, exactly as if it had timed out.
  */
 export function UndoToast() {
@@ -62,12 +61,14 @@ function Toast({ offer }: { offer: UndoOffer & { id: number } }) {
         <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(160)} style={[styles.shadow, moved]}
           accessibilityLiveRegion="polite" accessible={false}
           accessibilityActions={[{ name: "escape", label: t("common.close") }]} onAccessibilityAction={() => settleUndo(id)}>
-          <Glass style={styles.toast} solid={styles.solid}>
+          {/* Solid, never glass: a glass view under a fading parent (the entering animation starts at
+              opacity 0) is drawn with no material at all, and the toast came up as bare text. */}
+          <View style={[styles.toast, styles.solid]}>
             <Text style={styles.label}>{offer.label}</Text>
             <Tap onPress={() => { void Haptics.selectionAsync(); takeUndo(id); }} hitSlop={10} style={styles.button} accessibilityRole="button" accessibilityLabel={t("misc.undo")}>
               <ButtonText style={styles.buttonText}>{t("misc.undo")}</ButtonText>
             </Tap>
-          </Glass>
+          </View>
         </Animated.View>
       </GestureDetector>
     </GestureHandlerRootView>
@@ -79,7 +80,6 @@ const styles = themed(() => StyleSheet.create({
   root: { maxWidth: 520, width: "100%" },
   shadow: { borderRadius: R.xl },
   toast: { flexDirection: "row", alignItems: "center", gap: S.md, paddingLeft: S.lg, paddingRight: S.sm, minHeight: 52, borderRadius: R.pill },
-  // Below iOS 26 or with Reduce Transparency: the bottom bar's solid buttons.
   solid: { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
   label: { flex: 1, fontSize: 15, color: C.label },
   button: { minHeight: 44, minWidth: 64, alignItems: "center", justifyContent: "center", paddingHorizontal: S.md },

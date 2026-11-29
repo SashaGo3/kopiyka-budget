@@ -13,7 +13,7 @@ export function emitTs(locales: Map<string, Locale>): Record<string, string> {
   const source = locales.get(config.source)!;
   const keys = [...source.values()].filter((e) => outputsOf(e.namespace).includes("ts")).map((e) => e.key).sort();
 
-  for (const { code } of config.languages) {
+  for (const { code } of config.languages.filter((l) => locales.has(l.code))) {
     const locale = locales.get(code)!;
     const body = keys.filter((k) => locale.has(k))
       .map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(compile(parse(locale.get(k)!.message)))},`).join("\n");

@@ -1,5 +1,5 @@
 import * as Notifications from "expo-notifications";
-import { getRow, listRows, listDebts, plannedNotifications, plannedDebtNotifications, postDueRecurring, formatMinor, DEFAULT_DEBT_NOTIFY_TIME, type RecurringRule } from "@kopiyka/core";
+import { getRow, listRows, listDebts, plannedNotifications, plannedDebtNotifications, plannedDepositNotifications, depositOf, postDueRecurring, formatMinor, DEFAULT_DEBT_NOTIFY_TIME, type RecurringRule } from "@kopiyka/core";
 import { mutate } from "@/store";
 import { pendingCount } from "./nativeWrites";
 import { db } from "@/db";
@@ -57,11 +57,17 @@ export async function dismissSettledPaymentNotices(opened?: string): Promise<voi
     for (const n of shown) {
       // The evening reminder is about the queue as a whole, so it goes once the queue is empty.
       if (n.request.content.data?.kind === PENDING_EVENING) { if (empty) await Notifications.dismissNotificationAsync(n.request.identifier); continue; }
-      const id = noticeRow(n.request.content.data);
-      if (!id) continue;
-      const row = getRow(db, "transactions", id);
-      const done = !row || row.deleted === 1 || row.pending !== 1 || id === opened || (!!opened && row.transfer_id === opened);
-      if (done) await Notifications.dismissNotificationAsync(n.request.identifier);
+      // One notification can list several payments (native/KPNotify.swift): it goes once every one
+      // of them is dealt with, or when any of them is opened — that is the notification being read.
+      const many = n.request.content.data?.transaction_ids;
+      const ids = Array.isArray(many) ? many.filter((x): x is string => typeof x === "string") : [noticeRow(n.request.content.data)].filter((x): x is string => !!x);
+      if (!ids.length) continue;
+      const settled = (id: string) => {
+        const row = getRow(db, "transactions", id);
+        return !row || row.deleted === 1 || row.pending !== 1;
+      };
+      const openedOne = !!opened && ids.some((id) => id === opened || getRow(db, "transactions", id)?.transfer_id === opened);
+      if (openedOne || ids.every(settled)) await Notifications.dismissNotificationAsync(n.request.identifier);
     }
   } catch { /* a stale notification is not worth a crash */ }
 }
@@ -138,6 +144,26 @@ export async function rescheduleRecurringNotifications(): Promise<number> {
       : t(tomorrow ? "notify.debt.oweTomorrow" : "notify.debt.oweToday", { person, amount });
     await Notifications.scheduleNotificationAsync({
       content: { title: t(tomorrow ? "notify.debt.tomorrowTitle" : "notify.debt.todayTitle", { person }), body, data: { url: "kopiyka://settings/debts" } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
+    });
+    n++;
+  }
+  // A deposit about to end: a week before (time to decide whether to renew it) and on the day, at
+  // ten in the morning (core deposits.ts). Few at a time: there is rarely more than one ending soon.
+  const deposits = listRows(db, "accounts", "deleted=0 AND archived=0 AND type='deposit'");
+  for (const p of plannedDepositNotifications(deposits, today, 60).slice(0, 4)) {
+    const acc = deposits.find((a) => a.id === p.account_id)!;
+    const [y, m, d] = p.fire_day.split("-").map(Number) as [number, number, number];
+    const fireAt = new Date(y, m - 1, d, 10, 0, 0);
+    if (fireAt.getTime() < Date.now()) continue;
+    const terms = depositOf(acc)!;
+    const name = acctName(acc);
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: t(p.kind === "soon" ? "notify.deposit.soonTitle" : "notify.deposit.endsTitle", { name }),
+        body: p.kind === "soon" ? t("notify.deposit.soonBody", { date: humanDayTime(terms.ends!) }) : t("notify.deposit.endsBody"),
+        data: { url: `kopiyka://accounts/${acc.id}` },
+      },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
     });
     n++;
