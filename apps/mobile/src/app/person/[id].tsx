@@ -143,7 +143,8 @@ export default function PersonPage() {
                   </Text>
                 </View>
                 <View style={styles.lineRight}>
-                  <Money minor={-l.row.amount_minor} currency={l.currency} style={[styles.lineMoney, l.kind === "repaid" && { color: C.green }]} />
+                  {/* The amount as it is, no sign: the line's words say which way it went, money back is green. */}
+                  <Money minor={Math.abs(l.row.amount_minor)} currency={l.currency} style={[styles.lineMoney, l.kind === "repaid" && { color: C.green }]} />
                   <Text style={styles.after}>{t("people.page.after", { amount: `${formatMinor(l.balance_minor, l.currency)} ${l.currency}` })}</Text>
                 </View>
                 <SymbolView name="chevron.right" size={13} tintColor={C.tertiary} />

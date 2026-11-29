@@ -22,7 +22,7 @@ import { t } from "@/i18n";
 interface Zone { holder: Holder; label: string; view: View | null }
 interface Ctx {
   register: (holder: Holder, label: string) => (v: View | null) => void;
-  lift: (item: BillItem, x: number, y: number) => void;
+  lift: (item: BillItem, x: number, y: number, relX: number, relY: number, chip: View | null) => void;
   hover: (x: number, y: number) => void;
   drop: (x: number, y: number) => void;
   cancel: () => void;
@@ -39,7 +39,14 @@ export function BillDrag({ currency, onMove, children }: { currency: string; onM
   const zones = useRef(new Map<Holder, Zone>());
   const rects = useRef(new Map<Holder, { x: number; y: number; w: number; h: number }>());
   const root = useRef<View>(null);
-  const origin = useRef({ x: 0, y: 0 });
+  // Where this screen sits in the window: a sheet starts below the status bar. The finger's absolute
+  // position is in window terms, which is what the zones are measured in; only the floating copy,
+  // drawn inside this view, is shifted back by it.
+  const ox = useSharedValue(0), oy = useSharedValue(0);
+  // The finger's position and the views' measured frames do not share an origin inside an iOS sheet
+  // (the sheet is its own container), so the difference is measured on every lift: the chip under
+  // the finger is where both agree. Zones are hit, and the copy drawn, in the measured frames.
+  const delta = useRef({ x: 0, y: 0 });
   const [lifted, setLifted] = useState<BillItem | null>(null);
   const [over, setOver] = useState<Holder | null>(null);
   const x = useSharedValue(0), y = useSharedValue(0);
@@ -48,18 +55,22 @@ export function BillDrag({ currency, onMove, children }: { currency: string; onM
     if (v) zones.current.set(holder, { holder, label, view: v }); else zones.current.delete(holder);
   }, []);
   const hit = (px: number, py: number): Holder | null => {
-    const wx = px + origin.current.x, wy = py + origin.current.y;
-    for (const [holder, r] of rects.current) if (wx >= r.x && wx <= r.x + r.w && wy >= r.y && wy <= r.y + r.h) return holder;
+    const mx = px - delta.current.x, my = py - delta.current.y;
+    for (const [holder, r] of rects.current) if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) return holder;
     return null;
   };
-  const lift = useCallback((item: BillItem, px: number, py: number) => {
-    root.current?.measureInWindow((ox, oy) => { origin.current = { x: ox, y: oy }; });
+  const lift = useCallback((item: BillItem, px: number, py: number, relX: number, relY: number, chip: View | null) => {
+    chip?.measureInWindow((cx, cy) => {
+      delta.current = { x: px - relX - cx, y: py - relY - cy };
+      // The floating copy follows the finger in this view's own frame.
+      root.current?.measureInWindow((wx, wy) => { ox.value = wx + delta.current.x; oy.value = wy + delta.current.y; });
+    });
     rects.current.clear();
     for (const z of zones.current.values()) z.view?.measureInWindow((zx, zy, w, h) => rects.current.set(z.holder, { x: zx, y: zy, w, h }));
     x.value = px; y.value = py;
     setLifted(item);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  }, [x, y]);
+  }, [x, y, ox, oy]);
   const hover = useCallback((px: number, py: number) => {
     const h = hit(px, py);
     setOver((cur) => { if (h !== cur && h) void Haptics.selectionAsync(); return h; });
@@ -76,7 +87,7 @@ export function BillDrag({ currency, onMove, children }: { currency: string; onM
       { title: item.name, options: [...options.map((z) => z.label), t("common.cancel")], cancelButtonIndex: options.length },
       (i) => { if (i < options.length) onMove(item.key, options[i]!.holder); });
   }, [onMove]);
-  const follow = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - 60 }, { translateY: y.value - 40 }] }));
+  const follow = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - ox.value - 60 }, { translateY: y.value - oy.value - 40 }] }));
   const value = useMemo(() => ({ register, lift, hover, drop, cancel, choose, over, lifted: lifted?.key ?? null, currency, x, y }), [register, lift, hover, drop, cancel, choose, over, lifted, currency, x, y]);
   return (
     <DragCtx.Provider value={value}>
@@ -103,17 +114,19 @@ export function useDropZone(holder: Holder, label: string): { ref: (v: View | nu
 export function BillChip({ item }: { item: BillItem }) {
   const ctx = useContext(DragCtx)!;
   const { lift, hover, drop, cancel, choose, x, y } = ctx;
+  const self = useRef<View>(null);
+  const liftHere = useCallback((it: BillItem, ax: number, ay: number, rx: number, ry: number) => lift(it, ax, ay, rx, ry, self.current), [lift]);
   // The floating copy is drawn by BillDrag, so it can travel over every zone on the screen; the
   // finger moves it on the UI thread, and which zone it is over is asked on the JS one.
   const pan = Gesture.Pan().activateAfterLongPress(220)
-    .onStart((e) => { x.value = e.absoluteX; y.value = e.absoluteY; scheduleOnRN(lift, item, e.absoluteX, e.absoluteY); })
+    .onStart((e) => { x.value = e.absoluteX; y.value = e.absoluteY; scheduleOnRN(liftHere, item, e.absoluteX, e.absoluteY, e.x, e.y); })
     .onUpdate((e) => { x.value = e.absoluteX; y.value = e.absoluteY; scheduleOnRN(hover, e.absoluteX, e.absoluteY); })
     .onEnd((e) => { scheduleOnRN(drop, e.absoluteX, e.absoluteY); })
     .onFinalize((_e, ok) => { if (!ok) scheduleOnRN(cancel); });
   const tap = Gesture.Tap().onEnd(() => { scheduleOnRN(choose, item); });
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
-      <View accessible accessibilityRole="button" accessibilityLabel={t("people.bill.itemA11y", { name: item.name, amount: `${formatMinor(item.amount_minor, ctx.currency)} ${ctx.currency}` })}
+      <View ref={self} collapsable={false} accessible accessibilityRole="button" accessibilityLabel={t("people.bill.itemA11y", { name: item.name, amount: `${formatMinor(item.amount_minor, ctx.currency)} ${ctx.currency}` })}
         accessibilityHint={t("people.bill.itemHint")} accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={() => ctx.choose(item)}
         style={{ opacity: ctx.lifted === item.key ? 0.3 : 1 }}>
         <ChipFace item={item} currency={ctx.currency} />
