@@ -237,7 +237,8 @@ export interface FutureInputs {
 }
 
 export const FUTURE_DEFAULTS = {
-  rate_pct: 7, deposit_pct: 4, inflation_pct: 3, years: 20,
+  // Five years, not twenty: a number that far out was too big to mean anything (1.1.3).
+  rate_pct: 7, deposit_pct: 4, inflation_pct: 3, years: 5,
   down_pct: 20, mortgage_rate_pct: 7, mortgage_years: 25, habit_cut_pct: 50, withdraw_pct: 4,
 } as const;
 
