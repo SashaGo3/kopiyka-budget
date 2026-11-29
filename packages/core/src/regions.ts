@@ -33,7 +33,7 @@ const BY_COUNTRY: Record<string, string> = {
   VN: "VND", ID: "IDR", MY: "MYR", PH: "PHP", AE: "AED", SA: "SAR",
   IL: "ILS", PS: "ILS", EG: "EGP", ZA: "ZAR", LS: "ZAR", NA: "ZAR", SZ: "ZAR",
   MX: "MXN", BR: "BRL", AR: "ARS", CL: "CLP", CO: "COP",
-  KZ: "KZT", AM: "AMD", AZ: "AZN",
+  KZ: "KZT", KG: "KGS", AM: "AMD", AZ: "AZN",
 };
 
 /**
