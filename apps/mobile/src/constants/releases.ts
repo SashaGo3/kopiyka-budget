@@ -27,6 +27,29 @@ const note = (key: MessageKey & `whatsNew.notes.${string}`, icon?: string) => ({
 // dropped on 2026-09-28.
 export const RELEASES: Release[] = [
   {
+    version: "1.1.3",
+    date: "2026-11-29",
+    added: [
+      note("whatsNew.notes.v1_1_3.kyrgyz", "character.bubble"),
+      note("whatsNew.notes.v1_1_3.receiptSplit", "doc.text.viewfinder"),
+      note("whatsNew.notes.v1_1_3.whoPaid", "person.crop.circle.badge.checkmark"),
+      note("whatsNew.notes.v1_1_3.deposits", "lock.square"),
+      note("whatsNew.notes.v1_1_3.fiveYears", "sparkles"),
+    ],
+    improved: [
+      note("whatsNew.notes.v1_1_3.later", "clock.arrow.circlepath"),
+      note("whatsNew.notes.v1_1_3.repayments", "arrow.uturn.backward"),
+      note("whatsNew.notes.v1_1_3.friendPage", "person.2"),
+      note("whatsNew.notes.v1_1_3.groups", "person.3"),
+      note("whatsNew.notes.v1_1_3.notifications", "bell.badge"),
+      note("whatsNew.notes.v1_1_3.forecastYears", "chart.line.uptrend.xyaxis"),
+    ],
+    fixed: [
+      note("whatsNew.notes.v1_1_3.friendInsets", "rectangle.inset.filled"),
+      note("whatsNew.notes.v1_1_3.undoToast", "arrow.uturn.backward.circle"),
+    ],
+  },
+  {
     version: "1.1.2",
     date: "2026-11-20",
     added: [

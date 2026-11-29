@@ -3367,6 +3367,19 @@ export interface Messages {
   "whatsNew.notes.v1_1_2.taps": undefined;
   "whatsNew.notes.v1_1_2.types": undefined;
   "whatsNew.notes.v1_1_2.undo": undefined;
+  "whatsNew.notes.v1_1_3.deposits": undefined;
+  "whatsNew.notes.v1_1_3.fiveYears": undefined;
+  "whatsNew.notes.v1_1_3.forecastYears": undefined;
+  "whatsNew.notes.v1_1_3.friendInsets": undefined;
+  "whatsNew.notes.v1_1_3.friendPage": undefined;
+  "whatsNew.notes.v1_1_3.groups": undefined;
+  "whatsNew.notes.v1_1_3.kyrgyz": undefined;
+  "whatsNew.notes.v1_1_3.later": undefined;
+  "whatsNew.notes.v1_1_3.notifications": undefined;
+  "whatsNew.notes.v1_1_3.receiptSplit": undefined;
+  "whatsNew.notes.v1_1_3.repayments": undefined;
+  "whatsNew.notes.v1_1_3.undoToast": undefined;
+  "whatsNew.notes.v1_1_3.whoPaid": undefined;
   /** Beside an older version's heading, when more than one release is shown. */
   "whatsNew.skipped": undefined;
   "whatsNew.title": undefined;
