@@ -231,6 +231,10 @@
     "issue": "Open an issue",
     "email": "Email"
   },
+  "coffee": {
+    "title": "Like Kopiyka?",
+    "text": "It is free and it stays free, with no ads. If it saves you time, a coffee keeps the work on it going."
+  },
   "docs": {
     "privacy": {
       "title": "Privacy Policy",
