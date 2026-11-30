@@ -114,6 +114,9 @@ Apple's "Download on the App Store" badge artwork is deliberately **not** bundle
 to be downloaded from Apple's marketing resources and used under Apple's own guidelines. The
 text button is a fine stand-in.
 
+The Buy Me a Coffee link in the footer, `https://buymeacoffee.com/sashago3`, is the `COFFEE`
+constant in `site/build.mjs`.
+
 The repository (`https://github.com/SashaGo3/kopiyka-budget`), the Pages URL
 (`https://sashago3.github.io/kopiyka-budget/`, used for `canonical` and `og:url`) and the support
 mailbox (`kopiyka_budget@icloud.com`) live in the `REPO` / `SITE_URL` constants in

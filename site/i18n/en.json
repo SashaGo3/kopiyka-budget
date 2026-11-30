@@ -7,6 +7,7 @@
   "site.chrome.downloadLong": "Download on the App Store",
   "site.chrome.downloadShort": "App Store",
   "site.chrome.footer.bug": "Report a bug",
+  "site.chrome.footer.coffee": "Buy me a coffee",
   "site.chrome.footer.copyright": "© Kopiyka contributors",
   "site.chrome.footer.github": "GitHub",
   "site.chrome.footer.made": "Made with React Native and a little Swift.",

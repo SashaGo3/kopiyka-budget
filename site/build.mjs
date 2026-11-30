@@ -45,6 +45,7 @@ const REPO = 'https://github.com/SashaGo3/kopiyka-budget';
 /** Where the site lives — canonical, og:url and hreflang need absolute URLs. */
 const SITE_URL = 'https://sashago3.github.io/kopiyka-budget/';
 const APP_STORE = 'https://apps.apple.com/us/app/kopiyka-budget/id6809896169';
+const COFFEE = 'https://buymeacoffee.com/sashago3';
 
 /**
  * The languages the site is built in. The first is the source: its pages sit at the root, every
@@ -374,6 +375,7 @@ function chrome(lang, file, available) {
       ogImage: SITE_URL + og,
       appStore: APP_STORE,
       repo: REPO,
+      coffee: COFFEE,
       // Filled after the paths are localised: its hrefs are already final.
       langSwitch: '{{langSwitch}}',
     },
