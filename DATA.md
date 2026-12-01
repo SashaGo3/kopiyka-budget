@@ -776,6 +776,38 @@ account is one into it). Its terms live on the account: `accounts.deposit`, JSON
 - **Not in `ROW_DEFAULTS`**: a backup from before v28 leaves the phone's terms alone, and an older
   build ignores the column (and shows a deposit as an account of a type it does not know: Other).
 
+## 25. What leaves the phone is written down before it ships
+
+The Privacy Policy (`docs/privacy-policy.md`) lists every request the app makes and every place data
+is kept, and the Terms of Use (`docs/terms-of-use.md`) say what the app promises and what it does
+not. Both were checked line by line against the code on 2026-12-01. They are only safe while they
+stay true: a policy that says "never" about something the app now does is the one thing in them
+that could be used against the developer.
+
+So a change that does any of the following updates the English policy **in the same change**, then
+`docs/uk/` (the build warns when a translation is older than its original), then `bun run site`:
+
+- a new network request, or an old one sent in a new situation (a `fetch`, a `URLSession`, a map,
+  a lookup through an Apple service) — what is sent, to whom, and when;
+- a new permission or a new use of one (`app.json` usage strings and `infoPlist`);
+- a new place data is kept or copied to: a file, a cache, the App Group, a backup, the watch, a
+  widget, a notification, the lock screen;
+- a new way for data to leave by the user's hand (a share sheet, an export, a copy);
+- anything that reaches the developer (a crash reporter, analytics, a feedback form) — which the
+  policy currently says does not exist, so it would need the policy *and* the App Store privacy
+  label (`Data Not Collected`) and `PrivacyInfo.xcprivacy` changed before it ships;
+- a paid feature, a new kind of estimate or advice-like output, or a new third-party brand shown in
+  the app — the Terms' "What the app is for", "Price" and trademark sections.
+
+The same goes for every other place the app describes itself: the App Store listing
+(`packages/i18n/locales/<lang>/store.json`), the landing page (`site.json`), and the permission
+prompts (`system.json`). None of them may promise more than the policy does. Write what the app is
+designed to do, not an absolute ("is not sent to the developer", rather than "never leaves the
+phone" when Apple, iCloud or the user's own share sheet can carry it), and never promise the future
+("free now and forever").
+
+Change the date at the top of a document whenever its meaning changes, in every language.
+
 ## Handing an export to an AI to restructure
 
 The workflow this is written for: export, have a model reorganise categories/tags/folders, import

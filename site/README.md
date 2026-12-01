@@ -154,5 +154,7 @@ or the next deployment drops it.
   `site.watch.*` and `site.ipad.*` in `site.json`.
 - Keep the page short. The landing page is deliberately quiet: a headline, one line, the buttons,
   one sentence per feature card. It is not trying to talk anyone into anything.
-- No personal names and no real financial data anywhere on the site. The only address on it is the
+- No real financial data anywhere on the site, and no personal names except one: the developer,
+  Oleksandr Kytsiuk-Horbunov, named in the Privacy Policy and Terms of Use (and their translations)
+  as the publisher and the GDPR controller, as the law expects. The only address on the site is the
   project mailbox, `kopiyka_budget@icloud.com`.
