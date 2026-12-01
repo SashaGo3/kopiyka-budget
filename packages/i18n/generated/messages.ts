@@ -2321,6 +2321,8 @@ export interface Messages {
   "settings.about.diagnosticsSubtitle": undefined;
   "settings.about.privacy": undefined;
   "settings.about.privacySubtitle": undefined;
+  "settings.about.terms": undefined;
+  "settings.about.termsSubtitle": undefined;
   /** Development builds only. */
   "settings.about.testData": undefined;
   "settings.about.testDataAction": undefined;

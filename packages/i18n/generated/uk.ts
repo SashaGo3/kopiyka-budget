@@ -1731,6 +1731,8 @@ const catalog: Catalog = {
   "settings.about.diagnosticsSubtitle": "Журнал запуску й остання зафіксована помилка",
   "settings.about.privacy": "Політика конфіденційності",
   "settings.about.privacySubtitle": "Що зберігає застосунок і де",
+  "settings.about.terms": "Умови використання",
+  "settings.about.termsSubtitle": "На що ви погоджуєтеся, користуючись застосунком",
   "settings.about.testData": "Завантажити тестові дані",
   "settings.about.testDataAction": "Замінити",
   "settings.about.testDataBody": "Усі рахунки, записи й налаштування на цьому пристрої буде замінено вигаданим набором даних на сьогодні. Спершу буде створено резервну копію поточних даних.",

@@ -282,8 +282,9 @@ export default function TransactionSheet() {
     if (f.place) {
       setPlace(f.place);
       setGpsPlace(null);
-      // Pinned where the printed address is, when it can be found.
-      if (r.address) void addressCoords(r.address).then((c) => setCoords(c));
+      // Pinned where the printed address is, when it can be found — only with location on, since the
+      // lookup sends the address to Apple (Privacy Policy; addressCoords checks the permission too).
+      if (r.address && getLocationEnabled()) void addressCoords(r.address).then((c) => setCoords(c));
     }
     if (f.note) setNote(f.note);
     if (f.day) setDate(dayWithNow(f.day));

@@ -14,13 +14,10 @@ enum KPDevice {
 
   // MARK: - Pasteboard
 
+  /// Write only. Nothing in the app reads the pasteboard, and the Privacy Policy says so: keep it that
+  /// way (DATA.md rule 25), or iOS shows its paste prompt and the policy is wrong.
   static func copy(_ text: String) {
     UIPasteboard.general.string = text
-  }
-
-  /// What is on the pasteboard, if it is text. Empty string when there is nothing to paste.
-  static func paste() -> String {
-    UIPasteboard.general.string ?? ""
   }
 
   // MARK: - Languages and region

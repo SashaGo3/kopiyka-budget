@@ -25,3 +25,6 @@ iOS never hands card transactions to an app. What it does allow is a Shortcuts a
 Kopiyka is open source. No analytics, no trackers, no third-party SDKs: nothing is collected and nothing you enter is ever sent to us.
 
 Kopiyka is a record-keeping tool, not financial, tax or investment advice.
+
+Terms of Use: https://sashago3.github.io/kopiyka-budget/terms.html
+Privacy Policy: https://sashago3.github.io/kopiyka-budget/privacy.html

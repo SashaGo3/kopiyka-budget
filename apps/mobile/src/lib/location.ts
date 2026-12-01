@@ -67,9 +67,15 @@ export async function placeName(c: Coords, timeoutMs = 3000): Promise<string | n
   } catch { return null; }
 }
 
-/** Where a printed address is (a receipt's "ul. Oleska 7, 45-052 Opole"); null when it cannot be found quickly. */
+/**
+ * Where a printed address is (a receipt's "ul. Oleska 7, 45-052 Opole"); null when it cannot be found
+ * quickly. Asked only while location is allowed: geocoding needs no permission of its own, but it
+ * sends the address to Apple, and the Privacy Policy promises that with location off no place is
+ * looked up unless the person opens the map themselves (DATA.md rule 25).
+ */
 export async function addressCoords(address: string, timeoutMs = 4000): Promise<Coords | null> {
   try {
+    if (!(await Location.getForegroundPermissionsAsync()).granted) return null;
     const r = await Promise.race([Location.geocodeAsync(address), new Promise<null>((res) => setTimeout(() => res(null), timeoutMs))]);
     const p = r?.[0];
     return p ? { lat: p.latitude, lon: p.longitude } : null;

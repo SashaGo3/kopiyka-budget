@@ -1731,6 +1731,8 @@ const catalog: Catalog = {
   "settings.about.diagnosticsSubtitle": "Ишке кирүү журналы жана акыркы каталык",
   "settings.about.privacy": "Купуялуулук саясаты",
   "settings.about.privacySubtitle": "Тиркеме эмнени жана кайда сактайт",
+  "settings.about.terms": "Колдонуу шарттары",
+  "settings.about.termsSubtitle": "Тиркемени колдонуп, эмнеге макул болосуз",
   "settings.about.testData": "Тесттик маалыматтарды жүктөө",
   "settings.about.testDataAction": "Алмаштыруу",
   "settings.about.testDataBody": "Бул түзүлүштөгү бардык эсептер, жазуулар жана жөндөөлөр бүгүнкү күнгө карата ойлоп табылган маалыматтар менен алмаштырылат. Адегенде учурдагы маалыматтардын камдык көчүрмөсү түзүлөт.",

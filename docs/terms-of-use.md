@@ -7,7 +7,9 @@ Kytsiuk-Horbunov**, a private individual ("the developer"). The source code and 
 are at the repository linked below.
 
 These terms apply to the app on iPhone, iPad and Apple Watch, including its widgets and Shortcuts
-actions. By downloading or using the app you agree to them. If you do not agree, do not use the app.
+actions. They are linked from the App Store page and from Settings → About in the app, and you can
+save or print them from this page. By downloading or using the app you agree to them. If you do not
+agree, do not use the app.
 
 ## The licence
 
@@ -27,13 +29,14 @@ That agreement covers the usual ground: scope of the licence, the devices you ma
 restrictions on reverse engineering the distributed binary, warranty disclaimers, limitation of
 liability, and termination. Read it there rather than a paraphrase of it here.
 
-What follows adds only the points specific to this app, which the standard agreement leaves open.
-If anything here conflicts with Apple's standard agreement, Apple's agreement applies.
+What follows adds the points specific to this app. If anything here conflicts with Apple's standard
+agreement, Apple's agreement applies, **except where these terms give you more rights or more
+protection; then these terms apply.**
 
 ## Price
 
 Kopiyka is **free**. There are no in-app purchases, no subscriptions, no paid tiers, and no
-advertising. Nothing in the app is unlocked by payment.
+advertising. Nothing in the app is unlocked by payment, now or later.
 
 The website links to Buy Me a Coffee, where you can leave a tip if you want to. A tip is a
 voluntary gift: it buys nothing, unlocks nothing, does not create a support contract or any other
@@ -65,40 +68,41 @@ In particular:
   receipt read from a photo, and a recurring payment recognised in your history are guesses. Check
   them.
 
-## Your data is your responsibility
+If you find that the app does not do what these pages, the App Store page or the app itself say,
+please report it; it will be corrected in the app or on the page.
+
+## Keeping your data
 
 Everything Kopiyka stores lives on your device. It sends nothing to the developer, who therefore
 holds no copy of your data and cannot restore it for you. See the
 [Privacy Policy](privacy-policy.md) for exactly what is stored and where.
 
-Kopiyka can write backups into your own iCloud Drive, and this is strongly recommended — but
-iCloud is Apple's service, not the developer's. Whether a backup uploads, stays available, or can
-be read back depends on your iCloud account, your storage quota, your network, and Apple's
-service. **Keeping a copy of your own data is ultimately your responsibility.** Settings → Data
-management can export everything at any time as JSON, CSV, or a ZIP that includes your receipt
-photos; do that before anything irreversible, such as replacing your data with a file, resetting
-the app, or deleting it.
+So keep your own backups. Kopiyka writes backups into your own iCloud Drive unless you turn them
+off — but iCloud is Apple's service, not the developer's, and whether a backup uploads, stays
+available, or can be read back depends on your iCloud account, your storage quota, your network,
+and Apple's service. Settings → Data management can export everything at any time as JSON, CSV, or
+a ZIP that includes your receipt photos; do that before anything irreversible, such as replacing
+your data with a file, resetting the app, or deleting it.
 
-Importing a file, and restructuring an export with another tool (an AI assistant, a spreadsheet)
-before importing it back, is done at your own risk. "Replace everything with a file" deletes what
-the file does not contain. The app writes a safety copy first and names it in the result; keep it
-until you have checked the outcome.
+"Replace everything with a file" deletes what the file does not contain. The app writes a safety
+copy first and names it in the result: check the result of an import, including one of a file you
+restructured with another tool (an AI assistant, a spreadsheet), before you delete that copy.
 
-You are responsible for the security of your device, including its passcode, and for what you
-choose to share from the app: exports, backups, screenshots and shared text.
+Keep your device secure, including its passcode, and take care with what you share from the app:
+exports, backups, screenshots and shared text contain your financial records.
 
-You are also responsible for using the app lawfully, including for what you record about other
-people, such as the friends you split bills with.
+Use the app lawfully, including in what you record about other people, such as the friends you
+split bills with.
 
 ## Exchange rates
 
 When Kopiyka needs to convert between currencies it uses the European Central Bank's reference
-rates, published by a free public service, and for currencies the ECB does not publish, the
-National Bank of Poland's rates. These are **indicative reference rates**. They are not the rate
-your bank or card issuer will actually apply to a transaction, they may be a day old or older, and
-no guarantee is made about their accuracy or availability. When no rate is available, an amount
-may be recorded as zero until one is. Where the app can use a figure your bank itself printed, it
-prefers that figure over a converted one.
+rates, published by a free public service, and, when that service does not have a rate or cannot
+be reached, the National Bank of Poland's rates. These are **indicative reference rates**. They are
+not the rate your bank or card issuer will actually apply to a transaction, they may be a day old
+or older, and no guarantee is made about their accuracy or availability. When no rate is available,
+an amount may be recorded as zero until one is. Where the app can use a figure your bank itself
+printed, it prefers that figure over a converted one.
 
 ## Services the developer does not run
 
@@ -134,24 +138,16 @@ mean that any of those companies is affiliated with, sponsors, or endorses Kopiy
 Apple, iPhone, iPad, Apple Watch, iCloud, Siri and App Store are trademarks of Apple Inc. Kopiyka is
 not made by, or affiliated with, Apple.
 
-## No warranty, and limits on liability
+## Warranty and liability
 
-The app is provided free of charge, **"as is" and "as available"**, without any promise that it
-will be free of errors, work without interruption, keep your data safe from loss, or suit your
-purpose. Apple's standard agreement says the same at more length. **You use the app at your own
-risk.**
+The app is provided free of charge, **as it is and as available**. It may contain errors, stop
+working for a while, or lose data, and the developer does not promise that it suits your purpose.
 
-Descriptions of the app — on this site, in the App Store, in the Privacy Policy, in guides and in
-the app itself — explain how it is designed to work. They are not warranties.
-
-To the fullest extent the law allows, the developer is not liable for any loss arising from your
-use of the app or from being unable to use it — including lost or damaged data, a wrong figure, a
-misread notification, an incorrect exchange rate, a missed reminder, or a decision made on the
-basis of what the app showed.
-
-**Nothing in these terms limits any liability that the law does not allow to be limited**, such
-as liability for harm caused intentionally, and nothing in them takes away rights you have as a
-consumer under the law of the country where you live.
+Because the app is free, the developer is liable to you only for damage caused intentionally or
+through gross negligence, and without limit for injury to life or health. This applies to all loss,
+including lost or damaged data, a wrong figure, a misread notification, an incorrect exchange rate,
+a missed reminder, or a decision based on what the app showed. It does not limit your statutory
+consumer rights, or any liability that cannot be limited by law.
 
 ## Open source
 
@@ -159,8 +155,8 @@ Kopiyka's source code is published. The licence that governs the **source code**
 repository and is separate from this page: this page governs your use of the app as distributed
 through the App Store, while the repository's licence governs what you may do with the code.
 
-The name "Kopiyka Budget", the app's icon and its artwork identify this app. A copy built
-from the source code is welcome, but it should not be presented as the official app.
+The name "Kopiyka Budget", the app's icon and its artwork identify this app. A copy built from the
+source code is welcome, but it should not be presented as the official app.
 
 - Repository: <https://github.com/SashaGo3/kopiyka-budget>
 
@@ -170,25 +166,27 @@ The app may change, gain or lose features, or stop being updated or offered on t
 copy already on your device keeps working as far as iOS allows, and your data stays yours: export
 it at any time.
 
-If these terms change, the updated version is published at this address with a new date at the
-top. Continuing to use the app after a change means you accept it. If you do not, stop using the
-app and delete it; you can export your data first.
+These terms may change only to reflect a change in the law, in Apple's rules, or in what the app
+does. A change will be published here with a new date and announced in the app's release notes. It
+applies from the first app version released at least 14 days after it is published, and never to
+anything that happened before. If you do not accept it, stop using the app; you can export your
+data first. Nothing else changes these terms.
 
 ## General
 
-- **Governing law.** These additional terms are governed by the laws of Poland, without regard to
-  its conflict-of-law rules, and without limiting any consumer rights you have under the law of the
-  country in which you live — including, if you are in the European Union, the consumer protections
-  that apply there regardless of this clause, and your right to bring a claim in the courts of the
-  country where you live.
+- **Governing law.** Apple's standard agreement remains governed by the law it names. These
+  additional terms, and any question about your use of the app that Apple's agreement does not
+  answer, are governed by Polish law. In every case you keep the protection of the mandatory
+  consumer laws of the country where you live, and you may bring a claim in its courts.
 - **If part of these terms is invalid**, the rest still applies.
 - **Translations.** These terms are also published in other languages for convenience. If a
-  translation differs from this English version, the English version applies.
+  translation differs from this English version, the English version applies, unless the
+  translation is more favourable to you.
 
 ## Contact
 
 Questions, problems and claims about the app go to the developer, Oleksandr Kytsiuk-Horbunov,
 not to Apple. Please write first: most problems can be put right by a fix or an explanation.
 
-- Repository and issue tracker: <https://github.com/SashaGo3/kopiyka-budget>
 - Email: <kopiyka_budget@icloud.com>
+- Repository and issue tracker: <https://github.com/SashaGo3/kopiyka-budget>

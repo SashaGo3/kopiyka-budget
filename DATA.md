@@ -803,8 +803,8 @@ The same goes for every other place the app describes itself: the App Store list
 (`packages/i18n/locales/<lang>/store.json`), the landing page (`site.json`), and the permission
 prompts (`system.json`). None of them may promise more than the policy does. Write what the app is
 designed to do, not an absolute ("is not sent to the developer", rather than "never leaves the
-phone" when Apple, iCloud or the user's own share sheet can carry it), and never promise the future
-("free now and forever").
+phone" when Apple, iCloud or the user's own share sheet can carry it). The one promise about the
+future is deliberate: the app is free, with nothing unlocked by payment, now or later.
 
 Change the date at the top of a document whenever its meaning changes, in every language.
 

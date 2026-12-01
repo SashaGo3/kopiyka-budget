@@ -1731,6 +1731,8 @@ const catalog: Catalog = {
   "settings.about.diagnosticsSubtitle": "Boot trace and the last recorded crash",
   "settings.about.privacy": "Privacy Policy",
   "settings.about.privacySubtitle": "What the app keeps, and where",
+  "settings.about.terms": "Terms of Use",
+  "settings.about.termsSubtitle": "What you agree to by using the app",
   "settings.about.testData": "Load test data",
   "settings.about.testDataAction": "Replace",
   "settings.about.testDataBody": "Every account, entry and setting on this device is replaced by an invented dataset built for today. A backup of what is here now is written first.",

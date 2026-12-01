@@ -7,7 +7,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { Card, Row, SectionHeader, ToggleRow } from "@/components/ui";
 import { getPeriodStartDay, setPeriodStartDay } from "@/lib/period";
 import { C, S, themed } from "@/constants/theme";
-import { APP_MARKETING_VERSION, APP_VERSION, privacyPolicyUrl } from "@/constants/app";
+import { APP_MARKETING_VERSION, APP_VERSION, privacyPolicyUrl, termsUrl } from "@/constants/app";
 import { releasesToRead } from "@/lib/whatsNew";
 import { AUTOMATION_MIN_IOS, AUTOMATION_SUPPORTED } from "@/constants/features";
 import { lastBackupLine, useBackupState } from "@/lib/backup";
@@ -199,6 +199,8 @@ export default function SettingsScreen() {
         <Card>
           <Row icon="hand.raised" iconColor="#8E8E93" title={t("settings.about.privacy")} subtitle={t("settings.about.privacySubtitle")}
             onPress={() => { void Linking.openURL(privacyPolicyUrl()); }} />
+          <Row icon="doc.text" iconColor="#8E8E93" title={t("settings.about.terms")} subtitle={t("settings.about.termsSubtitle")}
+            onPress={() => { void Linking.openURL(termsUrl()); }} style={styles.divider} />
           {/* No notes (a first release has nothing to be new against) means no row: the sheet would open empty. */}
           {releasesToRead().length ? <Row icon="sparkles" iconColor="#8E8E93" title={t("settings.about.whatsNew")} subtitle={t("settings.about.whatsNewSubtitle", { version: APP_MARKETING_VERSION })} onPress={() => router.push("/whats-new")} style={styles.divider} /> : null}
           {/* Boot trace and the last JS crash: useful while developing, noise in a shipped build. The version lives in the footer instead. */}

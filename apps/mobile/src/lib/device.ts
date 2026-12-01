@@ -1,5 +1,6 @@
 /**
- * Three things only the device can answer — the pasteboard, the languages and region iOS is set to,
+ * Three things only the device can answer — the pasteboard (written, never read: the Privacy Policy
+ * says so), the languages and region iOS is set to,
  * and Apple's map search. Native side: native/KPDevice.swift, reached through the same inline
  * module as the rest of the bridge (native/KPBridgeModule.swift).
  *
@@ -17,7 +18,6 @@ interface DeviceLocales { languages: string[]; locale: string; region: string; c
 
 type DeviceNative = {
   copyToClipboard(text: string): void;
-  readClipboard(): string;
   locales(): DeviceLocales;
   searchPlaces(query: string, lat: number | null, lon: number | null, limit: number): Promise<PlaceHit[]>;
 };
@@ -28,12 +28,6 @@ const native = requireOptionalNativeModule<Partial<DeviceNative>>("KPBridge");
 export function copyToClipboard(text: string): boolean {
   if (typeof native?.copyToClipboard !== "function") return false;
   try { native.copyToClipboard(text); return true; } catch { return false; }
-}
-
-/** Whatever text is on the pasteboard, or "" when there is none (or no native build to ask). */
-export function readClipboard(): string {
-  if (typeof native?.readClipboard !== "function") return "";
-  try { return native.readClipboard(); } catch { return ""; }
 }
 
 /**

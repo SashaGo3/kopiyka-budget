@@ -107,6 +107,8 @@
   "about": {
     "privacy": "Privacy Policy",
     "privacySubtitle": "What the app keeps, and where",
+    "terms": "Terms of Use",
+    "termsSubtitle": "What you agree to by using the app",
     "whatsNew": "What’s new",
     "whatsNewSubtitle": { "message": "The changes in version {version}", "note": "version is \"1.0.3\"." },
     "diagnostics": "Diagnostics",

@@ -197,7 +197,6 @@ final class KPBridgeModule: Module {
 
     // Device odds and ends (native/KPDevice.swift; JS side: src/lib/device.ts).
     Function("copyToClipboard") { (text: String) in KPDevice.copy(text) }
-    Function("readClipboard") { () -> String in KPDevice.paste() }
     /// The languages and region iOS is set to — where the app language and the onboarding currency start.
     Function("locales") { () -> [String: Any] in KPDevice.locales() }
     /// Apple Maps place search (MKLocalSearch): free, keyless, and no third party sees the query.
