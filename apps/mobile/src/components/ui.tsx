@@ -201,14 +201,16 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
  * theme's colour for that role (`themeTone` — an iOS indigo square clashes on Gruvbox); `iconFill` is
  * the user's own colour (an account's, a category's) and is drawn exactly as chosen. Neither: the accent.
  */
-export function Row({ title, titleNode, subtitle, subtitleColor, left, right, onPress, icon, iconColor, iconFill, destructive, badge, style }: {
+export function Row({ title, titleNode, subtitle, subtitleColor, left, right, onPress, icon, iconColor, iconFill, destructive, badge, style, toggled }: {
   title: string; titleNode?: ReactNode; subtitle?: string; subtitleColor?: ColorValue; left?: ReactNode; right?: ReactNode; onPress?: () => void; icon?: SFSymbol; iconColor?: string; iconFill?: string | null; destructive?: boolean;
   /** A short label beside the title ("Beta"), read after it by VoiceOver. */
   badge?: string; style?: StyleProp<ViewStyle>;
+  /** The row is an on/off (`ToggleRow`): VoiceOver hears a switch and whether it is on. */
+  toggled?: boolean;
 }) {
   const tone = iconFill ? { fill: iconFill, glyph: "white" } : iconColor ? themeTone(iconColor) : { fill: C.tint, glyph: C.onTint };
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={[title, badge, subtitle].filter(Boolean).join(", ")} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.fill }, style]}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={toggled != null ? "switch" : onPress ? "button" : undefined} accessibilityState={toggled != null ? { checked: toggled } : undefined} accessibilityLabel={[title, badge, subtitle].filter(Boolean).join(", ")} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.fill }, style]}>
       {left ?? (icon ? <View style={[styles.iconBox, { backgroundColor: tone.fill }]}><SymbolView name={icon} size={16} tintColor={tone.glyph} /></View> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         {titleNode ? <View style={{ flexDirection: "row" }}>{titleNode}</View> : badge ? (
@@ -398,7 +400,7 @@ export function ModalHeader({ title, left, right }: { title: string; left?: { la
 /** Row with a native switch; the whole row toggles it too. */
 export function ToggleRow({ title, subtitle, value, onChange, icon, iconColor, style }: { title: string; subtitle?: string; value: boolean; onChange: (v: boolean) => void; icon?: SFSymbol; iconColor?: string; style?: StyleProp<ViewStyle> }) {
   return (
-    <Row title={title} subtitle={subtitle} icon={icon} iconColor={iconColor} onPress={() => onChange(!value)} style={style}
+    <Row title={title} subtitle={subtitle} icon={icon} iconColor={iconColor} onPress={() => onChange(!value)} style={style} toggled={value}
       right={<Switch value={value} onValueChange={onChange} accessibilityLabel={title} />} />
   );
 }

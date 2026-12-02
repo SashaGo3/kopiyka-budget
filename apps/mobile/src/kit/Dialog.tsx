@@ -64,10 +64,11 @@ function DialogLayer({ req }: { req: DialogRequest }) {
   const finish = (act?: () => void) => { queue.close(req.id); if (act) setTimeout(act, 0); };
   const outside = scrimAction(req);
   return (
-    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+    // The backdrop is a touch target only: VoiceOver gets the escape gesture (two-finger scrub) instead
+    // of a second "Cancel" that would sit, unseen, under the dialog's own.
+    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={outside ? () => finish(outside) : undefined}>
       <Reanimated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, styles.scrim]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={outside ? () => finish(outside) : undefined}
-          accessible={!!outside} accessibilityRole="button" accessibilityLabel={t("common.cancel")} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={outside ? () => finish(outside) : undefined} accessible={false} importantForAccessibility="no" />
       </Reanimated.View>
       {req.kind === "alert" ? (
         <View style={styles.center} pointerEvents="box-none">

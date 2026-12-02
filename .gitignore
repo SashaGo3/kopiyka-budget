@@ -30,6 +30,7 @@ docs/private/
 # regenerable screenshot captures (the framed App Store set is committed)
 apps/mobile/screenshots/raw/
 apps/mobile/screenshots/Finals/
+apps/mobile/screenshots/smoke/
 
 # OS noise
 .DS_Store

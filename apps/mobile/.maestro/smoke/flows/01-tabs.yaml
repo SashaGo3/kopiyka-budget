@@ -1,0 +1,16 @@
+appId: dev.kopiyka.app
+name: "Tab bar: every tab opens, and tapping the current one returns to its root"
+---
+- runFlow: _launch.yaml
+- takeScreenshot: 01-transactions
+- tapOn: "Budgets"
+- assertVisible: "Planned.*"
+- takeScreenshot: 02-budgets
+- tapOn: "Insights"
+- waitForAnimationToEnd
+- takeScreenshot: 03-insights
+- tapOn: "Settings"
+- assertVisible: "Theme.*"
+- takeScreenshot: 04-settings
+- tapOn: "Transactions.*"
+- assertVisible: "Log a transaction"
