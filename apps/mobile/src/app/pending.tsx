@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Alert, Pressable, SectionList, StyleSheet, Text, View, type ColorValue } from "react-native";
+import { Pressable, SectionList, StyleSheet, Text, View, type ColorValue } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, router, useIsFocused } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { approvePending, getRow, listRows, remove, save } from "@kopiyka/core";

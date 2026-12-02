@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { animateNextLayout } from "@/lib/motion";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";

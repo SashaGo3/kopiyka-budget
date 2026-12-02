@@ -1,5 +1,5 @@
 /** Pick a Kopiyka backup file and import it, merged or replacing everything. Shared by Settings and the welcome flow. */
-import { Alert } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { File } from "expo-file-system";
 import * as DocumentPicker from "expo-document-picker";
 import { importBackup, type ImportMode } from "@kopiyka/core";

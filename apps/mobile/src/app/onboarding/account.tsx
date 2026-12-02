@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Tap } from "@/components/ui";
 import { SymbolView } from "expo-symbols";
 import { router } from "expo-router";

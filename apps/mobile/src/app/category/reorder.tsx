@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ActionSheetIOS, Alert } from "react-native";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import { archivedCategoryIds, folderIds, getRow, listRows, save, type Category } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { CategoryIcon } from "@/components/ui";

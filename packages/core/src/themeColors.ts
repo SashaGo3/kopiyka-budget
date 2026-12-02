@@ -14,7 +14,8 @@ export type ColorRole =
   | "bg" | "bgGrouped" | "card" | "fill" | "fill2" | "separator"
   | "tint" | "onTint"
   | "red" | "green" | "orange" | "redSoft" | "greenSoft" | "orangeSoft"
-  | "ramp0" | "ramp1" | "ramp2" | "ramp3";
+  | "ramp0" | "ramp1" | "ramp2" | "ramp3"
+  | "deep" | "edge" | "line";
 
 /** [light, dark]. */
 export type ColorPair = readonly [string, string];
@@ -213,6 +214,15 @@ export const ON_ACCENT_MIN = 4.5;
  */
 export const SURFACE_MIN = { card: 1.12, separator: 1.45 } as const;
 
+/**
+ * The app icon's look: a rounded shape casting a hard, unblurred shadow down and to the right, in a
+ * shade of its own colour taken towards the page. Controls and cards draw the same thing as a solid
+ * layer behind them (apps/mobile/src/kit/Raised.tsx). `deep` is under anything filled with the accent,
+ * `edge` under everything else (cards, chips, keys), `line` outlines a surface. None of them ever
+ * carries text.
+ */
+export const EXTRUSION = { deep: 0.58, edgeLight: 0.2, edgeDark: 0.14 } as const;
+
 /** One side of a theme with its surfaces pulled apart where the palette left them too close. */
 function surfaces(s: ThemeSide, dark: boolean): { bg: string; card: string; border: string } {
   // Light: the card is the lighter one, so the page darkens; dark: the card is lifted towards the text.
@@ -261,6 +271,9 @@ function side(theme: Theme, s: ThemeSide, dark: boolean): Record<ColorRole, stri
     ramp2: mixHex(s.accent, card, 0.35),
     ramp1: mixHex(s.accent, card, 0.68),
     ramp0: fill,
+    deep: mixHex(s.accent, s.bg, EXTRUSION.deep),
+    edge: mixHex(border, s.text, dark ? EXTRUSION.edgeDark : EXTRUSION.edgeLight),
+    line: border,
   };
 }
 

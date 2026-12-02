@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { ActionSheetIOS, Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import { SymbolView } from "expo-symbols";
 import { router, useLocalSearchParams } from "expo-router";
 import { DEFAULT_ACCOUNT_GROUP, accountBalanceMinor, accountNumbers, createAccount, depositOf, numberFormat, depositToStore, formatMinor, getRow, remove, save, toMinor, fromMinor, type Account, type AccountType } from "@kopiyka/core";

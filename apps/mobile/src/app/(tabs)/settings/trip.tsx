@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { budgetPeople, formatMinor, fromMinor, getRow, jsonIds, listPeople, rateOrFallback, remove, renameTrip, save, toMinor, tripKind, tripStats, type Budget } from "@kopiyka/core";
 import { db } from "@/db";

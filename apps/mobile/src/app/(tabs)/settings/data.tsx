@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { File, Paths } from "expo-file-system";
 import { eraseAll, exportBackupJson, exportGeneric, listRows } from "@kopiyka/core";

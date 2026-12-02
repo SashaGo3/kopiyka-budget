@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Linking, ScrollView, StyleSheet, Text } from "react-native";
+import { Linking, ScrollView, StyleSheet, Text } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { HOME_RADIUS_M, debtTotals, formatMinor, listDebts, listRows } from "@kopiyka/core";
 import { useQuery , notifyChange } from "@/store";

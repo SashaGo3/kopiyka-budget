@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { createPerson, groupName, listPeople, peopleGroups, save, type Person } from "@kopiyka/core";

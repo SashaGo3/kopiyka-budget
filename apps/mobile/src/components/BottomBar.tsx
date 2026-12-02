@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Pressable, StyleSheet, useColorScheme, useWindowDimensions, type ColorValue, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from "react-native";
 import { reduceMotion } from "@/lib/motion";
+import { setTabBarDown } from "@/kit/tabBarMotion";
 import { router } from "expo-router";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
-import { C, Elevation, R, S, themed } from "@/constants/theme";
+import { C, Elevation, R, themed } from "@/constants/theme";
 import { THEMES, type ThemeId } from "@kopiyka/core";
 import { useTheme } from "@/lib/theme";
 import { Glass, GlassGroup, useGlass } from "@/components/glass";
 import { ButtonText } from "@/components/ui";
-import { PAD_BUTTON_WIDTH, columnOverhang, isPad, sidePad, useWindowInsets } from "@/constants/layout";
+import { PAD_BUTTON_WIDTH, columnOverhang, isPad } from "@/constants/layout";
 import { takePhoto } from "@/lib/camera";
 import { t } from "@/i18n";
 
@@ -45,19 +46,14 @@ export function BottomBar({ children, above, style, visible = true }: { children
   // How far up the fade reaches: the bar's own height (it wraps onto a second line in selection
   // mode) on a phone; on an iPad the column is tall, so only as high as Log at its foot.
   const [barHeight, setBarHeight] = useState<number>(TAB_BUTTON);
-  // The folded iPhone Duo keeps its tab bar in a column down the side (the side safe area is how it
-  // shows), so there is nothing at the foot to stand above: the bar drops to just over the home
-  // indicator, and the fade, measured from it, shrinks with it.
-  const insets = useWindowInsets();
-  const sideTabs = !isPad && (insets.left > 0 || insets.right > 0);
-  const lowered = sideTabs ? { bottom: insets.bottom + S.md } : null;
-  const bottom = (StyleSheet.flatten([styles.wrap, lowered, style]).bottom as number | undefined) ?? 0;
+  // The app's own tab bar (kit/TabBar.tsx) stays at the foot on every device, the folded iPhone Duo
+  // included, so the bar always stands above it.
+  const bottom = (StyleSheet.flatten([styles.wrap, style]).bottom as number | undefined) ?? 0;
   return (
     <>
-    <BottomFade height={bottom + (isPad ? 56 : barHeight) + FADE_ABOVE} visible={visible} anim={anim}
-      sides={sideTabs ? { left: -sidePad(insets.left), right: -sidePad(insets.right) } : undefined} />
+    <BottomFade height={bottom + (isPad ? 56 : barHeight) + FADE_ABOVE} visible={visible} anim={anim} />
     <Animated.View onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height))} pointerEvents={visible ? "box-none" : "none"} style={[styles.wrap, isPad ? styles.alignRight : styles.alignLeft,
-      isPad ? { right: EDGE - columnOverhang(width) } : null, lowered, style,
+      isPad ? { right: EDGE - columnOverhang(width) } : null, style,
       // Far enough to clear a column of five buttons, so scrolling down slides it away rather than
       // leaving the top of it hanging on screen.
       { opacity, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [isPad ? 420 : 160, 0] }) }] }]}>
@@ -102,10 +98,11 @@ export function useScrollHide(): { visible: boolean; onScroll: (e: NativeSynthet
     const max = Math.max(0, e.nativeEvent.contentSize.height - e.nativeEvent.layoutMeasurement.height);
     const dy = y - last.current;
     last.current = y;
-    if (y <= 0) setVisible(true);                 // back at the top: like the native tab bar
+    // The tab bar shrinks and comes back with the floating buttons, on the UI thread (kit/tabBarMotion.ts).
+    if (y <= 0) { setVisible(true); setTabBarDown(false, reduceMotion()); }   // back at the top
     else if (y > max) return;                     // bouncing at the bottom changes nothing
-    else if (dy > 6) setVisible(false);
-    else if (dy < -6) setVisible(true);
+    else if (dy > 6) { setVisible(false); setTabBarDown(true, reduceMotion()); }
+    else if (dy < -6) { setVisible(true); setTabBarDown(false, reduceMotion()); }
   }, []);
   return { visible, onScroll };
 }

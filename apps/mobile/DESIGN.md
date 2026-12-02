@@ -115,6 +115,12 @@ The user's standing rule, and `test/buttons.test.ts` holds buttons to it.
 | The main action | `BigButton` or `ConfirmBar`. One per screen |
 | Choices | `Chip` in `ChipRow` (wrapping) or `ChipGrid` (fixed cells), `Segmented` for 2–4 modes |
 | Delete | `DeleteRow` under the confirm bar, plus a confirmation or an undo |
+| Anything pressable with a shape of its own | `Raised` (`src/kit/Raised.tsx`) — never a hand-drawn shadow |
+| A card | `Card` / `Surface` (`src/kit/Surface.tsx`) |
+| A round symbol button | `IconButton` |
+| An on/off | `Switch` (`src/kit/Switch.tsx`, via `ToggleRow`) — never React Native's |
+| An alert or an action sheet | `Alert` / `ActionSheetIOS` from `@/kit/Dialog` — same signatures as React Native's, drawn by `DialogHost` |
+| The tab bar | `TabBar` (`src/kit/TabBar.tsx`), set in `app/(tabs)/_layout.tsx` |
 | Money | `Money`, `AmountPill` (red/green/orange wash), `StatPair` for the two totals |
 | A category, tag or person | `CategoryIcon` / `CategoryIconStack`, `TagPill`, `PersonAvatar` |
 | Nothing to show | `Empty`, with an `action` when the app caused the emptiness (a filter, a scope) |
@@ -166,3 +172,32 @@ Check a new screen at the largest accessibility size, in light and dark (CONTRIB
 - **Short and calm.** Press feedback lasts 70–240 ms. An entrance takes about 300 ms with an ease-out.
   Springs do not bounce. Repeating motion appears only while something is truly in progress.
 - **Motion is never the only signal.** Whatever animates also leaves a colour, an icon or a word behind.
+
+## 11. Raised, like the icon
+
+The app icon is a rounded К casting a hard, unblurred shadow down and to the right, in a shade of its
+own colour taken towards the page. Everything you press, and every card, is drawn the same way:
+a face over a solid extrusion (`Raised`, `Surface`, `src/kit/`).
+
+- **The extrusion is a View, never an iOS shadow.** `shadowRadius` re-renders offscreen on every
+  frame something moves; a solid layer is one more rectangle. `Elevation` stays for glass chrome only.
+- **How far:** `Extrude.control` (3, 4) for chips, keys and small buttons, `Extrude.card` (4, 5) for
+  cards and the tab bar, `Extrude.hero` (5, 6) for the one main action. Leave that much room to the
+  right and below (a `ScrollView` of chips needs `paddingBottom`), or the extrusion is clipped.
+- **What colour:** `C.deep` under anything filled with the accent, `C.edge` under everything else,
+  `C.line` to outline a surface. None of them ever carries text (`packages/core/src/themeColors.ts`
+  tests that they stand off the page in every theme).
+- **Cards stay put, controls sink.** Pressed, a control's face slides into its extrusion (90 ms in,
+  160 ms out, a transform on the UI thread). Under Reduce Motion it dims instead. A card's
+  extrusion never moves: that is how a card reads as something to read and a control as something
+  to press.
+- **Placement goes on the wrapper.** `Raised` and `Surface` split `style`: margins, flex and size
+  place the wrapper, everything else draws the face (`splitPlacement`), so a `marginHorizontal`
+  never pulls a face off its extrusion.
+- **Money and titles in SF Rounded** (`Fonts.rounded`, 800), like the icon's letter; reading text
+  stays in SF Pro.
+- **UIKit's own controls are not used where the kit has one.** `test/kit/dialog.test.ts` fails on
+  a React Native `Alert`, `ActionSheetIOS` or `Switch` imported outside `src/kit`. What iOS does
+  better underneath stays native: sheet presentation, text input and the keyboard, SF Symbols,
+  haptics, the share sheet, pickers for photos, and VoiceOver.
+

@@ -1,4 +1,5 @@
-import { Alert, Image, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Card, Row, SectionHeader } from "@/components/ui";

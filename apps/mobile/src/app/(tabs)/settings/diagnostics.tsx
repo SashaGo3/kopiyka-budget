@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack } from "expo-router";
 import { File, Paths } from "expo-file-system";
 import { Card, DeleteRow, Empty, Row, SectionHeader } from "@/components/ui";

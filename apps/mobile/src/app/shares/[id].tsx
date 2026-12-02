@@ -1,4 +1,5 @@
-import { ActionSheetIOS, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { formatMinor, getRow, listRows, purchaseLinks, remove, save, type PurchaseLink } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";

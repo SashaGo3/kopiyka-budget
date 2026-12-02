@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { ActionSheetIOS, Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { createDebt, debtPaid, formatMinor, getRow, remove, save, settleDebt, toMinor, fromMinor, trimNumber, DEFAULT_DEBT_NOTIFY_TIME, type Debt, type DebtDirection } from "@kopiyka/core";
 import { db } from "@/db";

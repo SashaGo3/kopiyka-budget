@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { COLORS, activeTripTagId, convertTagToCategory, createTag, getRow, jsonIds, listRows, remove, save, tagColor, type Tag } from "@kopiyka/core";

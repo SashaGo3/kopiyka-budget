@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { ActionSheetIOS, Alert, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { REPAY_SOURCE, createTransaction, formatMinor, getRow, letItGo, listRows, personBalances, personHistory, remove, repayTarget, save, type PersonLine } from "@kopiyka/core";

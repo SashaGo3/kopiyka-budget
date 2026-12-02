@@ -107,6 +107,12 @@ export const C = {
   get redSoft(): ColorValue { return role("redSoft"); },
   get greenSoft(): ColorValue { return role("greenSoft"); },
   get orangeSoft(): ColorValue { return role("orangeSoft"); },
+  /** The extrusion under anything filled with the accent (src/kit/Raised.tsx). Never text. */
+  get deep(): ColorValue { return role("deep"); },
+  /** The extrusion under cards, chips and keys. Never text. */
+  get edge(): ColorValue { return role("edge"); },
+  /** A surface's outline, opaque (unlike `separator` in the default theme). */
+  get line(): ColorValue { return role("line"); },
 };
 
 interface Tone { fill: ColorValue; glyph: ColorValue }
@@ -211,6 +217,13 @@ export const VALUE_LABEL: Readonly<Record<0 | 1 | 2 | 3, string>> = {
 export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 /** `card` is the one radius every content card uses; `pill` is "fully round" for anything pill-shaped. */
 export const R = { sm: 8, md: 12, card: 14, lg: 18, xl: 26, pill: 999 } as const;
+
+/**
+ * How far the extrusion reaches, down and to the right, like the icon's К (DESIGN.md rule 11).
+ * `control` for chips, keys and small buttons; `card` for cards and the tab bar; `hero` for the one
+ * main action. A pressed control slides the whole way into it.
+ */
+export { EXTRUDE as Extrude, type ExtrudeSize } from "@/kit/press";
 
 /**
  * The floating layer (bottom bar, header pills) casts this; content cards stay flat so the

@@ -1,6 +1,7 @@
 import { offerUndo } from "@/lib/undo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActionSheetIOS, ActivityIndicator, Alert, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";

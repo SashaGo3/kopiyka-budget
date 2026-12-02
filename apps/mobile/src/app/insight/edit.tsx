@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { INSIGHT_KINDS, createInsight, formatMinor, getRow, listRows, parseInsightParams, remove, retiredKind, save, subscriptionsPerYear, type Insight, type InsightKind, type InsightParams, type RecurringRule } from "@kopiyka/core";
 import { SymbolView } from "expo-symbols";

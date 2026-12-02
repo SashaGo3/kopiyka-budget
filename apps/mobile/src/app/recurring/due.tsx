@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View, type ColorValue } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type ColorValue } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, router, useIsFocused } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { advanceRule, dueManualRules, listRows, postOccurrence, ruleWaitDays, waitingRules, type DueRule } from "@kopiyka/core";

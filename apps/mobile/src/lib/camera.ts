@@ -9,7 +9,7 @@
  *
  * Resolves a temporary file URI, or null when nothing was taken.
  */
-import { Alert } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { KPBridge } from "@/lib/bridge";
 import { t } from "@/i18n";
 

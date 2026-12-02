@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, router } from "expo-router";
 import { Card, Footnote, Row, SectionHeader } from "@/components/ui";
 import { C, S, themed } from "@/constants/theme";

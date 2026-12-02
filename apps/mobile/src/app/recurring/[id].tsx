@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { type SFSymbol } from "expo-symbols";
 import { candidateFromTransaction, createRecurring, getRow, linkToRule, nextOccurrenceAfter, guessLogo, iconFor, parsePaymentIcon, jsonIds, listRows, remove, save, formatMinor, type Frequency, type RecurringRule } from "@kopiyka/core";

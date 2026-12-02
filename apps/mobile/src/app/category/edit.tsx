@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { COLORS, autoIcon, categoryNames, nameLooksIn, namesToStore, wantsTranslation, categoryTypeName, categoryTypes, convertCategoryToTag, getLocationAllow, getLocationIgnore, isPlaceless, setLocationSuggest, suggestCategoryTypes, typeIsStated, typesToStore, createCategory, getRow, listRows, remove, save, type Category } from "@kopiyka/core";

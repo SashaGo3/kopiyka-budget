@@ -61,10 +61,11 @@ export type ThemeId = (typeof THEME_IDS)[number];
 export const DEFAULT_THEME: ThemeId = "graphite";
 
 export const THEMES: Record<ThemeId, Theme> = {
+  // Paper, not screen white (2026-12-02): pure #FFFFFF cards and #F4F4F1 letters glared.
   graphite: {
     id: "graphite",
-    light: { bg: "#F4F4F1", card: "#FFFFFF", text: "#141413", muted: "#6E6E73", accent: "#2B2B2E", onAccent: "#FFFFFF", border: "#D9D9D4", red: "#FF3B30", green: "#34C759", orange: "#FF9500" },
-    dark: { bg: "#141413", card: "#1F1F1E", text: "#F4F4F1", muted: "#A0A09C", accent: "#F4F4F1", onAccent: "#141413", border: "#2E2E2C", red: "#FF453A", green: "#30D158", orange: "#FF9F0A" },
+    light: { bg: "#EEEDE8", card: "#F8F7F3", text: "#141413", muted: "#6B6B6E", accent: "#2B2B2E", onAccent: "#F3F2EC", border: "#D8D6CF", red: "#FF3B30", green: "#34C759", orange: "#FF9500" },
+    dark: { bg: "#141413", card: "#1F1F1E", text: "#E9E7E0", muted: "#A0A09C", accent: "#E6E3DA", onAccent: "#141413", border: "#2E2E2C", red: "#FF453A", green: "#30D158", orange: "#FF9F0A" },
   },
   // The app's own, with cats: Siri is a grey-fawn tabby with a terracotta nose (taupe surfaces, the nose
   // as the accent); Tadeusz and Kastuś are a pair of gingers (cream surfaces, ginger accent).

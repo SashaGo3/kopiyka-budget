@@ -1,4 +1,5 @@
 import { UndoToast } from "@/components/UndoToast";
+import { DialogHost } from "@/kit/Dialog";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { ClearOfSides } from "@/components/ui";
 import { Stack, router, useNavigationContainerRef, ThemeProvider, DarkTheme, DefaultTheme, type ErrorBoundaryProps } from "expo-router";
@@ -273,6 +274,7 @@ export default function RootLayout() {
           <Stack.Screen name="filter" options={modal} />
         </Stack>
         <UndoToast />
+        <DialogHost />
       </View>}
       <LaunchCover />
     </ThemeProvider>

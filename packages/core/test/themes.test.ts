@@ -95,3 +95,19 @@ test("an icon's glyph reads on its square in every theme", () => {
   }
   expect(failures).toEqual([]);
 });
+
+test("the extrusion stands off what it is drawn on, in every theme and side", () => {
+  for (const id of THEME_IDS) {
+    const c = themeColors(THEMES[id]);
+    for (const side of [0, 1] as const) {
+      const where = `${id} ${side ? "dark" : "light"}`;
+      const bg = THEMES[id][side ? "dark" : "light"].bg;
+      // Under an accent button the extrusion must read against both the button and the page.
+      expect(Math.abs(oklch(c.deep[side]).l - oklch(bg).l), `${where} deep vs page`).toBeGreaterThanOrEqual(0.1);
+      expect(Math.abs(oklch(c.deep[side]).l - oklch(c.tint[side].slice(0, 7)).l), `${where} deep vs tint`).toBeGreaterThanOrEqual(0.1);
+      // Under a card it must read against the page, which is what it sits on.
+      expect(Math.abs(oklch(c.edge[side]).l - oklch(bg).l), `${where} edge vs page`).toBeGreaterThanOrEqual(0.06);
+      expect(opaque(c.deep[side]) && opaque(c.edge[side]) && opaque(c.line[side]), where).toBe(true);
+    }
+  }
+});

@@ -5,13 +5,13 @@
 :root[data-theme="graphite"],
 [data-palette="graphite"],
 [data-palette="graphite-light"] {
-  --bg: #F4F4F1;
-  --card: #FFFFFF;
+  --bg: #EEEDE8;
+  --card: #F8F7F3;
   --text: #141413;
-  --muted: #6E6E73;
+  --muted: #6B6B6E;
   --accent: #2B2B2E;
-  --on-accent: #FFFFFF;
-  --border: #D9D9D4;
+  --on-accent: #F3F2EC;
+  --border: #D8D6CF;
   --red: #FF3B30;
   --green: #34C759;
   --orange: #FF9500;
@@ -65,9 +65,9 @@
 [data-palette="graphite-dark"] {
   --bg: #141413;
   --card: #1F1F1E;
-  --text: #F4F4F1;
+  --text: #E9E7E0;
   --muted: #A0A09C;
-  --accent: #F4F4F1;
+  --accent: #E6E3DA;
   --on-accent: #141413;
   --border: #2E2E2C;
   --red: #FF453A;
@@ -120,9 +120,9 @@
   [data-palette="graphite"] {
     --bg: #141413;
     --card: #1F1F1E;
-    --text: #F4F4F1;
+    --text: #E9E7E0;
     --muted: #A0A09C;
-    --accent: #F4F4F1;
+    --accent: #E6E3DA;
     --on-accent: #141413;
     --border: #2E2E2C;
     --red: #FF453A;
