@@ -58,6 +58,21 @@ export function applyDigitWhole(expr: string, key: string): string {
   return head + (whole === "0" ? key : whole + key) + tail.slice(at);
 }
 
+/**
+ * A rate typed on the keypad: digits and one point, up to six decimals — a rate is finer than money,
+ * and no sums, since "4,06 + 0,01" is not a rate anyone has. A lone leading zero is replaced.
+ */
+export function applyRateKey(expr: string, key: string): string {
+  if (key === "⌫") return expr.slice(0, -1);
+  if (key === "C") return "";
+  if (key === ".") return expr.includes(".") ? expr : (expr || "0") + ".";
+  if (!/^\d$/.test(key)) return expr;
+  const dec = expr.split(".")[1];
+  if (dec !== undefined && dec.length >= 6) return expr;
+  if (expr.replace(".", "").length >= 12) return expr;
+  return expr === "0" ? key : expr + key;
+}
+
 /** Evaluate a keypad expression to a number rounded to cents, or null. */
 export function evalExpr(expr: string): number | null {
   if (!expr) return null;

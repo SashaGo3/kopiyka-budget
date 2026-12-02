@@ -16,7 +16,7 @@ function seed() {
 }
 
 /** A row the notification automation wrote: pending, with the numbers the bank printed. */
-function leg(db: ReturnType<typeof openBunDb>, account_id: string, amount_minor: number, ref: { own?: string; other?: string; balance?: number }, date = "2026-10-05T10:00:00+02:00", payee = "OLEKSANDR K") {
+function leg(db: ReturnType<typeof openBunDb>, account_id: string, amount_minor: number, ref: { own?: string; other?: string; balance?: number; fx?: { minor: number; currency: string } }, date = "2026-10-05T10:00:00+02:00", payee = "OLEKSANDR K") {
   return createTransaction(db, { account_id, date, amount_minor, payee, pending: 1, source: "shortcut", bank_ref: writeBankRef(ref), notes: "PRZELEW IKO NA NUMER RACHUNKU", tag_ids: '["trip"]', category_id: null });
 }
 
@@ -211,6 +211,48 @@ describe("one leg only", () => {
     createAccount(db, { name: "A", currency: "PLN", numbers: '["1111"]' });
     createAccount(db, { name: "B", currency: "PLN", numbers: '["1111"]' });
     expect(accountForNumber(db, "1111")).toBeNull();
+  });
+});
+
+describe("a currency exchange", () => {
+  // "Uznanie konta +2436,06 PLN Wymiana w kantorze … FX103609077 USD/PLN 4.0601 2 436,06 PLN -600,00 USD"
+  const fx = { minor: 60000, currency: "USD" };
+
+  test("the bank's figure for the other side is used, not a cached rate", () => {
+    const { db, usd, pln } = seed();
+    learnAccountNumber(db, usd.id, "0010");
+    db.run(`INSERT INTO exchange_rates(base, quote, day, rate, fetched_at) VALUES ('PLN','USD','2026-10-05',0.2455,0)`);
+    const inn = leg(db, pln.id, 243606, { own: "5837", other: "0010", fx });
+    expect(pairTransferLeg(db, inn.id)?.kind).toBe("inferred");
+    const synth = listRows(db, "transactions", "deleted=0 AND source=?", [SYNTH_SOURCE])[0]!;
+    expect(synth.account_id).toBe(usd.id);
+    expect(synth.amount_minor).toBe(-60000);
+    expect(getRow(db, "transactions", inn.id)!.exchange_rate).toBeCloseTo(600 / 2436.06, 6);
+  });
+
+  test("with the other number unknown, the one account in that currency is the other side", () => {
+    const { db, usd, pln } = seed();
+    const inn = leg(db, pln.id, 243606, { own: "5837", other: "0010", fx });
+    expect(pairTransferLeg(db, inn.id)?.kind).toBe("inferred");
+    const synth = listRows(db, "transactions", "deleted=0 AND source=?", [SYNTH_SOURCE])[0]!;
+    expect(synth.account_id).toBe(usd.id);
+    expect(synth.amount_minor).toBe(-60000);
+  });
+
+  test("two accounts in that currency, or a number that is someone else's, name neither", () => {
+    const { db, pln } = seed();
+    createAccount(db, { name: "Revolut USD", currency: "USD" });
+    const inn = leg(db, pln.id, 243606, { own: "5837", other: "0010", fx });
+    expect(pairTransferLeg(db, inn.id)).toBeNull();
+    // Without an exchange, the currency proves nothing.
+    const { db: db2, pln: pln2 } = seed();
+    const plain = leg(db2, pln2.id, 243606, { own: "5837", other: "0010" });
+    expect(pairTransferLeg(db2, plain.id)).toBeNull();
+  });
+
+  test("the exchange figure travels in the bank ref", () => {
+    expect(readBankRef(writeBankRef({ own: "5837", fx: { minor: -60000, currency: "USD" } }))).toEqual({ own: "5837", fx: { minor: 60000, currency: "USD" } });
+    expect(readBankRef(writeBankRef({ own: "5837", fx: { minor: null, currency: "USD" } }))).toEqual({ own: "5837" });
   });
 });
 

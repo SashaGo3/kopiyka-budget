@@ -467,7 +467,8 @@ struct LogPaymentIntent: AppIntent {
     // the terms it actually charged, and its own figure beats anything a cached rate could
     // reconstruct. So when one of the sums it named is in the account's own currency, that is the one.
     var paid = value, paidCurrency = parsed?.currency
-    if amount == nil, let native = parsed?.amounts.first(where: { $0.currency == acc.currency }) {
+    // Not for an exchange: there the other currency's figure is the *other* leg, not this one told twice.
+    if amount == nil, parsed?.exchange == nil, let native = parsed?.amounts.first(where: { $0.currency == acc.currency }) {
       paid = native.value; paidCurrency = native.currency
     }
     // Otherwise the bank printed its own currency and the account is in another one. `resolveAccount`
@@ -612,7 +613,9 @@ struct LogPaymentIntent: AppIntent {
     // The account numbers the bank printed, and the balance after: how the debit and the credit of one
     // transfer between your own accounts find each other once the app reads them.
     let bank = KPBankRef(own: parsed?.ownAccount, other: parsed?.otherAccount,
-                         balanceMinor: parsed?.balance.map { KPFormat.minor($0, parsed?.currency ?? acc.currency) })
+                         balanceMinor: parsed?.balance.map { KPFormat.minor($0, parsed?.currency ?? acc.currency) },
+                         fxMinor: parsed?.exchange.flatMap { m in m.currency.map { KPFormat.minor(m.value, $0) } },
+                         fxCurrency: parsed?.exchange?.currency)
     let saved = await KPWrites.addTransaction(id: rowId, incoming: incoming, accountId: acc.id, amountMinor: income ? minor : -minor, categoryId: categoryId, tagIds: history.tagIds,
                                               note: nil, payee: shop, lat: lat, lon: lon,
                                               place: place, pending: pending && !known, date: date,
@@ -697,7 +700,10 @@ struct LogPaymentIntent: AppIntent {
     // Every currency the text named, not only the winning amount's: "36,00 EUR (154,80 PLN)" names
     // both, and the one the money really moved in is whichever the user actually holds. Two matches
     // would be a guess between them, so that falls through to the usual account instead.
-    let named = ([parsed?.currency] + (parsed?.amounts.map(\.currency) ?? [])).compactMap { $0 }
+    // An exchange names two currencies on purpose: the money moved here in the one it led with, and
+    // the other is the far side's (`exchange`), which says nothing about this account.
+    let named = parsed?.exchange != nil ? [parsed?.currency].compactMap { $0 }
+      : ([parsed?.currency] + (parsed?.amounts.map(\.currency) ?? [])).compactMap { $0 }
     let held = accounts.filter { named.contains($0.currency) }
     // A number or a card name is only believed when its account could hold the money: a USD credit
     // whose digits the PLN account learned (from an older build filing one there) belongs on the USD

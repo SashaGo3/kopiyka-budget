@@ -108,6 +108,19 @@ export function Tap({ style, onPressIn, onPressOut, dim = 0.45, ...rest }: Omit<
   );
 }
 
+/**
+ * How much the reader's text size enlarges type, never below 1 and capped at `max`. For drawing that
+ * sits beside text — an SF Symbol, an icon square, a round button — so it grows with the words
+ * instead of staying a speck next to them, and for chrome that must keep to its slot.
+ */
+export function useTextScale(max = 2): number {
+  const { fontScale } = useWindowDimensions();
+  return Math.min(Math.max(fontScale, 1), max);
+}
+
+/** Chips sit in a bar of controls: their words grow, but only so far (DESIGN.md rule 9). */
+const CHIP_SCALE = 1.5;
+
 export function Chip({ label, icon, active, onPress, onLongPress, a11yHint, tint, compact, disabled, cell }: { label: string; icon?: SFSymbol; active?: boolean; onPress?: () => void; tint?: string; compact?: boolean; disabled?: boolean;
   /** A second answer on the same chip, for whoever knows it is there; say what it does in `a11yHint`. */
   onLongPress?: () => void; a11yHint?: string;
@@ -118,14 +131,15 @@ export function Chip({ label, icon, active, onPress, onLongPress, a11yHint, tint
    */
   cell?: boolean }) {
   const flat = useContext(FlatCells) && cell;
+  const scale = useTextScale(cell ? 1.3 : CHIP_SCALE);
   return (
     <Tap onPress={onPress} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={a11yHint} accessibilityState={{ selected: !!active, disabled: !!disabled }}
       accessibilityActions={onLongPress ? [{ name: "longpress", label: a11yHint ?? label }] : undefined} onAccessibilityAction={onLongPress ? (e) => { if (e.nativeEvent.actionName === "longpress") onLongPress(); } : undefined}
       style={[styles.chip, compact && styles.chipCompact, cell && styles.chipCell, flat && styles.chipCellFlat, active && styles.chipActive, disabled && { opacity: 0.4 }]}>
-      {icon ? <SymbolView name={icon} size={15} tintColor={active ? C.onTint : tint ?? C.tint} /> : null}
+      {icon ? <SymbolView name={icon} size={Math.round(15 * scale)} tintColor={active ? C.onTint : tint ?? C.tint} /> : null}
       {cell
         ? <ButtonText fit={1} style={[styles.chipText, styles.chipCellText, flat && styles.chipCellFlatText, active && styles.chipTextActive]} maxFontSizeMultiplier={1.3}>{label}</ButtonText>
-        : <ButtonText style={[styles.chipText, active && styles.chipTextActive]}>{label}</ButtonText>}
+        : <ButtonText style={[styles.chipText, active && styles.chipTextActive]} maxFontSizeMultiplier={CHIP_SCALE}>{label}</ButtonText>}
     </Tap>
   );
 }

@@ -43,28 +43,42 @@
   "balanceA11y": "Balance {balance} {currency}",
   "balanceAfterA11y": "Balance {balance}, after {after} {currency}",
   "rate": {
-    "plain": {
+    "line": {
       "message": "1 {from} = {rate} {to}",
-      "note": "Exchange rate line; from/to are currency codes."
+      "note": "Exchange rate on the transfer sheet; from/to are currency codes."
     },
-    "cached": "1 {from} = {rate} {to} (cached rate)",
-    "manual": {
-      "message": "1 {from} = {rate} {to} (manual)",
-      "note": "The receiving amount was typed by hand, so this is the rate it implies."
-    },
-    "ecb": {
-      "message": "1 {from} = {rate} {to} (ECB)",
-      "note": "ECB is the European Central Bank, where the rate comes from."
+    "label": {
+      "message": "Rate",
+      "note": "Small label over the exchange rate on the transfer sheet.",
+      "max": 12
     },
     "fetching": "Fetching rate",
     "none": {
-      "message": "No exchange rate. Type the amount that arrived.",
+      "message": "No exchange rate. Type the amount that arrived, or the rate.",
       "note": "Under a cross-currency transfer when no rate could be fetched or found cached."
+    },
+    "source": {
+      "ecb": {
+        "message": "ECB",
+        "note": "The rate is the European Central Bank's."
+      },
+      "cached": {
+        "message": "saved rate",
+        "note": "The rate is the last one saved on the phone (offline)."
+      },
+      "typed": {
+        "message": "your rate",
+        "note": "The rate was typed by hand."
+      },
+      "implied": {
+        "message": "from the amounts",
+        "note": "The rate is what the two typed amounts imply."
+      }
+    },
+    "a11y": {
+      "message": "Exchange rate {line}, {source}",
+      "note": "VoiceOver label of the rate row; tapping it types a rate."
     }
-  },
-  "category": {
-    "message": "Category",
-    "max": 16
   },
   "tags": {
     "message": "Tags",
@@ -73,11 +87,6 @@
   "editReceiving": {
     "message": "Edit receiving",
     "note": "Keypad key: type the amount that arrives instead.",
-    "max": 16
-  },
-  "sameAmount": {
-    "message": "Same amount",
-    "note": "Chip (one currency, both amounts typed): make the arriving amount equal the sent one again.",
     "max": 16
   },
   "editSending": {
@@ -90,11 +99,6 @@
   "enterAmount": "Enter an amount",
   "delete": "Delete transfer",
   "deleteTitle": "Delete transfer?",
-  "useRate": {
-    "message": "Use the rate",
-    "note": "Chip after both amounts were typed: let the side not being typed follow the exchange rate again.",
-    "max": 16
-  },
   "sameAccount": {
     "message": "Pick two different accounts.",
     "note": "Hint when both sides of a transfer are the same account."
@@ -118,5 +122,35 @@
   "approve": {
     "message": "Tap to approve",
     "note": "Confirm button of a pending transfer: saving approves it."
+  },
+  "sent": {
+    "message": "Sent",
+    "note": "Small label beside the amount that leaves the From account.",
+    "max": 14
+  },
+  "received": {
+    "message": "Received",
+    "note": "Small label beside the amount that reaches the To account.",
+    "max": 14
+  },
+  "useMarket": {
+    "message": "Use market rate",
+    "note": "Chip: drop the typed rate or amount and follow the fetched exchange rate again.",
+    "max": 24
+  },
+  "editRate": {
+    "message": "Rate",
+    "note": "Keypad key while an amount is typed: type the exchange rate instead.",
+    "max": 16
+  },
+  "editAmount": {
+    "message": "Amount",
+    "note": "Keypad key while the rate is typed: go back to the amount.",
+    "max": 16
+  },
+  "sameAmount": {
+    "message": "Same amount",
+    "note": "Chip (one currency, both amounts typed): make the arriving amount equal the sent one again.",
+    "max": 16
   }
 }

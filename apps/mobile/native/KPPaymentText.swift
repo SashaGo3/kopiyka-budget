@@ -52,6 +52,10 @@ enum KPPaymentText {
     /// Last four digits of the account on the other end ("Konto odbiorcy: 27..5837", "Sender
     /// Account: 52..0007", "Cuenta destino ****1234") — the recipient of a debit, the sender of a credit.
     var otherAccount: String? = nil
+    /// The other side of a currency exchange ("Wymiana w kantorze … 2 436,06 PLN -600,00 USD"): what
+    /// left, or reached, the account in the *other* currency. The bank's own figure for the other leg
+    /// of the transfer, so the app never has to rebuild it from a cached rate (DATA.md rule 18).
+    var exchange: Money? = nil
   }
 
   /// What a notification turned out to be. Most are not payments and the automation has to pass over
@@ -136,7 +140,24 @@ enum KPPaymentText {
                  date: stamp?.day, time: stamp?.time, income: income, hold: isHold(text),
                  text: String(text.replacingOccurrences(of: "\n", with: " · ").prefix(300)),
                  sender: who, reference: reference(in: lines), balance: balanceValue, amounts: candidates,
-                 ownAccount: ownAccount(in: lines), otherAccount: otherAccount(in: lines)))
+                 ownAccount: ownAccount(in: lines), otherAccount: otherAccount(in: lines),
+                 exchange: exchange(in: text, money: money, candidates: candidates)))
+  }
+
+  /// Words and shapes that say the money changed currency between two of the person's own accounts:
+  /// a bank's exchange office ("Wymiana w kantorze"), an "FX…" deal number, a quoted pair ("USD/PLN").
+  private static let exchangeMarker = re(#"wymian|kantor|currency exchange|exchanged|\bexchange\b|(?-i:\bFX\d|\b[A-Z]{3}/[A-Z]{3}\b)|обмін|конвертац|обмен|cambio de divisa"#, [.caseInsensitive])
+
+  /// The figure on the other side of an exchange: the first sum in a currency other than the one that
+  /// moved here. Only for a notification that says it is an exchange — a card charge printed in two
+  /// currencies ("36,00 EUR (154,80 PLN)") is one payment told twice, not two legs.
+  static func exchange(in text: String, money: Money, candidates: [Money]) -> Money? {
+    guard let here = money.currency, exchangeMarkerMatches(text) else { return nil }
+    return candidates.first { $0.currency != nil && $0.currency != here }
+  }
+
+  private static func exchangeMarkerMatches(_ text: String) -> Bool {
+    exchangeMarker.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
   }
 
   // MARK: - Amount
@@ -195,7 +216,20 @@ enum KPPaymentText {
   static func amounts(in text: String) -> [Money] {
     struct Candidate { let range: NSRange; let value: Double; var currency: String?; var labelled: Bool; var sign: Int }
     var found: [Candidate] = []
-    func add(range: NSRange, raw: String, currency: String?, labelled: Bool, signFrom: Int) {
+    func add(range: NSRange, raw: String, currency: String?, labelled: Bool, signFrom: Int, glueCheck: Bool = true) {
+      var range = range, raw = raw, signFrom = signFrom
+      // The loose digit pattern can run two numbers together ("USD/PLN 4.0601 2 436,06 PLN" reads as
+      // one long number): keep the well-formed amount at its end, if there is one.
+      if !wellFormed(raw) {
+        guard let tail = wellFormedTail(raw) else { return }
+        let cut = (raw as NSString).length - (tail as NSString).length
+        range = NSRange(location: range.location + cut, length: (tail as NSString).length)
+        if signFrom < range.location { signFrom = range.location }
+        raw = tail
+      }
+      // A number glued to letters in front of it is a reference ("FX103609077 USD"), not a sum. Not
+      // asked where the letters are the currency itself ("EUR12,00").
+      if glueCheck, range.location > 0, let u = UnicodeScalar((text as NSString).character(at: range.location - 1)), CharacterSet.letters.contains(u) { return }
       guard let v = number(raw), v > 0, v < 1e9 else { return }
       let sign = signBefore(text, signFrom)
       if let i = found.firstIndex(where: { NSEqualRanges($0.range, range) }) {
@@ -211,7 +245,7 @@ enum KPPaymentText {
       for m in rx.matches(in: text, range: whole) {
         guard let n = substring(text, m.range(at: numberGroup)), let c = substring(text, m.range(at: currencyGroup)), let code = currency(c) else { continue }
         // "+120,00 PLN" signs the number, "PLN +120,00" signs the pair: look in front of whichever comes first.
-        add(range: m.range(at: numberGroup), raw: n, currency: code, labelled: false, signFrom: m.range.location)
+        add(range: m.range(at: numberGroup), raw: n, currency: code, labelled: false, signFrom: m.range.location, glueCheck: numberGroup == 1)
       }
     }
     for m in labelledAmount.matches(in: text, range: whole) {
@@ -225,6 +259,23 @@ enum KPPaymentText {
     let fallbackCurrency = found.compactMap(\.currency).first
     return found.filter { $0.labelled || $0.currency != nil }
       .map { Money(value: $0.value, currency: $0.currency ?? fallbackCurrency, sign: $0.sign, labelled: $0.labelled) }
+  }
+
+  /// A sum as banks write one: plain digits, pennies after one separator ("36,00"), or thousands
+  /// grouped in threes ("1 234,56", "1.234.567"), or in lakhs ("1,00,000.00"). A rate ("4.0601") or a run of two numbers is not.
+  private static let wellFormedAmount = re(#"^(?:\d+(?:[.,]\d{1,2})?|\d{1,3}(?:[.,  \u00A0\u202F’'][0-9]{3})+(?:[.,]\d{1,2})?|\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?)$"#)
+  static func wellFormed(_ raw: String) -> Bool {
+    let t = raw.trimmingCharacters(in: .whitespaces)
+    return wellFormedAmount.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
+  }
+  /// The longest well-formed amount that ends the text and starts after a space: "4.0601 2 436,06" → "2 436,06".
+  private static func wellFormedTail(_ raw: String) -> String? {
+    let chars = Array(raw)
+    for i in chars.indices where i > 0 && chars[i - 1].isWhitespace && chars[i].isNumber {
+      let tail = String(chars[i...])
+      if wellFormed(tail) { return tail }
+    }
+    return nil
   }
 
   /// Whether the text names money at all, however unreadably. It separates the two ways a notification

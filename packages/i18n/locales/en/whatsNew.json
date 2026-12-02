@@ -7,6 +7,15 @@
   "improved": "Improved",
   "fixed": "Fixed",
   "notes": {
+   "v1_1_4": {
+     "ownRate": "Your own exchange rate: type what left one account and what reached the other, and the transfer keeps the rate your bank actually gave. Or type the rate, and the other amount follows.",
+     "original": "A payment in another currency shows the original amount under it. Tap it to correct either number.",
+     "transferSheet": "A cleaner transfer sheet: both accounts on one card with their balances before and after, a tap to swap them, and no category, because a transfer is not spending.",
+     "exchange": "A bank’s currency exchange notification becomes a transfer between your two accounts at the bank’s own figures, even before the app has learned the other account’s number.",
+     "largeText": "Icons grow with large text, and buttons no longer swell out of proportion.",
+     "dealNumber": "An exchange deal number like FX103609077 is no longer read as a hundred million dollars. Tempting, though.",
+     "editAmount": "A transfer’s amounts can be edited: the first digit you type replaces the old number."
+   },
    "v1_1_3": {
     "kyrgyz": "Kopiyka now speaks Kyrgyz, counts in Kyrgyz som, and knows Bishkek’s shops: Globus, Navat, Neman, MegaCom and more.",
     "receiptSplit": "Splitting a bill with friends uses the receipt: drag each line to whoever had it, and what nobody took, like a pot of tea, is shared equally.",

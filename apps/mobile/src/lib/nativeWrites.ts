@@ -56,7 +56,7 @@ async function apply(w: NativeWrite): Promise<Record<string, unknown>> {
           entered_amount_minor: num(w.entered_amount_minor), entered_currency: str(w.entered_currency), exchange_rate: num(w.exchange_rate),
           // The account numbers a bank notification printed: how the two notifications of one
           // transfer between your own accounts find each other (core transferPair.ts).
-          bank_ref: writeBankRef({ own: str(w.bank_own), other: str(w.bank_other), balance: num(w.bank_balance) }),
+          bank_ref: writeBankRef({ own: str(w.bank_own), other: str(w.bank_other), balance: num(w.bank_balance), fx: { minor: num(w.bank_fx_minor), currency: str(w.bank_fx_currency) } }),
         });
         // The charge a recurring rule has been waiting for: it takes the rule's id, category and
         // tags and moves the rule on, so the rule never writes the same payment a second time.

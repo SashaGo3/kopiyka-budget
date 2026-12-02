@@ -179,6 +179,24 @@ let blobs: [(String, String, Want)] = [
 
    Stan konta po transakcji: +2063,91 PLN
    """, .payment),
+  // A currency exchange at the bank's own exchange office: the deal number ("FX103609077") and the
+  // rate ("4.0601") are not money, the PLN credit is, and the USD figure is the other leg's.
+  ("Notification variable · exchange office credit", """
+   Uznanie konta
+   +2436,06 PLN Wymiana w kantorze - uznanie
+
+   Konto nadawcy: 19..0010
+
+   Nadawca: JAN KOWALSKI
+   UL. PRZYKLADOWA 4 79012 LWÓW
+
+   Tytuł: FX103609077 USD/PLN 4.0601
+   2 436,06 PLN -600,00 USD
+
+   Na koncie: 27..5837
+
+   Stan konta po transakcji: +7867,09 PLN
+   """, .payment),
   // A foreign transfer in: the date in its title is the invoice's, not the day the money arrived.
   ("Notification variable · foreign transfer in, invoice date in the title", """
    Uznanie konta
@@ -234,7 +252,13 @@ if args.isEmpty || args[0] == "--samples" {
      [("amount", "1882.75"), ("currency", "PLN"), ("income", "yes"), ("own", "5837"), ("other", "3203"), ("balance", "2063.91"), ("payee", "JAN KOWALSKI")]),
     ("foreign transfer in", fields(blobs.first { $0.0.hasSuffix("invoice date in the title") }!.1),
      [("amount", "7481.55"), ("currency", "USD"), ("income", "yes"), ("own", "3203"), ("other", "1234"), ("balance", "10481.55"), ("date", nil)]),
-    ("PKO transfer in", fields(blobs[0].1), [("own", "1946"), ("other", "0007")]),
+    ("PKO transfer in", fields(blobs[0].1), [("own", "1946"), ("other", "0007"), ("fx", nil)]),
+    ("exchange office", fields(blobs.first { $0.0.hasSuffix("exchange office credit") }!.1),
+     [("amount", "2436.06"), ("currency", "PLN"), ("income", "yes"), ("own", "5837"), ("other", "0010"), ("balance", "7867.09"), ("fx", "600.00 USD"), ("only", "2436.06 PLN,2436.06 PLN,600.00 USD")]),
+    ("exchange, one line", KPPaymentText.parse(title: "Uznanie konta", subtitle: nil, body: "+2436,06 PLN Wymiana w kantorze - uznanie Tytuł: FX103609077 USD/PLN 4.0601 2 436,06 PLN -600,00 USD"),
+     [("amount", "2436.06"), ("fx", "600.00 USD"), ("only", "2436.06 PLN,2436.06 PLN,600.00 USD")]),
+    ("card charge in two currencies is not an exchange", KPPaymentText.parse(title: "Bank", subtitle: nil, body: "Amount: 36,00 EUR (154,80 PLN)"), [("fx", nil)]),
+    ("lakh grouping", KPPaymentText.parse(title: "HDFC", subtitle: nil, body: "Rs 1,00,000.00 debited from a/c XX1234"), [("amount", "100000.00")]),
     ("ES transfer sent", KPPaymentText.parse(title: "ING", subtitle: nil, body: "Transferencia emitida a favor de CARLOS RUIZ por 300,00 €\nCuenta destino: ES12 3456 7890 1234 5678 4321"),
      [("amount", "300.00"), ("currency", "EUR"), ("income", "no"), ("other", "4321"), ("payee", "CARLOS RUIZ")]),
     ("ES Bizum received", KPPaymentText.parse(title: "Bizum", subtitle: nil, body: "Has recibido un Bizum de 20,00 € de MARIA LOPEZ. Concepto: Cena"),
@@ -264,6 +288,8 @@ if args.isEmpty || args[0] == "--samples" {
       case "ref": got = p.reference
       case "payee": got = p.merchant
       case "date": got = p.date
+      case "fx": got = p.exchange.map { String(format: "%.2f %@", $0.value, $0.currency ?? "-") }
+      case "only": got = p.amounts.map { String(format: "%.2f %@", $0.value, $0.currency ?? "-") }.joined(separator: ",")
       default: got = nil
       }
       if got != expected { failures += 1; print("FAIL \(label) \(what) → \(got ?? "-"), expected \(expected ?? "-")") }

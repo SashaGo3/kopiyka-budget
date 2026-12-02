@@ -42,7 +42,21 @@ export const SYNTH_SOURCE = "shortcut-transfer";
  * other end. `balance`: what the bank said the account held afterwards, in its own minor units — the
  * one thing that tells the same notification delivered twice from a second, identical transfer.
  */
-export interface BankRef { own?: string; other?: string; balance?: number }
+export interface BankRef { own?: string; other?: string; balance?: number; fx?: BankFx }
+/**
+ * The far side of a currency exchange as the bank printed it ("2 436,06 PLN −600,00 USD"): what the
+ * other leg moved, in minor units of its own currency, always positive. The bank's figure beats any
+ * rate the app could look up, so an inferred leg is written at it.
+ */
+export interface BankFx { minor: number; currency: string }
+
+function readFx(v: unknown): BankFx | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const minor = typeof o.minor === "number" && Number.isFinite(o.minor) ? Math.abs(Math.round(o.minor)) : 0;
+  const currency = typeof o.currency === "string" && /^[A-Z]{3}$/.test(o.currency) ? o.currency : null;
+  return minor > 0 && currency ? { minor, currency } : null;
+}
 
 /** The last four digits of whatever a bank masks an account with ("27..5837", "••5837", "*5837"). */
 export function last4(raw: string | null | undefined): string | null {
@@ -57,15 +71,29 @@ export function readBankRef(raw: string | null | undefined): BankRef | null {
     const own = typeof v.own === "string" ? last4(v.own) : null;
     const other = typeof v.other === "string" ? last4(v.other) : null;
     const balance = typeof v.balance === "number" && Number.isFinite(v.balance) ? v.balance : null;
-    return own || other ? { ...(own ? { own } : {}), ...(other ? { other } : {}), ...(balance !== null ? { balance } : {}) } : null;
+    const fx = readFx(v.fx);
+    return own || other || fx ? { ...(own ? { own } : {}), ...(other ? { other } : {}), ...(balance !== null ? { balance } : {}), ...(fx ? { fx } : {}) } : null;
   } catch { return null; }
 }
 
-export function writeBankRef(ref: { own?: string | null; other?: string | null; balance?: number | null }): string | null {
+export function writeBankRef(ref: { own?: string | null; other?: string | null; balance?: number | null; fx?: { minor?: number | null; currency?: string | null } | null }): string | null {
   const own = last4(ref.own), other = last4(ref.other);
-  if (!own && !other) return null;
+  const fx = readFx(ref.fx);
+  if (!own && !other && !fx) return null;
   const balance = typeof ref.balance === "number" && Number.isFinite(ref.balance) ? ref.balance : null;
-  return JSON.stringify({ ...(own ? { own } : {}), ...(other ? { other } : {}), ...(balance !== null ? { balance } : {}) });
+  return JSON.stringify({ ...(own ? { own } : {}), ...(other ? { other } : {}), ...(balance !== null ? { balance } : {}), ...(fx ? { fx } : {}) });
+}
+
+/**
+ * The account on the far side of an exchange the bank reported with no number we know: the one live
+ * account held in the other currency, if there is exactly one. An exchange is money changing
+ * currency between your own accounts by definition — the bank's exchange office does not pay third
+ * parties — so here, unlike any other payment, the currency is evidence enough (DATA.md rule 18).
+ */
+function exchangeAccount(db: SqlDriver, fx: BankFx | undefined, notId: string): Account | null {
+  if (!fx) return null;
+  const hits = listRows(db, "accounts", "deleted=0 AND archived=0 AND currency=? AND id<>?", [fx.currency, notId]);
+  return hits.length === 1 ? hits[0]! : null;
 }
 
 /** The digits an account is known by. */
@@ -82,6 +110,13 @@ export function accountForNumber(db: SqlDriver, digits: string | null | undefine
   if (!d) return null;
   const hits = listRows(db, "accounts", "deleted=0 AND archived=0 AND numbers LIKE ?", [`%"${d}"%`]).filter((a) => accountNumbers(a).includes(d));
   return hits.length === 1 ? hits[0]! : null;
+}
+
+/** Whether any live account claims these digits at all — a number that names someone else's account rules an exchange guess out. */
+function accountNumbersKnown(db: SqlDriver, digits: string | null | undefined): boolean {
+  const d = last4(digits);
+  if (!d) return false;
+  return listRows(db, "accounts", "deleted=0 AND numbers LIKE ?", [`%"${d}"%`]).some((a) => accountNumbers(a).includes(d));
 }
 
 /**
@@ -222,14 +257,16 @@ export function pairTransferLeg(db: SqlDriver, id: string): PairOutcome {
   // A matching leg exists but is already another transfer's half: inferring a second other side for
   // this one could put the same money on that account twice. Left as it is, for a person to look at.
   if (near.length) return null;
-  // Nothing to pair with: a transfer still, if the other account is one of yours.
-  const other = accountForNumber(db, ref.other);
+  // Nothing to pair with: a transfer still, if the other account is one of yours — by its number, or,
+  // for a currency exchange, as the one account held in the other currency.
+  const other = accountForNumber(db, ref.other) ?? (accountNumbersKnown(db, ref.other) ? null : exchangeAccount(db, ref.fx, row.account_id));
   if (!other || other.id === row.account_id) return null;
   const day = row.date.slice(0, 10);
   const rate = rowCur === other.currency ? 1 : (rowCur ? cachedRate(db, rowCur, other.currency, day) ?? latestCachedRate(db, rowCur, other.currency)?.rate ?? null : null);
-  // Without a rate the other side's amount would be invented, so it is 0 and says so (rule 6): the
-  // transfer sheet will not save until it is typed.
-  const amount = rate ? Math.round(Math.abs(row.amount_minor) * rate) : 0;
+  // The bank's own figure for the other side when it printed one; otherwise the rate. Without either
+  // the other side's amount would be invented, so it is 0 and says so (rule 6): the transfer sheet
+  // will not save until it is typed.
+  const amount = ref.fx && ref.fx.currency === other.currency ? ref.fx.minor : rate ? Math.round(Math.abs(row.amount_minor) * rate) : 0;
   const synth: Transaction = {
     ...row, id: newId(), account_id: other.id, amount_minor: outgoing ? amount : -amount, source: SYNTH_SOURCE,
     bank_ref: writeBankRef({ own: ref.other, other: ref.own }), photo: null, lat: null, lon: null, place: null,

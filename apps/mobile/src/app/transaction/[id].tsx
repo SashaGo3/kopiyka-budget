@@ -112,6 +112,13 @@ export default function TransactionSheet() {
   const [pending, setPending] = useState(existing ? false : p.pending === "1");
   // Marked to be split later (core/people.ts): it waits in the To split queue until it is.
   const [toSplit, setToSplit] = useState(existing?.to_split === 1);
+  /**
+   * What the bank charged in another currency (rule 6), editable: the bank's own figure is often not
+   * what a fetched rate would make of it, and with both numbers typed the rate is simply what they
+   * imply. The currency stays the one the bank used.
+   */
+  const [origMinor, setOrigMinor] = useState<number | null>(existing?.entered_amount_minor ? Math.abs(existing.entered_amount_minor) : null);
+  const origCurrency = existing?.entered_currency ?? null;
   // What the split screen worked out before "Later" (core bill.ts), handed back to it next time.
   const [splitDraftJson, setSplitDraftJson] = useState<string | null>(existing?.split_draft ?? null);
   const [coords, setCoords] = useState<Coords | null>(
@@ -197,7 +204,9 @@ export default function TransactionSheet() {
   const signed = value !== null ? toMinor(value, currency) * (kind === "expense" ? -1 : 1) : 0;
   const after = balance + signed - (existing && existing.account_id === account?.id ? existing.amount_minor : 0);
 
-  const keys = useMemo(() => ({ cat: newPickKey("cat"), acc: newPickKey("acc"), tags: newPickKey("tags"), date: newPickKey("date"), time: newPickKey("time"), loc: newPickKey("loc"), shot: newPickKey("shot"), photo: newPickKey("photo"), photoSplit: newPickKey("photoSplit"), ret: newPickKey("ret"), split: newPickKey("split") }), []);
+  const keys = useMemo(() => ({ orig: newPickKey("orig"), cat: newPickKey("cat"), acc: newPickKey("acc"), tags: newPickKey("tags"), date: newPickKey("date"), time: newPickKey("time"), loc: newPickKey("loc"), shot: newPickKey("shot"), photo: newPickKey("photo"), photoSplit: newPickKey("photoSplit"), ret: newPickKey("ret"), split: newPickKey("split") }), []);
+  usePickResult<number>(keys.orig, useCallback((minor: number) => setOrigMinor(Math.abs(minor) || null), []));
+  const openOriginal = () => origCurrency && router.push({ pathname: "/pick/amount", params: { key: keys.orig, title: t("transaction.entry.originalTitle", { currency: origCurrency }), currency: origCurrency, ...(origMinor ? { value: String(fromMinor(origMinor, origCurrency)) } : {}) } });
   usePickResult<string>(keys.shot, useCallback((uri: string) => { setShot(uri); }, []));
   usePickResult<boolean>(keys.photo, useCallback(() => { setShot(null); setPhoto(null); }, []));
   const photoSrc = shot ?? (photo ? photoUri(photo) : null);
@@ -512,6 +521,12 @@ export default function TransactionSheet() {
       entered_amount_minor: foreign.minor * (kind === "expense" ? -1 : 1), entered_currency: foreign.currency,
       exchange_rate: Math.round((fromMinor(whole, currency) / fromMinor(foreign.minor, foreign.currency)) * 1e6) / 1e6,
     } : null;
+    // The foreign original as it stands on the sheet, and the rate the two amounts imply. Moved to an
+    // account in that very currency, the payment is no longer foreign and keeps no original.
+    const own = !kept && origMinor && origCurrency ? (origCurrency !== currency ? {
+      entered_amount_minor: origMinor * (kind === "expense" ? -1 : 1), entered_currency: origCurrency,
+      exchange_rate: Math.round((fromMinor(whole, currency) / fromMinor(origMinor, origCurrency)) * 1e6) / 1e6,
+    } : { entered_amount_minor: null, entered_currency: null, exchange_rate: null }) : null;
     // A new shot replaces the stored file; clearing the photo removes it.
     let photoName = photo;
     if (shot) { try { photoName = keepPhoto(shot); if (existing?.photo) releasePhoto(existing.photo, existing.id); } catch { photoName = photo; } }
@@ -519,7 +534,7 @@ export default function TransactionSheet() {
     mutate((d) => {
       const marked = split?.toSplit ?? toSplit;
       const draft = marked ? (split?.draft !== undefined ? split.draft : splitDraftJson) : null;
-      const base = { account_id: account.id, date, amount_minor: minor, category_id: cat, debt_id: debtId, payee, notes: (split?.note ?? note).trim() || null, tag_ids: JSON.stringify(tagList), pending: pending ? 1 : 0, lat: coords?.lat ?? null, lon: coords?.lon ?? null, place, photo: photoName, to_split: marked ? 1 as const : 0 as const, split_draft: draft, ...(kept ?? {}) } as const;
+      const base = { account_id: account.id, date, amount_minor: minor, category_id: cat, debt_id: debtId, payee, notes: (split?.note ?? note).trim() || null, tag_ids: JSON.stringify(tagList), pending: pending ? 1 : 0, lat: coords?.lat ?? null, lon: coords?.lon ?? null, place, photo: photoName, to_split: marked ? 1 as const : 0 as const, split_draft: draft, ...(kept ?? own ?? {}) } as const;
       if (split?.paidBy && split.mine) {
         // Your part, as your spending, and beside it the friend paying it: nothing left the account.
         // The bank's own original, if the row had one, is scaled to your part (rule 6).
@@ -548,7 +563,7 @@ export default function TransactionSheet() {
       // new row that differs from it only in amount, category and tags. A foreign original is shared
       // out in the same proportions, so a part still shows what the bank actually charged for it.
       const sign = kind === "expense" ? -1 : 1;
-      const original = existing?.entered_amount_minor ? existing : kept;
+      const original = own?.entered_amount_minor ? own : existing?.entered_amount_minor ? existing : kept;
       const entered = original?.entered_amount_minor ? shareEntered(original.entered_amount_minor, minors) : null;
       const shared = { account_id: base.account_id, date, payee, notes: base.notes, bank_note: existing?.bank_note ?? null, pending: base.pending, lat: base.lat, lon: base.lon, place, photo: photoName, source: existing?.source ?? null } as const;
       // A friend's part is their share, not yours (core/people.ts, DATA.md rule 23): no category and
@@ -789,6 +804,17 @@ export default function TransactionSheet() {
                 <SymbolView name="square.split.2x1" size={14} tintColor={C.tint} /><Text style={[styles.lineText, { color: C.tint }]}>{t("people.toSplit.mark")}</Text>
               </Tap>
             ) : null}
+            {/* The amount in the currency the bank charged, and the rate it comes to: tap to correct it. */}
+            {origMinor && origCurrency && origCurrency !== currency ? (() => {
+              const amount = formatMinor(origMinor, origCurrency);
+              const rate = value ? Math.abs(value) / fromMinor(origMinor, origCurrency) : null;
+              return (
+                <Tap onPress={openOriginal} style={styles.line} accessibilityRole="button" accessibilityLabel={t("transaction.entry.originalA11y", { amount, currency: origCurrency })}>
+                  <SymbolView name="arrow.left.arrow.right" size={14} tintColor={C.secondary} />
+                  <Text style={styles.lineText}>{rate ? t("transaction.entry.original", { amount, currency: origCurrency, rate: rate.toFixed(4).replace(".", numberFormat().decimal), own: currency }) : t("transaction.entry.originalOnly", { amount, currency: origCurrency })}</Text>
+                </Tap>
+              );
+            })() : null}
             {/* What the bank said, under your note and apart from it: read here, never edited. */}
             {bankNote ? (
               <View style={[styles.line, styles.noteLine]} accessible accessibilityLabel={t("transaction.entry.bankNoteA11y", { note: bankNote })}>

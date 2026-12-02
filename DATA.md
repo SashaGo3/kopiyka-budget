@@ -162,6 +162,13 @@ known the amount is **0** and the note says so — deliberately, because a zero 
 and the entry sheet refuses to save at zero, whereas writing the foreign number as if it were the
 account's currency silently inflates the month.
 
+The original stays editable: the entry sheet shows it under the amount ("600,00 USD · 1 USD =
+4,0601 PLN") and a tap changes it, so either number can be corrected and the stored `exchange_rate`
+is always what the two imply. Moved to an account in that very currency, the row keeps no original.
+The transfer sheet works the same way: of the amount sent, the amount received and the rate, the two
+typed last stand and the third follows (core `solveTransfer`), so the rate on a transfer is the one
+the bank actually gave, not the ECB's approximation.
+
 That zero only waits for a rate. When the app is open, it converts every row still at 0 with a foreign
 original, pending or not (the sheet cannot save a zero, so it was never a choice) (`convertWaitingCharges`, `packages/core/src/rates.ts`, run by the sweep in
 `apps/mobile/src/lib/nativeWrites.ts`). It uses the rate of the payment's own day, keeps the
@@ -560,6 +567,15 @@ What is load-bearing:
 - **One leg only** becomes a transfer when its `other` is an account's number (and only one account
   claims it); the app writes the missing leg (`source = "shortcut-transfer"`), at the cached rate
   or at **0** when there is none (rule 6), and the real leg replaces it if it arrives after all.
+- **A currency exchange carries the other side's figure.** A bank's exchange office prints both
+  sums ("Wymiana w kantorze … FX103609077 USD/PLN 4.0601 2 436,06 PLN −600,00 USD"); the reader
+  keeps the other currency's sum as `bank_ref.fx` (`{minor, currency}`, always positive) and files
+  the row on an account in the currency that moved here — the USD sum says nothing about this
+  account. The inferred leg is then written at the bank's figure, never a cached rate. And here
+  alone the currency is evidence: an exchange is between your own accounts by definition, so when
+  the other number is not yet known (and is no one else's) the one live account held in that
+  currency is the other side. Two accounts in it, and nothing is guessed. A deal number glued to
+  letters ("FX103609077") or a rate ("4.0601") is never read as money.
 - **A repeat is dropped only on the balance.** The same notification delivered twice has the same
   closing balance; a second identical transfer does not. Without a balance on both, both are kept.
 - **Pairing happens in JS.** A forwarded write pairs at once; legs the automation wrote straight into

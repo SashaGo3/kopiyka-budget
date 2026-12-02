@@ -125,6 +125,7 @@ extension KPWrites {
       if let own = b.own { op["bank_own"] = own }
       if let other = b.other { op["bank_other"] = other }
       if let bal = b.balanceMinor { op["bank_balance"] = bal }
+      if let m = b.fxMinor, let c = b.fxCurrency { op["bank_fx_minor"] = m; op["bank_fx_currency"] = c }
     }
     return await perform(op, timeout: timeout) {
       KPStore.addTransaction(id: id, accountId: accountId, amountMinor: amountMinor, categoryId: categoryId, tagIds: tagIds, note: note, payee: payee,

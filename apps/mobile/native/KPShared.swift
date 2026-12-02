@@ -379,7 +379,11 @@ struct KPBankRef {
   var own: String?
   var other: String?
   var balanceMinor: Int?
-  var isEmpty: Bool { own == nil && other == nil }
+  /// The far side of a currency exchange, as the bank printed it: what the other leg moved, in its
+  /// own currency's minor units. Lets the app write that leg at the bank's figure, not a cached rate.
+  var fxMinor: Int? = nil
+  var fxCurrency: String? = nil
+  var isEmpty: Bool { own == nil && other == nil && fxMinor == nil }
   /// The column's JSON, or nil when there is no account number to carry.
   var json: String? {
     guard !isEmpty else { return nil }
@@ -387,6 +391,7 @@ struct KPBankRef {
     if let own { o["own"] = own }
     if let other { o["other"] = other }
     if let balanceMinor { o["balance"] = balanceMinor }
+    if let fxMinor, let fxCurrency { o["fx"] = ["minor": fxMinor, "currency": fxCurrency] }
     return (try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) }
   }
 }

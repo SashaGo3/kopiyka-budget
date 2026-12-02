@@ -17,6 +17,8 @@
     "prebuild:clean": "bun run --cwd apps/mobile prebuild:clean",
     "site": "node site/build.mjs",
     "test": "bun test",
+    "check": "bun scripts/check.ts",
+    "check:fast": "bun scripts/check.ts --fast",
     "typecheck": "bun run --filter '*' typecheck",
     "i18n": "bun packages/i18n/src/cli.ts",
     "i18n:watch": "bun packages/i18n/src/cli.ts --watch"

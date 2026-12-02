@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { applyDigitWhole, applyKey, applyKeySigned, evalExpr, evalPartial, exprSign, formatExpr, hasOperator, negateExpr } from "../src/keypad";
+import { applyDigitWhole, applyKey, applyKeySigned, applyRateKey, evalExpr, evalPartial, exprSign, formatExpr, hasOperator, negateExpr } from "../src/keypad";
 
 function type(keys: string, start = ""): string { return [...keys].reduce((e, k) => applyKey(e, k), start); }
 function typeSigned(keys: string, negativeDefault: boolean): string {
@@ -116,5 +116,23 @@ describe("the decimal point aims the next digit, and never deletes", () => {
   });
   test("the twelve-digit ceiling is the same one", () => {
     expect(applyDigitWhole("123456789012.34", "5")).toBe("123456789012.34");
+  });
+});
+
+describe("typing a rate", () => {
+  const type = (keys: string) => [...keys].reduce((e, k) => applyRateKey(e, k), "");
+  test("up to six decimals, finer than money", () => {
+    expect(type("4.0601")).toBe("4.0601");
+    expect(type("4.06012345")).toBe("4.060123");
+  });
+  test("one point, a leading zero replaced, no sums", () => {
+    expect(type("4..06")).toBe("4.06");
+    expect(type(".5")).toBe("0.5");
+    expect(type("05")).toBe("5");
+    expect(type("4+1")).toBe("41");
+  });
+  test("backspace and clear", () => {
+    expect(applyRateKey("4.06", "⌫")).toBe("4.0");
+    expect(applyRateKey("4.06", "C")).toBe("");
   });
 });

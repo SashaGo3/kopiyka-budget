@@ -2818,6 +2818,14 @@ export interface Messages {
   /** VoiceOver label of the note line; note is what the user typed. */
   "transaction.entry.noteA11y": { note: string | number };
   "transaction.entry.notePlaceholder": undefined;
+  /** Line on the entry sheet of a payment the bank charged in another currency: the original and the rate it implies. */
+  "transaction.entry.original": { amount: string | number; currency: string | number; rate: string | number; own: string | number };
+  /** VoiceOver label of that line; tapping it edits the original amount. */
+  "transaction.entry.originalA11y": { amount: string | number; currency: string | number };
+  /** Same line while the amount in the account's currency is not known yet. */
+  "transaction.entry.originalOnly": { amount: string | number; currency: string | number };
+  /** Title of the amount sheet that edits the original of a foreign payment. */
+  "transaction.entry.originalTitle": { currency: string | number };
   "transaction.entry.photo": undefined;
   "transaction.entry.photoA11y": undefined;
   /** A photo was just taken and is kept only when the entry is saved. */
@@ -3055,7 +3063,6 @@ export interface Messages {
   "transfer.backA11y": undefined;
   "transfer.balanceA11y": { balance: string | number; currency: string | number };
   "transfer.balanceAfterA11y": { balance: string | number; after: string | number; currency: string | number };
-  "transfer.category": undefined;
   "transfer.chooseAccount": undefined;
   /** Label of the disabled confirm button until both accounts of a transfer are chosen. */
   "transfer.chooseAccounts": undefined;
@@ -3069,6 +3076,10 @@ export interface Messages {
   "transfer.difference": { amount: string | number; currency: string | number };
   /** One-currency transfer whose received amount was typed higher than the sent one. */
   "transfer.differenceMore": { amount: string | number; currency: string | number };
+  /** Keypad key while the rate is typed: go back to the amount. */
+  "transfer.editAmount": undefined;
+  /** Keypad key while an amount is typed: type the exchange rate instead. */
+  "transfer.editRate": undefined;
   /** Keypad key: type the amount that arrives instead. */
   "transfer.editReceiving": undefined;
   /** Keypad key: type the amount that leaves instead. */
@@ -3082,22 +3093,33 @@ export interface Messages {
   "transfer.pickA11y": { role: string | number; account: string | number };
   /** Title of the picker where both accounts of a transfer (From and To) are chosen together. */
   "transfer.pickTitle": undefined;
-  "transfer.rate.cached": { from: string | number; rate: string | number; to: string | number };
-  /** ECB is the European Central Bank, where the rate comes from. */
-  "transfer.rate.ecb": { from: string | number; rate: string | number; to: string | number };
+  /** VoiceOver label of the rate row; tapping it types a rate. */
+  "transfer.rate.a11y": { line: string | number; source: string | number };
   "transfer.rate.fetching": undefined;
-  /** The receiving amount was typed by hand, so this is the rate it implies. */
-  "transfer.rate.manual": { from: string | number; rate: string | number; to: string | number };
+  /** Small label over the exchange rate on the transfer sheet. */
+  "transfer.rate.label": undefined;
+  /** Exchange rate on the transfer sheet; from/to are currency codes. */
+  "transfer.rate.line": { from: string | number; rate: string | number; to: string | number };
   /** Under a cross-currency transfer when no rate could be fetched or found cached. */
   "transfer.rate.none": undefined;
-  /** Exchange rate line; from/to are currency codes. */
-  "transfer.rate.plain": { from: string | number; rate: string | number; to: string | number };
+  /** The rate is the last one saved on the phone (offline). */
+  "transfer.rate.source.cached": undefined;
+  /** The rate is the European Central Bank's. */
+  "transfer.rate.source.ecb": undefined;
+  /** The rate is what the two typed amounts imply. */
+  "transfer.rate.source.implied": undefined;
+  /** The rate was typed by hand. */
+  "transfer.rate.source.typed": undefined;
+  /** Small label beside the amount that reaches the To account. */
+  "transfer.received": undefined;
   /** Heading of the transfer sheet for a transfer the notification automation found, still pending. */
   "transfer.reviewTitle": undefined;
   /** Hint when both sides of a transfer are the same account. */
   "transfer.sameAccount": undefined;
   /** Chip (one currency, both amounts typed): make the arriving amount equal the sent one again. */
   "transfer.sameAmount": undefined;
+  /** Small label beside the amount that leaves the From account. */
+  "transfer.sent": undefined;
   /** VoiceOver label of the small button between the two sides of a transfer. */
   "transfer.swapA11y": undefined;
   "transfer.tags": undefined;
@@ -3107,8 +3129,8 @@ export interface Messages {
   "transfer.title": undefined;
   /** Label of the card for the account the money arrives in. */
   "transfer.to": undefined;
-  /** Chip after both amounts were typed: let the side not being typed follow the exchange rate again. */
-  "transfer.useRate": undefined;
+  /** Chip: drop the typed rate or amount and follow the fetched exchange rate again. */
+  "transfer.useMarket": undefined;
   "travel.backfill.addTo": { kind: "event" | (string & {}) };
   "travel.backfill.addToName": { name: string | number };
   "travel.backfill.filters": undefined;
@@ -3382,6 +3404,13 @@ export interface Messages {
   "whatsNew.notes.v1_1_3.repayments": undefined;
   "whatsNew.notes.v1_1_3.undoToast": undefined;
   "whatsNew.notes.v1_1_3.whoPaid": undefined;
+  "whatsNew.notes.v1_1_4.dealNumber": undefined;
+  "whatsNew.notes.v1_1_4.editAmount": undefined;
+  "whatsNew.notes.v1_1_4.exchange": undefined;
+  "whatsNew.notes.v1_1_4.largeText": undefined;
+  "whatsNew.notes.v1_1_4.original": undefined;
+  "whatsNew.notes.v1_1_4.ownRate": undefined;
+  "whatsNew.notes.v1_1_4.transferSheet": undefined;
   /** Beside an older version's heading, when more than one release is shown. */
   "whatsNew.skipped": undefined;
   "whatsNew.title": undefined;
