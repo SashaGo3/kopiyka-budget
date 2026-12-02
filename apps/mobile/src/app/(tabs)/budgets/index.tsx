@@ -4,7 +4,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native
 import { Collapsible } from "@/components/Collapsible";
 import { Stack, router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { budgetRows, categorySpend, formatMinor, listRows, listTrips, oneCurrency, sumInBase, tagSpend, tripTagIds } from "@kopiyka/core";
+import { budgetRows, categorySpend, convertMinor, formatMinor, listRows, listTrips, oneCurrency, sumInBase, tagSpend, tripTagIds } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { OwedCard } from "@/components/OwedCard";
@@ -30,7 +30,33 @@ type Line = { id: string | null; name: string; spent: number; icon: string | nul
  * A line of the Spending list: a folder, or — with `trip` set to its tag — everything a trip paid for,
  * or — with `debts` set — every payment made on a debt this period, a line per debt.
  */
-type Group = Line & { currency: string; children: Line[]; trip?: string; debts?: boolean };
+type Group = Line & { currency: string; children: Line[]; trip?: string; debts?: boolean; approx?: boolean };
+
+/**
+ * One line per category, whatever currencies it was paid in: "Фіксовані" in złoty and again as
+ * −5.00 USD read as two things (2026-12-02). A line paid in several currencies is converted into
+ * the base at today's rate and marked "≈", like every other converted total; a currency with no
+ * rate yet keeps a line of its own rather than being guessed.
+ */
+function mergeCurrencies(groups: Group[], base: string, rateFor: (from: string, to: string) => number | null): Group[] {
+  const keyOf = (g: Group) => (g.trip ? `trip:${g.trip}` : g.debts ? "debts" : g.id ?? "none");
+  const out = new Map<string, Group>(), alone: Group[] = [];
+  for (const g of groups) {
+    const rate = g.currency === base ? 1 : rateFor(g.currency, base);
+    if (rate === null) { alone.push(g); continue; }
+    const k = keyOf(g), seen = out.get(k);
+    if (!seen) { out.set(k, g); continue; }
+    const into = (minor: number, cur: string) => (cur === base ? minor : Math.round(convertMinor(minor, cur, base, cur === g.currency ? rate : rateFor(cur, base) ?? 1)));
+    const children = new Map<string | null, Line>();
+    for (const [ch, cur] of [...seen.children.map((c) => [c, seen.currency] as const), ...g.children.map((c) => [c, g.currency] as const)]) {
+      const was = children.get(ch.id);
+      children.set(ch.id, { ...ch, spent: (was?.spent ?? 0) + into(ch.spent, cur) });
+    }
+    out.set(k, { ...seen, currency: base, approx: true, spent: into(seen.spent, seen.currency) + into(g.spent, g.currency),
+      children: [...children.values()].sort((a, b) => b.spent - a.spent) });
+  }
+  return [...out.values(), ...alone].sort((a, b) => b.spent - a.spent);
+}
 
 /**
  * Home screen. Budgets for the period (shared ones, or the current account's own when
@@ -133,6 +159,7 @@ export default function BudgetsScreen() {
   // card in it lists the same category twice and there was no one number to read off the section at
   // all; `oneCurrency` keeps a single-currency month exact and only converts a genuinely mixed one.
   const spendingTotal = oneCurrency([data.spending.map((g) => ({ currency: g.currency, minor: -g.spent }))], base, rateFor);
+  const spending = mergeCurrencies(data.spending, base, rateFor);
   /**
    * The transactions a line is made of. Both filters travel, not just the category: a line under a
    * tag budget is what that category cost *while carrying the tag*, so opening it on the category
@@ -222,7 +249,7 @@ export default function BudgetsScreen() {
           {data.spending.length ? <SectionHeader>{scope ? t("budgets.spending.headerScoped", { period: period.subtitle ?? period.title, scope: scopeName }) : t("budgets.spending.header", { period: period.subtitle ?? period.title })}</SectionHeader> : null}
           {data.spending.length ? (
             <Card>
-              {data.spending.map((g, i) => {
+              {spending.map((g, i) => {
                 const key = g.trip ? `trip:${g.trip}|${g.currency}` : g.debts ? `debts|${g.currency}` : `${g.id ?? "none"}|${g.currency}`;
                 const open = expanded.has(key);
                 // The debts line always opens: each debt is a line, and a line opens that debt.
@@ -234,7 +261,7 @@ export default function BudgetsScreen() {
                     <Tap onPress={() => (expandable ? toggle(key) : g.trip ? openCategory(g.children[0]?.id ?? null, g.name, g.trip) : openCategory(g.id, g.name))} style={[styles.spendRow, i > 0 && styles.divider]} accessibilityRole="button" accessibilityLabel={`${g.name}, ${g.spent / 100} ${g.currency}`} accessibilityState={{ expanded: open }}>
                       <CategoryIcon name={g.name} icon={g.icon} color={g.color} size={28} />
                       <Text style={styles.spendName}>{g.name}</Text>
-                      <Money minor={-g.spent} currency={g.currency} />
+                      <Money minor={-g.spent} currency={g.currency} approx={g.approx} />
                       <SymbolView name={expandable ? (open ? "chevron.down" : "chevron.right") : "chevron.right"} size={12} tintColor={C.tertiary} />
                     </Tap>
                     {expandable ? (
@@ -251,7 +278,7 @@ export default function BudgetsScreen() {
                           <Tap key={ch.id ?? "none"} onPress={() => (g.debts ? openDebt(ch.id) : openCategory(ch.id, ch.name, g.trip))} style={styles.childRow} accessibilityRole="button" accessibilityLabel={t("budgets.childLabel", { name: ch.name })}>
                             <CategoryIcon name={ch.name} icon={ch.icon} color={ch.color} size={20} />
                             <Text style={styles.childText}>{ch.name}</Text>
-                            <Money minor={-ch.spent} currency={g.currency} style={styles.childAmt} />
+                            <Money minor={-ch.spent} currency={g.currency} approx={g.approx} style={styles.childAmt} />
                             <SymbolView name="chevron.right" size={11} tintColor={C.tertiary} />
                           </Tap>
                         ))}
@@ -262,7 +289,7 @@ export default function BudgetsScreen() {
                 );
               })}
               {/* Only worth a line when there is more than one thing to add up. */}
-              {data.spending.length > 1 ? (
+              {spending.length > 1 ? (
                 <View accessible style={[styles.spendRow, styles.divider]} accessibilityLabel={t("budgets.spending.totalLabel", { amount: `${formatMinor(spendingTotal.totals[0]!.minor, spendingTotal.currency)} ${spendingTotal.currency}` })}>
                   <Text style={[styles.spendName, styles.totalName]}>{t("budgets.spending.total")}</Text>
                   <Money minor={spendingTotal.totals[0]!.minor} currency={spendingTotal.currency} approx={spendingTotal.totals[0]!.approx} style={styles.totalAmt} />

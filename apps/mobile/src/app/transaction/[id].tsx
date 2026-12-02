@@ -8,7 +8,7 @@ import * as Haptics from "expo-haptics";
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/build/react-navigation/core/usePreventRemove";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { rowIsIncome, accountBalanceMinor, applyReturn, itemsToStore, sharesOf, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, draftToStore, PAID_BY_SOURCE, purchaseLinks, type EntryNow, type ShareItem, type SplitPart, type Transaction } from "@kopiyka/core";
+import { rowIsIncome, rateBetween, accountBalanceMinor, applyReturn, itemsToStore, sharesOf, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, draftToStore, PAID_BY_SOURCE, purchaseLinks, type EntryNow, type ShareItem, type SplitPart, type Transaction } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
@@ -808,11 +808,12 @@ export default function TransactionSheet() {
             {/* The amount in the currency the bank charged, and the rate it comes to: tap to correct it. */}
             {origMinor && origCurrency && origCurrency !== currency ? (() => {
               const amount = formatMinor(origMinor, origCurrency);
-              const rate = value ? Math.abs(value) / fromMinor(origMinor, origCurrency) : null;
+              // Said the readable way round (1 USD = 4.16 PLN), whichever side is the account's.
+              const rate = value ? rateBetween(origMinor, origCurrency, toMinor(Math.abs(value), currency), currency) : null;
               return (
                 <Tap onPress={openOriginal} style={styles.line} accessibilityRole="button" accessibilityLabel={t("transaction.entry.originalA11y", { amount, currency: origCurrency })}>
                   <SymbolView name="arrow.left.arrow.right" size={14} tintColor={C.secondary} />
-                  <Text style={styles.lineText}>{rate ? t("transaction.entry.original", { amount, currency: origCurrency, rate: rate.toFixed(4).replace(".", numberFormat().decimal), own: currency }) : t("transaction.entry.originalOnly", { amount, currency: origCurrency })}</Text>
+                  <Text style={styles.lineText}>{rate ? t("transaction.entry.original", { amount, currency: origCurrency, rate: rate.rate.toFixed(4).replace(".", numberFormat().decimal), from: rate.from, to: rate.to }) : t("transaction.entry.originalOnly", { amount, currency: origCurrency })}</Text>
                 </Tap>
               );
             })() : null}

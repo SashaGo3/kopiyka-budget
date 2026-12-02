@@ -3,13 +3,16 @@ import { Pressable, SectionList, StyleSheet, Text, View, type ColorValue } from 
 import { Alert } from "@/kit/Dialog";
 import { Stack, router, useIsFocused } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { approvePending, getRow, listRows, remove, save } from "@kopiyka/core";
+import * as Haptics from "expo-haptics";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import { approvePending, getRow, listRows, remove, save, shopName } from "@kopiyka/core";
 import { mutate } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { groupByDay, rowCategory, useTransactions, type TxRow } from "@/components/TransactionList";
 import { BarButton, BottomBar } from "@/components/BottomBar";
 import { AmountPill, ButtonText, CategoryIcon, Empty, Money, Tap } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { timeLabel } from "@/lib/dates";
 import { Trans, t } from "@/i18n";
 import { acctName } from "@/lib/names";
@@ -96,7 +99,8 @@ export default function PendingScreen() {
   const total = rows.reduce((a, tx) => (tx.currency === base && !tx.transfer_id ? a + tx.amount_minor : a), 0);
 
   return (
-    <>
+    // Swiping a row needs a gesture root, and a pushed screen does not inherit one.
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <Stack.Screen options={{ title: t("pending.title"), headerLargeTitle: true, headerBackTitle: t("common.back") }} />
       <SectionList
         sections={sections}
@@ -123,7 +127,7 @@ export default function PendingScreen() {
           <BarButton icon="checkmark.circle" label={t("pending.approveAll", { count: rows.length })} active wide onPress={approveAll} a11y={t("pending.approveAllA11y", { count: rows.length })} />
         </BottomBar>
       ) : null}
-    </>
+    </GestureHandlerRootView>
   );
 }
 
@@ -147,7 +151,8 @@ function PendingItem({ tx, partner, first, last, onApprove, onCategory, onDelete
   const names = rowCategory(tx);
   const catLabel = names.name ?? names.parent;
   // Your note first, else the payment's own words — the same rule as the transaction list (lib/rowText.ts).
-  const title = rowText(tx).title || catLabel || t("common.noCategory");
+  const raw = rowText(tx).title;
+  const title = (raw ? shopName(raw) : null) || catLabel || t("common.noCategory");
   // Where it came from matters here more than anywhere else in the app: a Shortcut authorisation
   // and a scanned receipt are both guesses in different ways, and that's worth a glance before approving.
   const origin = sourceLabel(tx.source);
@@ -158,7 +163,7 @@ function PendingItem({ tx, partner, first, last, onApprove, onCategory, onDelete
   // files a decision nobody made. Confirming the row clears the queue and the doubt with it.
   const guessed = categorised && tx.source === GUESSED;
   return (
-    <View style={[styles.card, first && styles.first, last && styles.last, !first && styles.divider]}>
+    <SwipeToApprove onApprove={onApprove} first={first} last={last}>
       <Tap style={styles.head} accessibilityRole="button" accessibilityLabel={t("pending.editA11y", { title })}
         onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: tx.id } })}>
         <CategoryIcon name={tx.category_name ?? tx.parent_name ?? "?"} icon={tx.cat_icon ?? tx.parent_icon} color={tx.cat_color ?? tx.parent_color} size={34} />
@@ -176,6 +181,29 @@ function PendingItem({ tx, partner, first, last, onApprove, onCategory, onDelete
           a11y={guessed ? t("pending.guessA11y", { category: catLabel ?? "" }) : categorised ? t("pending.changeA11y", { category: catLabel ?? "" }) : t("pending.setCategory")} grow />
         <Action icon="trash" label={t("common.delete")} color={C.red} onPress={onDelete} />
       </View>
+    </SwipeToApprove>
+  );
+}
+
+/**
+ * Swipe a row to the right to approve it, as it stands: most rows only need a yes. The row's own
+ * Approve button does the same, and is what VoiceOver uses (DESIGN.md rule 6: a gesture is never
+ * the only way).
+ */
+function SwipeToApprove({ onApprove, first, last, disabled, children }: { onApprove: () => void; first: boolean; last: boolean; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <View style={[styles.cardShape, first && styles.first, last && styles.last, !first && styles.divider]}>
+      <ReanimatedSwipeable enabled={!disabled} friction={1.4} leftThreshold={90} overshootLeft={false}
+        renderLeftActions={() => (
+          <View style={styles.swipeAction} importantForAccessibility="no-hide-descendants">
+            <SymbolView name="checkmark.circle.fill" size={20} tintColor={C.onTint} />
+            <Text style={styles.swipeText}>{t("pending.approve")}</Text>
+          </View>
+        )}
+        onSwipeableWillOpen={() => { void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }}
+        onSwipeableOpen={onApprove}>
+        <View style={styles.cardFace}>{children}</View>
+      </ReanimatedSwipeable>
     </View>
   );
 }
@@ -195,7 +223,7 @@ function PendingTransfer({ tx, partner, first, last, onApprove, onDelete }: {
   const unknown = !inn || inn.amount_minor === 0 || out.amount_minor === 0;
   const edit = () => router.push({ pathname: "/transfer/[id]", params: { id: tx.transfer_id! } });
   return (
-    <View style={[styles.card, first && styles.first, last && styles.last, !first && styles.divider]}>
+    <SwipeToApprove onApprove={onApprove} disabled={unknown} first={first} last={last}>
       <Tap style={styles.head} accessibilityRole="button" accessibilityLabel={t("pending.transfer.editA11y", { route })} onPress={edit}>
         <View style={styles.transferIcon}><SymbolView name="arrow.left.arrow.right" size={15} tintColor={C.secondary} /></View>
         <View style={styles.text}>
@@ -215,7 +243,7 @@ function PendingTransfer({ tx, partner, first, last, onApprove, onDelete }: {
         <Action icon="pencil" label={t("pending.transfer.edit")} color={C.secondary} onPress={edit} />
         <Action icon="trash" label={t("common.delete")} color={C.red} onPress={onDelete} />
       </View>
-    </View>
+    </SwipeToApprove>
   );
 }
 
@@ -233,9 +261,13 @@ const styles = themed(() => StyleSheet.create({
   intro: { color: C.secondary, fontSize: 15, lineHeight: 20, paddingHorizontal: S.xl, paddingTop: S.sm, paddingBottom: S.md },
   introSum: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "700" },
   sh: { fontFamily: Fonts.rounded, fontSize: 20, fontWeight: "700", color: C.label, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.sm },
-  card: { marginHorizontal: S.lg, backgroundColor: C.card, overflow: "hidden" },
-  first: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
-  last: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  // The accent under the row is what a swipe to the right uncovers (on it, always onTint).
+  cardShape: { marginHorizontal: S.lg, backgroundColor: C.tint, overflow: "hidden" },
+  cardFace: { backgroundColor: C.card },
+  swipeAction: { flex: 1, flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg },
+  swipeText: { ...Type.callout, color: C.onTint },
+  first: { borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
+  last: { borderBottomLeftRadius: R.card, borderBottomRightRadius: R.card },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   head: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.md, paddingTop: 10, paddingBottom: 8 },
   text: { flex: 1, minWidth: 0, gap: 2 },

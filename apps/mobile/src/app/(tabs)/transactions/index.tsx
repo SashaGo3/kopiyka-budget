@@ -7,7 +7,7 @@ import { Alert } from "@/kit/Dialog";
 import * as Haptics from "expo-haptics";
 import { Stack, router, useLocalSearchParams, useNavigation } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { convertMinor, dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, type BulkChange } from "@kopiyka/core";
+import { convertMinor, daysToSalary, dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, type BulkChange } from "@kopiyka/core";
 import type { SearchBarCommands } from "react-native-screens";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
@@ -18,14 +18,14 @@ import { PeriodPill } from "@/components/PeriodPill";
 import { TripCard } from "@/components/TripCard";
 import { ScopePill } from "@/components/ScopePill";
 import { ButtonText, Empty, Money, StatPair, Tap } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, rangeLabel, type TxFilter, type TxType } from "@/lib/filters";
 import { todayLocal } from "@/lib/dates";
-import { currentPeriod, getPeriodStartDay, getSelectedPeriod, periodContaining, shiftPeriod, usePeriod, type Period } from "@/lib/period";
+import { anchorDay, currentPeriod, getPeriodStartDay, getSelectedPeriod, periodContaining, shiftPeriod, usePeriod, type Period } from "@/lib/period";
 import { ENTER_WINDOW_MS, listKey, slideDirection } from "@/lib/listMotion";
 import { getBaseCurrency, useRates } from "@/lib/rates";
 import { getBudgetScope, getHideIncome, setBudgetScope, waitDefaultDays } from "@/lib/settings";
-import { scopeAccountIds, scopeLabel, scopeOptions } from "@/lib/scope";
+import { scopeAccount, scopeAccountIds, scopeLabel, scopeOptions } from "@/lib/scope";
 import { markBooted } from "@/lib/boot";
 import { DISMISS_MS } from "@/lib/nav";
 import { isPad } from "@/constants/layout";
@@ -247,6 +247,11 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   // Payments marked "Split later" (core/people.ts). Like Pending, outside the filter and the period:
   // the dinner from last month still has to be split, and this is where entries are dealt with.
   const toSplit = useQuery((d) => toSplitQueue(d).length, []);
+  // The one number a day needs: what the budgets leave per day until the period ends (the same
+  // figure as Insights' "Until salary" card). Only for the period running now, and only with budgets.
+  const nowPeriod = period.start === currentPeriod().start;
+  const perDay = useQuery((d) => (nowPeriod ? daysToSalary(d, { today: anchorDay(period), startDay: getPeriodStartDay(), accountIds: scopeAccounts, budgetAccount: scopeAccount(scope) }) : null),
+    [nowPeriod, period.start, scope, scopeAccounts.join(",")]);
   const perCurrency = useMemo(() => {
     const inc = new Map<string, number>(), exp = new Map<string, number>();
     for (const t of rows) {
@@ -258,14 +263,15 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   }, [rows]);
   // Pending and the recurring dues are deliberately outside the filter and the period, so their
   // currencies are asked for here too rather than taken from the rows on screen.
-  const currencies = useMemo(() => [...new Set([...perCurrency.inc, ...perCurrency.exp, ...pending.per, ...dueRecurring.per].map((x) => x.currency))],
-    [perCurrency, pending, dueRecurring]);
+  const currencies = useMemo(() => [...new Set([...perCurrency.inc, ...perCurrency.exp, ...pending.per, ...dueRecurring.per, ...(perDay?.per_day ?? [])].map((x) => x.currency))],
+    [perCurrency, pending, dueRecurring, perDay]);
   const { rateFor, loading: fetchingRates } = useRates(currencies, base);
   // Converted at today's rate, like Net worth and Budgets: there is no rate row for most past days,
   // and what these numbers answer is what the month comes to now, not on each day it happened.
   const totals = oneCurrency([perCurrency.inc, perCurrency.exp], base, rateFor);
   const pendingSum = oneCurrency([pending.per], base, rateFor);
   const dueSum = oneCurrency([dueRecurring.per], base, rateFor);
+  const perDaySum = perDay?.per_day.length ? oneCurrency([perDay.per_day], base, rateFor) : null;
   const missingRates = [...new Set([...totals.missing, ...pendingSum.missing, ...dueSum.missing])];
   /**
    * A stat, and — when its number had to be converted — a way to find out why. The "≈" otherwise has
@@ -495,6 +501,15 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
             </View>
           ) : null}
           {shownTrip ? <View style={[styles.trip, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"}><TripCard budget={shownTrip} onShow={tripTag === shownTrip.tag_id ? showInTrip : undefined} /></View> : null}
+          {/* First, the one answer a day needs: how much is left to spend per day. */}
+          {perDaySum && perDay && !tripTag && !isSearch ? (
+            <Tap onPress={() => router.navigate("/budgets")} style={styles.perDay} accessibilityRole="button"
+              accessibilityLabel={t("transactions.perDay.a11y", { amount: `${formatMinor(perDaySum.totals[0]!.minor, perDaySum.currency)} ${perDaySum.currency}`, count: perDay.days })}>
+              <Money minor={perDaySum.totals[0]!.minor} currency={perDaySum.currency} approx={perDaySum.totals[0]!.approx} maxScale={1.4}
+                style={[styles.perDayAmt, perDaySum.totals[0]!.minor < 0 ? { color: C.red } : null]} />
+              <Text style={styles.perDayText}>{t("transactions.perDay.line", { count: perDay.days })}</Text>
+            </Tap>
+          ) : null}
           {/* Totals next — the month at a glance. Then what still needs a decision: recurring you owe, then entries to check. */}
           {/* An empty search with nothing filtered is every entry ever: totals over that answer nothing. */}
           {tripTag || (isSearch && !filter.q.trim() && !n) ? null : <StatPair stats={[
@@ -591,5 +606,8 @@ const styles = themed(() => StyleSheet.create({
   headerLink: { color: C.tint, fontSize: 17 },
   // Room inside the glass capsule iOS draws around a header item: flush, the words touched its edges.
   headerText: { paddingHorizontal: 12, paddingVertical: 6 },
+  perDay: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: S.sm, paddingHorizontal: S.xl, paddingTop: S.xs, paddingBottom: S.sm, minHeight: 44 },
+  perDayAmt: { ...Type.title3 },
+  perDayText: { ...Type.footnote, color: C.secondary },
   ratesWarn: { color: C.orange, fontSize: 12, paddingHorizontal: S.xl, paddingBottom: S.xs },
 }));

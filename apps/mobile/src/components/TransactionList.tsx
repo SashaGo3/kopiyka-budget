@@ -5,7 +5,7 @@ import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { ENTER_MS, keepsPosition } from "@/lib/listMotion";
-import { NOT_REPAYMENT, formatMinor, jsonIds, numberFormat, paidAmountMinor, type Transaction } from "@kopiyka/core";
+import { NOT_REPAYMENT, formatMinor, jsonIds, paidAmountMinor, shopName, type Transaction } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { useCloudRefresh } from "@/lib/backup";
 import { AmountPill, CategoryIcon, Empty, Money, TagPill, useLargeText } from "@/components/ui";
@@ -43,11 +43,6 @@ export function rowCategory(tx: Pick<TxRow, "category_name" | "parent_name" | "c
     name: tx.category_name ? catName({ name: tx.category_name, preset: tx.cat_preset, names: tx.cat_names }) : null,
     parent: tx.parent_name ? catName({ name: tx.parent_name, preset: tx.parent_preset, names: tx.parent_names }) : null,
   };
-}
-
-/** A decimal number in the language's separator, for rates (money goes through `formatMinor`). */
-function decimalText(n: number, digits: number): string {
-  return n.toFixed(digits).replace(".", numberFormat().decimal);
 }
 
 export function groupByDay(rows: TxRow[]) {
@@ -311,8 +306,9 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
 }) {
   const slide = useSelectStyles(mode.progress);
   const stacked = useLargeText();
-  // Your note titles the row; the shop and the bank's words (`bank_note`, v23) go underneath, and
-  // take the title themselves only when there is no note (lib/rowText.ts).
+  // Two lines, no more (2026-12-02: five read as clutter): the title — your note, else the shop as a
+  // person would write it (`shopName`, display only) — and one line saying where it is filed. The
+  // bank's words, the place and the rate are on the entry sheet, one tap away.
   const text = rowText(tx);
   const names = rowCategory(tx);
   // A debt payment has no category: what it pays is the debt, and it says whose.
@@ -323,15 +319,15 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
   const note = tx.notes?.trim() && tx.notes.trim() !== tx.payee ? tx.notes.trim() : null;
   const title = tx.transfer_id
     ? (note ? t("transactions.list.transferNote", { note: note.split("\n")[0] ?? "" }) : t("transactions.list.transfer"))
-    : text.title || names.name || names.parent || debtLabel || t("common.noCategory");
-  const noteSub = text.noteSub;
-  const bankSub = tx.transfer_id && !note ? (text.title ? [text.title, text.detailSub].filter(Boolean).join("\n") : null) : text.detailSub;
-  const category = names.name ? (names.parent ? `${names.parent} › ${names.name}` : names.name) : names.parent ?? debtLabel;
-  const sub = [showAccount ? acctName({ name: tx.account_name }) : null, category].filter(Boolean).join(" · ");
-  const crossCurrency = tx.entered_currency && tx.entered_currency !== tx.currency && tx.entered_amount_minor != null
-    ? (tx.exchange_rate
-      ? t("transactions.list.enteredRate", { amount: formatMinor(Math.abs(tx.entered_amount_minor), tx.entered_currency), currency: tx.entered_currency, rate: decimalText(tx.exchange_rate, 2) })
-      : t("transactions.list.entered", { amount: formatMinor(Math.abs(tx.entered_amount_minor), tx.entered_currency), currency: tx.entered_currency })) : null;
+    : (text.title ? shopName(text.title) : null) || names.name || names.parent || debtLabel || t("common.noCategory");
+  // The category alone says where it is filed; its folder only when the name needs it. A note took
+  // the title, so the shop goes here instead.
+  const category = names.name ?? names.parent ?? debtLabel;
+  const shopUnderNote = note && !tx.transfer_id && tx.payee?.trim() ? shopName(tx.payee) : null;
+  const sub = [showAccount ? acctName({ name: tx.account_name }) : null, category, shopUnderNote].filter(Boolean).join(" · ");
+  // What the bank charged in another currency, small under the amount.
+  const original = tx.entered_currency && tx.entered_currency !== tx.currency && tx.entered_amount_minor
+    ? `${formatMinor(Math.abs(tx.entered_amount_minor), tx.entered_currency)} ${tx.entered_currency}` : null;
   // Part of this came back (packages/core/returns.ts): the row shows what it ended up costing, with
   // what was paid struck through next to it, so a shrunken amount is never a mystery.
   const returned = tx.refunded_minor ? t("transactions.list.returned", { paid: formatMinor(Math.abs(paidAmountMinor(tx)), tx.currency), back: formatMinor(Math.abs(tx.refunded_minor), tx.currency) }) : null;
@@ -346,6 +342,7 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
         <Text style={styles.time}>{flat ? humanDayTime(tx.date.slice(0, 10)) : timeLabel(tx.date)}</Text>
       </View>
       <AmountPill minor={tx.amount_minor} currency={tx.currency} neutral={!!tx.transfer_id} />
+      {original ? <Text style={styles.original}>{original}</Text> : null}
     </View>
   );
   return (
@@ -378,13 +375,9 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
       </View>
       <View style={styles.text}>
         <Text style={styles.title}>{title}</Text>
-        {noteSub ? <Text style={styles.sub} numberOfLines={2}>{noteSub}</Text> : null}
-        {bankSub ? <Text style={styles.sub} numberOfLines={2}>{bankSub}</Text> : null}
-        <Text style={styles.sub}>{sub}</Text>
+        {sub ? <Text style={styles.sub}>{sub}</Text> : null}
         {tags.length ? <View style={styles.tagRow}>{tags.map((tag) => <TagPill key={tag.id} name={tag.name} color={tag.color} />)}</View> : null}
-        {crossCurrency ? <Text style={styles.sub}>{crossCurrency}</Text> : null}
         {returned ? <Text style={[styles.sub, { color: C.green as unknown as string }]}>↩ {returned}</Text> : null}
-        {tx.place || tx.lat != null ? <Text style={styles.sub}>📍 {tx.place ?? `${tx.lat!.toFixed(4)}, ${tx.lon!.toFixed(4)}`}</Text> : null}
         {stacked ? right : null}
       </View>
       {stacked ? null : right}
@@ -415,6 +408,7 @@ const styles = themed(() => StyleSheet.create({
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 2 },
   right: { alignItems: "flex-end", gap: 4 },
   rightStacked: { alignItems: "flex-start", paddingTop: 4 },
+  original: { fontSize: 12, color: C.tertiary, fontVariant: ["tabular-nums"] },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   pendingRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   pendingText: { fontFamily: Fonts.rounded, fontSize: 12, fontWeight: "600", color: C.orange },

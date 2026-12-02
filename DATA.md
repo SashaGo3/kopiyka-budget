@@ -621,10 +621,12 @@ picker offers it under "No category" only while a debt is open, and choosing it 
 What a bank notification said about a payment — the reference, the shop and town as printed, the
 original currency — is `transactions.bank_note` (v23), written by the notification automation and
 never edited in the app. `notes` is the person's own, and starts empty on an automation row. The
-entry sheet shows the bank's text read-only under the note; a list row is titled by your note, with
-the payment's own words — the shop and the bank's text — underneath, and by those words only when
-there is no note (`rowText`, `apps/mobile/src/lib/rowText.ts`). A bank line that already starts with
-the shop's name stands for both, so nothing is printed twice.
+entry sheet shows the bank's text read-only under the note. A list row is two lines: titled by your
+note, else by the payment's own words (`rowText`, `apps/mobile/src/lib/rowText.ts`), and under it
+the category — with the shop beside it when a note took the title. The bank's full text, the place
+and the rate are on the entry sheet. A shop's name is tidied for display only (`shopName`, core
+`display.ts`: phone numbers dropped, a shouted name in title case); the stored `payee` and
+`bank_note` are never rewritten.
 
 - **Matching reads all three.** `payeeHistory`, recurring detection and `claimRecurring` look for a
   name in `payee`, `notes` and `bank_note`, so a row is still recognised by the bank's words after a

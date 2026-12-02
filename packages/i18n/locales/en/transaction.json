@@ -8,7 +8,7 @@
     "deleteA11y": "Delete transaction",
     "noteA11y": { "message": "Note: {note}", "note": "VoiceOver label of the note line; note is what the user typed." },
     "bankNoteA11y": { "message": "From the bank: {note}", "note": "VoiceOver label of the read-only line with what the bank's notification said about the payment." },
-    "original": { "message": "{amount} {currency} · 1 {currency} = {rate} {own}", "note": "Line on the entry sheet of a payment the bank charged in another currency: the original and the rate it implies." },
+    "original": { "message": "{amount} {currency} · 1 {from} = {rate} {to}", "note": "Line on the entry sheet of a payment the bank charged in another currency: the original and the rate it implies, always as 1 of the dearer currency." },
     "originalOnly": { "message": "{amount} {currency} charged", "note": "Same line while the amount in the account's currency is not known yet." },
     "originalA11y": { "message": "Charged {amount} {currency}. Change the original amount", "note": "VoiceOver label of that line; tapping it edits the original amount." },
     "originalTitle": { "message": "Amount in {currency}", "note": "Title of the amount sheet that edits the original of a foreign payment." },

@@ -14,6 +14,7 @@
     "cleared": "{count, plural, one {Фільтр скинуто} few {Скинуто # фільтри} many {Скинуто # фільтрів} other {Скинуто # фільтра}}",
     "defaults": "Знову цей місяць, усі рахунки"
   },
+  "perDay": { "line": "{count, plural, one {на день · ще # день} few {на день · ще # дні} many {на день · ще # днів} other {на день · ще # дня}}", "a11y": "{amount} на день, {count, plural, one {ще # день} few {ще # дні} many {ще # днів} other {ще # дня}}. Відкриває бюджети" },
   "approx": {
     "incomeTitle": "Доходи — приблизно",
     "expensesTitle": "Витрати — приблизно",
@@ -83,7 +84,6 @@
     "transfer": "Переказ",
     "transferNote": "Переказ · {note}",
     "entered": "введено {amount} {currency}",
-    "enteredRate": "введено {amount} {currency} за курсом {rate}",
     "returned": "сплачено {paid}, повернулося {back}",
     "tagsA11y": "теги {names}",
     "pendingA11y": "очікує",

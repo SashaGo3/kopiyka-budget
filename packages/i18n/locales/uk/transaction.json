@@ -8,7 +8,7 @@
     "deleteA11y": "Видалити транзакцію",
     "noteA11y": "Нотатка: {note}",
     "bankNoteA11y": "Від банку: {note}",
-    "original": "{amount} {currency} · 1 {currency} = {rate} {own}",
+    "original": "{amount} {currency} · 1 {from} = {rate} {to}",
     "originalOnly": "Списано {amount} {currency}",
     "originalA11y": "Списано {amount} {currency}. Змінити початкову суму",
     "originalTitle": "Сума в {currency}",

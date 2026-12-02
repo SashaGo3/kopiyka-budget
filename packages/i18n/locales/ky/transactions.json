@@ -14,6 +14,7 @@
     "cleared": "{count, plural, one {Фильтр өчүрүлдү} other {# фильтр өчүрүлдү}}",
     "defaults": "Ушул айга жана бардык эсептерге кайтуу"
   },
+  "perDay": { "line": "{count, plural, one {күнүнө · дагы # күн} other {күнүнө · дагы # күн}}", "a11y": "Күнүнө {amount}, {count, plural, one {дагы # күн} other {дагы # күн}}. Бюджеттерди ачат" },
   "approx": {
     "incomeTitle": "Киреше болжолчолонот",
     "expensesTitle": "Чыгашалар болжолчолонот",
@@ -83,7 +84,6 @@
     "transfer": "Которуу",
     "transferNote": "Которуу · {note}",
     "entered": "{amount} {currency} киргизилген",
-    "enteredRate": "{amount} {currency} {rate} курсу менен киргизилген",
     "returned": "{paid} төлөндү, {back} кайтты",
     "tagsA11y": "тегдер {names}",
     "pendingA11y": "текшерүүнү күтүүдө",

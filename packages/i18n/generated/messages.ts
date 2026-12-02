@@ -2820,8 +2820,8 @@ export interface Messages {
   /** VoiceOver label of the note line; note is what the user typed. */
   "transaction.entry.noteA11y": { note: string | number };
   "transaction.entry.notePlaceholder": undefined;
-  /** Line on the entry sheet of a payment the bank charged in another currency: the original and the rate it implies. */
-  "transaction.entry.original": { amount: string | number; currency: string | number; rate: string | number; own: string | number };
+  /** Line on the entry sheet of a payment the bank charged in another currency: the original and the rate it implies, always as 1 of the dearer currency. */
+  "transaction.entry.original": { amount: string | number; currency: string | number; from: string | number; rate: string | number; to: string | number };
   /** VoiceOver label of that line; tapping it edits the original amount. */
   "transaction.entry.originalA11y": { amount: string | number; currency: string | number };
   /** Same line while the amount in the account's currency is not known yet. */
@@ -3017,7 +3017,6 @@ export interface Messages {
   "transactions.list.emptyHint": undefined;
   /** A payment the bank charged in another currency: the original amount. */
   "transactions.list.entered": { amount: string | number; currency: string | number };
-  "transactions.list.enteredRate": { amount: string | number; currency: string | number; rate: string | number };
   /** VoiceOver label of the placeholder row shown while a bank notification is being read. */
   "transactions.list.incomingA11y": undefined;
   "transactions.list.pending": undefined;
@@ -3034,6 +3033,9 @@ export interface Messages {
   "transactions.noteTitle": undefined;
   "transactions.pending.sub": undefined;
   "transactions.pending.title": { count: number };
+  "transactions.perDay.a11y": { amount: string | number; count: number };
+  /** Beside the amount left per day at the top of Transactions (budgets left ÷ days left in the period). */
+  "transactions.perDay.line": { count: number };
   "transactions.range.allTime": undefined;
   "transactions.range.since": { day: string | number };
   /** A range with no start; day is like "22 Sep". */

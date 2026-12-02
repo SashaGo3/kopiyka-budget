@@ -233,7 +233,10 @@ export default function TransferSheet() {
   const fromShown = show(fromValue, from?.currency), toShown = show(toValue, to?.currency);
   const derived = (f: Side) => ready && !lead.has(f) && (f === "from" ? fromValue : toValue) !== null;
 
-  const rateText = cross && figures.rate ? t("transfer.rate.line", { from: from.currency, to: to.currency, rate: decimal(figures.rate, 4) }) : null;
+  // Said the readable way round: "1 USD = 4.16 PLN" whichever way the money went, never "1 PLN = 0.24 USD".
+  const rateText = cross && figures.rate ? (figures.rate >= 1
+    ? t("transfer.rate.line", { from: from.currency, to: to.currency, rate: decimal(figures.rate, 4) })
+    : t("transfer.rate.line", { from: to.currency, to: from.currency, rate: decimal(1 / figures.rate, 4) })) : null;
   const rateSource = figures.rateFrom === "typed" ? t("transfer.rate.source.typed") : figures.rateFrom === "implied" ? t("transfer.rate.source.implied")
     : figures.rateFrom === "market" ? (fetched?.rate?.stale ? t("transfer.rate.source.cached") : t("transfer.rate.source.ecb")) : null;
   const offMarket = cross && !!market && figures.rateFrom !== "market" && figures.rateFrom !== null && Math.abs((figures.rate ?? 0) - market) / market > 0.00005;
