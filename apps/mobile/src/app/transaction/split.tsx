@@ -504,8 +504,8 @@ export default function SplitEditor() {
 
 /** A place a receipt line can be dropped (components/BillDrag.tsx); it lights up while one is held over it. */
 function Zone({ holder, label, children }: { holder: Holder; label: string; children: ReactNode }) {
-  const z = useDropZone(holder, label);
-  return <View ref={z.ref} collapsable={false} style={z.active ? styles.zoneOn : null}>{children}</View>;
+  const { attach, active } = useDropZone(holder, label);
+  return <View ref={attach} collapsable={false} style={active ? styles.zoneOn : null}>{children}</View>;
 }
 
 const styles = themed(() => StyleSheet.create({

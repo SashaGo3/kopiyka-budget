@@ -11,15 +11,12 @@
     },
     "apps/mobile": {
       "name": "@kopiyka/mobile",
-      "version": "1.1.2",
+      "version": "1.1.4",
       "dependencies": {
         "@bacons/apple-targets": "^5.0.0",
-        "@expo/ui": "~57.0.16",
         "@kopiyka/core": "workspace:*",
         "@kopiyka/i18n": "workspace:*",
-        "@react-native-masked-view/masked-view": "0.3.2",
         "expo": "~57.0.20",
-        "expo-blur": "~57.0.3",
         "expo-build-properties": "~57.0.17",
         "expo-camera": "~57.0.4",
         "expo-constants": "~57.0.17",
@@ -27,7 +24,6 @@
         "expo-dev-client": "~57.0.18",
         "expo-document-picker": "~57.0.1",
         "expo-file-system": "~57.0.6",
-        "expo-glass-effect": "~57.0.1",
         "expo-haptics": "~57.0.2",
         "expo-image": "~57.0.4",
         "expo-image-manipulator": "~57.0.21",
@@ -43,16 +39,13 @@
         "expo-sqlite": "~57.0.2",
         "expo-symbols": "~57.0.2",
         "expo-system-ui": "~57.0.3",
-        "fflate": "^0.8.3",
         "react": "19.2.3",
-        "react-dom": "19.2.3",
         "react-native": "0.86.3",
         "react-native-gesture-handler": "~2.32.0",
         "react-native-nano-icons": "1.0.1",
         "react-native-reanimated": "4.5.1",
         "react-native-safe-area-context": "~5.7.0",
         "react-native-screens": "~4.30.0",
-        "react-native-web": "~0.21.0",
         "react-native-worklets": "0.10.1",
       },
       "devDependencies": {
@@ -829,8 +822,6 @@
     "expo-application": ["expo-application@57.0.2", "", { "peerDependencies": { "expo": "*" } }, "sha512-q31YwcXyymviAmdrtDfAg3Dld4VMxLCNAfgMHip7vZpPX4lzF/AfwsywqBJUAjQnJknzaNAkzqvMVjO5XmKYDA=="],
 
     "expo-asset": ["expo-asset@57.0.16", "", { "dependencies": { "@expo/image-utils": "^0.11.5", "expo-constants": "~57.0.17" }, "peerDependencies": { "expo": "*", "react": "*", "react-native": "*" } }, "sha512-IBRfQdW3iFT+GOBERMZLZM1MUNyrjMgMskuD0elVZ1ae44858UFlTJkHO3f8vi+u5zuv7O7KofsiN8NMG/uWzw=="],
-
-    "expo-blur": ["expo-blur@57.0.3", "", { "peerDependencies": { "expo": "*", "react": "*", "react-native": "*" } }, "sha512-uyBeJwxIuXzWXXNrnRub5pcF8VzQsiOz0VBTWDpMG2UztmaFyfAz6pI/GCwRtWpHhiOpLoJj79WLdg1GMB+9cg=="],
 
     "expo-build-properties": ["expo-build-properties@57.0.17", "", { "dependencies": { "@expo/schema-utils": "^57.0.2", "resolve-from": "^5.0.0", "semver": "^7.6.0" }, "peerDependencies": { "expo": "*" } }, "sha512-+qA5we2h1Gpnd24RGCR1amfSx7Mtf8glZ0jA5bbe1Nfdw9NdAIl+HPUqU7xyOUDKD0JWsHh9ap6yJG/jTs0tvA=="],
 

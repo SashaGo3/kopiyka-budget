@@ -64,11 +64,11 @@ export function BillDrag({ currency, onMove, children }: { currency: string; onM
     chip?.measureInWindow((cx, cy) => {
       delta.current = { x: px - relX - cx, y: py - relY - cy };
       // The floating copy follows the finger in this view's own frame.
-      root.current?.measureInWindow((wx, wy) => { ox.value = wx + delta.current.x; oy.value = wy + delta.current.y; });
+      root.current?.measureInWindow((wx, wy) => { ox.set(wx + delta.current.x); oy.set(wy + delta.current.y); });
     });
     rects.current.clear();
     for (const z of zones.current.values()) z.view?.measureInWindow((zx, zy, w, h) => rects.current.set(z.holder, { x: zx, y: zy, w, h }));
-    x.value = px; y.value = py;
+    x.set(px); y.set(py);
     setLifted(item);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   }, [x, y, ox, oy]);
@@ -104,30 +104,31 @@ export function BillDrag({ currency, onMove, children }: { currency: string; onM
   );
 }
 
-/** A place lines can be dropped: the ref goes on the view that marks it out, which lights up while a line is held over it. */
-export function useDropZone(holder: Holder, label: string): { ref: (v: View | null) => void; active: boolean } {
+/** A place lines can be dropped: `attach` is the ref of the view that marks it out, which lights up while a line is held over it. */
+export function useDropZone(holder: Holder, label: string): { attach: (v: View | null) => void; active: boolean } {
   const ctx = useContext(DragCtx);
-  const ref = useMemo(() => ctx?.register(holder, label) ?? (() => {}), [ctx?.register, holder, label]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { ref, active: !!ctx && ctx.over === holder && !!ctx.lifted };
+  const attach = useMemo(() => ctx?.register(holder, label) ?? (() => {}), [ctx?.register, holder, label]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { attach, active: !!ctx && ctx.over === holder && !!ctx.lifted };
 }
 
 /** One receipt line: hold and drag it to someone, or tap it for the list of where it can go. */
 export function BillChip({ item }: { item: BillItem }) {
   const ctx = useContext(DragCtx)!;
   const { lift, hover, drop, cancel, choose, x, y } = ctx;
-  const self = useRef<View>(null);
-  const liftHere = useCallback((it: BillItem, ax: number, ay: number, rx: number, ry: number) => lift(it, ax, ay, rx, ry, self.current), [lift]);
+  // The chip's view, kept in state (a callback ref) so the gesture never closes over a ref object.
+  const [self, setSelf] = useState<View | null>(null);
+  const liftHere = useCallback((it: BillItem, ax: number, ay: number, rx: number, ry: number) => lift(it, ax, ay, rx, ry, self), [lift, self]);
   // The floating copy is drawn by BillDrag, so it can travel over every zone on the screen; the
   // finger moves it on the UI thread, and which zone it is over is asked on the JS one.
   const pan = Gesture.Pan().activateAfterLongPress(220)
-    .onStart((e) => { x.value = e.absoluteX; y.value = e.absoluteY; scheduleOnRN(liftHere, item, e.absoluteX, e.absoluteY, e.x, e.y); })
-    .onUpdate((e) => { x.value = e.absoluteX; y.value = e.absoluteY; scheduleOnRN(hover, e.absoluteX, e.absoluteY); })
+    .onStart((e) => { x.set(e.absoluteX); y.set(e.absoluteY); scheduleOnRN(liftHere, item, e.absoluteX, e.absoluteY, e.x, e.y); })
+    .onUpdate((e) => { x.set(e.absoluteX); y.set(e.absoluteY); scheduleOnRN(hover, e.absoluteX, e.absoluteY); })
     .onEnd((e) => { scheduleOnRN(drop, e.absoluteX, e.absoluteY); })
     .onFinalize((_e, ok) => { if (!ok) scheduleOnRN(cancel); });
   const tap = Gesture.Tap().onEnd(() => { scheduleOnRN(choose, item); });
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
-      <View ref={self} collapsable={false} accessible accessibilityRole="button" accessibilityLabel={t("people.bill.itemA11y", { name: item.name, amount: `${formatMinor(item.amount_minor, ctx.currency)} ${ctx.currency}` })}
+      <View ref={setSelf} collapsable={false} accessible accessibilityRole="button" accessibilityLabel={t("people.bill.itemA11y", { name: item.name, amount: `${formatMinor(item.amount_minor, ctx.currency)} ${ctx.currency}` })}
         accessibilityHint={t("people.bill.itemHint")} accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={() => ctx.choose(item)}
         style={{ opacity: ctx.lifted === item.key ? 0.3 : 1 }}>
         <ChipFace item={item} currency={ctx.currency} />
