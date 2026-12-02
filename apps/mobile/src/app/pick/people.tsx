@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { StyleSheet, Text, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -72,12 +73,9 @@ export default function PickPeople() {
     <PickerList data={filtered} keyExtractor={(p) => p.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
       header={
         <PickerHeader title={t("people.pick.title")} done={{ onPress: done, count: chosen.length + (canCreate ? 1 : 0) }}>
-          <View style={styles.search}>
-            <SymbolView name="person.badge.plus" size={16} tintColor={C.tertiary} />
-            <TextInput value={q} onChangeText={setQ} placeholder={t("people.pick.search")} placeholderTextColor={C.tertiary} style={styles.input}
-              autoCorrect={false} autoCapitalize="words" textContentType="name" onSubmitEditing={canCreate ? create : done} returnKeyType={canCreate ? "default" : "done"}
-              accessibilityLabel={t("people.pick.searchA11y")} />
-          </View>
+          <Field icon="person.badge.plus" wrapStyle={styles.search} value={q} onChangeText={setQ} placeholder={t("people.pick.search")} style={styles.input}
+            autoCorrect={false} autoCapitalize="words" textContentType="name" onSubmitEditing={canCreate ? create : done} returnKeyType={canCreate ? "default" : "done"}
+            accessibilityLabel={t("people.pick.searchA11y")} />
           {canCreate ? (
             <Tap onPress={create} style={styles.row} accessibilityRole="button" accessibilityLabel={t("people.pick.add", { name })}>
               <SymbolView name="plus.circle" size={22} tintColor={C.tint} />

@@ -12,7 +12,7 @@ import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { Keypad, CalcLine, ConfirmBar, evalPartial, hasOperator } from "@/components/Keypad";
 import { ButtonText, Chip, SheetFrame, ChipRow, Tap, accountIcon, useTextScale } from "@/components/ui";
-import { C, R, S, Type, themed } from "@/constants/theme";
+import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { dayLabel, dayWithNow, localIso, todayLocal } from "@/lib/dates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
@@ -366,7 +366,7 @@ function Leg({ side, account, label, amount, active, derived, onPress, onPickAcc
           <Text style={styles.balanceText} maxFontSizeMultiplier={2}
             accessibilityLabel={moved ? t("transfer.balanceAfterA11y", { balance: formatMinor(balance, currency), after: formatMinor(after, currency), currency }) : t("transfer.balanceA11y", { balance: formatMinor(balance, currency), currency })}>
             {formatMinor(balance, currency)}
-            {moved ? <>{"  →  "}<Text style={{ fontWeight: "600", color: after < 0 ? C.red : C.secondary }}>{formatMinor(after, currency)}</Text></> : null}
+            {moved ? <>{"  →  "}<Text style={{ fontFamily: Fonts.rounded, fontWeight: "600", color: after < 0 ? C.red : C.secondary }}>{formatMinor(after, currency)}</Text></> : null}
             {` ${currency}`}
           </Text>
         ) : null}
@@ -390,7 +390,7 @@ const styles = themed(() => StyleSheet.create({
   accIcon: { alignItems: "center", justifyContent: "center" },
   accName: { ...Type.callout, color: C.label, flexShrink: 1 },
   legLabel: { ...Type.footnote, color: C.tertiary, flexGrow: 1, textAlign: "right" },
-  amount: { fontSize: 30, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
+  amount: { fontFamily: Fonts.rounded, fontSize: 30, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
   derived: { opacity: 0.55 },
   cur: { ...Type.callout, color: C.secondary },
   balanceText: { ...Type.footnote, color: C.tertiary, fontVariant: ["tabular-nums"] },

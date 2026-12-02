@@ -10,7 +10,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { Card, DeleteRow, ModalHeader, Row, SectionHeader, Segmented, Tap, ToggleRow } from "@/components/ui";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { InsightCard } from "@/components/InsightCard";
-import { C, S, themed, themeTone } from "@/constants/theme";
+import { C, S, themed, themeTone, Fonts } from "@/constants/theme";
 import { INSIGHT_GROUPS, INSIGHT_LOOK, addableKinds, comfortDefaults, kindsIn, kindHint, kindTitle, perPeriod, ruleTitle } from "@/lib/insights";
 import { catName, acctName } from "@/lib/names";
 import { t } from "@/i18n";
@@ -247,10 +247,10 @@ function nextSort(d: Parameters<typeof listRows>[0]): number {
 const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   hint: { color: C.secondary, fontSize: 13, paddingHorizontal: S.xl },
-  question: { color: C.label, fontSize: 22, fontWeight: "700", paddingHorizontal: S.xl, paddingTop: S.md },
-  instant: { color: C.tint, fontSize: 15, fontWeight: "600" },
+  question: { fontFamily: Fonts.rounded, color: C.label, fontSize: 22, fontWeight: "700", paddingHorizontal: S.xl, paddingTop: S.md },
+  instant: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600" },
   kindHead: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.md },
   kindIcon: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  kindTitle: { color: C.label, fontSize: 20, fontWeight: "700" },
+  kindTitle: { fontFamily: Fonts.rounded, color: C.label, fontSize: 20, fontWeight: "700" },
   kindHint: { color: C.secondary, fontSize: 15, marginTop: 2 },
 }));

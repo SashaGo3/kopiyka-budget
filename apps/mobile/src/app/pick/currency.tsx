@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
-import { SectionList, StyleSheet, Text, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { SectionList, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { listRows } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { Row } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { CURRENCY_LIST, currencyName, type CurrencyInfo } from "@/lib/currencies";
 import { t } from "@/i18n";
 
@@ -32,10 +33,7 @@ export default function PickCurrency() {
       ListHeaderComponent={
         <View>
           <Text style={styles.title}>{title ?? t("pick.currency.title")}</Text>
-          <View style={styles.search}>
-            <SymbolView name="magnifyingglass" size={16} tintColor={C.tertiary} />
-            <TextInput value={q} onChangeText={setQ} placeholder={t("pick.currency.search")} placeholderTextColor={C.tertiary} style={styles.input} autoCorrect={false} autoCapitalize="characters" clearButtonMode="while-editing" accessibilityLabel={t("pick.currency.searchA11y")} />
-          </View>
+          <Field icon="magnifyingglass" wrapStyle={styles.search} value={q} onChangeText={setQ} placeholder={t("pick.currency.search")} style={styles.input} autoCorrect={false} autoCapitalize="characters" clearButtonMode="while-editing" accessibilityLabel={t("pick.currency.searchA11y")} />
         </View>
       }
       renderSectionHeader={({ section }) => <Text style={styles.section}>{section.title}</Text>}
@@ -48,9 +46,9 @@ export default function PickCurrency() {
 }
 
 const styles = themed(() => StyleSheet.create({
-  title: { fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingVertical: S.md },
+  title: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingVertical: S.md },
   search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginBottom: S.sm, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
   input: { flex: 1, fontSize: 17, color: C.label },
-  section: { fontSize: 13, fontWeight: "600", color: C.secondary, textTransform: "uppercase", paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: S.xs },
+  section: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "600", color: C.secondary, textTransform: "uppercase", paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: S.xs },
   empty: { color: C.secondary, textAlign: "center", padding: S.xl },
 }));

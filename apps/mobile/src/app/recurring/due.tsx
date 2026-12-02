@@ -7,7 +7,7 @@ import { advanceRule, dueManualRules, listRows, postOccurrence, ruleWaitDays, wa
 import { mutate, useQuery } from "@/store";
 import { BarButton, BottomBar } from "@/components/BottomBar";
 import { AmountPill, ButtonText, CategoryIcon, Empty, Money, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { waitDefaultDays } from "@/lib/settings";
 import { repeatLabel } from "@/lib/repeat";
@@ -176,9 +176,9 @@ function Action({ icon, label, color, onPress, grow }: { icon: SFSymbol; label: 
 
 const styles = themed(() => StyleSheet.create({
   intro: { color: C.secondary, fontSize: 15, lineHeight: 20, paddingHorizontal: S.xl, paddingTop: S.sm, paddingBottom: S.md },
-  sh: { color: C.secondary, fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: S.xl, paddingTop: S.xl },
+  sh: { fontFamily: Fonts.rounded, color: C.secondary, fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: S.xl, paddingTop: S.xl },
   waiting: { opacity: 0.85 },
-  introSum: { color: C.label, fontSize: 15, fontWeight: "700" },
+  introSum: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "700" },
   card: { marginHorizontal: S.lg, backgroundColor: C.card, overflow: "hidden" },
   first: { borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
   last: { borderBottomLeftRadius: R.card, borderBottomRightRadius: R.card },
@@ -189,5 +189,5 @@ const styles = themed(() => StyleSheet.create({
   sub: { fontSize: 13, color: C.secondary },
   actions: { flexDirection: "row", alignItems: "stretch", gap: 1, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   action: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, paddingHorizontal: S.md },
-  actionText: { fontSize: 15, fontWeight: "600" },
+  actionText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600" },
 }));

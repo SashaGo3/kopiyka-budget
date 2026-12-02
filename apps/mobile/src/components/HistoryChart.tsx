@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View, type ColorValue } from "react-native
 import * as Haptics from "expo-haptics";
 import { formatMinor, type Series, type SeriesPoint } from "@kopiyka/core";
 import { Card, Money, Row } from "@/components/ui";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { dayMonth, monthShort, periodLabel } from "@/lib/dates";
 import { t } from "@/i18n";
 
@@ -83,6 +83,6 @@ const styles = themed(() => StyleSheet.create({
   avg: { position: "absolute", left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: "dashed", borderColor: C.secondary },
   axis: { flexDirection: "row", justifyContent: "space-between" },
   axisText: { fontSize: 11, color: C.secondary },
-  amount: { fontSize: 17, fontWeight: "600", color: C.label },
+  amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
 }));

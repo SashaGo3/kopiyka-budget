@@ -2,8 +2,9 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Tap } from "@/components/ui";
 import * as Haptics from "expo-haptics";
-import { SymbolView } from "expo-symbols";
-import { C, R, S, themed } from "@/constants/theme";
+import { IconButton } from "@/kit/IconButton";
+import { Surface } from "@/kit/Surface";
+import { C, Fonts, R, S, themed } from "@/constants/theme";
 import { humanDayTime, monthBounds, shiftMonth } from "@/lib/dates";
 import { getLocale, t } from "@/i18n";
 
@@ -56,15 +57,11 @@ export function RangeCalendar({ start, end, onChange, maxStart, maxEnd }: {
   };
 
   return (
-    <View style={styles.wrap}>
+    <Surface style={styles.wrap}>
       <View style={styles.head}>
-        <Tap onPress={() => setMonth(shiftMonth(month, -1))} hitSlop={10} style={styles.nav} accessibilityRole="button" accessibilityLabel={t("period.calendar.previous")}>
-          <SymbolView name="chevron.left" size={16} tintColor={C.tint} />
-        </Tap>
+        <IconButton icon="chevron.left" size={36} label={t("period.calendar.previous")} onPress={() => setMonth(shiftMonth(month, -1))} />
         <Text style={styles.month}>{monthBounds(month).label}</Text>
-        <Tap onPress={() => setMonth(shiftMonth(month, 1))} hitSlop={10} style={styles.nav} accessibilityRole="button" accessibilityLabel={t("period.calendar.next")}>
-          <SymbolView name="chevron.right" size={16} tintColor={C.tint} />
-        </Tap>
+        <IconButton icon="chevron.right" size={36} label={t("period.calendar.next")} onPress={() => setMonth(shiftMonth(month, 1))} />
       </View>
       <View style={styles.week}>
         {weekdays().map((w, i) => <Text key={i} style={styles.weekday}>{w}</Text>)}
@@ -93,22 +90,21 @@ export function RangeCalendar({ start, end, onChange, maxStart, maxEnd }: {
           })}
         </View>
       ))}
-    </View>
+    </Surface>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  wrap: { marginHorizontal: S.md, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: S.sm, paddingVertical: S.md, gap: 2 },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: S.sm, paddingBottom: S.sm },
-  nav: { width: 36, height: 36, borderRadius: R.pill, alignItems: "center", justifyContent: "center", backgroundColor: C.fill },
-  month: { fontSize: 17, fontWeight: "600", color: C.label },
+  wrap: { marginHorizontal: S.lg, paddingHorizontal: S.sm, paddingVertical: S.md, gap: 2 },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: S.xs, paddingBottom: S.sm },
+  month: { fontSize: 17, fontFamily: Fonts.rounded, fontWeight: "800", color: C.label },
   week: { flexDirection: "row" },
-  weekday: { flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: C.tertiary, paddingBottom: 4 },
+  weekday: { fontFamily: Fonts.rounded, flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: C.tertiary, paddingBottom: 4 },
   cell: { flex: 1, height: 44, alignItems: "center", justifyContent: "center" },
   band: { position: "absolute", top: 4, bottom: 4, backgroundColor: C.tint, opacity: 0.18 },
   dot: { width: 36, height: 36, borderRadius: R.pill, alignItems: "center", justifyContent: "center" },
   dotOn: { backgroundColor: C.tint },
   dayText: { fontSize: 17, color: C.label, fontVariant: ["tabular-nums"] },
-  dayInside: { color: C.tint, fontWeight: "600" },
-  dayOn: { color: C.onTint, fontWeight: "700" },
+  dayInside: { fontFamily: Fonts.rounded, color: C.tint, fontWeight: "600" },
+  dayOn: { fontFamily: Fonts.rounded, color: C.onTint, fontWeight: "700" },
 }));

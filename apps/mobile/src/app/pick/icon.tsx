@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { Tap, ButtonText } from "@/components/ui";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { ICON_CATALOG, ICON_GROUPS, searchIcons, type CatalogIcon, type IconGroup } from "@kopiyka/core";
 import { resolvePick } from "@/store/pick";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 
 const COLS = 6;
@@ -68,10 +69,7 @@ export default function PickIcon() {
       contentContainerStyle={{ paddingHorizontal: S.lg, paddingBottom: 60 }}
       ListHeaderComponent={
         <View>
-          <View style={styles.search}>
-            <SymbolView name="magnifyingglass" size={16} tintColor={C.tertiary} />
-            <TextInput value={q} onChangeText={setQ} placeholder={t("pick.icon.search")} placeholderTextColor={C.tertiary} style={styles.input} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel={t("pick.icon.search")} />
-          </View>
+          <Field icon="magnifyingglass" wrapStyle={styles.search} value={q} onChangeText={setQ} placeholder={t("pick.icon.search")} style={styles.input} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel={t("pick.icon.search")} />
           {!ql ? (
             <Tap onPress={() => choose(null)} style={styles.autoRow} accessibilityRole="button" accessibilityLabel={t("pick.automatic")}>
               <View style={styles.autoIcon}><SymbolView name="wand.and.stars" size={16} tintColor={C.tertiary} /></View>
@@ -110,7 +108,7 @@ const styles = themed(() => StyleSheet.create({
   autoRow: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 44, marginBottom: S.sm },
   autoIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   autoText: { flex: 1, fontSize: 17, color: C.label },
-  group: { fontSize: 13, fontWeight: "600", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4, marginTop: S.sm, marginBottom: S.xs },
+  group: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "600", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4, marginTop: S.sm, marginBottom: S.xs },
   row: { flexDirection: "row", gap: S.sm },
   cell: { flex: 1, aspectRatio: 1, maxWidth: 48, minHeight: 48, borderRadius: R.md, backgroundColor: C.card, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent", marginBottom: S.sm },
   pad: { backgroundColor: "transparent", borderColor: "transparent" },

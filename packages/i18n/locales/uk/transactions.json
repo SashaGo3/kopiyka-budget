@@ -17,10 +17,10 @@
   "approx": {
     "incomeTitle": "Доходи — приблизно",
     "expensesTitle": "Витрати — приблизно",
-    "at": "{amount} {currency} за курсом {rate}",
+    "at": "{amount} {currency} за курсом {rate} ≈ {converted}",
     "noRate": "{amount} {currency} — курсу ще немає",
-    "incomeBody": "{lines}\n\nПереведено в {currency} за сьогоднішнім курсом. Решта доходів уже була в {currency}.",
-    "expensesBody": "{lines}\n\nПереведено в {currency} за сьогоднішнім курсом. Решта витрат уже була в {currency}.",
+    "incomeBody": "{lines}\n\nПереведено в {currency} за сьогоднішнім курсом.",
+    "expensesBody": "{lines}\n\nПереведено в {currency} за сьогоднішнім курсом.",
     "show": "Показати їх"
   },
   "empty": {

@@ -5,7 +5,7 @@ import { SymbolView } from "expo-symbols";
 import { formatMinor, fromMinor, shareItems, toMinor, type ShareItem } from "@kopiyka/core";
 import { resolvePick } from "@/store/pick";
 import { ModalHeader, Tap, ButtonText } from "@/components/ui";
-import { R, C, S, themed } from "@/constants/theme";
+import { R, C, S, themed, Fonts } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 
@@ -77,6 +77,6 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   name: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
   amount: { width: 96, fontSize: 17, color: C.label, textAlign: "right", fontVariant: ["tabular-nums"], minHeight: 44 },
-  addText: { fontSize: 17, fontWeight: "600", color: C.tint },
+  addText: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.tint },
   total: { fontSize: 13, color: C.secondary, textAlign: "center", fontVariant: ["tabular-nums"] },
 }));

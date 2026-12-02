@@ -7,7 +7,8 @@ import { formatMinor, getRow, tripKind, tripStats, type Budget } from "@kopiyka/
 import { db } from "@/db";
 import { useQuery } from "@/store";
 import { AmountPill, CategoryIcon, Money, ProgressBar, Tap } from "@/components/ui";
-import { C, R, S, themed, themeHue, themeTone } from "@/constants/theme";
+import { Surface } from "@/kit/Surface";
+import { C, S, themed, themeHue, themeTone, Fonts } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { useRates } from "@/lib/rates";
 import { catName } from "@/lib/names";
@@ -61,7 +62,7 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
   const line = [s.limited ? t("travel.card.spent", { spent: fmt(s.spent_minor), limit: fmt(s.limit_minor), currency: s.currency }) : t("travel.card.spentNoLimit", { spent: fmt(s.spent_minor), currency: s.currency }), s.outside_minor ? t("travel.card.outside", { amount: fmt(s.outside_minor) }) : ""].filter(Boolean).join(" · ");
   const plannedPerDay = Math.round(s.limit_minor / s.days);
   return (
-    <View style={[styles.card, compact && styles.compact]}>
+    <Surface style={[styles.card, compact && styles.compact]}>
       <Tap onPress={onPress ?? (() => show())} style={styles.head} accessibilityRole="button" accessibilityLabel={s.limited ? t("travel.card.label", { kind, name: tripTitle, amount: `${fmt(s.remaining_minor)} ${s.currency}` }) : t("travel.card.labelSpent", { kind, name: tripTitle, amount: `${fmt(s.spent_minor)} ${s.currency}` })}>
         <View style={[styles.icon, { backgroundColor: themeHue(look.color) }]}><SymbolView name={look.icon} size={18} tintColor={themeTone(look.color).glyph} /></View>
         <View style={{ flex: 1 }}>
@@ -111,24 +112,24 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
           </Tap>
         );
       })}</Collapsible> : null}
-    </View>
+    </Surface>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  card: { marginHorizontal: S.lg, marginBottom: S.sm, backgroundColor: C.card, borderRadius: R.card, padding: S.md, gap: 6 },
+  card: { marginHorizontal: S.lg, marginBottom: S.md, padding: S.lg, gap: S.sm },
   compact: { marginBottom: S.xs },
   head: { flexDirection: "row", alignItems: "center", gap: S.sm },
   icon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  name: { fontSize: 17, fontWeight: "600", color: C.label },
+  name: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },
   sub: { fontSize: 13, color: C.secondary },
   warn: { fontSize: 12, color: C.orange },
   hero: { flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 2 },
-  heroValue: { fontSize: 28, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
+  heroValue: { fontFamily: Fonts.rounded, fontSize: 28, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
   heroLabel: { fontSize: 15, color: C.secondary, flexShrink: 1 },
   fold: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 36, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator, marginTop: 2 },
   verdict: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
-  verdictText: { fontSize: 15, fontWeight: "600" },
+  verdictText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600" },
   share: { fontSize: 13, color: C.tertiary, fontVariant: ["tabular-nums"] },
   child: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator, marginTop: 4 },
   childName: { flex: 1, fontSize: 15, color: C.label },

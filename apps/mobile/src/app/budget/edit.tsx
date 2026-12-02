@@ -10,7 +10,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { Keypad, CalcLine, ConfirmBar, evalPartial } from "@/components/Keypad";
 import { Chip, ChipGrid, SheetFrame, Tap } from "@/components/ui";
 import { SideScroll } from "@/components/SideScroll";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { monthBounds, todayLocal } from "@/lib/dates";
 import { getBaseCurrency } from "@/lib/rates";
 import { getPeriodStartDay } from "@/lib/period";
@@ -148,11 +148,11 @@ function group(n: number): string { return String(n).replace(/\B(?=(\d{3})+(?!\d
 
 const styles = themed(() => StyleSheet.create({
   top: { paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.xs, gap: 4, alignItems: "center" },
-  covers: { fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingHorizontal: 40 },
+  covers: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingHorizontal: 40 },
   meta: { fontSize: 13, color: C.secondary, textAlign: "center" },
   amountRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 8, maxWidth: "100%", marginTop: S.xs },
-  amount: { fontSize: 54, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
-  currency: { fontSize: 22, color: C.secondary, fontWeight: "600" },
+  amount: { fontFamily: Fonts.rounded, fontSize: 54, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
+  currency: { fontFamily: Fonts.rounded, fontSize: 22, color: C.secondary, fontWeight: "600" },
   calc: { textAlign: "center" },
   // Spans the sheet's width so a chip scrolls off the side instead of stopping short of it.
   suggest: { alignSelf: "stretch" },

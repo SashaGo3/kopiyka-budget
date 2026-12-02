@@ -2065,6 +2065,8 @@ export interface Messages {
   "pick.tags.usedWith": undefined;
   /** Default title of the text entry sheet. */
   "pick.text.title": undefined;
+  "pick.time.hours": undefined;
+  "pick.time.minutes": undefined;
   "pick.time.now": undefined;
   /** time is HH:MM. */
   "pick.time.use": { time: string | number };
@@ -2912,8 +2914,8 @@ export interface Messages {
   "transaction.split.wasTotal": { amount: string | number; currency: string | number };
   /** Under the total once a tip is added; tap to change it. */
   "transaction.split.withTip": { amount: string | number; currency: string | number };
-  /** One converted amount and the rate used. */
-  "transactions.approx.at": { amount: string | number; currency: string | number; rate: string | number };
+  /** One converted amount, the rate used and what it came to in the total's currency. */
+  "transactions.approx.at": { amount: string | number; currency: string | number; rate: string | number; converted: string | number };
   "transactions.approx.expensesBody": { lines: string | number; currency: string | number };
   "transactions.approx.expensesTitle": undefined;
   "transactions.approx.incomeBody": { lines: string | number; currency: string | number };

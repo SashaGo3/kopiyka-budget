@@ -1,19 +1,19 @@
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from "react";
+import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Collapsible } from "@/components/Collapsible";
-import { staggerDelay } from "@/lib/motion";
 import { Stack, router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { budgetRows, categorySpend, formatMinor, listRows, listTrips, oneCurrency, sumInBase, tagSpend, tripTagIds } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { OwedCard } from "@/components/OwedCard";
-import { AmountPill, Card, CategoryIcon, CategoryIconStack, Empty, FadeIn, Money, PressCard, ProgressBar, SectionHeader, StatPair, Tap, ButtonText } from "@/components/ui";
+import { AmountPill, Card, CategoryIcon, CategoryIconStack, Empty, Money, PressCard, ProgressBar, SectionHeader, StatPair, Tap, ButtonText, useLargeText } from "@/components/ui";
 import { PeriodPill } from "@/components/PeriodPill";
 import { TripCard } from "@/components/TripCard";
 import { ScopePill } from "@/components/ScopePill";
-import { C, R, S, themed } from "@/constants/theme";
-import { periodLabel, todayLocal } from "@/lib/dates";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { todayLocal } from "@/lib/dates";
 import { currentPeriod, getPeriodStartDay, periodContaining, shiftPeriod, usePeriod } from "@/lib/period";
 import { getBaseCurrency, useRates } from "@/lib/rates";
 import { useCloudRefresh } from "@/lib/backup";
@@ -39,10 +39,13 @@ type Group = Line & { currency: string; children: Line[]; trip?: string; debts?:
  * Transactions with just that filter.
  */
 export default function BudgetsScreen() {
+  usePerfScreen("budgets"); usePerfJank("budgets");
   const [period, setPeriod] = usePeriod();   // the same month Transactions is showing
   const { start, end } = period;
   // A period that is over has a verdict: at or under the limit is a budget kept.
   const ended = end <= useQuery(() => todayLocal());
+  // At the accessibility text sizes a budget's badge goes under its name (DESIGN.md rule 9).
+  const stacked = useLargeText();
   const base = useQuery(() => getBaseCurrency());
   const scope = useQuery(() => getBudgetScope());
   const accounts = useQuery((db) => listRows(db, "accounts", "deleted=0 AND archived=0", [], "sort, name"));
@@ -166,7 +169,7 @@ export default function BudgetsScreen() {
             </View>
           ) : null}
           {data.rows.length === 0 ? <Empty title={budgetAccount ? t("budgets.emptyFor", { account: scopeName }) : t("budgets.empty")} hint={t("budgets.emptyHint")} /> : null}
-          {data.rows.map((b, bi) => {
+          {data.rows.map((b) => {
             const ratio = b.limit > 0 ? Math.min(1, b.spent / b.limit) : 0;
             const over = b.spent > b.limit;
             // A budget met to the cent is a small win and gets said as one, not as "0.00" over an empty
@@ -176,33 +179,36 @@ export default function BudgetsScreen() {
             const exact = b.spent === b.limit && b.limit > 0;
             const kept = ended && !over;
             const saved = b.limit - b.spent;
-            const status = over ? t("budgets.status.exceeded") : exact ? t("budgets.status.exact") : kept ? t("budgets.status.saved", { amount: `${formatMinor(saved, b.currency)} ${b.currency}` }) : t("budgets.available");
+            // Only what is worth saying: the period is in the section's header, and "Available" is what
+            // the badge beside it already means (2026-12-02: a line repeated on every card was clutter).
+            const status = [over ? t("budgets.status.exceeded") : exact ? t("budgets.status.exact") : kept ? t("budgets.status.saved", { amount: `${formatMinor(saved, b.currency)} ${b.currency}` }) : null,
+              b.counted ? null : t("budgets.notInPlanned")].filter(Boolean).join(" · ");
+            const badge = exact || kept ? (
+              <View style={styles.celebrate} accessibilityLabel={exact ? t("budgets.status.metLabel") : t("budgets.status.keptLabel", { amount: `${formatMinor(saved, b.currency)} ${b.currency}` })}>
+                <SymbolView name="party.popper.fill" size={18} tintColor={C.green} />
+                {saved > 0 ? <Money minor={saved} currency={b.currency} sign style={styles.celebrateText} /> : null}
+              </View>
+            ) : <AmountPill minor={b.limit - b.spent} currency={b.currency} warn />;
+            // The whole card is the way in to the budget's details; changing it is Edit there, and
+            // moving it is Reorder above the list.
             return (
-              <FadeIn key={b.id} delay={staggerDelay(bi, 40)}>
-              {/* The whole card is the way in to the budget's details; changing it is Edit there, and
-                  moving it is Reorder above the list. */}
-              <PressCard style={styles.budget} onPress={() => router.push({ pathname: "/budgets/[id]", params: { id: b.id } })}
+              <PressCard key={b.id} style={styles.budget} onPress={() => router.push({ pathname: "/budgets/[id]", params: { id: b.id } })}
                 accessibilityLabel={t("budgets.openLabel", { name: b.name })}>
                 <View style={styles.budgetHead}>
-                  {b.icons.length > 1
+                  {b.icons.length > 1 && !stacked
                     ? <CategoryIconStack items={b.icons} size={34} />
                     : <CategoryIcon name={b.name} icon={b.icon} color={b.color} size={34} />}
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, gap: 4 }}>
                     <Text style={styles.budgetName}>{b.parent ? `${b.parent} › ` : ""}{b.name}</Text>
-                    <Text style={styles.budgetSub}>{periodLabel(start, end)} · {status}{b.counted ? "" : ` · ${t("budgets.notInPlanned")}`}</Text>
+                    {status ? <Text style={styles.budgetSub}>{status}</Text> : null}
+                    {stacked ? <View style={{ flexDirection: "row" }}>{badge}</View> : null}
                   </View>
-                  {exact || kept ? (
-                    <View style={styles.celebrate} accessibilityLabel={exact ? t("budgets.status.metLabel") : t("budgets.status.keptLabel", { amount: `${formatMinor(saved, b.currency)} ${b.currency}` })}>
-                      <SymbolView name="party.popper.fill" size={18} tintColor={C.green} />
-                      {saved > 0 ? <Money minor={saved} currency={b.currency} sign style={styles.celebrateText} /> : null}
-                    </View>
-                  ) : <AmountPill minor={b.limit - b.spent} currency={b.currency} warn />}
+                  {stacked ? null : badge}
                 </View>
                 {/* Only while there is a difference to show: a full green bar at "0.00" says nothing the badge does not. */}
                 {exact ? null : <ProgressBar ratio={ratio} color={over || ratio > 0.85 ? C.orange : C.green} />}
                 <Text style={styles.budgetSub}>{t("budgets.spentOf", { spent: fmt(b.spent), limit: fmt(b.limit), currency: b.currency })}</Text>
               </PressCard>
-              </FadeIn>
             );
           })}
           <Tap onPress={() => router.push({ pathname: "/budget/edit", params: { id: "new", ...(budgetAccount ? { account: budgetAccount } : {}) } })} style={styles.addRow} accessibilityRole="button" accessibilityLabel={budgetAccount ? t("budgets.addFor", { account: scopeName }) : t("budgets.add")}>
@@ -237,7 +243,7 @@ export default function BudgetsScreen() {
                         {g.debts ? null : (
                           <Tap onPress={openAll} style={styles.childRow} accessibilityRole="button" accessibilityLabel={t("budgets.spending.allLabel", { name: g.name })}>
                             <SymbolView name={g.trip ? (g.icon as SFSymbol | null) ?? "airplane" : "folder"} size={14} tintColor={C.tint} />
-                            <Text style={[styles.childText, { color: C.tint, fontWeight: "600" }]}>{t("budgets.spending.allIn", { name: g.name })}</Text>
+                            <Text style={[styles.childText, { fontFamily: Fonts.rounded, color: C.tint, fontWeight: "600" }]}>{t("budgets.spending.allIn", { name: g.name })}</Text>
                             <SymbolView name="chevron.right" size={11} tintColor={C.tertiary} />
                           </Tap>
                         )}
@@ -305,23 +311,24 @@ export default function BudgetsScreen() {
 function fmt(minor: number) { return (minor / 100).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
 
 const styles = themed(() => StyleSheet.create({
-  addRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginHorizontal: S.lg, minHeight: 44, borderRadius: R.card, borderWidth: 1, borderStyle: "dashed", borderColor: C.tint },
-  addText: { color: C.tint, fontSize: 15, fontWeight: "600" },
+  // A quiet link under the list rather than an outlined box: one more thing drawn around nothing.
+  addRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginHorizontal: S.lg, minHeight: 48 },
+  addText: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600" },
   pills: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.xs },
   noteRow: { flexDirection: "row", alignItems: "center", gap: S.sm },
   note: { marginHorizontal: S.lg, marginTop: S.md, backgroundColor: C.card, borderRadius: R.card, padding: S.md },
   noteText: { color: C.label, fontSize: 15 },
-  budget: { marginHorizontal: S.lg, marginBottom: S.sm, backgroundColor: C.card, borderRadius: R.card, padding: S.md, gap: 6 },
+  budget: { marginHorizontal: S.lg, marginBottom: S.md, padding: S.lg, gap: S.sm },
   budgetHead: { flexDirection: "row", alignItems: "center", gap: S.sm },
-  budgetName: { flexShrink: 1, fontSize: 17, fontWeight: "600", color: C.label },
+  budgetName: { fontFamily: Fonts.rounded, flexShrink: 1, fontSize: 17, fontWeight: "600", color: C.label },
   budgetSub: { fontSize: 13, color: C.secondary },
   celebrate: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.sm, backgroundColor: C.greenSoft },
-  celebrateText: { fontSize: 15, fontWeight: "600", color: C.green },
+  celebrateText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", color: C.green },
   childAmt: { fontSize: 15, color: C.secondary },
   spendRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, minHeight: 46 },
   spendName: { flex: 1, fontSize: 17, color: C.label },
-  totalName: { fontWeight: "600" },
-  totalAmt: { fontWeight: "700" },
+  totalName: { fontFamily: Fonts.rounded, fontWeight: "600" },
+  totalAmt: { fontFamily: Fonts.rounded, fontWeight: "700" },
   ratesWarn: { color: C.orange, fontSize: 12, paddingHorizontal: S.xl, paddingTop: S.xs },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   children: { backgroundColor: C.bgGrouped, paddingVertical: 4, paddingLeft: S.lg + 36, paddingRight: S.lg },

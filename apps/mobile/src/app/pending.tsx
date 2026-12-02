@@ -9,7 +9,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { groupByDay, rowCategory, useTransactions, type TxRow } from "@/components/TransactionList";
 import { BarButton, BottomBar } from "@/components/BottomBar";
 import { AmountPill, ButtonText, CategoryIcon, Empty, Money, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { timeLabel } from "@/lib/dates";
 import { Trans, t } from "@/i18n";
 import { acctName } from "@/lib/names";
@@ -231,8 +231,8 @@ function Action({ icon, label, a11y, color, onPress, grow }: { icon: SFSymbol; l
 
 const styles = themed(() => StyleSheet.create({
   intro: { color: C.secondary, fontSize: 15, lineHeight: 20, paddingHorizontal: S.xl, paddingTop: S.sm, paddingBottom: S.md },
-  introSum: { color: C.label, fontSize: 15, fontWeight: "700" },
-  sh: { fontSize: 20, fontWeight: "700", color: C.label, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.sm },
+  introSum: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "700" },
+  sh: { fontFamily: Fonts.rounded, fontSize: 20, fontWeight: "700", color: C.label, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.sm },
   card: { marginHorizontal: S.lg, backgroundColor: C.card, overflow: "hidden" },
   first: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
   last: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
@@ -243,7 +243,7 @@ const styles = themed(() => StyleSheet.create({
   sub: { fontSize: 13, color: C.secondary },
   actions: { flexDirection: "row", alignItems: "stretch", gap: 1, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   action: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, paddingHorizontal: S.md },
-  actionText: { fontSize: 15, fontWeight: "600", flexShrink: 1 },
+  actionText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", flexShrink: 1 },
   transferIcon: { width: 34, height: 34, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   amounts: { alignItems: "flex-end", gap: 4 },
 }));

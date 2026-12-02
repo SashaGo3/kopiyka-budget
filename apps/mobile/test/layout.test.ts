@@ -123,23 +123,4 @@ describe("layout", () => {
     expect(bad).toEqual([]);
   });
 
-  test("Glass is never inside a fading entrance", () => {
-    const bad: string[] = [];
-    for (const f of files(SRC)) {
-      const src = readFileSync(f, "utf8");
-      if (!src.includes("<Glass")) continue;
-      const all = tags(src);
-      all.forEach((t, i) => {
-        if (t.name !== "Animated.View" || t.kind !== "open" || !/\bentering=/.test(t.attrs)) return;
-        let depth = 0;
-        for (let j = i + 1; j < all.length; j++) {
-          const k = all[j]!;
-          if (k.kind === "close") { if (depth === 0) break; depth--; continue; }
-          if (k.name === "Glass") bad.push(`${relative(SRC, f)}:${src.slice(0, k.at).split("\n").length} Glass under an entering animation draws no material — use a solid background`);
-          if (k.kind === "open") depth++;
-        }
-      });
-    }
-    expect(bad).toEqual([]);
-  });
 });

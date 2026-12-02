@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { archivedCategoryIds, categorySearchNames, debtChoices, folderIds, formatMinor, listRows, payeeOptions, type Category } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { CategoryIcon, Tap, ButtonText } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { catName, orderedCategories } from "@/lib/names";
 import { t } from "@/i18n";
 
@@ -155,10 +156,7 @@ export default function PickCategory() {
       contentContainerStyle={{ paddingBottom: 60 }}
       ListHeaderComponent={
         <View>
-          <View style={styles.search}>
-            <SymbolView name="magnifyingglass" size={16} tintColor={C.tertiary} />
-            <TextInput autoFocus value={q} onChangeText={setQ} placeholder={t("pick.category.search")} placeholderTextColor={C.tertiary} style={styles.input} autoCorrect={false} clearButtonMode="while-editing" accessibilityLabel={t("pick.category.search")} />
-          </View>
+          <Field icon="magnifyingglass" wrapStyle={styles.search} autoFocus value={q} onChangeText={setQ} placeholder={t("pick.category.search")} style={styles.input} autoCorrect={false} clearButtonMode="while-editing" accessibilityLabel={t("pick.category.search")} />
           {!ql ? <Tap onPress={() => choose(null)} style={styles.row} accessibilityRole="button" accessibilityLabel={t("common.noCategory")}><View style={styles.noIcon}><SymbolView name="minus" size={14} tintColor={C.tertiary} /></View><Text style={[styles.name, { color: C.secondary }]}>{t("common.noCategory")}</Text>{!selected ? <Check /> : null}</Tap> : null}
           {!ql && debts.length ? (
             <Tap onPress={() => setDebtStep(true)} style={styles.row} accessibilityRole="button" accessibilityLabel={t("pick.category.debt")} accessibilityHint={t("pick.category.debtHint")}>
@@ -212,7 +210,7 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52, paddingVertical: 6 },
   indent: { paddingLeft: S.xl + S.lg },
   headerRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.xs },
-  header: { flexShrink: 1, fontSize: 13, fontWeight: "600", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
+  header: { fontFamily: Fonts.rounded, flexShrink: 1, fontSize: 13, fontWeight: "600", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
   noIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   name: { fontSize: 17, color: C.label },
   folderRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 },
@@ -220,5 +218,5 @@ const styles = themed(() => StyleSheet.create({
   empty: { color: C.tertiary, fontSize: 15, textAlign: "center", paddingTop: S.xl },
   back: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: S.xl, paddingTop: S.lg },
   backText: { color: C.tint, fontSize: 17 },
-  debtTitle: { fontSize: 22, fontWeight: "700", color: C.label, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.sm },
+  debtTitle: { fontFamily: Fonts.rounded, fontSize: 22, fontWeight: "700", color: C.label, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.sm },
 }));

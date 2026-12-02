@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { resolvePick } from "@/store/pick";
 import { ButtonText, ModalHeader, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { ensureLocationPermission, placeName, quickLocation, type Coords } from "@/lib/location";
 import { PLACE_SEARCH_AVAILABLE, searchPlaces, type PlaceHit } from "@/lib/device";
 import { getHomeLocation } from "@/lib/settings";
@@ -101,12 +102,9 @@ export default function PickLocation() {
     <View style={{ flex: 1, backgroundColor: C.bgGrouped }}>
       <ModalHeader title={t("pick.location.title")} left={{ label: t("common.cancel"), onPress: () => { Keyboard.dismiss(); router.back(); } }} right={{ label: t("common.done"), onPress: done }} />
       {PLACE_SEARCH_AVAILABLE ? (
-        <View style={styles.search}>
-          <SymbolView name="magnifyingglass" size={16} tintColor={C.tertiary} />
-          <TextInput value={query} onChangeText={type} placeholder={t("pick.location.search")} placeholderTextColor={C.tertiary} style={styles.input}
-            autoCorrect={false} returnKeyType="search" clearButtonMode="while-editing" accessibilityLabel={t("pick.location.search")} />
-          {searching ? <ActivityIndicator size="small" color={C.tertiary} /> : null}
-        </View>
+        <Field icon="magnifyingglass" wrapStyle={styles.search} value={query} onChangeText={type} placeholder={t("pick.location.search")} style={styles.input}
+          autoCorrect={false} returnKeyType="search" clearButtonMode="while-editing" accessibilityLabel={t("pick.location.search")}
+          trailing={searching ? <ActivityIndicator size="small" color={C.tertiary} /> : null} />
       ) : null}
       <View style={{ flex: 1 }}>
         <AppleMaps.View
@@ -150,7 +148,7 @@ export default function PickLocation() {
 }
 
 const styles = themed(() => StyleSheet.create({
-  search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.md, marginBottom: S.sm, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
+  search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginBottom: S.sm, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
   input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
   results: { position: "absolute", left: S.md, right: S.md, top: 0, maxHeight: 260, borderRadius: R.card, backgroundColor: C.card, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   hit: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.md, paddingVertical: 10, minHeight: 48 },
@@ -162,5 +160,5 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", gap: S.sm },
   btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48, paddingVertical: 6, paddingHorizontal: 14, flexShrink: 1, borderRadius: R.card, backgroundColor: C.card },
   primary: { flex: 1, backgroundColor: C.tint },
-  btnText: { color: C.tint, fontSize: 17, fontWeight: "600" },
+  btnText: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 17, fontWeight: "600" },
 }));

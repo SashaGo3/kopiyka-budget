@@ -47,6 +47,8 @@ final class KPBridgeModule: Module {
     Events("externalChange", "nativeWrite")
 
     OnCreate {
+      KPRoundedFont.install()
+      KPTextSize.install()
       if KPLaunch.didFinishLaunching == nil { KPLaunch.didFinishLaunching = Date().timeIntervalSince1970 * 1000 }
       // Activation completes asynchronously and its callback reads SQLite; keep even that out of
       // the window in which expo-sqlite opens and migrates the same file (see WatchBridge).

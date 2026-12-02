@@ -8,7 +8,7 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { Empty, ModalHeader, ButtonText } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 
 /** A row's height before it has been measured; rows grow to hold their text (DESIGN.md §4). */
@@ -330,9 +330,9 @@ const styles = themed(() => StyleSheet.create({
   // Clipped to the row's corners, so Delete comes out from under the row rather than beside it.
   swipe: { borderRadius: R.card, overflow: "hidden", backgroundColor: C.red },
   delete: { width: 88, flex: 1, backgroundColor: C.red, alignItems: "center", justifyContent: "center", gap: 2 },
-  deleteText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
+  deleteText: { fontFamily: Fonts.rounded, color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
   name: { fontSize: 17, color: C.label },
-  sectionName: { fontWeight: "700" },
+  sectionName: { fontFamily: Fonts.rounded, fontWeight: "700" },
   // A header reads as one by its weight and its tint; the rows under one are stepped in.
   sectionRow: { backgroundColor: C.fill },
   sectionInner: { backgroundColor: "transparent" },

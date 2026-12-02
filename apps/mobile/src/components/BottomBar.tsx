@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Pressable, StyleSheet, useColorScheme, useWindowDimensions, type ColorValue, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, StyleSheet, View, useColorScheme, useWindowDimensions, type ColorValue, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from "react-native";
 import { reduceMotion } from "@/lib/motion";
 import { setTabBarDown } from "@/kit/tabBarMotion";
 import { router } from "expo-router";
-import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import MaskedView from "@react-native-masked-view/masked-view";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
-import { C, Elevation, R, themed } from "@/constants/theme";
+import { C, R, themed, Fonts } from "@/constants/theme";
 import { THEMES, type ThemeId } from "@kopiyka/core";
 import { useTheme } from "@/lib/theme";
-import { Glass, GlassGroup, useGlass } from "@/components/glass";
+import { Raised } from "@/kit/Raised";
 import { ButtonText } from "@/components/ui";
 import { PAD_BUTTON_WIDTH, columnOverhang, isPad } from "@/constants/layout";
 import { takePhoto } from "@/lib/camera";
@@ -35,14 +33,10 @@ import { t } from "@/i18n";
  * bar in the app being laid out twice.
  */
 export function BottomBar({ children, above, style, visible = true }: { children: ReactNode; above?: ReactNode; style?: StyleProp<ViewStyle>; visible?: boolean }) {
-  const glass = useGlass();
   const { width } = useWindowDimensions();
   const [anim] = useState(() => new Animated.Value(1));
   useEffect(() => { Animated.timing(anim, { toValue: visible ? 1 : 0, duration: reduceMotion() ? 0 : 220, useNativeDriver: true }).start(); }, [visible, anim]);
-  // Hidden is 0.02 rather than 0 while glass is on: opacity 0 on a glass view or any ancestor
-  // switches the material off natively and it does not come back. The bar is translated clear
-  // of the screen anyway, so the floor is never visible.
-  const opacity = anim.interpolate({ inputRange: [0, 1], outputRange: [glass ? 0.02 : 0, 1] });
+  const opacity = anim;
   // How far up the fade reaches: the bar's own height (it wraps onto a second line in selection
   // mode) on a phone; on an iPad the column is tall, so only as high as Log at its foot.
   const [barHeight, setBarHeight] = useState<number>(TAB_BUTTON);
@@ -58,8 +52,7 @@ export function BottomBar({ children, above, style, visible = true }: { children
       // leaving the top of it hanging on screen.
       { opacity, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [isPad ? 420 : 160, 0] }) }] }]}>
       {above}
-      {/* Grouped so buttons that come within `spacing` of each other bleed into one capsule, the way an iOS 26 toolbar does. */}
-      <GlassGroup spacing={14} style={isPad ? styles.column : styles.row}>{children}</GlassGroup>
+      <View style={isPad ? styles.column : styles.row}>{children}</View>
     </Animated.View>
     </>
   );
@@ -69,19 +62,19 @@ export function BottomBar({ children, above, style, visible = true }: { children
 const FADE_ABOVE = 16;
 
 /**
- * The band behind the bar: a blur that is full at the foot of the screen and gone by the top of the
- * bar, so rows slide under the buttons and the tab bar instead of sitting beside them in plain view.
+ * The band behind the bar: the page's own colour, solid at the foot of the screen and gone by the top
+ * of the bar, so rows slide under the buttons and the tab bar instead of sitting beside them in plain
+ * view. A plain gradient, not a blur: a blur is drawn again on every frame the list scrolls under it.
  * It also catches taps. A row half-visible between the buttons, or just above the tab bar, opened on
  * a tap meant for the bar. It hides with the bar, and the rows underneath can be tapped again.
  */
 function BottomFade({ height, visible, anim, sides }: { height: number; visible: boolean; anim: Animated.Value; sides?: ViewStyle }) {
+  // The gradient takes plain colours, so the page colour is resolved by hand; re-rendered on a switch.
+  const page = pageColour(useTheme(), useColorScheme() === "dark");
   return (
     <Animated.View pointerEvents={visible ? "auto" : "none"} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[styles.fade, sides, { height, opacity: anim }]}>
-      {/* `sides`: out under the side column too (the folded iPhone Duo), or the blur ends in a hard edge at the content's. */}
-      <MaskedView style={StyleSheet.absoluteFill} maskElement={<LinearGradient colors={["transparent", "black"]} locations={[0, 0.55]} style={StyleSheet.absoluteFill} />}>
-        <BlurView tint="systemUltraThinMaterial" intensity={60} style={StyleSheet.absoluteFill} />
-      </MaskedView>
+      <LinearGradient colors={[page + "00", page + "E6", page]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
     </Animated.View>
   );
 }
@@ -113,65 +106,51 @@ export function useScrollHide(): { visible: boolean; onScroll: (e: NativeSynthet
  * first: the camera opens at once (lib/camera.ts), and the new expense opens with the photo, which
  * shows over it with what it says (photo/view) — read, filled in, and saved from there.
  */
-/** The theme's accent as a plain string; takes the theme so the React Compiler re-computes it on a switch. */
-function glassTint(theme: ThemeId, dark: boolean): string { return THEMES[theme][dark ? "dark" : "light"].accent; }
+/** The theme's page colour as a plain string; takes the theme so the React Compiler re-computes it on a switch. */
+function pageColour(theme: ThemeId, dark: boolean): string { return THEMES[theme][dark ? "dark" : "light"].bg; }
 
 export function LogButton({ account }: { account?: string } = {}) {
-  // Glass takes a plain colour, so the accent is resolved by hand here rather than through C.tint
-  // (a named colour). Tinted this strongly it keeps the pill reading as the theme's accent, and only
-  // gains the glass edge and refraction. A plain colour does not follow a theme switch natively, so
-  // this one re-renders with it.
-  const tint = glassTint(useTheme(), useColorScheme() === "dark");
   const scan = async () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const shot = await takePhoto();
     if (shot) router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", shot, ...(account ? { account } : {}) } });
   };
+  // The screen's one main action, so the one raised thing on it (DESIGN.md rule 11). On a phone it
+  // takes the rest of the row; in the iPad column it takes the width of the buttons above it.
   return (
-    <Pressable
-      onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", ...(account ? { account } : {}) } }); }}
-      onLongPress={() => void scan()}
-      // On a phone it takes the rest of the row, so its right end lines up with the tab bar's search
-      // button below. In the iPad column it is one button among several standing above it, so it
-      // takes their width instead.
-      style={({ pressed }) => [styles.fab, isPad ? { width: PAD_BUTTON_WIDTH } : styles.fabPhone, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={t("ui.logA11y")} accessibilityHint={t("ui.logHint")}>
-      <Glass style={styles.fabFill} solid={styles.fabSolid} tint={tint} interactive />
-      <SymbolView name="plus" size={22} tintColor={C.onTint} weight="bold" />
+    <Raised onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", ...(account ? { account } : {}) } })}
+      onLongPress={() => void scan()} haptic="light" tone="accent" size="hero" radius={R.pill}
+      style={[styles.fab, isPad ? { width: PAD_BUTTON_WIDTH } : styles.fabPhone]} accessibilityRole="button" accessibilityLabel={t("ui.logA11y")} accessibilityHint={t("ui.logHint")}>
+      <SymbolView name="plus" size={20} tintColor={C.onTint} weight="bold" />
       <ButtonText fit={1} style={styles.text} maxFontSizeMultiplier={1.4}>{t("ui.log")}</ButtonText>
-    </Pressable>
+    </Raised>
   );
 }
 
 /**
- * Secondary round/pill button for the bar (sort, filter, add, multi-edit actions). A glass
- * surface on iOS 26 (a white card below it) with a `C.tint` icon/label, so it never competes
- * with the Log pill. No border: against glass a drawn ring reads as a hard edge the material
- * does not have. `active` needs none either — each button already says it in its own content
- * (the filter button shows the count, the sort button swaps its icon), so `active` only bolds
- * the label and sets the accessibility state. `color` tints the icon (e.g. red for Delete).
- *
- * The glass sits behind the content as an absolute fill rather than wrapping it: the ring and
- * the press transform then live on the Pressable and behave the same with or without glass.
+ * Secondary round/pill button for the bar (sort, filter, add, multi-edit actions): a flat face in
+ * the card's colour with a hairline edge and a `C.tint` icon/label, so it never competes with the
+ * raised Log pill. `active` needs no look of its own — each button already says it in its content
+ * (the filter button shows the count, the sort button swaps its icon), so it only bolds the label
+ * and sets the accessibility state. `color` tints the icon (e.g. red for Delete).
  *
  * `onLongPress` is the shortcut a button can carry beside its tap (holding Filter offers to clear
  * them). It knocks harder than a tap — a gesture nobody made by accident deserves to be felt — and
  * `a11yHint` is where it gets said out loud, because a hidden gesture is no gesture at all.
- */
-/**
+ *
  * `wide` is for a bar's only button, whose label is a sentence ("Approve all 12"): it takes the width
  * it needs on one line instead of the usual cap that wraps a long label onto two.
  */
 export function BarButton({ icon, label, onPress, onLongPress, active, a11y, a11yHint, color, wide }: { icon: SFSymbol; label?: string; onPress: () => void; onLongPress?: () => void; active?: boolean; a11y: string; a11yHint?: string; color?: ColorValue; wide?: boolean }) {
   const tint = color ?? C.tint;
   return (
-    <Pressable onPress={() => { void Haptics.selectionAsync(); onPress(); }}
+    <Raised flat onPress={onPress} haptic="selection"
       onLongPress={onLongPress ? () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onLongPress(); } : undefined}
       accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint={a11yHint} accessibilityState={{ selected: !!active }}
-      style={({ pressed }) => [styles.btn, isPad && styles.btnPad, wide && !isPad && styles.btnWide, pressed && styles.pressed]}>
-      <Glass style={styles.btnFill} solid={styles.btnSolid} interactive />
-      <SymbolView name={icon} size={20} tintColor={tint} weight="semibold" />
+      radius={R.pill} style={[styles.btn, isPad && styles.btnPad, wide && !isPad && styles.btnWide]}>
+      <SymbolView name={icon} size={19} tintColor={tint} weight="semibold" />
       {label ? <ButtonText fit={wide ? 1 : 2} style={[styles.btnText, { color: tint }, active && styles.btnTextActive]} maxFontSizeMultiplier={1.4}>{label}</ButtonText> : null}
-    </Pressable>
+    </Raised>
   );
 }
 
@@ -192,17 +171,13 @@ const styles = themed(() => StyleSheet.create({
   row: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
   // Log is the last child, so a plain column puts it at the bottom of the stack.
   column: { flexDirection: "column", alignItems: "flex-end", gap: 10 },
-  fab: { minHeight: isPad ? 56 : TAB_BUTTON, paddingHorizontal: 20, borderRadius: R.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  fab: { minHeight: isPad ? 56 : TAB_BUTTON, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   fabPhone: { flexGrow: 1 },
-  fabFill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: R.pill },
-  fabSolid: { backgroundColor: C.tint, ...Elevation },
-  pressed: { transform: [{ scale: 0.96 }], opacity: 0.85 },
-  text: { color: C.onTint, fontSize: 17, fontWeight: "700" },
-  btn: { minWidth: isPad ? 52 : TAB_BUTTON, minHeight: isPad ? 52 : TAB_BUTTON, paddingHorizontal: 14, borderRadius: R.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, maxWidth: 190, position: "relative" },
+  text: { fontFamily: Fonts.rounded, color: C.onTint, fontSize: 17, fontWeight: "700" },
+  // A flat card-coloured round button with a hairline: it floats over the list, so it needs an edge, not a shadow.
+  btn: { minWidth: isPad ? 52 : TAB_BUTTON, minHeight: isPad ? 52 : TAB_BUTTON, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, maxWidth: 190, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   btnPad: { width: PAD_BUTTON_WIDTH, maxWidth: PAD_BUTTON_WIDTH },
   btnWide: { maxWidth: "100%", paddingHorizontal: 18 },
-  btnFill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: R.pill },
-  btnSolid: { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
-  btnText: { color: C.tint, fontSize: 15, fontWeight: "600", flexShrink: 1 },
-  btnTextActive: { fontWeight: "700" },
+  btnText: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600", flexShrink: 1 },
+  btnTextActive: { fontFamily: Fonts.rounded, fontWeight: "700" },
 }));

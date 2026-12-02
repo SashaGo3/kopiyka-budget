@@ -16,7 +16,7 @@ import { shopParams } from "@/lib/shopPick";
 import { Keypad, CalcLine, Caret, ConfirmBar, applyKeySigned, evalPartial, negateExpr } from "@/components/Keypad";
 import { ButtonText, Chip, ChipGrid, SheetFrame, TagPill, accountIcon, Tap } from "@/components/ui";
 import { copyToClipboard } from "@/lib/device";
-import { C, R, S, Type, themed } from "@/constants/theme";
+import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { useSheetFit } from "@/lib/sheetFit";
 import { dayChipLabel, dayWithNow, localIso, timeLabel, todayLocal, withTime } from "@/lib/dates";
 import { DISMISS_MS, dismissTo, openOnce } from "@/lib/nav";
@@ -971,7 +971,7 @@ function BalanceToggle({ start, balance, after, afterColor, currency }: { start?
         {/* Shrinks rather than ending in "…": an ellipsis in an amount hides digits. */}
         <ButtonText fit={1} style={styles.accountBal}>
           {shown ? formatMinor(balance, currency) : "•••••"}
-          {shown && after !== null ? <>{" → "}<Text style={{ fontWeight: "600", color: afterColor }}>{formatMinor(after, currency)}</Text></> : null}
+          {shown && after !== null ? <>{" → "}<Text style={{ fontFamily: Fonts.rounded, fontWeight: "600", color: afterColor }}>{formatMinor(after, currency)}</Text></> : null}
           {` ${currency}`}
         </ButtonText>
       </Tap>
@@ -981,8 +981,8 @@ function BalanceToggle({ start, balance, after, afterColor, currency }: { start?
 const styles = themed(() => StyleSheet.create({
   top: { paddingHorizontal: S.md, paddingTop: S.lg, paddingBottom: S.xs, gap: 4 },
   amountRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 8, maxWidth: "100%" },
-  amount: { fontSize: 54, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
-  currency: { fontSize: 22, color: C.secondary, fontWeight: "600" },
+  amount: { fontFamily: Fonts.rounded, fontSize: 54, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
+  currency: { fontFamily: Fonts.rounded, fontSize: 22, color: C.secondary, fontWeight: "600" },
   result: { fontSize: 15, color: C.secondary, fontVariant: ["tabular-nums"], minHeight: 20, textAlign: "center" },
   details: { alignSelf: "stretch", gap: 4 },
   line: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 24 },
@@ -993,7 +993,7 @@ const styles = themed(() => StyleSheet.create({
   photoLine: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 34 },
   photoMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
   receiptBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, minHeight: 34, borderRadius: R.pill, backgroundColor: C.tint },
-  receiptBtnText: { color: C.onTint, fontSize: 15, fontWeight: "600" },
+  receiptBtnText: { fontFamily: Fonts.rounded, color: C.onTint, fontSize: 15, fontWeight: "600" },
   thumb: { width: 28, height: 28, borderRadius: 6, backgroundColor: C.fill },
   accountRow: { alignItems: "flex-start", gap: S.sm, alignSelf: "stretch", marginTop: S.sm },
   pillRow: { flexDirection: "row", alignItems: "center", gap: S.sm, alignSelf: "stretch" },
@@ -1006,7 +1006,7 @@ const styles = themed(() => StyleSheet.create({
   trash: { position: "absolute", top: 8, right: S.md, width: 34, height: 34, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center", zIndex: 1 },
   noteBox: { flexDirection: "row", alignItems: "flex-end", gap: S.md, marginHorizontal: S.md, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: S.md, paddingVertical: 8, minHeight: 50 },
   noteInput: { flex: 1, fontSize: 17, color: C.label, minHeight: 34, maxHeight: 176, paddingTop: 7, paddingBottom: 7 },
-  noteDone: { color: C.tint, fontSize: 17, fontWeight: "700", paddingVertical: 7 },
+  noteDone: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 17, fontWeight: "700", paddingVertical: 7 },
 }));
 
 /**

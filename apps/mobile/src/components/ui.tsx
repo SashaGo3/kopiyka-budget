@@ -93,6 +93,14 @@ export function useTextScale(max = 2): number {
   return Math.min(Math.max(fontScale, 1), max);
 }
 
+/**
+ * True at the accessibility text sizes, where a row's amount beside its title leaves the title a
+ * column a few letters wide: rows then stack the amount under the title instead (DESIGN.md rule 9).
+ */
+export function useLargeText(): boolean {
+  return useWindowDimensions().fontScale >= 1.6;
+}
+
 /** Chips sit in a bar of controls: their words grow, but only so far (DESIGN.md rule 9). */
 const CHIP_SCALE = 1.5;
 
@@ -110,7 +118,7 @@ export function Chip({ label, icon, active, onPress, onLongPress, a11yHint, tint
   return (
     <Raised onPress={onPress} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={a11yHint} accessibilityState={{ selected: !!active, disabled: !!disabled }}
       accessibilityActions={onLongPress ? [{ name: "longpress", label: a11yHint ?? label }] : undefined} onAccessibilityAction={onLongPress ? (e) => { if (e.nativeEvent.actionName === "longpress") onLongPress(); } : undefined}
-      tone={active ? "accent" : "plain"} radius={cell ? R.md : R.pill} haptic="selection"
+      flat tone={active ? "accent" : "plain"} face={active ? undefined : C.fill} radius={cell ? R.md : R.pill} haptic="selection"
       style={[styles.chip, compact && styles.chipCompact, cell && styles.chipCell, flat && styles.chipCellFlat]}>
       {icon ? <SymbolView name={icon} size={Math.round(15 * scale)} tintColor={active ? C.onTint : tint ?? C.tint} /> : null}
       {cell
@@ -184,7 +192,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
         const on = o.value === value;
         return (
           <Raised key={o.value} onPress={() => onChange(o.value)} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: on }}
-            tone={on ? "accent" : "plain"} radius={R.pill} haptic="selection" style={styles.segItem}>
+            flat tone={on ? "accent" : "plain"} face={on ? undefined : "transparent"} radius={R.pill} haptic="selection" style={styles.segItem}>
             {/* One line, shrinking to fit: a segment is a third of a row, and "Автоматично" broke mid-word. */}
             <ButtonText fit={1} style={[styles.segText, on && styles.segTextOn]}>{o.label}</ButtonText>
           </Raised>
@@ -241,7 +249,12 @@ export function SectionHeader({ children, right }: { children: ReactNode; right?
   );
 }
 
-export function Money({ minor, currency, style, colored, sign, approx }: { minor: number; currency: string; style?: StyleProp<TextStyle>; colored?: boolean; sign?: boolean; approx?: boolean }) {
+/**
+ * `maxScale`: how far the amount grows with the text size. A total in a half-width card (`StatPair`)
+ * takes 1.2, so "40 860,02" stays on one line; shrink-to-fit cannot help there, because it does not
+ * shrink a text with the currency nested in it — it clips.
+ */
+export function Money({ minor, currency, style, colored, sign, approx, maxScale = 2 }: { minor: number; currency: string; style?: StyleProp<TextStyle>; colored?: boolean; sign?: boolean; approx?: boolean; maxScale?: number }) {
   const neg = minor < 0;
   const abs = Math.abs(minor);
   const d = 2;
@@ -251,7 +264,7 @@ export function Money({ minor, currency, style, colored, sign, approx }: { minor
   const frac = String(abs % 100).padStart(d, "0");
   const color = colored ? (neg ? C.label : C.green) : C.label;
   return (
-    <Text style={[styles.money, { color }, style]} maxFontSizeMultiplier={2}>
+    <Text style={[styles.money, { color }, style]} maxFontSizeMultiplier={maxScale}>
       {approx ? "≈" : ""}{neg ? "−" : sign ? "+" : ""}{int}{decimal}{frac} <Text style={{ opacity: 0.55, fontSize: 13 }}>{currency}</Text>
     </Text>
   );
@@ -287,15 +300,15 @@ export function FadeIn({ children, delay = 0, style }: { children: ReactNode; de
 }
 
 /**
- * A card that is a button as a whole: raised like a control, so it sinks into its extrusion while the
- * finger is on it (kit/Raised.tsx), and a hold (`onLongPress`) knocks before its menu opens. Buttons
- * inside it are their own and take the touch first.
+ * A card that is a button as a whole: a flat card that dims while the finger is on it
+ * (kit/Raised.tsx `flat`), and a hold (`onLongPress`) knocks before its menu opens. Buttons inside
+ * it are their own and take the touch first.
  */
 export function PressCard({ children, style, onPress, onLongPress, accessibilityLabel, accessibilityHint, disabled }: {
   children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; onLongPress?: () => void; accessibilityLabel?: string; accessibilityHint?: string; disabled?: boolean;
 }) {
   return (
-    <Raised onPress={onPress} disabled={disabled} delayLongPress={400} size="card" radius={R.card}
+    <Raised flat onPress={onPress} disabled={disabled} delayLongPress={400} radius={R.card}
       onLongPress={onLongPress ? () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onLongPress(); } : undefined}
       accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint}
       accessibilityActions={onLongPress ? [{ name: "longpress", label: accessibilityHint ?? accessibilityLabel ?? "" }] : undefined}
@@ -376,8 +389,8 @@ export function PickerHeader({ title, clear, done, children }: {
   return (
     <>
       <HeaderBar style={styles.pickerBar} title={title}
-        left={clear ? <Tap onPress={clear.onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={clear.a11y ?? clear.label}><ButtonText style={[styles.pickerLink, clear.active && { fontWeight: "700" }]} maxFontSizeMultiplier={1.3}>{clear.label}</ButtonText></Tap> : undefined}
-        right={<Tap onPress={done.onPress} disabled={done.disabled} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("common.done")} accessibilityState={{ disabled: !!done.disabled }} style={[styles.pickerDone, done.disabled && { opacity: 0.4 }]}><ButtonText style={styles.pickerDoneText} maxFontSizeMultiplier={1.3}>{done.count ? t("pick.doneCount", { count: done.count }) : t("common.done")}</ButtonText></Tap>} />
+        left={clear ? <Tap onPress={clear.onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={clear.a11y ?? clear.label}><ButtonText style={[styles.pickerLink, clear.active && { fontFamily: Fonts.rounded, fontWeight: "700" }]} maxFontSizeMultiplier={1.3}>{clear.label}</ButtonText></Tap> : undefined}
+        right={<HeaderAction label={done.count ? t("pick.doneCount", { count: done.count }) : t("common.done")} a11y={t("common.done")} onPress={done.onPress} disabled={done.disabled} />} />
       {children}
     </>
   );
@@ -393,7 +406,22 @@ export function ModalHeader({ title, left, right }: { title: string; left?: { la
   return (
     <HeaderBar title={title} style={styles.modalHeader}
       left={left ? <Tap onPress={left.onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={left.label}><ButtonText style={styles.modalLink} maxFontSizeMultiplier={1.3}>{left.label}</ButtonText></Tap> : null}
-      right={right ? <Tap onPress={right.onPress} disabled={right.disabled} hitSlop={10} accessibilityRole="button" accessibilityLabel={right.label} accessibilityState={{ disabled: !!right.disabled }}><ButtonText style={[styles.modalLink, right.bold !== false && { fontWeight: "700" }, right.disabled && { opacity: 0.4 }]} maxFontSizeMultiplier={1.3}>{right.label}</ButtonText></Tap> : null} />
+      right={!right ? null : right.bold === false
+        ? <Tap onPress={right.onPress} disabled={right.disabled} hitSlop={10} accessibilityRole="button" accessibilityLabel={right.label} accessibilityState={{ disabled: !!right.disabled }}><ButtonText style={[styles.modalLink, right.disabled && { opacity: 0.4 }]} maxFontSizeMultiplier={1.3}>{right.label}</ButtonText></Tap>
+        : <HeaderAction label={right.label} onPress={right.onPress} disabled={right.disabled} />} />
+  );
+}
+
+/**
+ * A sheet's main action in its title bar (Save, Done): a small raised accent pill, like every other
+ * control you press. Cancel and the like stay text links beside it, so the one that commits stands out.
+ */
+function HeaderAction({ label, a11y, onPress, disabled }: { label: string; a11y?: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Raised onPress={onPress} disabled={disabled} tone="accent" radius={R.pill} hitSlop={8} haptic="light" style={styles.mainAction}
+      accessibilityRole="button" accessibilityLabel={a11y ?? label}>
+      <ButtonText style={styles.mainActionText} maxFontSizeMultiplier={1.3}>{label}</ButtonText>
+    </Raised>
   );
 }
 
@@ -485,15 +513,15 @@ export function StatPair({ stats }: { stats: { label: string; minor: number; cur
     <View style={styles.stats}>
       {stats.map((s) => (
         s.onPress ? (
-          <Raised key={s.label} onPress={s.onPress} size="card" radius={R.card} style={styles.stat}
+          <Raised flat key={s.label} onPress={s.onPress} radius={R.card} style={styles.stat}
             accessibilityRole="button" accessibilityLabel={t("ui.approxA11y", { label: s.label })}>
             <Text style={styles.statLabel} maxFontSizeMultiplier={1.4}>{s.label}</Text>
-            <Money minor={s.minor} currency={s.currency} approx={s.approx} style={[styles.statValue, s.color ? { color: s.color } : null]} />
+            <Money maxScale={1.2} minor={s.minor} currency={s.currency} approx={s.approx} style={[styles.statValue, s.color ? { color: s.color } : null]} />
           </Raised>
         ) : (
           <Surface key={s.label} style={styles.stat}>
             <Text style={styles.statLabel} maxFontSizeMultiplier={1.4}>{s.label}</Text>
-            <Money minor={s.minor} currency={s.currency} approx={s.approx} style={[styles.statValue, s.color ? { color: s.color } : null]} />
+            <Money maxScale={1.2} minor={s.minor} currency={s.currency} approx={s.approx} style={[styles.statValue, s.color ? { color: s.color } : null]} />
           </Surface>
         )
       ))}
@@ -596,8 +624,9 @@ const styles = themed(() => StyleSheet.create({
   pickerHead: { backgroundColor: C.bgGrouped, paddingBottom: S.sm },
   pickerBar: { paddingTop: S.md },
   pickerLink: { color: C.tint, fontSize: 15 },
-  pickerDone: { backgroundColor: C.tint, paddingHorizontal: 14, minHeight: 34, paddingVertical: 4, borderRadius: R.pill, justifyContent: "center" },
-  pickerDoneText: { color: C.onTint, fontSize: 15, fontWeight: "700" },
+  // Room on the right and below for the pill's extrusion, so the bar never clips it.
+  mainAction: { minHeight: 34, paddingHorizontal: 14, paddingVertical: 4, justifyContent: "center", marginRight: Extrude.control.x, marginBottom: Extrude.control.y },
+  mainActionText: { color: C.onTint, fontSize: 15, fontFamily: Fonts.rounded, fontWeight: "800" },
   // Clipped so the veil follows whatever corners the card has.
   pressCard: { overflow: "hidden" },
   busy: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.35)" },
@@ -609,15 +638,15 @@ const styles = themed(() => StyleSheet.create({
   noteText: { flex: 1, color: C.tertiary, fontSize: 13, lineHeight: 18 },
   noteInfo: { paddingTop: 1 },
   noteMore: { marginTop: S.xs },
-  title: { fontSize: 22, fontWeight: "700", color: C.label },
+  title: { fontFamily: Fonts.rounded, fontSize: 22, fontWeight: "700", color: C.label },
   subtle: { fontSize: 15, color: C.secondary },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: S.sm, paddingHorizontal: S.md },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: S.sm, paddingHorizontal: S.lg },
   pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.sm },
   pillNeg: { backgroundColor: C.redSoft },
   pillWarn: { backgroundColor: C.orangeSoft },
   pillPos: { backgroundColor: C.greenSoft },
   pillNeutral: { backgroundColor: C.fill },
-  pillText: { fontSize: 15, fontWeight: "600" },
+  pillText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600" },
   chip: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12, minHeight: 38, paddingVertical: 6, borderRadius: R.pill, flexGrow: 1, flexBasis: "auto", minWidth: 0, maxWidth: "100%" },
   chipCompact: { flexGrow: 0, flexBasis: "auto", minWidth: 0 },
   chipText: { color: C.label, fontSize: 15, fontWeight: "500" },
@@ -631,36 +660,37 @@ const styles = themed(() => StyleSheet.create({
   chipGridRow: { flexDirection: "row", gap: S.sm },
   chipGridCell: { flex: 1, minWidth: 0, flexDirection: "row" },
   // Separate raised pills, the chosen one in the accent. The bottom padding keeps the extrusion inside.
-  seg: { flexDirection: "row", gap: S.sm, alignSelf: "stretch", paddingRight: Extrude.control.x, paddingBottom: Extrude.control.y },
+  // One track, the chosen segment filled: the classic control, quiet next to the content it switches.
+  seg: { flexDirection: "row", gap: 2, padding: 3, alignSelf: "stretch", borderRadius: R.pill, backgroundColor: C.fill },
   segItem: { flex: 1, minHeight: 36, paddingVertical: 4, paddingHorizontal: S.sm, alignItems: "center", justifyContent: "center" },
   segText: { color: C.label, ...Type.callout },
-  segTextOn: { color: C.onTint, fontWeight: "700" },
+  segTextOn: { fontFamily: Fonts.rounded, color: C.onTint, fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.lg, paddingVertical: 8, minHeight: 50, backgroundColor: C.card },
   rowTitle: { fontSize: 17, color: C.label },
   rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   // On the accent, whose text colour every theme keeps at 4.5:1 or better (packages/core/src/themes.ts).
   badge: { flexShrink: 0, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: C.tint },
-  badgeText: { fontSize: 11, fontWeight: "700", color: C.onTint, textTransform: "uppercase", letterSpacing: 0.4 },
+  badgeText: { fontFamily: Fonts.rounded, fontSize: 11, fontWeight: "700", color: C.onTint, textTransform: "uppercase", letterSpacing: 0.4 },
   rowSub: { fontSize: 13, color: C.secondary, marginTop: 1 },
   iconBox: { width: 30, height: 30, borderRadius: R.sm, alignItems: "center", justifyContent: "center" },
   card: { overflow: "hidden", marginHorizontal: S.lg },
-  stats: { flexDirection: "row", gap: S.md, paddingHorizontal: S.lg, paddingTop: S.sm, paddingBottom: S.sm },
+  stats: { flexDirection: "row", gap: S.md, paddingHorizontal: S.lg, paddingTop: S.sm, paddingBottom: S.md },
   stat: { flex: 1, paddingHorizontal: S.md, paddingVertical: 10, gap: 3 },
-  statLabel: { color: C.secondary, fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 },
+  statLabel: { fontFamily: Fonts.rounded, color: C.secondary, fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 },
   statValue: { fontSize: 20, fontWeight: "800", fontFamily: Fonts.rounded },
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingHorizontal: S.xl, paddingTop: S.xl, paddingBottom: S.sm },
-  sectionText: { fontSize: 13, color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
-  money: { fontSize: 17, fontVariant: ["tabular-nums"], fontWeight: "500" },
+  sectionText: { fontSize: 13, fontWeight: "600", fontFamily: Fonts.rounded, color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
+  money: { fontSize: 17, fontVariant: ["tabular-nums"], fontWeight: "600", fontFamily: Fonts.rounded },
   deleteRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44 },
   tag: { paddingHorizontal: 8, minHeight: 24, paddingVertical: 2, borderRadius: R.pill, borderWidth: 1, alignItems: "center", justifyContent: "center", maxWidth: 200 },
-  tagText: { fontSize: 13, fontWeight: "600" },
+  tagText: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "600" },
   headerBar: { flexDirection: "row", alignItems: "center", paddingHorizontal: S.lg },
   modalHeader: { minHeight: 52 },
   headerSide: { flexDirection: "row", flexShrink: 0, flexGrow: 0 },
   headerAction: { flexShrink: 0 },
-  modalTitle: { flex: 1, flexShrink: 1, minWidth: 0, marginHorizontal: S.sm, textAlign: "center", fontSize: 17, fontWeight: "600", color: C.label },
+  modalTitle: { fontFamily: Fonts.rounded, flex: 1, flexShrink: 1, minWidth: 0, marginHorizontal: S.sm, textAlign: "center", fontSize: 17, fontWeight: "600", color: C.label },
   modalLink: { color: C.tint, fontSize: 17 },
   deleteText: { color: C.red, fontSize: 15, fontWeight: "500" },
-  big: { marginHorizontal: S.md, minHeight: 52, paddingVertical: 10, paddingHorizontal: S.lg, alignItems: "center", justifyContent: "center" },
+  big: { marginHorizontal: S.lg, minHeight: 52, paddingVertical: 10, paddingHorizontal: S.lg, alignItems: "center", justifyContent: "center" },
   bigText: { color: C.onTint, fontSize: 17, fontWeight: "800", fontFamily: Fonts.rounded },
 }));

@@ -240,25 +240,28 @@ export const Elevation = Platform.select({
  * and weight together — pick the role, never a bare `fontSize` (DESIGN.md). Colour is not part of it;
  * add `color: C.label` / `C.secondary` / `C.tertiary` beside it.
  */
+/** SF Rounded: titles, numbers and the words on buttons (DESIGN.md rule 3). Reading text stays SF Pro. */
+const ROUNDED = Platform.select({ ios: "ui-rounded", default: "normal" });
+
 export const Type = {
   /** A screen's hero number (a total, the keypad amount). */
-  largeTitle: { fontSize: 34, fontWeight: "700" },
+  largeTitle: { fontFamily: ROUNDED, fontSize: 34, fontWeight: "700" },
   /** A sheet or card's own title. */
-  title: { fontSize: 22, fontWeight: "700" },
+  title: { fontFamily: ROUNDED, fontSize: 22, fontWeight: "700" },
   /** A day or group heading inside a list; a stat's value. */
-  title3: { fontSize: 20, fontWeight: "700" },
+  title3: { fontFamily: ROUNDED, fontSize: 20, fontWeight: "700" },
   /** A header bar's title, an emphasised row. */
-  headline: { fontSize: 17, fontWeight: "600" },
+  headline: { fontFamily: ROUNDED, fontSize: 17, fontWeight: "600" },
   /** Row titles, inputs, header actions. */
   body: { fontSize: 17, fontWeight: "400" },
   /** Buttons, chips, segment labels, links inside content. */
-  callout: { fontSize: 15, fontWeight: "500" },
+  callout: { fontFamily: ROUNDED, fontSize: 15, fontWeight: "600" },
   /** Secondary lines under a row title, notes, captions under a group. */
   footnote: { fontSize: 13, fontWeight: "400" },
   /** Uppercase section and stat labels (add `textTransform: "uppercase"`, `letterSpacing: 0.5`). */
-  caption: { fontSize: 12, fontWeight: "600" },
+  caption: { fontFamily: ROUNDED, fontSize: 12, fontWeight: "600" },
   /** Badges only. */
-  caption2: { fontSize: 11, fontWeight: "700" },
+  caption2: { fontFamily: ROUNDED, fontSize: 11, fontWeight: "700" },
 } as const satisfies Record<string, TextStyle>;
 
 export const Fonts = {

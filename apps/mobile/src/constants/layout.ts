@@ -75,3 +75,14 @@ export function columnOverhang(windowWidth: number): number {
 
 /** Width of a floating action button in the iPad column: one measure, so the stack has a straight edge. */
 export const PAD_BUTTON_WIDTH = 200;
+
+/**
+ * Screen titles in SF Rounded, like every other title (DESIGN.md rule 3). The native header builds
+ * its font through React Native's legacy RCTFont, which learns `ui-rounded` from
+ * native/KPRoundedFont.swift; without it the family falls back to the system font, nothing worse.
+ */
+const ROUNDED_FAMILY = Platform.select({ ios: "ui-rounded", default: undefined });
+export const headerTitleFonts = {
+  headerLargeTitleStyle: { fontFamily: ROUNDED_FAMILY, fontWeight: "800" as const },
+  headerTitleStyle: { fontFamily: ROUNDED_FAMILY, fontWeight: "700" as const },
+};

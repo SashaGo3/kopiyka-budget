@@ -5,7 +5,7 @@ import { ClearOfSides } from "@/components/ui";
 import { Stack, router, useNavigationContainerRef, ThemeProvider, DarkTheme, DefaultTheme, type ErrorBoundaryProps } from "expo-router";
 import { useColorScheme, AppState, InteractionManager, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import "@/db"; // opens + migrates synchronously before first render
-import { C, NAMED_COLORS, R, S, layoutColor, themed } from "@/constants/theme";
+import { C, NAMED_COLORS, R, S, layoutColor, themed, Fonts } from "@/constants/theme";
 import { themeColors, themeOf, type ThemeId } from "@kopiyka/core";
 import { themeMounted, useTheme } from "@/lib/theme";
 import { onAfterWrite , notifyChange } from "@/store";
@@ -21,7 +21,7 @@ import { maybeShowWhatsNew } from "@/lib/whatsNew";
 import { openLaunchLink } from "@/lib/launchLink";
 import { needsOnboarding } from "@/lib/onboarding";
 import { READ_SHEET_DETENTS } from "@/lib/photoShown";
-import { WindowInsets, contentStyleFor, isPad } from "@/constants/layout";
+import { WindowInsets, contentStyleFor, headerTitleFonts, isPad } from "@/constants/layout";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t, useLanguage } from "@/i18n";
 
@@ -202,7 +202,7 @@ export default function RootLayout() {
     <WindowInsets.Provider value={windowInsets}>
     <ThemeProvider value={navigationTheme(scheme === "dark", theme)}>
       {parked ? <View style={{ flex: 1, backgroundColor: C.bg }} /> : <View key={shown} style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }} screenLayout={clearOfSides}>
+        <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal", ...headerTitleFonts }} screenLayout={clearOfSides}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="log" options={{ headerShown: false, presentation: "transparentModal", animation: "none" }} />
           <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
@@ -304,8 +304,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 const errorStyles = themed(() => StyleSheet.create({
   screen: { flex: 1, alignItems: "center", justifyContent: "center", gap: S.md, padding: S.xl, backgroundColor: C.bgGrouped },
-  title: { fontSize: 20, fontWeight: "700", color: C.label },
+  title: { fontFamily: Fonts.rounded, fontSize: 20, fontWeight: "700", color: C.label },
   message: { fontSize: 15, color: C.secondary, textAlign: "center" },
   button: { marginTop: S.md, paddingHorizontal: S.xl, paddingVertical: S.md, borderRadius: R.lg, backgroundColor: C.tint },
-  buttonText: { fontSize: 17, fontWeight: "600", color: C.onTint },
+  buttonText: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.onTint },
 }));

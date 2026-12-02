@@ -6,7 +6,7 @@ import { noteText } from "@kopiyka/core";
 import { BigButton, Card, ModalHeader } from "@/components/ui";
 import { markWhatsNewSeen, releasesToRead } from "@/lib/whatsNew";
 import { APP_MARKETING_VERSION } from "@/constants/app";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { t, type MessageKey } from "@/i18n";
 
 /**
@@ -94,12 +94,12 @@ export default function WhatsNew() {
 const styles = themed(() => StyleSheet.create({
   subtitle: { fontSize: 13, color: C.secondary, textAlign: "center", marginTop: -6, paddingBottom: S.xs },
   head: { flexDirection: "row", alignItems: "baseline", gap: S.sm, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: 6 },
-  version: { fontSize: 20, fontWeight: "700", color: C.label },
+  version: { fontFamily: Fonts.rounded, fontSize: 20, fontWeight: "700", color: C.label },
   skipped: { fontSize: 13, color: C.tertiary },
   card: { marginHorizontal: S.lg, borderRadius: R.card, padding: S.lg, gap: S.lg },
   section: { gap: 10 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  sectionTitle: { fontSize: 13, fontWeight: "700", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
+  sectionTitle: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "700", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
   item: { flexDirection: "row", gap: S.sm },
   bullet: { fontSize: 15, color: C.tertiary, lineHeight: 21, width: 24, textAlign: "center" },
   icon: { width: 24, height: 21, alignItems: "center", justifyContent: "center" },

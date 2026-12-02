@@ -6,7 +6,7 @@ import { listRows } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { PickerHeader, PickerSections, Row, accountIcon, Tap } from "@/components/ui";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
@@ -50,6 +50,6 @@ export default function PickAccounts() {
 
 const styles = themed(() => StyleSheet.create({
   group: { flexDirection: "row", alignItems: "center", paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: S.xs, minHeight: 44 },
-  groupTitle: { flex: 1, fontSize: 17, fontWeight: "600", color: C.label },
+  groupTitle: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, fontWeight: "600", color: C.label },
   account: { backgroundColor: "transparent", paddingLeft: S.lg + S.md },
 }));

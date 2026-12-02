@@ -207,6 +207,8 @@
   },
   "time": {
     "now": "Now",
+    "hours": "Hours",
+    "minutes": "Minutes",
     "use": {
       "message": "Use {time}",
       "note": "time is HH:MM."

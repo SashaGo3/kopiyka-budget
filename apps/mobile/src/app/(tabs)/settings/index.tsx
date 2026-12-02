@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { Linking, ScrollView, StyleSheet, Text } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { Stack, router, useFocusEffect } from "expo-router";
@@ -25,6 +26,7 @@ import { LANGUAGES, deviceLanguage, getLanguage, isFollowingDevice, setLanguage,
 const ordinal = (day: number) => t("settings.startDay.ordinal", { day });
 
 export default function SettingsScreen() {
+  usePerfScreen("settings"); usePerfJank("settings");
   const appearance = useAppearance();
   // Only the name: the screen's colours follow a switch natively (src/lib/theme.ts), its words do not.
   const theme = useTheme();

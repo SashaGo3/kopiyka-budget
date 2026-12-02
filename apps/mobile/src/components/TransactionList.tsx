@@ -8,8 +8,8 @@ import { ENTER_MS, keepsPosition } from "@/lib/listMotion";
 import { NOT_REPAYMENT, formatMinor, jsonIds, numberFormat, paidAmountMinor, type Transaction } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { useCloudRefresh } from "@/lib/backup";
-import { AmountPill, CategoryIcon, Empty, Money, TagPill } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { AmountPill, CategoryIcon, Empty, Money, TagPill, useLargeText } from "@/components/ui";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { dayLabel, humanDayTime, timeLabel, todayLocal } from "@/lib/dates";
 import { useIncoming } from "@/lib/incoming";
 import { t } from "@/i18n";
@@ -181,6 +181,7 @@ function IncomingRow({ first, last }: { first: boolean; last: boolean }) {
   useEffect(() => { if (!still) pulse.value = withRepeat(withTiming(0.45, { duration: 750 }), -1, true); }, [still, pulse]);
   const breathe = useAnimatedStyle(() => ({ opacity: pulse.value }));
   return (
+    <View style={styles.cell}>
     <View style={[styles.item, first && styles.first, last && styles.last, !first && styles.divider]}
       accessible accessibilityLabel={t("transactions.list.incomingA11y")}>
       <Animated.View style={[styles.incoming, breathe]}>
@@ -192,6 +193,7 @@ function IncomingRow({ first, last }: { first: boolean; last: boolean }) {
         <View style={styles.ghostPill} />
       </Animated.View>
       <View style={styles.slot} />
+    </View>
     </View>
   );
 }
@@ -308,6 +310,7 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
   tx: TxRow; tags: TagRef[]; flat: boolean; showAccount: boolean; first: boolean; last: boolean; mode: SelectMode; a11ySelecting: boolean; on: boolean; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
 }) {
   const slide = useSelectStyles(mode.progress);
+  const stacked = useLargeText();
   // Your note titles the row; the shop and the bank's words (`bank_note`, v23) go underneath, and
   // take the title themselves only when there is no note (lib/rowText.ts).
   const text = rowText(tx);
@@ -333,7 +336,20 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
   // what was paid struck through next to it, so a shrunken amount is never a mystery.
   const returned = tx.refunded_minor ? t("transactions.list.returned", { paid: formatMinor(Math.abs(paidAmountMinor(tx)), tx.currency), back: formatMinor(Math.abs(tx.refunded_minor), tx.currency) }) : null;
   const a11yBits = [sub, tags.length ? t("transactions.list.tagsA11y", { names: tags.map((x) => x.name).join(", ") }) : null, tx.pending ? t("transactions.list.pendingA11y") : null, tx.photo ? t("photo.attached") : null].filter(Boolean).join(", ");
+  // At the largest text sizes the amount goes under the title: beside it, it left the title a
+  // column a few letters wide, and words broke letter by letter (DESIGN.md rule 9).
+  const right = (
+    <View style={[styles.right, stacked && styles.rightStacked]}>
+      <View style={styles.metaRow}>
+        {tx.recurring_id ? <SymbolView name="repeat" size={12} tintColor={C.secondary} /> : null}
+        {tx.pending ? <View style={styles.pendingRow}><SymbolView name="clock" size={12} tintColor={C.orange} /><Text style={styles.pendingText}>{t("transactions.list.pending")}</Text></View> : null}
+        <Text style={styles.time}>{flat ? humanDayTime(tx.date.slice(0, 10)) : timeLabel(tx.date)}</Text>
+      </View>
+      <AmountPill minor={tx.amount_minor} currency={tx.currency} neutral={!!tx.transfer_id} />
+    </View>
+  );
   return (
+    <View style={styles.cell}>
     <Pressable
       onPress={() => mode.on.current ? onToggle?.(tx.id) : router.push(tx.transfer_id ? { pathname: "/transfer/[id]", params: { id: tx.transfer_id } }
         : tx.person_id ? (tx.share_of ? { pathname: "/shares/[id]", params: { id: tx.share_of } } : { pathname: "/person/[id]", params: { id: tx.person_id } }) : { pathname: "/transaction/[id]", params: { id: tx.id } })}
@@ -343,8 +359,12 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
       accessibilityActions={onSelect && !a11ySelecting ? [{ name: "select", label: t("transactions.select") }] : undefined}
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "select") onSelect?.(tx.id); }}
       accessibilityHint={onSelect && !a11ySelecting ? t("transactions.list.selectHint") : undefined}
-      style={({ pressed }) => [styles.item, first && styles.first, last && styles.last, !first && styles.divider, !!tx.pending && styles.pendingBg, (pressed || on) && { backgroundColor: C.fill }]}
+      style={[styles.item, first && styles.first, last && styles.last, !first && styles.divider]}
       accessibilityRole={a11ySelecting ? "checkbox" : "button"} accessibilityState={a11ySelecting ? { checked: on } : undefined} accessibilityLabel={`${title}, ${formatMinor(tx.amount_minor, tx.currency)} ${tx.currency}, ${a11yBits}`}>
+      {({ pressed }) => (<>
+      {/* Tints lie over the solid face, so the extrusion behind it never shows through. */}
+      {tx.pending ? <View style={[StyleSheet.absoluteFill, styles.pendingBg]} /> : null}
+      {pressed || on ? <View style={[StyleSheet.absoluteFill, styles.pressedBg]} /> : null}
       {tx.pending ? <View style={styles.pendingBar} /> : null}
       <View style={styles.iconSlot}>
         <Animated.View style={slide.icon}>
@@ -365,29 +385,28 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
         {crossCurrency ? <Text style={styles.sub}>{crossCurrency}</Text> : null}
         {returned ? <Text style={[styles.sub, { color: C.green as unknown as string }]}>↩ {returned}</Text> : null}
         {tx.place || tx.lat != null ? <Text style={styles.sub}>📍 {tx.place ?? `${tx.lat!.toFixed(4)}, ${tx.lon!.toFixed(4)}`}</Text> : null}
+        {stacked ? right : null}
       </View>
-      <View style={styles.right}>
-        <View style={styles.metaRow}>
-          {tx.recurring_id ? <SymbolView name="repeat" size={12} tintColor={C.secondary} /> : null}
-          {tx.pending ? <View style={styles.pendingRow}><SymbolView name="clock" size={12} tintColor={C.orange} /><Text style={styles.pendingText}>{t("transactions.list.pending")}</Text></View> : null}
-          <Text style={styles.time}>{flat ? humanDayTime(tx.date.slice(0, 10)) : timeLabel(tx.date)}</Text>
-        </View>
-        <AmountPill minor={tx.amount_minor} currency={tx.currency} neutral={!!tx.transfer_id} />
-      </View>
+      {stacked ? null : right}
       <Animated.View style={[styles.slot, slide.chevron]} importantForAccessibility="no-hide-descendants"><SymbolView name="chevron.right" size={12} tintColor={C.tertiary} /></Animated.View>
+      </>)}
     </Pressable>
+    </View>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  sh: { fontSize: 20, fontWeight: "700", color: C.label, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.sm },
+  sh: { fontFamily: Fonts.rounded, fontSize: 20, fontWeight: "700", color: C.label, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.sm },
   sum: { color: C.secondary, fontSize: 15, paddingHorizontal: S.xl, paddingTop: 6, paddingBottom: S.sm },
-  sumVal: { fontSize: 15, fontWeight: "600" },
-  item: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, paddingHorizontal: S.md, paddingVertical: 10, backgroundColor: C.card, position: "relative", overflow: "hidden" },
-  first: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
-  last: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  sumVal: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600" },
+  // The day's card: its rows stacked on one flat face, rounded at the ends.
+  cell: { marginHorizontal: S.lg },
+  item: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.md, paddingVertical: 10, backgroundColor: C.card, position: "relative", overflow: "hidden" },
+  first: { borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
+  last: { borderBottomLeftRadius: R.card, borderBottomRightRadius: R.card },
+  pressedBg: { backgroundColor: C.fill },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  pendingBg: { backgroundColor: "rgba(255,149,0,0.10)" },
+  pendingBg: { backgroundColor: C.orangeSoft },
   pendingBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3, backgroundColor: C.orange },
   text: { flex: 1, minWidth: 0, gap: 2 },
   transferIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
@@ -395,9 +414,10 @@ const styles = themed(() => StyleSheet.create({
   sub: { fontSize: 13, color: C.secondary },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 2 },
   right: { alignItems: "flex-end", gap: 4 },
+  rightStacked: { alignItems: "flex-start", paddingTop: 4 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   pendingRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  pendingText: { fontSize: 12, fontWeight: "600", color: C.orange },
+  pendingText: { fontFamily: Fonts.rounded, fontSize: 12, fontWeight: "600", color: C.orange },
   time: { fontSize: 13, color: C.secondary },
   slot: { flexShrink: 0, width: 12, alignItems: "center" },
   // The category icon and, over it while selecting, the check circle: one fixed square either way.

@@ -6,7 +6,7 @@ import { humanDayTime, todayLocal } from "@/lib/dates";
 import { useQuery } from "@/store";
 import { TransactionList, useTransactions } from "@/components/TransactionList";
 import { Money, Chip, ChipRow, Tap } from "@/components/ui";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 import { acctName } from "@/lib/names";
 
@@ -54,6 +54,6 @@ export default function AccountScreen() {
 const styles = themed(() => StyleSheet.create({
   head: { paddingTop: S.lg, paddingBottom: S.sm, gap: 4 },
   label: { color: C.secondary, fontSize: 15, paddingHorizontal: S.xl },
-  value: { fontSize: 32, fontWeight: "700", paddingHorizontal: S.xl },
+  value: { fontFamily: Fonts.rounded, fontSize: 32, fontWeight: "700", paddingHorizontal: S.xl },
   pending: { color: C.tertiary, fontSize: 13, paddingHorizontal: S.xl, marginBottom: S.sm },
 }));

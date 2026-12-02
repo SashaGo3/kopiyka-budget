@@ -15,7 +15,7 @@ import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap } from "@/componen
 import { BillChips, BillDrag, useDropZone } from "@/components/BillDrag";
 import { usePhotoReading } from "@/lib/photoText";
 import { PersonAvatar } from "@/components/PersonAvatar";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 import { reduceMotion } from "@/lib/motion";
@@ -387,7 +387,7 @@ export default function SplitEditor() {
             {rows.map((r, i) => {
               const icon = catIcon(r.category_id);
               return (
-                <Pressable key={r.key} onPress={() => openAmount(r)} style={({ pressed }) => [styles.row, styles.divider, pressed && { opacity: 0.6 }]}
+                <Pressable key={r.key} onPress={() => openAmount(r)} style={({ pressed }) => [styles.row, styles.divider, pressed && { backgroundColor: C.fill }]}
                   accessibilityRole="button" accessibilityLabel={t("transaction.split.partA11y", { n: i + 2, amount: formatMinor(r.amount_minor, currency), currency, category: icon.cat ? catName(icon.cat) : t("transaction.split.noCategory") })}>
                   {icon.view}
                   <View style={styles.middle}>
@@ -408,7 +408,7 @@ export default function SplitEditor() {
 
             {/* Split with friends, the bill is the friends' and yours: no parts of your own on top. */}
             {friends.length ? null : (
-              <Pressable onPress={add} style={({ pressed }) => [styles.add, styles.divider, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={t("transaction.split.addPart")}>
+              <Pressable onPress={add} style={({ pressed }) => [styles.add, styles.divider, pressed && { backgroundColor: C.fill }]} accessibilityRole="button" accessibilityLabel={t("transaction.split.addPart")}>
                 <SymbolView name="plus.circle.fill" size={20} tintColor={C.tint} />
                 <ButtonText style={styles.addText}>{t("transaction.split.addPart")}</ButtonText>
               </Pressable>
@@ -421,7 +421,7 @@ export default function SplitEditor() {
             so the friends button goes, and once a friend is in, Add a part goes; it is its own
             button so the two are not read as one list. */}
         {!friends.length && !rows.length ? (
-          <Pressable onPress={openPeople} style={({ pressed }) => [styles.friendsButton, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={t("people.split.withFriends")}>
+          <Pressable onPress={openPeople} style={({ pressed }) => [styles.friendsButton, pressed && { backgroundColor: C.fill }]} accessibilityRole="button" accessibilityLabel={t("people.split.withFriends")}>
             <SymbolView name="person.2.fill" size={18} tintColor={C.tint} />
             <ButtonText style={styles.addText}>{t("people.split.withFriends")}</ButtonText>
           </Pressable>
@@ -450,7 +450,7 @@ export default function SplitEditor() {
                 const theirLines = lines.filter((b) => b.holder === f.person_id);
                 return (
                   <Zone key={f.key} holder={f.person_id} label={name}>
-                  <Pressable onPress={() => openFriendAmount(f, amount)} style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && { opacity: 0.6 }]}
+                  <Pressable onPress={() => openFriendAmount(f, amount)} style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && { backgroundColor: C.fill }]}
                     accessibilityRole="button" accessibilityLabel={t("people.split.friendA11y", { name, amount: formatMinor(amount, currency), currency })}
                     accessibilityActions={[{ name: "items", label: t("people.split.addItems") }, { name: "remove", label: t("people.split.removeFriend", { name }) }]}
                     onAccessibilityAction={(e) => (e.nativeEvent.actionName === "remove" ? remove() : openItems(f))}>
@@ -526,21 +526,21 @@ const styles = themed(() => StyleSheet.create({
   tagHint: { fontSize: 15, color: C.tint },
   // The amounts are one column: right-aligned, same width of figure, whatever sits beside them.
   right: { alignItems: "flex-end", flexShrink: 0 },
-  amount: { fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"], textAlign: "right" },
+  amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"], textAlign: "right" },
   cur: { fontSize: 15, fontWeight: "500", color: C.secondary },
   caption: { fontSize: 13, color: C.secondary },
   remove: { width: 36, alignItems: "center", justifyContent: "center" },
   items: { height: 36, borderRadius: R.pill, backgroundColor: C.fill },
   itemsOn: { backgroundColor: C.tint },
   add: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 50, paddingLeft: 5 },
-  addText: { fontSize: 17, fontWeight: "600", color: C.tint },
+  addText: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.tint },
   receipt: { flexGrow: 0, backgroundColor: C.card },
   receiptToggle: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 36 },
-  receiptToggleText: { fontSize: 15, fontWeight: "600", color: C.tint },
+  receiptToggleText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", color: C.tint },
   itemsText: { fontSize: 15, color: C.secondary },
   equal: { flexDirection: "row", alignItems: "center", gap: 3 },
   suggest: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 44, paddingHorizontal: S.md, borderRadius: R.pill, backgroundColor: C.card, alignSelf: "center" },
-  suggestText: { fontSize: 17, fontWeight: "600", color: C.tint, flexShrink: 1 },
+  suggestText: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.tint, flexShrink: 1 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingHorizontal: S.xs, paddingBottom: 6 },
   headerText: { fontSize: 15, color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
   friendsButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 50, borderRadius: R.md, backgroundColor: C.card },
@@ -550,5 +550,5 @@ const styles = themed(() => StyleSheet.create({
   tip: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-end", marginRight: S.xs, minHeight: 30 },
   tipText: { fontSize: 13, color: C.secondary, textAlign: "right", marginRight: S.xs },
   totalRight: { flexDirection: "row", alignItems: "center", gap: 6 },
-  totalAmount: { fontSize: 26, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
+  totalAmount: { fontFamily: Fonts.rounded, fontSize: 26, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
 }));

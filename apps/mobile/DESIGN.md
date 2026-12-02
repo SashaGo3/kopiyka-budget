@@ -44,7 +44,7 @@ are drawn exactly as chosen (`iconFill`, `CategoryIcon`).
 ## 3. Type: one scale, iOS's own
 
 `Type` in `theme.ts`: `largeTitle 34`, `title 22`, `title3 20`, `headline 17/600`, `body 17`,
-`callout 15/500`, `footnote 13`, `caption 12/600`, `caption2 11/700`. That is the whole scale for
+`callout 15/600`, `footnote 13`, `caption 12/600`, `caption2 11/700`. That is the whole scale for
 reading text. 14, 16, 18 and 19 are not on it (all moved onto it on 2026-11-18). Display numbers
 (the keypad's keys, a sheet's hero amount, 26–54) are drawn larger on purpose and are the only
 sizes off the scale.
@@ -115,11 +115,16 @@ The user's standing rule, and `test/buttons.test.ts` holds buttons to it.
 | The main action | `BigButton` or `ConfirmBar`. One per screen |
 | Choices | `Chip` in `ChipRow` (wrapping) or `ChipGrid` (fixed cells), `Segmented` for 2–4 modes |
 | Delete | `DeleteRow` under the confirm bar, plus a confirmation or an undo |
-| Anything pressable with a shape of its own | `Raised` (`src/kit/Raised.tsx`) — never a hand-drawn shadow |
+| Anything pressable with a shape of its own | `Raised flat` (`src/kit/Raised.tsx`); `Raised` without `flat` only for the main action (rule 11) |
 | A card | `Card` / `Surface` (`src/kit/Surface.tsx`) |
 | A round symbol button | `IconButton` |
 | An on/off | `Switch` (`src/kit/Switch.tsx`, via `ToggleRow`) — never React Native's |
 | An alert or an action sheet | `Alert` / `ActionSheetIOS` from `@/kit/Dialog` — same signatures as React Native's, drawn by `DialogHost` |
+| A day, a time | `DayCalendar` (`/pick/date`), `TimeWheel` (`/pick/time`), `RangeCalendar` for a span — never SwiftUI's `DatePicker` |
+| A value on a scale | `Slider` (`src/kit/Slider.tsx`): the thumb moves on the UI thread, a tick per step, adjustable for VoiceOver |
+| A text field | `Field` (`src/kit/Field.tsx`): a recessed well, the system's input inside it; `icon` for a search, `trailing` for a spinner |
+| A sheet's Save or Done | `ModalHeader` / `PickerHeader` draw it as a raised accent pill; Cancel stays a text link |
+| A card of rows (a day of transactions) | rows on one flat face, rounded at the ends; tints (pending, pressed) lie over the face |
 | The tab bar | `TabBar` (`src/kit/TabBar.tsx`), set in `app/(tabs)/_layout.tsx` |
 | Money | `Money`, `AmountPill` (red/green/orange wash), `StatPair` for the two totals |
 | A category, tag or person | `CategoryIcon` / `CategoryIconStack`, `TagPill`, `PersonAvatar` |
@@ -145,20 +150,20 @@ The user's standing rule, and `test/buttons.test.ts` holds buttons to it.
   `OWN_SIDES` there: a `SheetFrame` sheet pads only its top, so the keypad keeps the full width. Never do symmetric math on
   insets (`width - insets.left * 2`), and branch on the window's width, never on the device.
 
-- **Glass is for what stays put.** A `Glass` view under an `entering` animation starts at opacity 0
-  and is drawn with no material at all — bare text over the screen. A toast, a banner or anything else
-  that fades in takes a solid background (`C.card`, a hairline, `Elevation`). `test/layout.test.ts`
-  holds both this and the card inset.
+- **Anything that fades in has a solid background** (`C.card`, a hairline): a toast or a banner over
+  the screen. `test/layout.test.ts` holds the card inset.
 - **A new or reworked screen is looked at before it is handed over**: screenshots in light and dark
   and at the largest text size. Typecheck and tests cannot see an edge a row runs into.
 
 ## 9. Dynamic Type
 
-Text scales with the phone's setting. Do not switch it off (`allowFontScaling={false}` is for glyphs
-that are drawings: an emoji icon, initials in an avatar, a logo). A `maxFontSizeMultiplier` belongs
-only on chrome with no room to grow (header actions, badges, keypad keys: `1.3`). Content (row
-titles, amounts, notes) is never capped below `2`. WCAG 1.4.4 asks for 200 %, and the amount is the
-one thing every screen is for.
+Text scales with the phone's setting, **up to Accessibility Medium (about 1.8×)**: anything larger
+is drawn at that size (`native/KPTextSize.swift`, the one value React Native reads). At the three
+largest sizes (2.6–3.6×) no row could hold its words, and the user chose a layout that holds over
+those sizes (2026-12-02). Do not switch scaling off (`allowFontScaling={false}` is for glyphs that are
+drawings: an emoji icon, initials in an avatar, a logo). A `maxFontSizeMultiplier` belongs only on
+chrome with no room to grow (header actions, badges, keypad keys: `1.3`). From `useLargeText()`
+(1.6× and up) a row puts its amount under its title instead of beside it.
 
 Check a new screen at the largest accessibility size, in light and dark (CONTRIBUTING.md).
 
@@ -173,29 +178,33 @@ Check a new screen at the largest accessibility size, in light and dark (CONTRIB
   Springs do not bounce. Repeating motion appears only while something is truly in progress.
 - **Motion is never the only signal.** Whatever animates also leaves a colour, an icon or a word behind.
 
-## 11. Raised, like the icon
+## 11. Flat and quiet; raised only for what commits
 
-The app icon is a rounded К casting a hard, unblurred shadow down and to the right, in a shade of its
-own colour taken towards the page. Everything you press, and every card, is drawn the same way:
-a face over a solid extrusion (`Raised`, `Surface`, `src/kit/`).
+The app icon is a rounded К casting a hard, unblurred shadow down and to the right. That extrusion is
+the app's accent, and like the accent colour it is spent sparingly: a screen where every card and chip
+cast one read as clutter (2026-12-02). So almost everything is flat, and only a few things are raised.
 
+- **Raised** (`Raised`, a face over a solid extrusion): the screen's one main action (`BigButton`,
+  `ConfirmBar`'s Save, Log, onboarding's Continue), a sheet's Save or Done in its header, the tab bar,
+  and a dialog floating over everything (`Surface raised`).
+- **Flat** (`Raised flat`, `Surface`): every card, chip, pill, segment, keypad key, round button and
+  banner. A flat control dims while pressed (`FLAT_PRESSED_OPACITY`); a card is set apart from the page
+  by its colour alone. Flat is also the cheap path: a plain `Pressable`, no animation state per
+  instance, one view instead of two.
+- **No blur, no glass.** A blur under a scrolling list is drawn again on every frame; the fade behind a
+  bottom bar is a plain gradient to the page colour.
 - **The extrusion is a View, never an iOS shadow.** `shadowRadius` re-renders offscreen on every
-  frame something moves; a solid layer is one more rectangle. `Elevation` stays for glass chrome only.
-- **How far:** `Extrude.control` (3, 4) for chips, keys and small buttons, `Extrude.card` (4, 5) for
-  cards and the tab bar, `Extrude.hero` (5, 6) for the one main action. Leave that much room to the
-  right and below (a `ScrollView` of chips needs `paddingBottom`), or the extrusion is clipped.
+  frame something moves; a solid layer is one more rectangle.
+- **How far:** `Extrude.control` (3, 4) for a header's pill, `Extrude.card` (4, 5) for the tab bar
+  and a dialog, `Extrude.hero` (5, 6) for the main action. Leave that much room to the right and below.
 - **What colour:** `C.deep` under anything filled with the accent, `C.edge` under everything else,
-  `C.line` to outline a surface. None of them ever carries text (`packages/core/src/themeColors.ts`
-  tests that they stand off the page in every theme).
-- **Cards stay put, controls sink.** Pressed, a control's face slides into its extrusion (90 ms in,
-  160 ms out, a transform on the UI thread). Under Reduce Motion it dims instead. A card's
-  extrusion never moves: that is how a card reads as something to read and a control as something
-  to press.
-- **Placement goes on the wrapper.** `Raised` and `Surface` split `style`: margins, flex and size
-  place the wrapper, everything else draws the face (`splitPlacement`), so a `marginHorizontal`
-  never pulls a face off its extrusion.
-- **Money and titles in SF Rounded** (`Fonts.rounded`, 800), like the icon's letter; reading text
-  stays in SF Pro.
+  `C.line` to outline a surface. None of them ever carries text (`packages/core/src/themeColors.ts`).
+- **Pressed, a raised control sinks** into its extrusion (90 ms in, 160 ms out, a transform on the UI
+  thread); under Reduce Motion it dims instead.
+- **Placement goes on the wrapper.** A raised `Raised` or `Surface` splits `style`: margins, flex and
+  size place the wrapper, everything else draws the face (`splitPlacement`).
+- **SF Rounded for titles, numbers and the words on buttons** (`Fonts.rounded`, the `Type` roles
+  from `callout` up, screen titles through `headerTitleFonts`); reading text stays in SF Pro.
 - **UIKit's own controls are not used where the kit has one.** `test/kit/dialog.test.ts` fails on
   a React Native `Alert`, `ActionSheetIOS` or `Switch` imported outside `src/kit`. What iOS does
   better underneath stays native: sheet presentation, text input and the keyboard, SF Symbols,

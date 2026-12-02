@@ -40,12 +40,12 @@
     "incomeTitle": "Income is approximate",
     "expensesTitle": "Expenses are approximate",
     "at": {
-      "message": "{amount} {currency} at {rate}",
-      "note": "One converted amount and the rate used."
+      "message": "{amount} {currency} at {rate} ≈ {converted}",
+      "note": "One converted amount, the rate used and what it came to in the total's currency."
     },
     "noRate": "{amount} {currency} — no rate yet",
-    "incomeBody": "{lines}\n\nConverted into {currency} at today''s rate. Everything else in this income total was already in {currency}.",
-    "expensesBody": "{lines}\n\nConverted into {currency} at today''s rate. Everything else in this expenses total was already in {currency}.",
+    "incomeBody": "{lines}\n\nConverted into {currency} at today''s rate.",
+    "expensesBody": "{lines}\n\nConverted into {currency} at today''s rate.",
     "show": "Show them"
   },
   "empty": {

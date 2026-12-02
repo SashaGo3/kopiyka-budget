@@ -19,6 +19,8 @@ export type ExtrudeSize = keyof typeof EXTRUDE;
 /** Press timing (DESIGN.md rule 10: feedback 70–240 ms, no bounce). */
 export const PRESS_IN_MS = 90;
 export const PRESS_OUT_MS = 160;
+/** What a flat control dims to while pressed (the same as `Tap`'s answer, a little lighter on a filled face). */
+export const FLAT_PRESSED_OPACITY = 0.6;
 /** What a press dims the face to under Reduce Motion, where nothing travels. */
 export const REDUCED_PRESS_OPACITY = 0.72;
 

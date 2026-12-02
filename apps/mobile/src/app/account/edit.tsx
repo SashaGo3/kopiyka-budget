@@ -10,7 +10,7 @@ import { db } from "@/db";
 import { mutate } from "@/store";
 import { Keypad, CalcLine, ConfirmBar, evalPartial } from "@/components/Keypad";
 import { Chip, SheetFrame, Subtle, Tap, Title, ChipRow, DeleteRow, accountIcon } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { currencyName } from "@/lib/currencies";
 import { getCurrentAccount, setCurrentAccount } from "@/lib/settings";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
@@ -199,5 +199,5 @@ const styles = themed(() => StyleSheet.create({
   corner: { position: "absolute", top: S.md, right: S.md, width: 34, height: 34, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center", zIndex: 1 },
   top: { paddingHorizontal: S.xl, paddingTop: S.xl, paddingBottom: S.md, gap: 4 },
   balanceLabel: { fontSize: 13, color: C.secondary, marginTop: S.sm },
-  balance: { fontSize: 34, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
+  balance: { fontFamily: Fonts.rounded, fontSize: 34, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
 }));

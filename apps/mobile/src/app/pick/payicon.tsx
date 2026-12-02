@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Field } from "@/kit/Field";
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TextInput, View } from "react-native";
 import { Tap } from "@/components/ui";
 import { router, useLocalSearchParams } from "expo-router";
@@ -6,7 +7,7 @@ import { SymbolView, type SFSymbol } from "expo-symbols";
 import { ICON_CATALOG, guessLogo, searchIcons, searchLogos, type Logo } from "@kopiyka/core";
 import { resolvePick } from "@/store/pick";
 import { LogoTile } from "@/components/PaymentIcon";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { domainOf, domainsIn, siteIcon } from "@/lib/siteIcon";
 import { iconFromPhotos } from "@/lib/iconImage";
 import { t } from "@/i18n";
@@ -125,10 +126,7 @@ export default function PickPaymentIcon() {
       contentContainerStyle={{ paddingHorizontal: S.lg, paddingBottom: 60 }}
       ListHeaderComponent={
         <View>
-          <View style={styles.search}>
-            <SymbolView name="magnifyingglass" size={16} tintColor={C.tertiary} />
-            <TextInput value={q} onChangeText={setQ} placeholder={t("pick.payIcon.search")} placeholderTextColor={C.tertiary} style={styles.input} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel={t("pick.payIcon.search")} />
-          </View>
+          <Field icon="magnifyingglass" wrapStyle={styles.search} value={q} onChangeText={setQ} placeholder={t("pick.payIcon.search")} style={styles.input} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel={t("pick.payIcon.search")} />
           {!ql ? (
             <>
               {option(guess ? t("pick.payIcon.automaticFound", { name: guess.title }) : t("pick.automatic"), "",
@@ -178,7 +176,7 @@ const styles = themed(() => StyleSheet.create({
   optText: { flex: 1, fontSize: 17, color: C.label },
   hint: { fontSize: 13, color: C.secondary },
   headRow: { flexDirection: "row", alignItems: "center", gap: S.sm, marginTop: S.sm, marginBottom: S.xs },
-  group: { fontSize: 13, fontWeight: "600", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
+  group: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "600", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
   row: { flexDirection: "row", gap: 6 },
   cell: { flex: 1, aspectRatio: 1, maxWidth: 42, minHeight: 40, borderRadius: 10, backgroundColor: C.card, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent", marginBottom: 6 },
   picture: { width: 26, height: 26, borderRadius: 7 },

@@ -3,7 +3,7 @@ import { Alert } from "@/kit/Dialog";
 import { Stack, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Card, Row, SectionHeader } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { AUTOMATION_MIN_IOS, AUTOMATION_SUPPORTED, IOS_VERSION } from "@/constants/features";
 import { t, useLanguage } from "@/i18n";
 import { guideImages } from "@/lib/guideImages";
@@ -103,7 +103,7 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   step: { flexDirection: "row", alignItems: "flex-start", gap: S.md, paddingHorizontal: S.lg, paddingVertical: S.md },
   num: { width: 24, height: 24, borderRadius: R.sm, backgroundColor: C.tint, alignItems: "center", justifyContent: "center" },
-  numText: { color: C.onTint, fontSize: 13, fontWeight: "600" },
+  numText: { fontFamily: Fonts.rounded, color: C.onTint, fontSize: 13, fontWeight: "600" },
   stepTitle: { color: C.label, fontSize: 17 },
   stepSub: { color: C.secondary, fontSize: 13, marginTop: 2, lineHeight: 18 },
   picsContent: { gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.xs, paddingBottom: S.lg },

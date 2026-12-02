@@ -9,7 +9,7 @@ import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { Collapsible } from "@/components/Collapsible";
 import { Card, Empty, Money, Row, ScreenNote, SectionHeader, Tap, ButtonText } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { t } from "@/i18n";
 import { acctName } from "@/lib/names";
@@ -188,7 +188,7 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   disabled: { opacity: 0.45 },
   counts: { fontSize: 13, color: C.secondary, paddingHorizontal: S.xl, marginBottom: S.sm },
-  link: { color: C.tint, fontSize: 15, fontWeight: "600" },
+  link: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600" },
   members: { backgroundColor: C.bgGrouped, paddingLeft: S.lg },
   editGroup: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 44, paddingHorizontal: S.lg },
   stack: { width: 30, height: 30 },
@@ -198,6 +198,6 @@ const styles = themed(() => StyleSheet.create({
   summary: { paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.sm, gap: S.sm },
   summaryRow: { flexDirection: "row", gap: S.xl },
   summaryItem: { gap: 1 },
-  summaryMoney: { fontSize: 20, fontWeight: "700" },
+  summaryMoney: { fontFamily: Fonts.rounded, fontSize: 20, fontWeight: "700" },
   summaryLabel: { fontSize: 12, color: C.tertiary },
 }));

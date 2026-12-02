@@ -68,7 +68,7 @@ function AnimatedKey({ on, onPress, onLongPress, style, a11y, a11yState, fill, c
   a11y: string; a11yState?: { selected?: boolean; disabled?: boolean }; children: ReactNode;
 }) {
   return (
-    <Raised onPress={onPress} onLongPress={onLongPress} tone={on ? "accent" : "plain"} radius={R.md}
+    <Raised flat onPress={onPress} onLongPress={onLongPress} tone={on ? "accent" : "plain"} radius={R.md}
       style={[style, fill && { flex: 1 }]} accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={a11yState}>
       {children}
     </Raised>
@@ -123,7 +123,7 @@ export const Keypad = memo(function Keypad({ value, onChange, extra, extra2, all
   return (
     <View style={[styles.wrap, fill && { flex: 1 }]}>
       <View style={styles.ops}>
-        {OPS.map((o) => <Raised key={o} onPress={() => press(o)} accessibilityRole="button" accessibilityLabel={o === "÷" ? t("keypad.divide") : o === "×" ? t("keypad.multiply") : o === "−" ? t("keypad.subtract") : t("keypad.add")} radius={R.md} style={[styles.op, shortOp]}><Text style={styles.opText} maxFontSizeMultiplier={1.3}>{o}</Text></Raised>)}
+        {OPS.map((o) => <Raised flat key={o} onPress={() => press(o)} accessibilityRole="button" accessibilityLabel={o === "÷" ? t("keypad.divide") : o === "×" ? t("keypad.multiply") : o === "−" ? t("keypad.subtract") : t("keypad.add")} radius={R.md} style={[styles.op, shortOp]}><Text style={styles.opText} maxFontSizeMultiplier={1.3}>{o}</Text></Raised>)}
       </View>
       {GRID.map((row, i) => (
         <View key={i} style={[styles.row, fill && styles.fillRow]}>
@@ -131,7 +131,7 @@ export const Keypad = memo(function Keypad({ value, onChange, extra, extra2, all
             if (k === "extra") {
               if (!extra) return <View key="extra" style={[styles.key, short, fill && styles.fillKey, { flex: 2.08, backgroundColor: "transparent" }]} />;
               const main = (
-                <Raised key="extra" onPress={extra.onPress} accessibilityRole="button" accessibilityLabel={extra.a11y ?? extra.label} radius={R.md}
+                <Raised flat key="extra" onPress={extra.onPress} accessibilityRole="button" accessibilityLabel={extra.a11y ?? extra.label} radius={R.md}
                   tone={extra.active && !extra.color ? "accent" : "plain"}
                   style={[styles.key, short, styles.extra, extra2 && { flex: 1 }, extra.active && (extra.color ? [styles.extraActive, { borderColor: extra.color }] : styles.extraActive)]}>
                   <SymbolView name={extra.icon} size={17} tintColor={extra.active ? extra.color ?? C.onTint : C.tint} />
@@ -142,7 +142,7 @@ export const Keypad = memo(function Keypad({ value, onChange, extra, extra2, all
               return (
                 <View key="extra" style={[styles.key, short, { flex: 2.08, backgroundColor: "transparent", flexDirection: "row", gap: S.sm }]}>
                   {main}
-                  <Raised onPress={extra2.onPress} accessibilityRole="button" accessibilityLabel={extra2.a11y} radius={R.md} tone={extra2.active ? "accent" : "plain"}
+                  <Raised flat onPress={extra2.onPress} accessibilityRole="button" accessibilityLabel={extra2.a11y} radius={R.md} tone={extra2.active ? "accent" : "plain"}
                     style={[styles.key, short, styles.small, extra2.active && styles.smallActive]}>
                     <SymbolView name={extra2.icon} size={20} tintColor={extra2.active ? C.onTint : C.tint} />
                     {extra2.badge ? <Text style={[styles.smallBadge, extra2.active && { color: C.onTint }]}>{extra2.badge}</Text> : null}
@@ -222,7 +222,7 @@ const styles = themed(() => StyleSheet.create({
   wrap: { gap: S.sm, paddingHorizontal: S.md },
   ops: { flexDirection: "row", gap: S.sm },
   op: { flex: 1, minHeight: 36, alignItems: "center", justifyContent: "center" },
-  opText: { fontSize: 20, color: C.tint, fontWeight: "600" },
+  opText: { fontFamily: Fonts.rounded, fontSize: 20, color: C.tint, fontWeight: "600" },
   calc: { fontSize: 15, color: C.secondary, fontVariant: ["tabular-nums"], minHeight: 20, textAlign: "center" },
   row: { flexDirection: "row", gap: S.sm },
   keySlot: { flex: 1 },
@@ -234,8 +234,8 @@ const styles = themed(() => StyleSheet.create({
   caret: { fontWeight: "200" },
   keyText: { fontSize: 27, fontWeight: "700", fontFamily: Fonts.rounded, color: C.label, fontVariant: ["tabular-nums"] },
   fnText: { fontSize: 22 },
-  clear: { color: C.orange, fontWeight: "600" },
-  dotText: { color: C.onTint, fontWeight: "700" },
+  clear: { fontFamily: Fonts.rounded, color: C.orange, fontWeight: "600" },
+  dotText: { fontFamily: Fonts.rounded, color: C.onTint, fontWeight: "700" },
   // A category's name has about 90 pt beside the tags key: three lines, a smaller icon and a tighter
   // gap let "Ресторани та кафе" read whole instead of shrinking until it clips.
   extra: { flex: 2.08, flexDirection: "row", borderWidth: 1.5, borderStyle: "dashed", borderColor: C.tint, gap: S.xs, paddingHorizontal: S.sm },
@@ -244,8 +244,8 @@ const styles = themed(() => StyleSheet.create({
   extraText: { ...Type.callout, color: C.tint, fontWeight: "600", flexShrink: 1 },
   small: { flex: 0, width: 50, borderWidth: 1.5, borderStyle: "dashed", borderColor: C.tint, flexDirection: "row", gap: 2 },
   smallActive: { borderStyle: "solid" },
-  smallBadge: { fontSize: 13, fontWeight: "700", color: C.tint },
+  smallBadge: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "700", color: C.tint },
   confirm: { marginHorizontal: S.md, minHeight: 56, paddingVertical: 8, alignItems: "center", justifyContent: "center", gap: 1 },
   confirmAmount: { alignSelf: "stretch", textAlign: "center", paddingHorizontal: S.md, color: "white", fontSize: 20, fontWeight: "800", fontFamily: Fonts.rounded, fontVariant: ["tabular-nums"] },
-  confirmLabel: { color: "rgba(255,255,255,0.85)", fontSize: 13, fontWeight: "600" },
+  confirmLabel: { fontFamily: Fonts.rounded, color: "rgba(255,255,255,0.85)", fontSize: 13, fontWeight: "600" },
 }));

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, type ColorValue } from "react-native";
 import { router } from "expo-router";
 import type { SFSymbol } from "expo-symbols";
-import { Host, Slider } from "@expo/ui/swift-ui";
+import { Slider } from "@/kit/Slider";
 import {
   accountBalanceMinor, categoryImportance, categorySpend, convertMinor, depositIn, depositOf, crossoverYear, currencyDecimals, doublingYears, formatMinor, freedomNumber, futureInputs, getRow, growth, listRows, monthAfter, monthsToTarget,
   moneyPace, mortgage, numberFormat, paceIn, parseInsightParams, periodWindows, realValue, roundNice, save, type Category, type FutureInputs, type Insight, type MoneyPace,
@@ -12,7 +12,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { Card, Chip, ProgressBar, Row, SectionHeader, ToggleRow } from "@/components/ui";
 import { Legend, LineChart, StackChart } from "@/components/FutureChart";
 import { Siriusia, SiriusiaSays, type SiriusiaMood } from "@/components/Siriusia";
-import { C, S, themed, themeHue } from "@/constants/theme";
+import { C, S, themed, themeHue, Fonts } from "@/constants/theme";
 import { monthPill, todayLocal } from "@/lib/dates";
 import { getPeriodStartDay } from "@/lib/period";
 import { acctName, catName } from "@/lib/names";
@@ -641,37 +641,15 @@ function SliderRow({ label, value, min, max, step, format, onChange, onCommit, f
   label: string; value: number; min: number; max: number; step: number; format: (v: number) => string;
   onChange: (v: number) => void; onCommit: (v: number) => void; first?: boolean;
 }) {
-  const [v, setV] = useState(value);
-  const latest = useRef(value);
-  const [dragging, setDragging] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Only a value the thumb actually moved to is written: a touch that moved nothing writes nothing.
-  const moved = useRef(false);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  const shown = dragging ? v : value;
-  const snap = (x: number) => Math.min(max, Math.max(min, Math.round(x / step) * step));
-  const done = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    if (moved.current && latest.current !== value) onCommit(latest.current);
-    moved.current = false;
-  };
+  // The kit's slider tells apart moving (every step, for the chart) and letting go (written once);
+  // a touch that moved nothing writes nothing.
   return (
     <View style={[styles.slider, !first && styles.divider]}>
       <View style={styles.sliderTop}>
         <Text style={styles.sliderLabel}>{label}</Text>
-        <Text style={styles.sliderValue}>{format(shown)}</Text>
+        <Text style={styles.sliderValue}>{format(value)}</Text>
       </View>
-      <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
-        <Slider value={shown} min={min} max={max} step={step}
-          onValueChange={(x) => {
-            const s = snap(x); latest.current = s; moved.current = true; setV(s); setDragging(true); onChange(s);
-            // Written when the thumb is let go; and in case that is never reported, once it rests.
-            if (timer.current) clearTimeout(timer.current);
-            timer.current = setTimeout(() => { done(); setDragging(false); }, 800);
-          }}
-          onEditingChanged={(editing) => { if (editing) setDragging(true); else { done(); setDragging(false); } }} />
-      </Host>
+      <Slider value={value} min={min} max={max} step={step} onChange={onChange} onCommit={onCommit} accessibilityLabel={label} accessibilityValueText={format(value)} />
     </View>
   );
 }
@@ -680,7 +658,7 @@ function SliderRow({ label, value, min, max, step, format, onChange, onCommit, f
 const styles = themed(() => StyleSheet.create({
   cardRow: { flexDirection: "row", alignItems: "center", gap: S.md },
   sub: { fontSize: 13, color: C.secondary },
-  big: { fontSize: 26, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
+  big: { fontFamily: Fonts.rounded, fontSize: 26, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
   line: { fontSize: 13, color: C.secondary, marginTop: 2 },
   tabs: { gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.md },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: S.sm, paddingHorizontal: S.lg },
@@ -688,11 +666,11 @@ const styles = themed(() => StyleSheet.create({
   hint: { color: C.secondary, fontSize: 13, paddingHorizontal: S.xl, marginTop: S.lg },
   link: { color: C.tint, fontSize: 17 },
   value: { fontSize: 17, color: C.secondary },
-  teaser: { fontSize: 17, fontWeight: "600", color: C.label },
-  amount: { fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
-  amountBig: { fontSize: 17, fontWeight: "700" },
+  teaser: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },
+  amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
+  amountBig: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700" },
   slider: { paddingHorizontal: S.lg, paddingTop: 10, paddingBottom: 6 },
   sliderTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   sliderLabel: { fontSize: 15, color: C.label, flex: 1 },
-  sliderValue: { fontSize: 15, fontWeight: "600", color: C.tint, fontVariant: ["tabular-nums"] },
+  sliderValue: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", color: C.tint, fontVariant: ["tabular-nums"] },
 }));

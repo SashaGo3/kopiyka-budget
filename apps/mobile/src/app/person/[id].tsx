@@ -9,7 +9,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { Card, Empty, Money, SectionHeader, Tap, ButtonText } from "@/components/ui";
 import { offerUndo } from "@/lib/undo";
 import { PersonAvatar } from "@/components/PersonAvatar";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime, localIso } from "@/lib/dates";
 import { t } from "@/i18n";
 
@@ -188,10 +188,10 @@ const styles = themed(() => StyleSheet.create({
   balance: { alignItems: "center", paddingHorizontal: S.lg, paddingVertical: S.xs, borderRadius: R.card },
   balanceOn: { backgroundColor: C.fill },
   balanceLabel: { fontSize: 13, color: C.secondary },
-  balanceMoney: { fontSize: 34, fontWeight: "700" },
+  balanceMoney: { fontFamily: Fonts.rounded, fontSize: 34, fontWeight: "700" },
   actions: { flexDirection: "row", gap: S.sm, paddingHorizontal: S.lg, marginBottom: S.md },
   action: { flex: 1, alignItems: "center", gap: 4, paddingVertical: S.md, borderRadius: R.card, backgroundColor: C.card, minHeight: 64 },
-  actionText: { fontSize: 13, fontWeight: "600", color: C.tint },
+  actionText: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "600", color: C.tint },
   // The card has no padding of its own (Row brings its own): a line keeps the same inset as a Row.
   line: { flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: S.md, paddingHorizontal: S.lg, minHeight: 56 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
@@ -199,7 +199,7 @@ const styles = themed(() => StyleSheet.create({
   lineTitle: { fontSize: 17, color: C.label },
   lineSub: { fontSize: 13, lineHeight: 18, color: C.secondary },
   lineRight: { alignItems: "flex-end", gap: 2 },
-  lineMoney: { fontSize: 17, fontWeight: "600" },
+  lineMoney: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600" },
   after: { fontSize: 12, color: C.tertiary, fontVariant: ["tabular-nums"] },
   plain: { minHeight: 48, justifyContent: "center", paddingHorizontal: S.lg },
   plainText: { fontSize: 17, color: C.tint },

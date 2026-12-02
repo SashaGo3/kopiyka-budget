@@ -5,7 +5,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-g
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { currencyDecimals, numberFormat } from "@kopiyka/core";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 
 /**
@@ -270,7 +270,7 @@ const styles = themed(() => StyleSheet.create({
   grid: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: C.separator },
   axisMax: { position: "absolute", right: 0, fontSize: 11, color: C.secondary, fontVariant: ["tabular-nums"] },
   target: { position: "absolute", left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: "dashed", opacity: 0.8 },
-  targetLabel: { position: "absolute", left: 0, fontSize: 11, fontWeight: "600" },
+  targetLabel: { fontFamily: Fonts.rounded, position: "absolute", left: 0, fontSize: 11, fontWeight: "600" },
   rule: { position: "absolute", left: 0, top: 0, width: 1, backgroundColor: C.secondary },
   dot: { position: "absolute", left: 0, top: 0, width: 8, height: 8, borderRadius: 4, borderWidth: 2, backgroundColor: C.card },
   band: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: C.fill, borderRadius: 3 },

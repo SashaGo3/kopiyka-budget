@@ -8,7 +8,7 @@ import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { db } from "@/db";
 import { Keypad, CalcLine, ConfirmBar, evalPartial } from "@/components/Keypad";
 import { SheetFrame, Subtle, Title, Tap } from "@/components/ui";
-import { C, R, S, Type, themed } from "@/constants/theme";
+import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { addPastTravel, nameDay, startTravel, tripCurrency, withNameDay } from "@/lib/travel";
 import { errorText } from "@/lib/errors";
 import { nextDay } from "@/lib/filters";
@@ -197,14 +197,14 @@ export default function TravelStart() {
 
 const styles = themed(() => StyleSheet.create({
   people: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 44 },
-  peopleLabel: { fontSize: 15, fontWeight: "600", color: C.tint },
+  peopleLabel: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", color: C.tint },
   peopleNames: { flex: 1, fontSize: 15, color: C.secondary, textAlign: "right" },
   top: { paddingHorizontal: S.xl, paddingTop: S.xl, paddingBottom: S.xs, gap: 4 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: S.sm },
-  input: { flex: 1, fontSize: 22, fontWeight: "600", color: C.label, paddingVertical: S.sm },
+  input: { fontFamily: Fonts.rounded, flex: 1, fontSize: 22, fontWeight: "600", color: C.label, paddingVertical: S.sm },
   amountRow: { flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: S.xs },
-  amount: { fontSize: 44, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"], flexShrink: 1 },
+  amount: { fontFamily: Fonts.rounded, fontSize: 44, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"], flexShrink: 1 },
   addDate: { ...Type.callout, color: C.tint },
-  cur: { fontSize: 17, color: C.secondary, fontWeight: "600" },
+  cur: { fontFamily: Fonts.rounded, fontSize: 17, color: C.secondary, fontWeight: "600" },
   curPill: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: C.fill, borderRadius: R.card, paddingHorizontal: 10, paddingVertical: 4 },
 }));

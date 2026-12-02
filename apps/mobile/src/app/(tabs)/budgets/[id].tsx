@@ -8,7 +8,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { ButtonText, Card, CategoryIcon, CategoryIconStack, Empty, Money, ProgressBar, Row, SectionHeader, Tap } from "@/components/ui";
 import { HistoryChart } from "@/components/HistoryChart";
 import { PeriodPill } from "@/components/PeriodPill";
-import { R, C, S, themed } from "@/constants/theme";
+import { R, C, S, themed, Fonts } from "@/constants/theme";
 import { todayLocal } from "@/lib/dates";
 import { anchorDay, currentPeriod, getPeriodStartDay, periodContaining, shiftPeriod, usePeriod } from "@/lib/period";
 import { getBudgetScope } from "@/lib/settings";
@@ -169,11 +169,11 @@ const styles = themed(() => StyleSheet.create({
   pills: { flexDirection: "row", paddingHorizontal: S.lg },
   card: { marginHorizontal: S.lg, backgroundColor: C.card, borderRadius: R.card, padding: S.lg, gap: 6 },
   head: { flexDirection: "row", alignItems: "center", gap: S.sm, marginBottom: S.xs },
-  name: { flexShrink: 1, fontSize: 17, fontWeight: "600", color: C.label },
-  big: { fontSize: 30, fontWeight: "700", color: C.label },
+  name: { fontFamily: Fonts.rounded, flexShrink: 1, fontSize: 17, fontWeight: "600", color: C.label },
+  big: { fontFamily: Fonts.rounded, fontSize: 30, fontWeight: "700", color: C.label },
   sub: { fontSize: 13, color: C.secondary },
   line: { fontSize: 15, color: C.label, marginTop: 2 },
-  amount: { fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
+  amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   hint: { color: C.secondary, fontSize: 13, paddingHorizontal: S.xl, marginTop: S.sm },
   empty: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl },

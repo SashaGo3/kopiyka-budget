@@ -13,7 +13,7 @@ export const IconButton = memo(function IconButton({ icon, label, onPress, accen
 }) {
   const tone = accent ? "accent" : "plain";
   return (
-    <Raised onPress={onPress} disabled={disabled} tone={tone} radius={R.pill} haptic="light"
+    <Raised flat onPress={onPress} disabled={disabled} tone={tone} radius={R.pill} haptic="light"
       accessibilityRole="button" accessibilityLabel={label}
       style={[styles.face, { width: size, height: size }, style]}>
       <View style={styles.center}><SymbolView name={icon} size={Math.round(size * 0.42)} tintColor={raisedText(tone)} /></View>

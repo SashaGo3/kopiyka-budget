@@ -5,7 +5,7 @@ import { Stack, useFocusEffect } from "expo-router";
 import { File, Paths } from "expo-file-system";
 import { SymbolView } from "expo-symbols";
 import { Card, Empty, Row, SectionHeader, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { dayMonth, todayLocal } from "@/lib/dates";
 import { t } from "@/i18n";
 import { clearParseLog, parseLogCsv, readParseLog, type ParseEntry, type ParseOutcome } from "@/lib/parselog";
@@ -109,9 +109,9 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   head: { flexDirection: "row", alignItems: "center", gap: S.sm },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: R.sm },
-  badgeText: { fontSize: 12, fontWeight: "700" },
+  badgeText: { fontFamily: Fonts.rounded, fontSize: 12, fontWeight: "700" },
   when: { flex: 1, color: C.secondary, fontSize: 13 },
-  amount: { color: C.label, fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  amount: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
   text: { color: C.label, fontSize: 15, lineHeight: 19 },
   detail: { gap: 3, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   why: { color: C.secondary, fontSize: 13, fontStyle: "italic" },

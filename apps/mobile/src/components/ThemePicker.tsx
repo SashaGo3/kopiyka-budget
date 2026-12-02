@@ -5,7 +5,7 @@ import { THEMES, THEME_IDS, type ThemeId, type ThemeSide } from "@kopiyka/core";
 import { Image } from "expo-image";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { ButtonText, Card, Segmented, Tap } from "@/components/ui";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { getAppIcon, setAppIcon } from "@/lib/bridge";
 import { getTheme, switchAppearance, switchTheme, useAppearance, type AppearanceChoice, type TapPoint } from "@/lib/theme";
 import { t } from "@/i18n";
@@ -181,5 +181,5 @@ const styles = themed(() => StyleSheet.create({
   nameBox: { flex: 1 },
   name: { fontSize: 17, color: C.label },
   nameOver: { position: "absolute", left: 0, top: 0 },
-  nameOn: { fontWeight: "600" },
+  nameOn: { fontFamily: Fonts.rounded, fontWeight: "600" },
 }));

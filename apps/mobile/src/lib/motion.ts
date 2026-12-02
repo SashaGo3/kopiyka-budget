@@ -15,11 +15,3 @@ export function reduceMotion(): boolean { return reduced; }
 export function animateNextLayout(): void {
   if (!reduced) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
 }
-
-/**
- * How long one item of a staggered list waits: a step per item, capped, so the twentieth card is
- * not still arriving after the first has been read — and nothing waits at all with Reduce Motion.
- */
-export function staggerDelay(index: number, step = 50, max = 250): number {
-  return reduced ? 0 : Math.min(index * step, max);
-}

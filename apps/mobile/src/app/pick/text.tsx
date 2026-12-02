@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { nameWithDay } from "@kopiyka/core";
 import { resolvePick } from "@/store/pick";
 import { Chip, ChipRow, ModalHeader } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, S, themed } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 
@@ -23,8 +24,8 @@ export default function PickText() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bgGrouped }}>
       <ModalHeader title={title ?? t("pick.text.title")} left={{ label: t("common.cancel"), onPress: () => router.back() }} right={{ label: t("common.done"), onPress: done }} />
-      <TextInput autoFocus value={text} onChangeText={setText} multiline={multiline === "1"} placeholder={title} placeholderTextColor={C.tertiary}
-        style={[styles.input, multiline === "1" && { minHeight: 140 }]} returnKeyType={multiline === "1" ? "default" : "done"} onSubmitEditing={multiline === "1" ? undefined : done} />
+      <Field autoFocus value={text} onChangeText={setText} multiline={multiline === "1"} placeholder={title}
+        wrapStyle={[styles.field, multiline === "1" && styles.fieldTall]} style={multiline === "1" ? styles.tall : undefined} returnKeyType={multiline === "1" ? "default" : "done"} onSubmitEditing={multiline === "1" ? undefined : done} />
       {suffix && !text.includes(suffix) ? (
         <View style={styles.chips}><ChipRow>
           <Chip icon="calendar.badge.plus" label={suffixLabel ?? suffix} onPress={() => setText((x) => nameWithDay(x, suffix))} />
@@ -36,5 +37,7 @@ export default function PickText() {
 
 const styles = themed(() => StyleSheet.create({
   chips: { paddingHorizontal: S.lg },
-  input: { margin: S.lg, backgroundColor: C.card, borderRadius: R.card, padding: S.md, fontSize: 17, color: C.label, minHeight: 50, textAlignVertical: "top" },
+  field: { margin: S.lg },
+  fieldTall: { alignItems: "flex-start", paddingVertical: S.xs },
+  tall: { minHeight: 132, textAlignVertical: "top" },
 }));

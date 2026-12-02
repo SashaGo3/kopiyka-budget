@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { createTag, getRow, jsonIds, listRows, tripTagIds } from "@kopiyka/core";
@@ -72,10 +73,7 @@ export default function PickTags() {
     <PickerList data={filtered} keyExtractor={(tg) => tg.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
       header={
         <PickerHeader title={t("pick.tags.title")} done={{ onPress: done, count: chosen.length + (canCreate ? 1 : 0) }}>
-          <View style={styles.search}>
-            <SymbolView name="magnifyingglass" size={16} tintColor={C.tertiary} />
-            <TextInput autoFocus value={q} onChangeText={setQ} placeholder={t("pick.tags.search")} placeholderTextColor={C.tertiary} style={styles.input} autoCorrect={false} onSubmitEditing={canCreate ? create : done} returnKeyType={canCreate ? "default" : "done"} accessibilityLabel={t("pick.tags.searchA11y")} />
-          </View>
+          <Field icon="magnifyingglass" wrapStyle={styles.search} autoFocus value={q} onChangeText={setQ} placeholder={t("pick.tags.search")} style={styles.input} autoCorrect={false} onSubmitEditing={canCreate ? create : done} returnKeyType={canCreate ? "default" : "done"} accessibilityLabel={t("pick.tags.searchA11y")} />
           {canCreate ? <Tap onPress={create} style={styles.row} accessibilityRole="button" accessibilityLabel={t("pick.tags.create", { name: q.trim() })}><SymbolView name="plus.circle" size={20} tintColor={C.tint} /><Text style={[styles.name, { color: C.tint }]}>{t("pick.tags.create", { name: q.trim() })}</Text></Tap> : null}
         </PickerHeader>
       }

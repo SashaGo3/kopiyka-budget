@@ -102,14 +102,14 @@ function AlertBody({ req, finish }: { req: Extract<DialogRequest, { kind: "alert
   const longest = Math.max(...req.buttons.map((b) => (b.text ?? "").length));
   const { order, stacked, main } = alertLayout(req.buttons, longest);
   return (
-    <Surface size="hero" radius={R.xl} style={styles.alert}>
+    <Surface raised size="hero" radius={R.xl} style={styles.alert}>
       <Text ref={titleRef} accessibilityRole="header" style={styles.title}>{req.title}</Text>
       {req.message ? <Text style={styles.message}>{req.message}</Text> : null}
       <View style={[styles.buttons, stacked && styles.buttonsStacked]}>
         {order.map((b, i) => {
           const tone = b.style === "destructive" ? "danger" : b === main ? "accent" : "plain";
           return (
-            <Raised key={i} onPress={() => finish(b.onPress ? () => b.onPress!() : undefined)} tone={tone} radius={R.pill} haptic="light"
+            <Raised flat key={i} onPress={() => finish(b.onPress ? () => b.onPress!() : undefined)} tone={tone} radius={R.pill} haptic="light"
               accessibilityRole="button" accessibilityLabel={b.text ?? ""} style={[styles.button, !stacked && styles.buttonSide]}>
               <ButtonText style={[styles.buttonText, { color: raisedText(tone) }]}>{b.text ?? ""}</ButtonText>
             </Raised>
@@ -125,7 +125,7 @@ function SheetBody({ req, finish }: { req: Extract<DialogRequest, { kind: "sheet
   const [rows] = useState(() => sheetRows(req));
   return (
     <View style={styles.sheet}>
-      <Surface size="card" radius={R.xl} style={styles.sheetCard}>
+      <Surface raised size="card" radius={R.xl} style={styles.sheetCard}>
         {req.title || req.message ? (
           <View style={styles.sheetHead}>
             {req.title ? <Text ref={titleRef} accessibilityRole="header" style={styles.sheetTitle}>{req.title}</Text> : null}
@@ -141,7 +141,7 @@ function SheetBody({ req, finish }: { req: Extract<DialogRequest, { kind: "sheet
         ))}
       </Surface>
       {req.cancelIndex != null ? (
-        <Raised onPress={() => finish(() => req.onPick(req.cancelIndex!))} radius={R.pill} size="card" haptic="light"
+        <Raised flat onPress={() => finish(() => req.onPick(req.cancelIndex!))} radius={R.pill} haptic="light"
           accessibilityRole="button" accessibilityLabel={req.options[req.cancelIndex] ?? t("common.cancel")} style={styles.sheetCancel}>
           <ButtonText style={styles.sheetCancelText}>{req.options[req.cancelIndex] ?? t("common.cancel")}</ButtonText>
         </Raised>

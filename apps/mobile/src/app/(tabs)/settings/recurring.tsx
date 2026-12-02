@@ -11,7 +11,7 @@ import { BarButton, BottomBar, useScrollHide } from "@/components/BottomBar";
 import { PaymentIcon } from "@/components/PaymentIcon";
 import { PaymentsCalendar } from "@/components/PaymentsCalendar";
 import { SymbolView } from "expo-symbols";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { getBaseCurrency, useRates } from "@/lib/rates";
 import { catName, catNameById, acctName } from "@/lib/names";
@@ -227,7 +227,7 @@ const styles = themed(() => StyleSheet.create({
   dismiss: { width: 30, height: 30, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   foot: { marginTop: S.xl },
-  addAll: { color: C.tint, fontSize: 15, fontWeight: "600" },
+  addAll: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600" },
   warn: { color: C.orange, fontSize: 12, paddingHorizontal: S.xl, paddingTop: 2 },
   right: { alignItems: "flex-end", gap: 4 },
   when: { fontSize: 13, color: C.secondary },

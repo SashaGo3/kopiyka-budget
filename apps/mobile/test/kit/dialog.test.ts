@@ -75,3 +75,16 @@ test("UIKit's alert, action sheet and switch are drawn by the kit only", () => {
   }).map((f) => relative(SRC, f));
   expect(offenders).toEqual([]);
 });
+
+test("SwiftUI's date picker and slider are drawn by the kit only (DayCalendar, TimeWheel, Slider)", () => {
+  const SRC = join(import.meta.dir, "..", "..", "src");
+  const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(p) ? [p] : [];
+  });
+  const offenders = files(SRC).filter((f) => {
+    const m = readFileSync(f, "utf8").match(/import \{([^}]*)\} from "@expo\/ui\/swift-ui";/);
+    return m && /\b(DatePicker|Slider)\b/.test(m[1]!);
+  }).map((f) => relative(SRC, f));
+  expect(offenders).toEqual([]);
+});

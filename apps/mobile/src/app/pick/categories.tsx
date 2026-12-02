@@ -6,7 +6,7 @@ import { archivedCategoryIds, listRows, type Category } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { CategoryIcon, PickCheck, PickerHeader, PickerList, Tap, ButtonText } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { catName, orderedCategories } from "@/lib/names";
 import { t } from "@/i18n";
 
@@ -85,7 +85,7 @@ export default function PickCategories() {
           return (
             <Tap onPress={() => (item.kids.length ? toggleFolder(item.kids) : toggle(item.c.id))} style={[styles.row, styles.folder]} accessibilityRole="button" accessibilityLabel={t("pick.categories.folderA11y", { name: catName(item.c) })} accessibilityState={{ selected: full }}>
               <CategoryIcon name={catName(item.c)} icon={item.c.icon} color={item.c.color} size={28} />
-              <ButtonText style={[styles.name, { fontWeight: "600" }]}>{catName(item.c)} <Text style={styles.all}>{t("pick.categories.wholeFolder")}</Text></ButtonText>
+              <ButtonText style={[styles.name, { fontFamily: Fonts.rounded, fontWeight: "600" }]}>{catName(item.c)} <Text style={styles.all}>{t("pick.categories.wholeFolder")}</Text></ButtonText>
               <PickCheck state={full || (half && "half")} />
             </Tap>
           );

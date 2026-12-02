@@ -9,7 +9,7 @@ import {
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { BigButton, Card, Empty, ModalHeader, CategoryIcon, Tap, ButtonText } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { catName } from "@/lib/names";
 import { t } from "@/i18n";
 
@@ -135,7 +135,7 @@ export default function ImportanceFlow() {
               <Tap onPress={() => toggleFolder(rows)} style={[styles.row, styles.folderRow]} accessibilityRole="button"
                 accessibilityLabel={t("category.importance.folderA11y", { name: catName(folder) })} accessibilityState={{ selected: full }}>
                 <CategoryIcon name={catName(folder)} icon={folder.icon} color={folder.color} size={28} />
-                <ButtonText style={[styles.name, { fontWeight: "600" }]}>{catName(folder)} <Text style={styles.all}>{t("category.importance.all", { count: rows.length })}</Text></ButtonText>
+                <ButtonText style={[styles.name, { fontFamily: Fonts.rounded, fontWeight: "600" }]}>{catName(folder)} <Text style={styles.all}>{t("category.importance.all", { count: rows.length })}</Text></ButtonText>
                 <Check state={full ? "full" : half ? "half" : "off"} />
               </Tap>
             ) : <Text style={styles.looseHead}>{t("category.importance.noFolder")}</Text>}
@@ -208,19 +208,19 @@ export default function ImportanceFlow() {
 
 const styles = themed(() => StyleSheet.create({
   head: { paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.sm },
-  step: { fontSize: 13, color: C.tertiary, fontWeight: "600" },
-  question: { fontSize: 22, fontWeight: "700", color: C.label, paddingTop: 2 },
+  step: { fontFamily: Fonts.rounded, fontSize: 13, color: C.tertiary, fontWeight: "600" },
+  question: { fontFamily: Fonts.rounded, fontSize: 22, fontWeight: "700", color: C.label, paddingTop: 2 },
   hint: { fontSize: 15, color: C.secondary, paddingTop: 6, lineHeight: 19 },
   scope: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: S.md, marginTop: S.md, paddingVertical: S.sm, paddingHorizontal: S.md, borderRadius: R.card, backgroundColor: C.card },
   scopeText: { flex: 1, fontSize: 15, color: C.label, lineHeight: 19 },
-  scopeLink: { fontSize: 15, color: C.tint, fontWeight: "600" },
+  scopeLink: { fontFamily: Fonts.rounded, fontSize: 15, color: C.tint, fontWeight: "600" },
   group: { marginHorizontal: S.lg, marginBottom: S.sm, borderRadius: R.card, paddingVertical: 4 },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.md, minHeight: 46 },
   folderRow: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.separator, paddingBottom: 6, marginBottom: 2 },
   child: { paddingLeft: S.md + 14 },
   name: { flex: 1, fontSize: 17, color: C.label },
   all: { fontSize: 13, color: C.secondary, fontWeight: "400" },
-  looseHead: { fontSize: 13, color: C.tertiary, fontWeight: "600", paddingHorizontal: S.md, paddingTop: 4, paddingBottom: 2 },
+  looseHead: { fontFamily: Fonts.rounded, fontSize: 13, color: C.tertiary, fontWeight: "600", paddingHorizontal: S.md, paddingTop: 4, paddingBottom: 2 },
   none: { color: C.tertiary, fontSize: 15, textAlign: "center", paddingHorizontal: S.xl, paddingVertical: S.xxl },
   foot: { fontSize: 13, color: C.secondary, paddingHorizontal: S.xl, paddingTop: S.lg, lineHeight: 18 },
   bar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingBottom: S.xxl, paddingTop: S.sm, backgroundColor: C.bgGrouped },

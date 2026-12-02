@@ -1,11 +1,13 @@
 import { offerUndo } from "@/lib/undo";
+import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Raised } from "@/kit/Raised";
 import { Alert } from "@/kit/Dialog";
 import * as Haptics from "expo-haptics";
 import { Stack, router, useLocalSearchParams, useNavigation } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, type BulkChange } from "@kopiyka/core";
+import { convertMinor, dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, type BulkChange } from "@kopiyka/core";
 import type { SearchBarCommands } from "react-native-screens";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
@@ -16,7 +18,7 @@ import { PeriodPill } from "@/components/PeriodPill";
 import { TripCard } from "@/components/TripCard";
 import { ScopePill } from "@/components/ScopePill";
 import { ButtonText, Empty, Money, StatPair, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, rangeLabel, type TxFilter, type TxType } from "@/lib/filters";
 import { todayLocal } from "@/lib/dates";
 import { currentPeriod, getPeriodStartDay, getSelectedPeriod, periodContaining, shiftPeriod, usePeriod, type Period } from "@/lib/period";
@@ -59,6 +61,7 @@ type Params = { category?: string; tag?: string; name?: string; from?: string; t
  * leaving selection mode stutter.
  */
 export default function TransactionsTab() {
+  usePerfScreen("transactions"); usePerfJank("transactions");
   return <TransactionsScreen isSearch={false} />;
 }
 
@@ -272,11 +275,15 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const statOf = (s: { minor: number; approx: boolean; converted: { currency: string; minor: number }[] }, kind: "income" | "expense") => ({
     minor: s.minor, currency: totals.currency, approx: s.approx,
     onPress: s.approx ? () => {
-      const lines = s.converted.map((c) => {
+      // Every currency the total is made of, its own first: listing only what was converted read as
+      // if the whole total were those few dollars (2026-12-02).
+      const parts = kind === "income" ? perCurrency.inc : perCurrency.exp;
+      const own = parts.filter((c) => c.currency === totals.currency).map((c) => `${formatMinor(Math.abs(c.minor), c.currency)} ${c.currency}`);
+      const lines = [...own, ...s.converted.map((c) => {
         const rate = rateFor(c.currency, totals.currency);
         const amount = formatMinor(Math.abs(c.minor), c.currency);
-        return rate ? t("transactions.approx.at", { amount, currency: c.currency, rate: trimNumber(rate).replace(".", numberFormat().decimal) }) : t("transactions.approx.noRate", { amount, currency: c.currency });
-      });
+        return rate ? t("transactions.approx.at", { amount, currency: c.currency, rate: trimNumber(rate).replace(".", numberFormat().decimal), converted: `${formatMinor(Math.round(convertMinor(Math.abs(c.minor), c.currency, totals.currency, rate)), totals.currency)} ${totals.currency}` }) : t("transactions.approx.noRate", { amount, currency: c.currency });
+      })];
       const ids = accounts.filter((a) => s.converted.some((c) => c.currency === a.currency)).map((a) => a.id);
       const income = kind === "income";
       Alert.alert(income ? t("transactions.approx.incomeTitle") : t("transactions.approx.expensesTitle"),
@@ -436,7 +443,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   };
   usePickResult<string>(keys.note, useCallback((text: string) => reviewAfterPick({ kind: "note", text, mode: "replace" }), [chosen])); // eslint-disable-line react-hooks/exhaustive-deps
   const headerButton = (label: string, onPress: () => void, bold = false) => (
-    <Tap onPress={onPress} hitSlop={10} style={styles.headerText} accessibilityRole="button" accessibilityLabel={label}><ButtonText style={[styles.headerLink, bold && { fontWeight: "700" }]} maxFontSizeMultiplier={1.3}>{label}</ButtonText></Tap>
+    <Tap onPress={onPress} hitSlop={10} style={styles.headerText} accessibilityRole="button" accessibilityLabel={label}><ButtonText style={[styles.headerLink, bold && { fontFamily: Fonts.rounded, fontWeight: "700" }]} maxFontSizeMultiplier={1.3}>{label}</ButtonText></Tap>
   );
   const range = tripTag && filter.from === ALL_TIME && !filter.to ? "" : filter.from || filter.to ? rangeLabel(filter.from, filter.to) : filter.upcoming ? t("transactions.upcoming") : "";
   // What the screen was opened *about* — a category from Budgets, a tag or a category from its
@@ -499,9 +506,10 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
             <Text style={styles.ratesWarn}>{fetchingRates ? t("transactions.rates.fetching", { currencies: missingRates.join(", ") }) : t("transactions.rates.missing", { currencies: missingRates.join(", ") })}</Text>
           ) : null}
           {dueRecurring.n > 0 || dueRecurring.waiting > 0 ? (
-            <Pressable onPress={() => router.push("/recurring/due")} accessibilityRole="button"
+            <Raised onPress={() => router.push("/recurring/due")} accessibilityRole="button"
               accessibilityLabel={`${dueTitle}. ${dueSub}`}
-              style={({ pressed }) => [styles.due, pressed && { opacity: 0.7 }]}>
+              flat radius={R.card} style={styles.banner}>
+              <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.redWash]} />
               <SymbolView name={dueRecurring.n ? "repeat.circle.fill" : "hourglass.circle.fill"} size={20} tintColor={dueRecurring.n ? C.red : C.secondary} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.pendingTitle}>{dueTitle}</Text>
@@ -509,11 +517,12 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
               </View>
               {dueRecurring.n && dueSum.totals[0]!.minor ? <Money minor={dueSum.totals[0]!.minor} currency={dueSum.currency} approx={dueSum.totals[0]!.approx} style={styles.dueSum} /> : null}
               <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
-            </Pressable>
+            </Raised>
           ) : null}
           {pending.n > 0 ? (
-            <Pressable onPress={() => router.push("/pending")} accessibilityRole="button" accessibilityLabel={`${t("transactions.pending.title", { count: pending.n })}. ${t("transactions.pending.sub")}`}
-              style={({ pressed }) => [styles.pending, pressed && { opacity: 0.7 }]}>
+            <Raised onPress={() => router.push("/pending")} accessibilityRole="button" accessibilityLabel={`${t("transactions.pending.title", { count: pending.n })}. ${t("transactions.pending.sub")}`}
+              flat radius={R.card} style={styles.banner}>
+              <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.orangeWash]} />
               <SymbolView name="clock.badge.exclamationmark" size={20} tintColor={C.orange} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.pendingTitle}>{t("transactions.pending.title", { count: pending.n })}</Text>
@@ -521,18 +530,18 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
               </View>
               {pendingSum.totals[0]!.minor ? <Money minor={pendingSum.totals[0]!.minor} currency={pendingSum.currency} approx={pendingSum.totals[0]!.approx} style={styles.pendingSum} /> : null}
               <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
-            </Pressable>
+            </Raised>
           ) : null}
           {toSplit > 0 && !isSearch ? (
-            <Pressable onPress={() => router.push("/tosplit")} accessibilityRole="button" accessibilityLabel={`${t("people.card.toSplit", { count: toSplit })}. ${t("transactions.toSplitSub")}`}
-              style={({ pressed }) => [styles.toSplit, pressed && { opacity: 0.7 }]}>
+            <Raised onPress={() => router.push("/tosplit")} accessibilityRole="button" accessibilityLabel={`${t("people.card.toSplit", { count: toSplit })}. ${t("transactions.toSplitSub")}`}
+              flat radius={R.card} style={styles.banner}>
               <SymbolView name="square.split.2x1.fill" size={20} tintColor={C.tint} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.pendingTitle}>{t("people.card.toSplit", { count: toSplit })}</Text>
                 <Text style={styles.pendingSub}>{t("transactions.toSplitSub")}</Text>
               </View>
               <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
-            </Pressable>
+            </Raised>
           ) : null}
         </>
       } />
@@ -570,13 +579,15 @@ const styles = themed(() => StyleSheet.create({
   inert: { opacity: 0.4 },
   pills: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.xs },
   trip: { paddingTop: S.sm },
-  pending: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.sm, paddingHorizontal: S.md, paddingVertical: 10, borderRadius: R.card, backgroundColor: C.orangeSoft },
-  due: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.sm, paddingHorizontal: S.md, paddingVertical: 10, borderRadius: R.card, backgroundColor: C.redSoft },
-  dueSum: { fontSize: 17, fontWeight: "700", color: C.red },
-  toSplit: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.sm, paddingHorizontal: S.md, paddingVertical: 10, borderRadius: R.card, backgroundColor: C.card },
-  pendingTitle: { fontSize: 17, fontWeight: "600", color: C.label },
+  // Banners are raised cards you press; the warning's colour is a wash over the solid face, so the
+  // extrusion never shows through it.
+  banner: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.md, paddingHorizontal: S.md, paddingVertical: S.md, minHeight: 56 },
+  orangeWash: { backgroundColor: C.orangeSoft, borderRadius: R.card },
+  redWash: { backgroundColor: C.redSoft, borderRadius: R.card },
+  dueSum: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700", color: C.red },
+  pendingTitle: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },
   pendingSub: { fontSize: 13, color: C.secondary },
-  pendingSum: { fontSize: 17, fontWeight: "700", color: C.orange },
+  pendingSum: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700", color: C.orange },
   headerLink: { color: C.tint, fontSize: 17 },
   // Room inside the glass capsule iOS draws around a header item: flush, the words touched its edges.
   headerText: { paddingHorizontal: 12, paddingVertical: 6 },

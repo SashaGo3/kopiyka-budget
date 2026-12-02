@@ -6,7 +6,7 @@ import { mutate, useQuery } from "@/store";
 import { Card, Empty, ModalHeader, Money, Row, SectionHeader } from "@/components/ui";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { offerUndo } from "@/lib/undo";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime } from "@/lib/dates";
 import { t } from "@/i18n";
 
@@ -80,6 +80,6 @@ export default function PurchaseShares() {
 const styles = themed(() => StyleSheet.create({
   content: { paddingBottom: S.xxl, paddingTop: S.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  money: { fontSize: 17, fontWeight: "600" },
+  money: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600" },
   hint: { fontSize: 13, color: C.secondary, paddingHorizontal: S.xl, marginTop: S.md },
 }));

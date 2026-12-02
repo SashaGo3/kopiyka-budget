@@ -339,7 +339,7 @@ const styles = themed(() => StyleSheet.create({
   head: { backgroundColor: C.bgGrouped, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.md, gap: S.lg },
   // Explicit room below the day pill: the head's `gap` alone left "4 позиції" touching "Сьогодні".
   shop: { flexDirection: "row", alignItems: "flex-start", gap: S.md, paddingBottom: S.md },
-  shopName: { color: C.label, fontSize: 20, fontWeight: "700" },
+  shopName: { fontFamily: Fonts.rounded, color: C.label, fontSize: 20, fontWeight: "700" },
   shopText: { flex: 1, gap: S.sm },
   // No flexWrap: Yoga under-measures a wrapping row whose children have a minHeight, so the day pill
   // was drawn taller than its row and ran into the tabs below. Long text wraps inside its own slot.
@@ -353,10 +353,10 @@ const styles = themed(() => StyleSheet.create({
   tabs: { flexDirection: "row", alignItems: "center", gap: S.xs, paddingTop: S.sm },
   seg: { paddingHorizontal: S.md + 2, paddingVertical: S.xs + 2, minHeight: 36, borderRadius: R.pill, justifyContent: "center" },
   segOn: { backgroundColor: C.fill },
-  segText: { color: C.label, fontSize: 15, fontWeight: "600" },
+  segText: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "600" },
   empty: { color: C.secondary, fontSize: 15, paddingVertical: S.xl, textAlign: "center" },
   group: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: S.lg, paddingBottom: 4, paddingHorizontal: S.lg },
-  groupText: { flex: 1, color: C.secondary, fontSize: 13, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4 },
+  groupText: { fontFamily: Fonts.rounded, flex: 1, color: C.secondary, fontSize: 13, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4 },
   groupSum: { color: C.secondary, fontSize: 13, fontVariant: ["tabular-nums"] },
   dot: { width: 8, height: 8, borderRadius: 4 },
   item: { flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: 11, paddingHorizontal: S.lg },
@@ -367,8 +367,8 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", gap: S.md },
   mono: { color: C.label, fontFamily: Fonts.mono, fontSize: 13, lineHeight: 19 },
   center: { textAlign: "center" },
-  bold: { fontWeight: "700" },
+  bold: { fontFamily: Fonts.rounded, fontWeight: "700" },
   rule: { borderBottomWidth: 1, borderStyle: "dashed", borderColor: C.tertiary, marginVertical: 6 },
   copy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "center", paddingHorizontal: S.lg, paddingVertical: S.sm, minHeight: 36, borderRadius: R.pill, backgroundColor: C.fill, marginTop: S.md },
-  copyText: { color: C.tint, fontSize: 15, fontWeight: "600" },
+  copyText: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600" },
 }));

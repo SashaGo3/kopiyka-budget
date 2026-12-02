@@ -14,7 +14,7 @@ import { HistoryChart } from "@/components/HistoryChart";
 import { PeriodPill } from "@/components/PeriodPill";
 import { PaymentIcon } from "@/components/PaymentIcon";
 import { SpendMap } from "@/components/SpendMap";
-import { C, S, themed, themeHue } from "@/constants/theme";
+import { C, S, themed, themeHue, Fonts } from "@/constants/theme";
 import { humanDayTime, monthLong, todayLocal } from "@/lib/dates";
 import { anchorDay, currentPeriod, getPeriodStartDay, periodContaining, shiftPeriod, usePeriod } from "@/lib/period";
 import { getBudgetScope } from "@/lib/settings";
@@ -370,7 +370,7 @@ function prevDay(d: string): string { const [y, m, dd] = d.split("-").map(Number
 
 const styles = themed(() => StyleSheet.create({
   pills: { flexDirection: "row", paddingHorizontal: S.lg },
-  amount: { fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
+  amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   hint: { color: C.secondary, fontSize: 13, paddingHorizontal: S.xl, marginTop: S.sm },
   headerText: { paddingHorizontal: 12, paddingVertical: 6 },

@@ -4,21 +4,23 @@ import { C, R } from "@/constants/theme";
 import { EXTRUDE, splitPlacement, type ExtrudeSize } from "./press";
 
 /**
- * A card: content on a face that casts the same solid extrusion as a control, but never moves —
- * that is how a card reads as something to read and a control as something to press. Placement
- * keys in `style` (margins, flex, size) go on the wrapper so the face stays on its extrusion.
+ * A card: content on a flat face, set apart from the page by its colour alone. Cards are what you
+ * read, and a page of them each casting an extrusion read as clutter (2026-12-02), so the extrusion
+ * is kept for what floats over everything else (`raised`: a dialog). Placement keys in `style`
+ * (margins, flex, size) go on the wrapper so a raised face stays on its extrusion.
  */
-export function Surface({ children, style, size = "card", radius = R.card, face, under, flat }: {
+export function Surface({ children, style, size = "card", radius = R.card, face, under, raised }: {
   children?: ReactNode; style?: StyleProp<ViewStyle>; size?: ExtrudeSize; radius?: number;
   face?: ColorValue; under?: ColorValue;
-  /** No extrusion: a surface inside another one (a card in a sheet's card). */
-  flat?: boolean;
+  /** Cast the solid extrusion: only for something floating above the page (a dialog, an action sheet). */
+  raised?: boolean;
 }) {
+  if (!raised) return <View style={[{ borderRadius: radius, backgroundColor: face ?? C.card }, style]}>{children}</View>;
   const { outer, face: faceStyle } = splitPlacement(StyleSheet.flatten(style));
   const off = EXTRUDE[size];
   return (
     <View style={outer}>
-      {flat ? null : <View pointerEvents="none" style={[styles.under, { left: off.x, top: off.y, right: -off.x, bottom: -off.y, borderRadius: radius, backgroundColor: under ?? C.edge }]} />}
+      <View pointerEvents="none" style={[styles.under, { left: off.x, top: off.y, right: -off.x, bottom: -off.y, borderRadius: radius, backgroundColor: under ?? C.edge }]} />
       <View style={[{ borderRadius: radius, backgroundColor: face ?? C.card }, faceStyle]}>{children}</View>
     </View>
   );

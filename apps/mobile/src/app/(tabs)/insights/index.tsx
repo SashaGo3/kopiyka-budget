@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from "react";
+import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { listRows, type Insight } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { Empty, FadeIn } from "@/components/ui";
-import { staggerDelay } from "@/lib/motion";
+import { Empty } from "@/components/ui";
 import { InsightCard } from "@/components/InsightCard";
 import { PeriodPill } from "@/components/PeriodPill";
 import { S, themed } from "@/constants/theme";
@@ -20,6 +20,7 @@ import { t } from "@/i18n";
  * another. A card opens to its details (`[id].tsx`), where it is also edited.
  */
 export default function InsightsScreen() {
+  usePerfScreen("insights"); usePerfJank("insights");
   const insights = shownInsights(useQuery((db) => listRows(db, "insights", "deleted=0", [], "sort, rowid") as Insight[]));
   const canReorder = insights.length > 1;
   // Siriusia appears once a screen: on the first card that draws her.
@@ -53,7 +54,7 @@ export default function InsightsScreen() {
         {/* Cards worth adding, from how the app is used: the way in for someone new, and a nudge later. */}
         <InsightHints insights={insights} />
         {insights.length === 0 ? <Empty title={t("insights.empty")} hint={t("insights.emptyHint")} /> : null}
-        {insights.map((i, n) => <FadeIn key={i.id} delay={staggerDelay(n, 60)}><InsightCard insight={i} cat={i.id === catOwner} /></FadeIn>)}
+        {insights.map((i) => <InsightCard key={i.id} insight={i} cat={i.id === catOwner} />)}
       </ScrollView>
     </>
   );

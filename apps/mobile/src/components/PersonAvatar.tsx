@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import { Fonts } from "@/constants/theme";
 
 /** The colours a friend can be drawn in: the system palette, so each reads in light and dark alike. */
 const PALETTE = ["#FF9500", "#34C759", "#007AFF", "#AF52DE", "#FF2D55", "#5AC8FA", "#FFCC00", "#30B0C7", "#A2845E", "#5856D6"];
@@ -30,5 +31,5 @@ export function PersonAvatar({ person, size = 30 }: { person: { id: string; name
 
 const styles = StyleSheet.create({
   tile: { alignItems: "center", justifyContent: "center" },
-  text: { color: "white", fontWeight: "700" },
+  text: { fontFamily: Fonts.rounded, color: "white", fontWeight: "700" },
 });

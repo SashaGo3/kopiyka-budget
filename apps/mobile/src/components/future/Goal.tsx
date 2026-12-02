@@ -5,7 +5,7 @@ import { Card, Row, SectionHeader } from "@/components/ui";
 import { LineChart } from "@/components/FutureChart";
 import { Siriusia, goalMood } from "@/components/Siriusia";
 import { whole } from "@/components/future/Purrphecy";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime, monthPill, todayLocal } from "@/lib/dates";
 import { getPeriodStartDay } from "@/lib/period";
 import { acctName } from "@/lib/names";
@@ -154,8 +154,8 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md },
   sub: { fontSize: 13, color: C.secondary },
   line: { fontSize: 15, color: C.secondary },
-  strong: { fontSize: 17, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
-  amount: { fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
+  strong: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
+  amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   bar: { height: 10, borderRadius: 5, backgroundColor: C.fill, overflow: "hidden", marginVertical: 2 },
   barFill: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 5 },

@@ -10,6 +10,7 @@ import { ClearOfSides } from "@/components/ui";
 import { ButtonText } from "./ButtonText";
 import { tabBarDown } from "./tabBarMotion";
 import { TAB_BAR, tabIndicatorX } from "./press";
+import { perfStart } from "@/lib/perf";
 
 export interface TabItem { name: string; label: string; icon: SFSymbol; iconOn: SFSymbol; badge?: number }
 
@@ -53,7 +54,7 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
             const on = state.index === i;
             const press = () => {
               const e = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-              if (!on && !e.defaultPrevented) { void Haptics.selectionAsync(); navigation.navigate(route.name, route.params); }
+              if (!on && !e.defaultPrevented) { perfStart(route.name); void Haptics.selectionAsync(); navigation.navigate(route.name, route.params); }
             };
             return (
               <Pressable key={route.key} onPress={press} onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
@@ -64,7 +65,7 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
                   {item.badge ? <View style={styles.badge}><Text style={styles.badgeText} maxFontSizeMultiplier={1.2}>{item.badge > 99 ? "99+" : item.badge}</Text></View> : null}
                 </View>
                 <Reanimated.View style={labels}>
-                  <ButtonText fit={1} style={[styles.label, on && styles.labelOn]} maxFontSizeMultiplier={1.2}>{item.label}</ButtonText>
+                  <ButtonText fit={1} style={[styles.label, on && styles.labelOn]} maxFontSizeMultiplier={1}>{item.label}</ButtonText>
                 </Reanimated.View>
               </Pressable>
             );
@@ -86,7 +87,7 @@ const styles = themed(() => StyleSheet.create({
   indicatorFace: { flex: 1, borderRadius: R.pill, backgroundColor: C.tint },
   item: { flex: 1, minHeight: TAB_BAR.itemHeight, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   label: { fontSize: 11, fontFamily: Fonts.rounded, fontWeight: "700", color: C.secondary, alignSelf: "stretch", textAlign: "center" },
-  labelOn: { color: C.onTint, fontWeight: "800" },
+  labelOn: { fontFamily: Fonts.rounded, color: C.onTint, fontWeight: "800" },
   badge: { position: "absolute", top: -5, right: -12, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: C.red, alignItems: "center", justifyContent: "center" },
-  badgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  badgeText: { fontFamily: Fonts.rounded, color: "#FFFFFF", fontSize: 11, fontWeight: "800", fontVariant: ["tabular-nums"] },
 }));

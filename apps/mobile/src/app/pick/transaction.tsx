@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { categorySearchNames, formatMinor, listRows } from "@kopiyka/core";
@@ -9,7 +10,7 @@ import { useQuery } from "@/store";
 import { acctName } from "@/lib/names";
 import { t } from "@/i18n";
 import { AmountPill, CategoryIcon, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime } from "@/lib/dates";
 
 /**
@@ -49,10 +50,7 @@ export default function PickTransaction() {
         <View>
           <Text style={styles.title}>{title ?? t("pick.transaction.title")}</Text>
           {desc ? <Text style={styles.desc}>{desc}</Text> : null}
-          <View style={styles.search}>
-            <SymbolView name="magnifyingglass" size={16} tintColor={C.tertiary} />
-            <TextInput value={q} onChangeText={setQ} placeholder={t("pick.transaction.search")} placeholderTextColor={C.tertiary} style={styles.input} autoCorrect={false} clearButtonMode="while-editing" accessibilityLabel={t("pick.transaction.searchA11y")} />
-          </View>
+          <Field icon="magnifyingglass" wrapStyle={styles.search} value={q} onChangeText={setQ} placeholder={t("pick.transaction.search")} style={styles.input} autoCorrect={false} clearButtonMode="while-editing" accessibilityLabel={t("pick.transaction.searchA11y")} />
         </View>
       }
       renderItem={({ item: tx }) => {
@@ -85,7 +83,7 @@ export default function PickTransaction() {
 }
 
 const styles = themed(() => StyleSheet.create({
-  title: { fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingTop: S.md },
+  title: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingTop: S.md },
   desc: { fontSize: 15, color: C.secondary, textAlign: "center", paddingHorizontal: S.xl, paddingTop: S.xs, lineHeight: 19 },
   search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
   input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
@@ -94,6 +92,6 @@ const styles = themed(() => StyleSheet.create({
   sub: { fontSize: 12, color: C.secondary },
   change: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   before: { fontSize: 13, color: C.tertiary, fontVariant: ["tabular-nums"], textDecorationLine: "line-through" },
-  after: { fontSize: 15, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
+  after: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
   empty: { color: C.tertiary, textAlign: "center", padding: S.xl },
 }));

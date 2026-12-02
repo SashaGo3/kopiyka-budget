@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Field } from "@/kit/Field";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { Tap } from "@/components/ui";
 import { SymbolView } from "expo-symbols";
@@ -9,7 +10,7 @@ import { db } from "@/db";
 import { mutate } from "@/store";
 import { OnboardingFrame } from "@/components/Onboarding";
 import { Keypad, CalcLine, evalPartial } from "@/components/Keypad";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { currencyName, isKnownCurrency, suggestedCurrency } from "@/lib/currencies";
 import { countryCode, locationStatus, quickLocation } from "@/lib/location";
 import { newPickKey, usePickResult } from "@/store/pick";
@@ -86,7 +87,7 @@ export default function OnboardingAccount() {
       primary={{ label: expr ? t("onboarding.account.continueWith", { amount: shown, currency }) : t("onboarding.account.continueZero"), onPress: next, disabled: !valid }}
       secondary={{ label: busy ? t("onboarding.restore.busy") : t("onboarding.account.restore"), onPress: () => void restore() }}>
       <View style={styles.form}>
-        <TextInput value={name} onChangeText={setName} placeholder={t("onboarding.account.namePlaceholder")} placeholderTextColor={C.tertiary} style={styles.input} returnKeyType="done" accessibilityLabel={t("onboarding.account.namePlaceholder")} />
+        <Field value={name} onChangeText={setName} placeholder={t("onboarding.account.namePlaceholder")} wrapStyle={styles.input} returnKeyType="done" accessibilityLabel={t("onboarding.account.namePlaceholder")} />
         <View style={styles.balance}>
           <Tap onPress={() => router.push({ pathname: "/pick/currency", params: { key: curKey, selected: currency } })} style={styles.currencyRow} accessibilityRole="button" accessibilityLabel={t("onboarding.account.currencyA11y", { currency })}>
             <Text style={styles.balanceLabel}>{t("onboarding.account.balanceIn")}</Text>
@@ -109,10 +110,10 @@ export default function OnboardingAccount() {
 const styles = themed(() => StyleSheet.create({
   form: { gap: S.sm, marginHorizontal: -S.xl },
   currencyRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  currencyText: { fontSize: 15, fontWeight: "600", color: C.tint },
-  input: { marginHorizontal: S.xl, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: S.md, minHeight: 50, fontSize: 17, color: C.label },
+  currencyText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", color: C.tint },
+  input: { marginHorizontal: S.xl, minHeight: 50 },
   balance: { marginHorizontal: S.xl, backgroundColor: C.card, borderRadius: R.card, padding: S.md, gap: 2 },
   balanceLabel: { fontSize: 13, color: C.secondary },
-  balanceValue: { fontSize: 36, fontWeight: "700", color: C.label },
-  balanceCur: { fontSize: 17, color: C.secondary, fontWeight: "600" },
+  balanceValue: { fontFamily: Fonts.rounded, fontSize: 36, fontWeight: "700", color: C.label },
+  balanceCur: { fontFamily: Fonts.rounded, fontSize: 17, color: C.secondary, fontWeight: "600" },
 }));

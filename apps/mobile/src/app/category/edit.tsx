@@ -9,7 +9,7 @@ import { mutate, useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { BusyOverlay, Card, CategoryIcon, DeleteRow, ModalHeader, Row, SectionHeader, Segmented, TILE_ALPHA, Tap, ToggleRow, runBusy, ButtonText } from "@/components/ui";
 import { dismissTo } from "@/lib/nav";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { catDescription, catName, catNameById } from "@/lib/names";
 import { getLocationEnabled } from "@/lib/settings";
@@ -312,7 +312,7 @@ export default function CategoryEdit() {
 const styles = themed(() => StyleSheet.create({
   hint: { color: C.tertiary, fontSize: 13, paddingHorizontal: S.xl, paddingTop: S.sm },
   original: { marginHorizontal: S.lg, backgroundColor: C.card, borderRadius: R.md, paddingHorizontal: S.md, paddingVertical: S.md, fontSize: 17, color: C.label },
-  useOriginal: { color: C.tint, fontSize: 13, fontWeight: "600" },
+  useOriginal: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 13, fontWeight: "600" },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   nameRow: { flexDirection: "row", alignItems: "center", gap: S.md, padding: S.lg },
   preview: { width: 50, height: 50, borderRadius: R.card, alignItems: "center", justifyContent: "center" },

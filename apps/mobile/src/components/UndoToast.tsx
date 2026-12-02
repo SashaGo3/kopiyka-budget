@@ -7,7 +7,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onUndoOffer, settleUndo, takeUndo, type UndoOffer } from "@/lib/undo";
 import { Tap, ButtonText } from "@/components/ui";
-import { C, Elevation, R, S, themed } from "@/constants/theme";
+import { C, Elevation, R, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 
 /** How long the way back stays open. Long enough to read, short enough not to linger. */
@@ -83,5 +83,5 @@ const styles = themed(() => StyleSheet.create({
   solid: { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
   label: { flex: 1, fontSize: 15, color: C.label },
   button: { minHeight: 44, minWidth: 64, alignItems: "center", justifyContent: "center", paddingHorizontal: S.md },
-  buttonText: { fontSize: 15, fontWeight: "700", color: C.tint },
+  buttonText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "700", color: C.tint },
 }));

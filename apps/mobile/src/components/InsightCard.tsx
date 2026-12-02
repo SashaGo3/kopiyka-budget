@@ -8,7 +8,8 @@ import { accountLeftover, biggestOneOffs, monthVsUsual, spendingPlaces, topShops
 import { mutate, useQuery } from "@/store";
 import { CategoryIcon, Money, PressCard, ProgressBar, TagPill, Tap } from "@/components/ui";
 import { PaymentIcon } from "@/components/PaymentIcon";
-import { R, C, S, ValueRamp, themed, themeHue } from "@/constants/theme";
+import { C, S, ValueRamp, themed, themeHue, Fonts } from "@/constants/theme";
+import { Surface } from "@/kit/Surface";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { anchorDay, currentPeriod, getPeriodStartDay, usePeriod } from "@/lib/period";
 import { getBudgetScope } from "@/lib/settings";
@@ -42,7 +43,7 @@ export function InsightCard({ insight, preview, detail, cat = true }: { insight:
       {still ? null : <SymbolView name="chevron.right" size={13} tintColor={C.tertiary} />}
     </View>
   );
-  if (still) return <View style={styles.card}>{head}<Body insight={insight} p={p} preview={preview} detail={detail} cat={cat} /></View>;
+  if (still) return <Surface style={styles.card}>{head}<Body insight={insight} p={p} preview={preview} detail={detail} cat={cat} /></Surface>;
   // On the Insights tab the whole card is the way in, and answers a touch; the checklist lines and
   // the links inside it are buttons of their own and take the touch first.
   return (
@@ -438,13 +439,13 @@ function pctChange(r: number): string { return `${r > 0 ? "+" : "−"}${Math.rou
 
 
 const styles = themed(() => StyleSheet.create({
-  card: { marginHorizontal: S.lg, backgroundColor: C.card, borderRadius: R.card, padding: S.lg, gap: 6 },
+  card: { marginHorizontal: S.lg, padding: S.lg, gap: 6 },
   head: { flexDirection: "row", alignItems: "center", gap: 6 },
-  title: { flex: 1, fontSize: 15, fontWeight: "600", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.3 },
-  big: { fontSize: 30, fontWeight: "700", color: C.label },
+  title: { fontFamily: Fonts.rounded, flex: 1, fontSize: 15, fontWeight: "600", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.3 },
+  big: { fontFamily: Fonts.rounded, fontSize: 30, fontWeight: "700", color: C.label },
   sub: { fontSize: 13, color: C.secondary },
   line: { fontSize: 15, color: C.label },
-  lineStrong: { fontSize: 15, fontWeight: "600", color: C.label },
+  lineStrong: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", color: C.label },
   check: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 44 },
   stack: { flexDirection: "row", gap: 2, height: 12, marginTop: 2 },
   legend: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 22 },
@@ -461,5 +462,5 @@ const styles = themed(() => StyleSheet.create({
   trendSlot: { flex: 1, justifyContent: "flex-end" },
   trendBar: { borderRadius: 2 },
   allPaid: { flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: S.xs },
-  allPaidTitle: { fontSize: 22, fontWeight: "700", color: C.green },
+  allPaidTitle: { fontFamily: Fonts.rounded, fontSize: 22, fontWeight: "700", color: C.green },
 }));

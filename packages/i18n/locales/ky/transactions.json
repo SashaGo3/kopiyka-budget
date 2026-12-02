@@ -17,10 +17,10 @@
   "approx": {
     "incomeTitle": "Киреше болжолчолонот",
     "expensesTitle": "Чыгашалар болжолчолонот",
-    "at": "{amount} {currency}, курс: {rate}",
+    "at": "{amount} {currency}, курс: {rate} ≈ {converted}",
     "noRate": "{amount} {currency} — курс жок",
-    "incomeBody": "{lines}\n\nБүгүнкү курс менен {currency} валютасына которулду. Кирешенин калган суммалары {currency} валютасында эле.",
-    "expensesBody": "{lines}\n\nБүгүнкү курс менен {currency} валютасына которулду. Чыгашанын калган суммалары {currency} валютасында эле.",
+    "incomeBody": "{lines}\n\nБүгүнкү курс менен {currency} валютасына которулду.",
+    "expensesBody": "{lines}\n\nБүгүнкү курс менен {currency} валютасына которулду.",
     "show": "Аларды көрсөт"
   },
   "empty": {

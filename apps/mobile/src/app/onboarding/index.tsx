@@ -9,7 +9,7 @@ import { mutate } from "@/store";
 import { OnboardingFrame } from "@/components/Onboarding";
 import { FadeIn } from "@/components/ui";
 import { reduceMotion } from "@/lib/motion";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { pickAndImport } from "@/lib/importers";
 import { errorText } from "@/lib/errors";
 import { setOnboarded } from "@/lib/onboarding";
@@ -153,8 +153,8 @@ const styles = themed(() => StyleSheet.create({
   points: { gap: S.md },
   point: { flexDirection: "row", gap: S.md, alignItems: "center", backgroundColor: C.card, borderRadius: R.card, padding: S.md },
   badge: { width: 44, height: 44, borderRadius: R.md, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
-  pointTitle: { fontSize: 17, fontWeight: "700", color: C.label },
+  pointTitle: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700", color: C.label },
   pointText: { fontSize: 15, color: C.secondary, marginTop: 2 },
   language: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "center", minHeight: 44, marginTop: S.md, paddingHorizontal: S.md },
-  languageText: { fontSize: 15, fontWeight: "600", color: C.secondary },
+  languageText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", color: C.secondary },
 }));

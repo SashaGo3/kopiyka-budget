@@ -8,6 +8,10 @@ import { t } from "@/i18n";
  * like everything else you press. Each tab is its own stack with its own header, so the navigator
  * draws none. A screen keeps its state when you leave it (`lazy`, mounted once visited) and stops
  * rendering while hidden (`freezeOnBlur`), so the tabs you are not looking at cost nothing.
+ *
+ * No `animation`: with one, react-navigation drives each screen's attached state through an animated
+ * value, and together with `freezeOnBlur` and the native stack inside each tab a screen could stay
+ * detached after the switch — the tab came up blank (2026-12-02).
  */
 export default function TabsLayout() {
   // Entries waiting in the Pending queue — the same number the app icon carries. On the tab because
@@ -20,7 +24,7 @@ export default function TabsLayout() {
     { name: "settings", label: t("tabs.settings"), icon: "gearshape", iconOn: "gearshape.fill" },
   ];
   return (
-    <Tabs screenOptions={{ headerShown: false, lazy: true, freezeOnBlur: true, animation: "fade" }}
+    <Tabs screenOptions={{ headerShown: false, lazy: true, freezeOnBlur: true }}
       tabBar={(props) => <TabBar {...props} items={items} />}>
       <Tabs.Screen name="transactions" />
       <Tabs.Screen name="budgets" />
