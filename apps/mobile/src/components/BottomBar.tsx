@@ -156,6 +156,7 @@ export function FloatingLog({ visible, account, onDrag }: { visible: boolean; ac
   const placed = useRef(false);
   /** Set when a touch turned into a drag, cleared when the next touch begins: that touch's release and hold are not a tap. */
   const moved = useSharedValue(false);
+  const hold = useSharedValue(0);
   const goTo = (s: LogSpot, r: LogRoom, animate: boolean) => {
     const p = logSpotPoint(s, r);
     x.value = animate ? withSpring(p.x, SETTLE) : p.x;
@@ -199,7 +200,6 @@ export function FloatingLog({ visible, account, onDrag }: { visible: boolean; ac
   // of the button and the plus turns into a camera, and when the ring is full the camera opens. Let
   // go before that and it was a tap; start dragging and it was a move.
   const lean = useTiltLean();
-  const hold = useSharedValue(0);
   const holdStart = () => { hold.value = withDelay(HOLD_QUIET, withTiming(1, { duration: HOLD_SHOW, easing: Easing.out(Easing.quad) })); };
   const holdEnd = () => { cancelAnimation(hold); hold.value = withTiming(0, { duration: 140 }); };
   const ring = useAnimatedStyle(() => ({ opacity: hold.value, transform: [{ scale: 1 + 0.28 * hold.value }] }));
