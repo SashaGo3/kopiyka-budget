@@ -195,7 +195,7 @@ export default function DataScreen() {
       <Stack.Screen options={{ title: t("data.title") }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 60 }}>
         <SectionHeader>{t("data.icloud.section")}</SectionHeader>
-        <Card>
+        <Card raised>
           <ToggleRow icon="icloud" iconColor="#0A84FF" title={t("data.icloud.backUp")} subtitle={backupSubtitle} value={backup.enabled && backup.supported} onChange={setBackupEnabled} />
           <Row icon="arrow.clockwise.icloud" iconColor="#0A84FF" title={backup.busy ? t("data.icloud.backingUp") : t("data.icloud.backUpNow")} onPress={backup.busy || !backup.supported ? undefined : () => void runBackup()} style={styles.divider} />
           <ToggleRow icon="arrow.triangle.2.circlepath" iconColor="#5E5CE6" title={t("data.icloud.merge")} subtitle={syncSubtitle} value={backup.sync && backup.supported} onChange={setSyncEnabled} style={styles.divider} />
@@ -211,7 +211,7 @@ export default function DataScreen() {
         <Footnote more={t("data.icloud.mergeMore")}>{t("data.icloud.mergeShort")}</Footnote>
 
         <SectionHeader>{t("data.export.section")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="square.and.arrow.up" title={t("data.export.json")} subtitle={t("data.export.jsonSubtitle")} onPress={off?.(() => exportAs("backup"))} />
           <Row icon="doc.zipper" iconColor="#5E5CE6" title={t("data.export.bundle")} subtitle={photos?.local ? t("data.export.bundleSubtitleCount", { count: photos.local }) : t("data.export.bundleSubtitle")} onPress={off?.(exportBundle)} style={styles.divider} />
           <Row icon="tablecells" iconColor="#FF9F0A" title={t("data.export.csv")} subtitle={t("data.export.csvSubtitle")} onPress={off?.(() => exportAs("generic"))} style={styles.divider} />
@@ -219,7 +219,7 @@ export default function DataScreen() {
         <Footnote>{t("data.export.hint", { transactions: counts.tx, accounts: counts.accounts })}</Footnote>
 
         <SectionHeader>{t("data.import.section")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="square.and.arrow.down" iconColor="#30D158" title={t("data.import.json")} subtitle={t("data.import.jsonSubtitle")} onPress={off?.(() => importAs())} />
           <Row icon="doc.zipper" iconColor="#5E5CE6" title={t("data.import.bundle")} subtitle={t("data.import.bundleSubtitle")} onPress={off?.(() => importBundleFile("merge"))} style={styles.divider} />
           <Row icon="arrow.triangle.2.circlepath" iconColor="#FF3B30" title={t("data.import.replace")} destructive
@@ -233,7 +233,7 @@ export default function DataScreen() {
         <Footnote more={t("data.import.hintMore")}>{t("data.import.hintShort")}</Footnote>
 
         <SectionHeader>{t("data.reset.section")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="trash" iconColor="#FF3B30" title={t("data.reset.title")} subtitle={t("data.reset.subtitle")} destructive onPress={resetAll} />
         </Card>
       </ScrollView>

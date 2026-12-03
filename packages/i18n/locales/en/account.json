@@ -145,5 +145,15 @@
       "message": "will earn about {amount}",
       "note": "On a deposit's page: interest to the end of the term."
     }
-  }
+  },
+  "namePlaceholder": "Name the account",
+  "renameA11y": {
+    "message": "{name}, rename",
+    "note": "VoiceOver label of the account sheet's title, which opens the name field."
+  },
+  "more": {
+    "message": "More",
+    "note": "Chip on the account sheet that shows the less used settings (net worth, current, group, card numbers)."
+  },
+  "moreOptionsA11y": "More options: net worth, group, card numbers"
 }

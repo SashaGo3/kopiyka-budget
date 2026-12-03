@@ -41,16 +41,13 @@
     "a11y": "{amount} a day to spend, {count, plural, one {# day left} other {# days left}}. Opens budgets"
   },
   "approx": {
-    "incomeTitle": "Income is approximate",
     "expensesTitle": "Expenses are approximate",
     "at": {
       "message": "{amount} {currency} at {rate} ≈ {converted}",
       "note": "One converted amount, the rate used and what it came to in the total's currency."
     },
     "noRate": "{amount} {currency} — no rate yet",
-    "incomeBody": "{lines}\n\nConverted into {currency} at today''s rate.",
-    "expensesBody": "{lines}\n\nConverted into {currency} at today''s rate.",
-    "show": "Show them"
+    "expensesBody": "{lines}\n\nConverted into {currency} at today''s rate."
   },
   "empty": {
     "title": "No transactions",
@@ -165,7 +162,18 @@
     },
     "since": "Since {day}"
   },
+  "sort": {
+    "date": "Newest",
+    "oldest": "Oldest",
+    "amount": "Largest",
+    "smallest": "Smallest",
+    "name": "By name",
+    "a11y": "Sort: {sort}"
+  },
   "filter": {
+    "removeA11y": "Remove filter: {name}",
+    "clearAll": "Clear all",
+    "sortA11y": "Sort",
     "title": "Filters",
     "clear": "Clear",
     "type": "Type",
@@ -248,5 +256,6 @@
     },
     "hint": "A folder includes all its categories. Several accounts, categories or tags are combined with “or”.",
     "show": "Show transactions"
-  }
+  },
+  "incomeFilterA11y": {"message": "Income, show only income", "note": "VoiceOver label of the Income total on Transactions: tapping it filters the list to income, tapping again clears it."}
 }

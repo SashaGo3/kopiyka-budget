@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import * as Haptics from "expo-haptics";
 import { StyleSheet, Text, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { SymbolView } from "expo-symbols";
@@ -8,12 +9,12 @@ import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { Keypad, CalcLine, ConfirmBar, evalPartial } from "@/components/Keypad";
-import { Chip, ChipGrid, SheetFrame, Tap } from "@/components/ui";
+import { Card, Chip, ChipGrid, Row, SheetFrame, Tap } from "@/components/ui";
 import { SideScroll } from "@/components/SideScroll";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { C, R, S, Type, themed, Fonts, textDepth } from "@/constants/theme";
 import { monthBounds, todayLocal } from "@/lib/dates";
 import { getBaseCurrency } from "@/lib/rates";
-import { getPeriodStartDay } from "@/lib/period";
+import { currentPeriod, getPeriodStartDay } from "@/lib/period";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 import { catName, acctName } from "@/lib/names";
@@ -33,6 +34,7 @@ export default function BudgetEdit() {
   const tag = useQuery((d) => (tagId ? getRow(d, "tags", tagId) : null), [tagId]);
   const currency = existing?.currency ?? getBaseCurrency();
   const [expr, setExpr] = useState(existing ? String(fromMinor(existing.amount_minor, existing.currency)) : "");
+  const [step, setStep] = useState<"what" | "amount">(existing ? "amount" : "what");
   // Closing with changes asks first (lib/discard.ts); saving, deleting and converting leave through `leave`.
   const exit = useDiscardGuard(useDirty([categoryIds, tagId, name, counted, expr]));
   const leave = useCallback(() => exit(() => router.back()), [exit]);
@@ -53,8 +55,8 @@ export default function BudgetEdit() {
   const tagKey = useMemo(() => newPickKey("btag"), []);
   const nameKey = useMemo(() => newPickKey("bname"), []);
   usePickResult<string>(nameKey, (v: string) => setName(v.trim()));
-  usePickResult<string[]>(key, (v: string[]) => { setCategoryIds(v); if (v.length) setTagId(null); });
-  usePickResult<string>(tagKey, (v: string) => { setTagId(v || null); setCategoryIds([]); });
+  usePickResult<string[]>(key, (v: string[]) => { setCategoryIds(v); if (v.length) setTagId(null); setStep("amount"); });
+  usePickResult<string>(tagKey, (v: string) => { setTagId(v || null); setCategoryIds([]); setStep("amount"); });
   const pickTag = () => {
     const tags = listRows(db, "tags", "deleted=0", [], "name");
     if (!tags.length) { Alert.alert(t("budgets.edit.noTagsTitle"), t("budgets.edit.noTagsBody")); return; }
@@ -75,6 +77,7 @@ export default function BudgetEdit() {
       // `scopedBudget` keeps `category_id` in step with the set; `createBudget` does it itself.
       if (existing) save(d, "budgets", scopedBudget({ ...existing, ...base }) as Budget); else createBudget(d, base);
     });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     leave();
   };
   const del = () => existing && Alert.alert(t("budgets.edit.deleteTitle"), undefined, [
@@ -86,6 +89,33 @@ export default function BudgetEdit() {
   // settings as a row of fixed cells, the keypad and the bar that saves.
   // Save stays on screen however short the screen: the keypad's rows shrink (lib/sheetFit.ts).
   const sheetFit = useSheetFit();
+  // What a month's limit comes to a day, over this period's days: the number people actually feel.
+  const period = currentPeriod();
+  const days = Math.max(1, Math.round((Date.parse(period.end) - Date.parse(period.start)) / 86_400_000));
+  const perDay = valid ? formatMinor(Math.round(toMinor(value!, currency) / days), currency) : null;
+  const openCategories = () => router.push({ pathname: "/pick/categories", params: { key, selected: categoryIds.join(","), title: t("budgets.edit.categoryPickerTitle") } });
+
+  // A new budget starts with the one question its amount depends on — what it covers — answered in
+  // one tap; then the amount, with suggestions from that scope's own history; the name stays optional.
+  if (step === "what") return (
+    <SheetFrame
+      top={
+        <View style={styles.top}>
+          <Text style={styles.stepTitle} accessibilityRole="header">{t("budgets.edit.whatTitle")}</Text>
+          <Text style={styles.meta}>{t("budgets.edit.whatHint")}</Text>
+        </View>
+      }
+      bottom={
+        <View style={styles.whatList}>
+          <Card>
+            <Row icon="square.stack.3d.up" title={t("budgets.title.everything")} subtitle={t("budgets.edit.whatEverything")} onPress={() => setStep("amount")} />
+            <Row icon="folder" title={t("budgets.edit.categories")} subtitle={t("budgets.edit.whatCategories")} onPress={openCategories} style={styles.divider} />
+            <Row icon="number" title={t("budgets.edit.tag")} subtitle={t("budgets.edit.whatTag")} onPress={pickTag} style={styles.divider} />
+          </Card>
+        </View>
+      }
+    />
+  );
   return (
     <SheetFrame onLayout={sheetFit.onLayout}
       top={
@@ -104,6 +134,7 @@ export default function BudgetEdit() {
             <Text style={styles.currency}>{currency}</Text>
           </View>
           <CalcLine expr={expr} style={styles.calc} />
+          {perDay ? <Text style={styles.meta}>{t("budgets.edit.perDay", { amount: `${perDay} ${currency}` })}</Text> : null}
         </View>
       }
       bottom={
@@ -128,7 +159,7 @@ export default function BudgetEdit() {
               exactly what a budget wants: "this folder, including categories added later". */}
           <ChipGrid rows={1}>
             <Chip cell icon="folder" label={scopeLabel ?? (tag ? t("budgets.edit.categories") : t("budgets.title.everything"))} active={categoryIds.length > 0}
-              onPress={() => router.push({ pathname: "/pick/categories", params: { key, selected: categoryIds.join(","), title: t("budgets.edit.categoryPickerTitle") } })} />
+              onPress={openCategories} />
             <Chip cell icon="number" label={tag?.name ?? t("budgets.edit.tag")} active={!!tag} onPress={pickTag} />
             <Chip cell icon="textformat" label={name.trim() || t("budgets.edit.name")} active={!!name.trim()}
               onPress={() => router.push({ pathname: "/pick/text", params: { key: nameKey, title: t("budgets.edit.nameTitle"), value: name } })} />
@@ -154,6 +185,9 @@ const styles = themed(() => StyleSheet.create({
   amount: { fontFamily: Fonts.rounded, fontSize: 54, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
   currency: { fontFamily: Fonts.rounded, fontSize: 22, color: C.secondary, fontWeight: "600" },
   calc: { textAlign: "center" },
+  stepTitle: { ...Type.title, color: C.label, textAlign: "center", ...textDepth() },
+  whatList: { paddingHorizontal: S.lg, paddingBottom: S.md },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   // Spans the sheet's width so a chip scrolls off the side instead of stopping short of it.
   suggest: { alignSelf: "stretch" },
   suggestRow: { paddingHorizontal: S.xl, gap: S.sm },

@@ -40,6 +40,12 @@ function build(db: SqlDriver) {
        category_id: food.id, tag_ids: JSON.stringify(["snack"]), place: "Zabka, Poznan", lat: 51.11, lon: 17.03 });
   tx({ id: "t-zabka-2", account_id: acc.id, date: "2026-09-05T10:00:00+02:00", amount_minor: -1200, payee: "ZABKA ZE212 K.5",
        category_id: food.id, tag_ids: JSON.stringify(["snack", "work"]) });
+  // A supermarket branch, and a bakery: the next branch of the chain is the same shop, the next
+  // bakery is not.
+  tx({ id: "t-lidl", account_id: acc.id, date: "2026-09-03T10:00:00+02:00", amount_minor: -2448, payee: "Sklep Lidl 160211, Wroclaw",
+       category_id: food.id });
+  tx({ id: "t-bakery", account_id: acc.id, date: "2026-09-03T11:00:00+02:00", amount_minor: -800, payee: "Piekarnia U Zosi",
+       category_id: food.id });
   // Filed under a note, never a payee.
   tx({ id: "t-gym", account_id: acc.id, date: "2026-09-02T10:00:00+02:00", amount_minor: -9900, notes: "Gym membership",
        category_id: "cat-subs", tag_ids: JSON.stringify(["health"]), place: "Zdrofit" });
@@ -100,7 +106,10 @@ interface Questions {
 const questions: Questions = {
   history: [
     { payee: "zabka ze212 k.5", note: null },   // exact, case-insensitive
-    { payee: "ZABKA NANO 3087", note: null },   // first-word fallback to another branch
+    { payee: "ZABKA NANO 3087", note: null },   // another branch of a chain: trusted
+    { payee: "Sklep Lidl 161941, Wroclaw", note: null },  // a chain behind "Sklep" and a branch number
+    { payee: "LIDL 0874 KRAKOW", note: null },  // the same chain, printed another way
+    { payee: "Piekarnia Na Rogu", note: null }, // another bakery: only similar
     { payee: "Costco", note: null },            // unknown
     { payee: "Unfiled Shop", note: null },      // known name, nothing filed
     { payee: null, note: "gym membership" },    // a note that was filed as a note
@@ -119,7 +128,7 @@ const questions: Questions = {
     { account_id: "acc-main", amount_minor: -5500, payee: "Costa", within_minutes: 1 },            // five minutes old: outside the window
     { account_id: "acc-other", amount_minor: -3300, payee: "ZABKA NANO 3087", within_minutes: 1 }, // other account
     { account_id: "acc-main", amount_minor: -432399, payee: "SPOLDZIELNIA MIESZKANIOWA", within_minutes: 1 },  // the rent, exactly: sure
-    { account_id: "acc-main", amount_minor: -61234, payee: "SPOLDZIELNIA MIESZKANIOWA", within_minutes: 1 },   // inside the charges' range
+    { account_id: "acc-main", amount_minor: -61234, payee: "SPOLDZIELNIA MIESZKANIOWA", within_minutes: 1 },   // inside the charges' range: a lead, waits in Pending
     { account_id: "acc-main", amount_minor: -445000, payee: "SPOLDZIELNIA MIESZKANIOWA", within_minutes: 1 },  // rent gone up: a lead
     { account_id: "acc-main", amount_minor: -200000, payee: "SPOLDZIELNIA MIESZKANIOWA", within_minutes: 1 },  // near neither
     { account_id: "acc-usd", amount_minor: -432399, payee: "SPOLDZIELNIA MIESZKANIOWA", within_minutes: 1 },   // another currency

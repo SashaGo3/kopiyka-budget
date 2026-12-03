@@ -2,10 +2,10 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { SymbolView } from "expo-symbols";
 import { formatMinor, listRows, recurringCalendar, shownPaymentIcon, sumInBase, type CalendarPayment } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { AmountPill, Row, SectionHeader, Tap } from "@/components/ui";
+import { IconButton } from "@/kit/IconButton";
 import { PaymentIcon } from "@/components/PaymentIcon";
 import { monthWeeks, weekdays } from "@/components/RangeCalendar";
 import { C, R, S, themed, Fonts } from "@/constants/theme";
@@ -47,13 +47,9 @@ export function PaymentsCalendar() {
     <>
       <View style={styles.wrap}>
         <View style={styles.head}>
-          <Tap onPress={() => go(-1)} hitSlop={10} style={styles.nav} accessibilityRole="button" accessibilityLabel={t("period.calendar.previous")}>
-            <SymbolView name="chevron.left" size={16} tintColor={C.tint} />
-          </Tap>
+          <IconButton icon="chevron.left" size={36} label={t("period.calendar.previous")} onPress={() => go(-1)} />
           <Text style={styles.month}>{label}</Text>
-          <Tap onPress={() => go(1)} hitSlop={10} style={styles.nav} accessibilityRole="button" accessibilityLabel={t("period.calendar.next")}>
-            <SymbolView name="chevron.right" size={16} tintColor={C.tint} />
-          </Tap>
+          <IconButton icon="chevron.right" size={36} label={t("period.calendar.next")} onPress={() => go(1)} />
         </View>
         <View style={styles.week}>{weekdays().map((w, i) => <Text key={i} style={styles.weekday}>{w}</Text>)}</View>
         {monthWeeks(month).map((w, i) => (
@@ -105,7 +101,9 @@ export function PaymentsCalendar() {
                   subtitle={`${t(`settingsLists.recurring.calendar.${p.status}`)} · ${acctName(data.accounts.get(p.rule.account_id)) ?? ""}`}
                   subtitleColor={markColor(p)}
                   right={<AmountPill minor={p.amount_minor} currency={p.currency} neutral={p.status !== "paid"} />}
-                  onPress={() => router.push(p.transaction_id ? { pathname: "/transaction/[id]", params: { id: p.transaction_id } } : { pathname: "/recurring/[id]", params: { id: p.rule.id } })}
+                  // The calendar is about the subscriptions, so a day's payment opens its rule, paid or
+                  // not; the payment itself is a row on Transactions (2026-12-03).
+                  onPress={() => router.push({ pathname: "/recurring/[id]", params: { id: p.rule.id } })}
                   style={i ? styles.divider : undefined} />
               );
             }) : <Text style={styles.none}>{t("settingsLists.recurring.calendar.emptyDay")}</Text>}
@@ -126,7 +124,6 @@ function markColor(p: CalendarPayment) {
 const styles = themed(() => StyleSheet.create({
   wrap: { marginHorizontal: S.lg, marginTop: S.sm, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: S.sm, paddingVertical: S.md, gap: 2 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: S.sm, paddingBottom: S.sm },
-  nav: { width: 36, height: 36, borderRadius: R.pill, alignItems: "center", justifyContent: "center", backgroundColor: C.fill },
   month: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },
   week: { flexDirection: "row" },
   weekday: { fontFamily: Fonts.rounded, flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: C.tertiary, paddingBottom: 4 },

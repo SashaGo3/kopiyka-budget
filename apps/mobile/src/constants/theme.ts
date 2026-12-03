@@ -226,6 +226,16 @@ export const R = { sm: 8, md: 12, card: 14, lg: 18, xl: 26, pill: 999 } as const
 export { EXTRUDE as Extrude, type ExtrudeSize } from "@/kit/press";
 
 /**
+ * The icon's hard shadow on a title (DESIGN.md rule 11): a solid copy of the words, offset down and
+ * to the right in the extrusion's colour, no blur — the К's depth in type. For a sheet's or a
+ * screen's own title and a hero number only; reading text stays flat. A text shadow with no radius
+ * is drawn once with the glyphs, nothing offscreen.
+ */
+export function textDepth(size: "title" | "hero" = "title"): TextStyle {
+  return { textShadowColor: C.edge, textShadowOffset: size === "hero" ? { width: 1.5, height: 2.5 } : { width: 1, height: 1.5 }, textShadowRadius: 0 };
+}
+
+/**
  * The floating layer (bottom bar, header pills) casts this; content cards stay flat so the
  * floating chrome is the only thing that reads as lifted off the page. On iOS 26 the glass
  * material carries its own shadow, so this is mostly for the pre-glass fallback.
@@ -260,6 +270,8 @@ export const Type = {
   footnote: { fontSize: 13, fontWeight: "400" },
   /** Uppercase section and stat labels (add `textTransform: "uppercase"`, `letterSpacing: 0.5`). */
   caption: { fontFamily: ROUNDED, fontSize: 12, fontWeight: "600" },
+  /** A section's label above a group (SectionHeader, a picker's groups): one look everywhere. */
+  section: { fontFamily: ROUNDED, fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
   /** Badges only. */
   caption2: { fontFamily: ROUNDED, fontSize: 11, fontWeight: "700" },
 } as const satisfies Record<string, TextStyle>;

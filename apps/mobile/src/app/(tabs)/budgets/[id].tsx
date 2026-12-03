@@ -1,8 +1,9 @@
 import { useCallback, useMemo } from "react";
+import { secretMinor, usePrivate } from "@/lib/privacy";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { budgetCategoryIds, budgetRow, budgetSeries, daysUntil, formatMinor, getRow, listRows, type Budget, type Category, type Tag } from "@kopiyka/core";
+import { budgetCategoryIds, budgetRow, budgetSeries, daysUntil, getRow, listRows, type Budget, type Category, type Tag } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { ButtonText, Card, CategoryIcon, CategoryIconStack, Empty, Money, ProgressBar, Row, SectionHeader, Tap } from "@/components/ui";
@@ -27,6 +28,7 @@ type Line = { id: string | null; name: string; spent: number; icon: string | nul
  * the shared one (Budgets and Transactions move with it). Changing the budget is Edit in the header.
  */
 export default function BudgetDetail() {
+  usePrivate(); // amounts below are drawn as dots in private mode (lib/privacy.ts)
   const { id } = useLocalSearchParams<{ id: string }>();
   const budget = useQuery((d) => (getRow(d, "budgets", id) as Budget | undefined) ?? null, [id]);
   const [period, setPeriod] = usePeriod();
@@ -92,7 +94,7 @@ export default function BudgetDetail() {
   // Only the period running now has days still to come; a past one has a verdict instead.
   const isNow = period.start <= today && today < period.end;
   const daysLeft = isNow ? Math.max(1, daysUntil(today, period.end)) : 0;
-  const amt = (minor: number) => `${formatMinor(minor, currency)} ${currency}`;
+  const amt = (minor: number) => `${secretMinor(minor, currency)} ${currency}`;
   // Complete periods only, measured against the limit it has now: a limit changed last spring is not
   // remembered anywhere, so the hint under the row says which limit the count is against.
   const done = history ? history.points.filter((p) => !p.current) : [];
@@ -119,10 +121,10 @@ export default function BudgetDetail() {
             {look.icons.length > 1 ? <CategoryIconStack items={look.icons} size={34} /> : <CategoryIcon name={look.name} icon={look.icon} color={look.color} size={34} />}
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{look.parent ? `${look.parent} › ` : ""}{look.name}</Text>
-              <Text style={styles.sub}>{t("budgets.spentOf", { spent: formatMinor(spent, currency), limit: formatMinor(limit, currency), currency })}{budget.in_planned ? "" : ` · ${t("budgets.notInPlanned")}`}</Text>
+              <Text style={styles.sub}>{t("budgets.spentOf", { spent: secretMinor(spent, currency), limit: secretMinor(limit, currency), currency })}{budget.in_planned ? "" : ` · ${t("budgets.notInPlanned")}`}</Text>
             </View>
           </View>
-          <Money minor={Math.abs(left)} currency={currency} style={[styles.big, left < 0 && { color: C.orange }]} />
+          <Money secret minor={Math.abs(left)} currency={currency} style={[styles.big, left < 0 && { color: C.orange }]} />
           <Text style={styles.sub}>{left < 0 ? t("budgets.detail.over", { period: pn }) : t("budgets.detail.left", { period: pn })}</Text>
           <ProgressBar ratio={Math.min(1, ratio)} color={ratio > 1 || ratio > 0.85 ? C.orange : C.green} height={8} />
           {isNow && left > 0 ? <Text style={styles.line}>{t("budgets.detail.perDay", { amount: amt(Math.floor(left / daysLeft)), count: daysLeft })}</Text> : null}
@@ -134,7 +136,7 @@ export default function BudgetDetail() {
             <Card>
               {lines.map((l, i) => (
                 <Row key={l.id ?? "none"} title={l.name} left={<CategoryIcon name={l.name} icon={l.icon} color={l.color} size={28} />}
-                  right={<Money minor={-l.spent} currency={currency} style={styles.amount} />} style={i > 0 ? styles.divider : undefined} onPress={() => open(l)} />
+                  right={<Money secret minor={-l.spent} currency={currency} style={styles.amount} />} style={i > 0 ? styles.divider : undefined} onPress={() => open(l)} />
               ))}
             </Card>
           ) : <Text style={styles.hint}>{t("budgets.detail.nothing", { period: pn })}</Text>}

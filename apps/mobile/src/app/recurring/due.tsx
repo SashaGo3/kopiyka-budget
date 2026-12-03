@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, type ColorValue } from "react-native";
+import * as Haptics from "expo-haptics";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { Stack, router, useIsFocused } from "expo-router";
-import { SymbolView, type SFSymbol } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import { advanceRule, dueManualRules, listRows, postOccurrence, ruleWaitDays, waitingRules, type DueRule } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { BarButton, BottomBar } from "@/components/BottomBar";
-import { AmountPill, ButtonText, CategoryIcon, Empty, Money, Tap } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { AmountPill, CategoryIcon, Empty, Money, Tap, CardAction } from "@/components/ui";
+import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { waitDefaultDays } from "@/lib/settings";
 import { repeatLabel } from "@/lib/repeat";
@@ -51,7 +52,8 @@ export default function RecurringDueScreen() {
     if (had.current && focused && router.canGoBack()) router.back();
   }, [rows.length, waiting.length, focused]);
 
-  const post = (list: typeof rows) => mutate((db) => {
+  const post = (list: typeof rows) => { void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); postAll(list); };
+  const postAll = (list: typeof rows) => mutate((db) => {
     for (const { rule, days } of list) {
       for (const day of days) postOccurrence(db, rule, day);
       advanceRule(db, rule, days[days.length - 1]!);
@@ -100,7 +102,7 @@ export default function RecurringDueScreen() {
       </ScrollView>
       {rows.length > 1 ? (
         <BottomBar>
-          <BarButton icon="checkmark.circle" label={t("recurring.postAll", { count: rows.length })} active onPress={() => post(rows)} a11y={t("recurring.due.postAllA11y", { count: rows.length })} />
+          <BarButton primary icon="checkmark.circle" label={t("recurring.postAll", { count: rows.length })} active onPress={() => post(rows)} a11y={t("recurring.due.postAllA11y", { count: rows.length })} />
         </BottomBar>
       ) : null}
     </>
@@ -157,26 +159,17 @@ function DueItem({ d, first, last, onPost, onSkip }: { d: Row; first: boolean; l
         <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
       </Tap>
       <View style={styles.actions}>
-        <Action icon="checkmark.circle.fill" label={behind ? t("recurring.postAll", { count: days.length }) : t("recurring.due.post")} color={C.green} onPress={onPost} grow />
-        <Action icon="forward.end" label={t("recurring.skip")} color={C.orange} onPress={onSkip} grow />
+        <CardAction icon="checkmark.circle.fill" label={behind ? t("recurring.postAll", { count: days.length }) : t("recurring.due.post")} color={C.green} onPress={onPost} grow />
+        <CardAction icon="forward.end" label={t("recurring.skip")} color={C.orange} onPress={onSkip} grow />
       </View>
     </View>
   );
 }
 
-function Action({ icon, label, color, onPress, grow }: { icon: SFSymbol; label: string; color: ColorValue; onPress: () => void; grow?: boolean }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => [styles.action, grow && { flex: 1 }, pressed && { backgroundColor: C.fill }]}>
-      <SymbolView name={icon} size={16} tintColor={color} />
-      <ButtonText style={[styles.actionText, { color }]}>{label}</ButtonText>
-    </Pressable>
-  );
-}
 
 const styles = themed(() => StyleSheet.create({
   intro: { color: C.secondary, fontSize: 15, lineHeight: 20, paddingHorizontal: S.xl, paddingTop: S.sm, paddingBottom: S.md },
-  sh: { fontFamily: Fonts.rounded, color: C.secondary, fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: S.xl, paddingTop: S.xl },
+  sh: { ...Type.section, color: C.secondary, paddingHorizontal: S.xl, paddingTop: S.xl },
   waiting: { opacity: 0.85 },
   introSum: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "700" },
   card: { marginHorizontal: S.lg, backgroundColor: C.card, overflow: "hidden" },
@@ -188,6 +181,4 @@ const styles = themed(() => StyleSheet.create({
   title: { fontSize: 17, color: C.label },
   sub: { fontSize: 13, color: C.secondary },
   actions: { flexDirection: "row", alignItems: "stretch", gap: 1, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  action: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, paddingHorizontal: S.md },
-  actionText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600" },
 }));

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as Haptics from "expo-haptics";
 import { StyleSheet, Text, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
@@ -163,6 +164,7 @@ export default function TransferSheet() {
       if (legs.length) for (const l of legs) remove(d, "transactions", l.id);
       createTransfer(d, { ...fields, ...(source ? { keep: { row: source, leg: sourceSide === "from" ? "out" as const : "in" as const } } : {}) });
     });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     exit(() => { if (stacked) router.dismiss(2); else router.back(); });
   };
   const del = () => Alert.alert(t("transfer.deleteTitle"), undefined, [

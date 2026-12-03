@@ -71,3 +71,36 @@ test("the tab indicator sits over its slot, inside the bar's padding", () => {
   expect(at(3, 80, T.pad)).toBe(T.pad + 240);
   expect(at(-1, 80, T.pad)).toBe(T.pad);
 });
+
+describe("tab bar", () => {
+  const { tabSlots, tabOffsets, tabAt, tabBarClearance, TAB_BAR_HEIGHT } = require("../../src/kit/press") as typeof import("../../src/kit/press");
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+
+  test("labels that fit get equal slots", () => {
+    expect(tabSlots(400, [60, 70, 80, 90])).toEqual([100, 100, 100, 100]);
+  });
+
+  test("a long label takes what it needs from the others, and the bar stays full", () => {
+    const s = tabSlots(350, [70, 66, 80, 112]);
+    expect(s[3]).toBe(112);
+    expect(sum(s)).toBeCloseTo(350);
+    for (const [i, w] of s.entries()) expect(w).toBeGreaterThanOrEqual([70, 66, 80, 112][i]!);
+  });
+
+  test("labels needing more than the bar share it in proportion", () => {
+    const s = tabSlots(200, [100, 100, 100, 100]);
+    expect(s).toEqual([50, 50, 50, 50]);
+  });
+
+  test("a finger finds the slot under it, clamped at both ends", () => {
+    const o = tabOffsets([50, 100, 50], 5);
+    expect(o).toEqual([5, 55, 155]);
+    expect(tabAt(-20, o)).toBe(0);
+    expect(tabAt(60, o)).toBe(1);
+    expect(tabAt(999, o)).toBe(2);
+  });
+
+  test("floating controls clear the bar and its extrusion", () => {
+    expect(tabBarClearance(34)).toBeGreaterThan(26 + TAB_BAR_HEIGHT);
+  });
+});

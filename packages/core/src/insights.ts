@@ -71,6 +71,8 @@ export interface InsightParams {
    * when the pace gets there; with one, whether it gets there in time (`goalForecast`).
    */
   deadline?: string;
+  /** A block built like a sentence (kind `custom`, blocks.ts `BlockSpec`); read through `blockOf`. */
+  block?: unknown;
   /** Purrphecy: the calculators' settings, as last left (forecast.ts `FutureInputs`). */
   future?: FutureInputs;
 }
@@ -83,7 +85,7 @@ export interface InsightParams {
  * what is still to be charged too). Cards of those kinds saved earlier stay in the database; the app
  * decides what to draw for them (`retiredKind`).
  */
-export type OfferedInsightKind = Exclude<InsightKind, "recurring_spend" | "upcoming" | "safe_to_spend">;
+export type OfferedInsightKind = Exclude<InsightKind, "recurring_spend" | "upcoming" | "safe_to_spend" | "custom">;
 export const INSIGHT_KINDS: { kind: OfferedInsightKind; title: string; hint: string; instant?: boolean }[] = [
   { instant: true, kind: "free_money", title: "Left in budgets", hint: "What is left of your budgets this period, and what is still to be charged" },
   { instant: true, kind: "days_to_salary", title: "Until salary", hint: "Days left in the period and what you can spend per day" },

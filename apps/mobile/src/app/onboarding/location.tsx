@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { HOME_RADIUS_M } from "@kopiyka/core";
 import { OnboardingFrame } from "@/components/Onboarding";
-import { ButtonText, FadeIn } from "@/components/ui";
+import { ButtonText, FadeIn, Tap } from "@/components/ui";
 import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { ensureLocationPermission, placeName, preciseLocation } from "@/lib/location";
 import { getHomeLocation, setHomeLocation, setLocationEnabled } from "@/lib/settings";
@@ -78,12 +78,12 @@ export default function OnboardingLocation() {
               <Text style={styles.pointText}>{where ? t("onboarding.location.homeHere", { radius: HOME_RADIUS_M }) : t("onboarding.location.homeNone")}</Text>
             </View>
           </FadeIn>
-          <Pressable onPress={() => void setHomeHere()} disabled={settingHome} accessibilityRole="button"
+          <Tap onPress={() => void setHomeHere()} disabled={settingHome} accessibilityRole="button"
             accessibilityLabel={home ? t("onboarding.location.useInsteadA11y") : t("onboarding.location.useA11y")}
-            style={({ pressed }) => [styles.action, (pressed || settingHome) && { opacity: 0.5 }]}>
+            style={[styles.action, settingHome && { opacity: 0.4 }]}>
             <SymbolView name="location.fill" size={15} tintColor={C.tint} />
             <ButtonText style={styles.actionText}>{settingHome ? t("onboarding.location.reading") : home ? t("onboarding.location.useInstead") : t("onboarding.location.use")}</ButtonText>
-          </Pressable>
+          </Tap>
         </View>
       ) : (
         <View style={styles.list}>

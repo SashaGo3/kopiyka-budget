@@ -65,5 +65,9 @@
     "ends": "До {day}",
     "endsIn": "{count, plural, one {до {day}, лишився # день} few {до {day}, лишилося # дні} many {до {day}, лишилося # днів} other {до {day}, лишилося # дня}}",
     "earns": "дасть приблизно {amount}"
-  }
+  },
+  "namePlaceholder": "Назви рахунок",
+  "renameA11y": "{name}, перейменувати",
+  "more": "Більше",
+  "moreOptionsA11y": "Більше: капітал, група, номери карток"
 }

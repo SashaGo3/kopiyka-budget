@@ -7,7 +7,7 @@ import { createTag, getRow, jsonIds, listRows, tripTagIds } from "@kopiyka/core"
 import { mutate, useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { PickerHeader, PickerList, TagPill, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Type } from "@/constants/theme";
 import { t } from "@/i18n";
 
 /**
@@ -100,7 +100,7 @@ const styles = themed(() => StyleSheet.create({
   count: { fontSize: 12, color: C.tertiary },
   search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
   input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
-  section: { fontSize: 12, color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: 4 },
+  section: { ...Type.section, color: C.secondary, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.xs },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 48 },
   name: { flex: 1, fontSize: 17, color: C.label },
   empty: { color: C.tertiary, textAlign: "center", padding: S.xl },

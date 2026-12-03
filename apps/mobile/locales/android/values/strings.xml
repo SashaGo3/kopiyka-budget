@@ -148,6 +148,7 @@
   <string name="native_watch_category_title">Category</string>
   <string name="native_watch_decimalPoint">Decimal point</string>
   <string name="native_watch_deleteDigit">Delete last digit</string>
+  <string name="native_watch_expense">Expense</string>
   <string name="native_watch_hintNext">Next: choose a category</string>
   <string name="native_watch_hintType">Type an amount on the keypad below</string>
   <string name="native_watch_history_a11yAt">at %1$s</string>
@@ -165,8 +166,22 @@
   <string name="native_watch_history_place">Place</string>
   <string name="native_watch_history_transferOnPhone">Change transfers on your iPhone.</string>
   <string name="native_watch_history_waiting">Waiting for iPhone</string>
+  <string name="native_watch_income">Income</string>
   <string name="native_watch_intent_description">Open Kopiyka on the watch ready to type an amount.</string>
   <string name="native_watch_intent_title">Log expense</string>
+  <string name="native_watch_kindHint">Switches between expense and income</string>
+  <string name="native_watch_pending_asIs">Approve without category</string>
+  <string name="native_watch_pending_before">Filed here before</string>
+  <plurals name="native_watch_pending_count">
+    <item quantity="one">%1$d to check</item>
+    <item quantity="other">%1$d to check</item>
+  </plurals>
+  <string name="native_watch_pending_empty">All checked</string>
+  <string name="native_watch_pending_keep">Approve</string>
+  <string name="native_watch_pending_later">Later</string>
+  <string name="native_watch_pending_other">Another category</string>
+  <string name="native_watch_pending_progress">%1$s of %2$s</string>
+  <string name="native_watch_pending_start">Check</string>
   <string name="native_watch_status_connected">iPhone connected</string>
   <string name="native_watch_status_connectedDetail">Entries are saved on the iPhone at once</string>
   <string name="native_watch_status_data">Data from iPhone</string>

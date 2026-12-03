@@ -31,7 +31,7 @@ export default function TravelSettings() {
           </>
         ) : null}
         {/* One way in for each kind; whether it is happening now or already over is asked in the sheet. */}
-        <Card style={{ marginTop: S.lg }}>
+        <Card raised style={{ marginTop: S.lg }}>
           <Row icon={tripLook("trip").icon} iconColor={tripLook("trip").color} title={t("travel.settings.start")} subtitle={active ? t("travel.settings.addHintRunning") : t("travel.settings.startHint")} onPress={() => router.push("/travel/start")} />
           <Row icon={tripLook("event").icon} iconColor={tripLook("event").color} title={t("travel.settings.startEvent")} subtitle={active ? t("travel.settings.addHintRunning") : t("travel.settings.startEventHint")} style={styles.divider}
             onPress={() => router.push({ pathname: "/travel/start", params: { kind: "event" } })} />

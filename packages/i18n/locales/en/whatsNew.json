@@ -8,13 +8,23 @@
   "fixed": "Fixed",
   "notes": {
    "v1_1_4": {
+     "blocks": "Build your own insight like a sentence: what, on what, when, and how it is drawn, with a limit to warn you. Or roll the dice and let your own spending suggest one.",
+     "siriusia": "Siriusia’s card shows where you will be in five years, and her screen is simpler: four tabs, a what-if slider, milestones to light up, and your habits priced by tag.",
+     "entrySheet": "Expense, income and transfer sit at the top of the entry sheet, one tap each, and Transfer goes straight to the transfer.",
+     "logButton": "The Log button is round now, and you can drag it to the spot that suits your thumb.",
+     "sorting": "Sort transactions and search results by newest, oldest, largest, smallest or name.",
+     "steady": "The entry sheet stays still while you type, open the note or see the balance, and closing one you did not change asks nothing.",
      "ownRate": "Your own exchange rate: type what left one account and what reached the other, and the transfer keeps the rate your bank actually gave. Or type the rate, and the other amount follows.",
      "original": "A payment in another currency shows the original amount under it. Tap it to correct either number.",
      "transferSheet": "A cleaner transfer sheet: both accounts on one card with their balances before and after, a tap to swap them, and no category, because a transfer is not spending.",
      "exchange": "A bank’s currency exchange notification becomes a transfer between your two accounts at the bank’s own figures, even before the app has learned the other account’s number.",
      "largeText": "Icons grow with large text, and buttons no longer swell out of proportion.",
      "dealNumber": "An exchange deal number like FX103609077 is no longer read as a hundred million dollars. Tempting, though.",
-     "editAmount": "A transfer’s amounts can be edited: the first digit you type replaces the old number."
+     "editAmount": "A transfer’s amounts can be edited: the first digit you type replaces the old number.",
+     "privateMode": "Private mode, for showing the app to a friend: totals, balances, budgets and income turn into dots, while single entries, categories and bars stay. It takes the place of Hide income.",
+     "settings": "A simpler Settings: what you track, how the app looks, and your data with the bank automation, each in one place.",
+     "tabDrag": "Dragging along the tab bar lights up the tab under your finger, and Filter, sort and reorder lists have a clearer look.",
+     "tabs": "Switching tabs always lands, however quickly you tap: Insights to Settings no longer stays put."
    },
    "v1_1_3": {
     "kyrgyz": "Kopiyka now speaks Kyrgyz, counts in Kyrgyz som, and knows Bishkek’s shops: Globus, Navat, Neman, MegaCom and more.",

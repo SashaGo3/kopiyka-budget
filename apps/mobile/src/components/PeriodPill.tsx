@@ -25,7 +25,7 @@ export function PeriodPill({ period, onPrev, onNext, onReset, onPick, disabled }
   return (
     <View style={[styles.row, disabled && { opacity: 0.4 }]} accessibilityLabel={period.subtitle ? t("period.pill.labelRange", { title: period.title, range: period.subtitle }) : t("period.pill.label", { title: period.title })}>
       {onPrev ? arrow("left", onPrev) : null}
-      <Raised flat onPress={onPick} onLongPress={onReset} disabled={disabled} radius={R.pill} haptic="light" style={styles.pill}
+      <Raised size="control" onPress={onPick} onLongPress={onReset} disabled={disabled} radius={R.pill} haptic="light" style={[styles.pill, styles.outline]}
         accessibilityRole="button" accessibilityLabel={t("period.pill.choose", { title: period.title })} accessibilityHint={t("period.pill.chooseHint")}>
         <View style={{ alignItems: "center" }}>
           <Text style={styles.title} maxFontSizeMultiplier={1.3}>{period.title}</Text>
@@ -41,6 +41,7 @@ export function PeriodPill({ period, onPrev, onNext, onReset, onPick, disabled }
 const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, paddingRight: 3, paddingBottom: 4 },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: R.pill, paddingHorizontal: 14, minHeight: 38, paddingVertical: 3, maxWidth: 200, flexShrink: 1 },
+  outline: { borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   title: { fontSize: 15, fontFamily: Fonts.rounded, fontWeight: "800", color: C.label },
   sub: { fontSize: 11, color: C.secondary, marginTop: -1 },
 }));

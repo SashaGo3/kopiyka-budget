@@ -1097,6 +1097,17 @@ enum KPShops {
     return out
   }
 
+  /// Terms that name a kind of place, not one business (core `GENERIC_TERMS`).
+  static let generic: Set<String> = ["account fee", "apteka", "aquapark", "atm", "azs", "bank fee", "bankomat", "bar mleczny", "barber", "barber shop", "barbershop", "basen", "biuro rachunkowe", "bowling", "car wash", "card fee", "cash withdrawal", "cukiernia", "czynsz", "dentysta", "drogeria", "energozbut", "escape room", "fitness", "fryzjer", "gazmerezhi", "hostel", "hotel", "hulajnoga", "hulajnogi", "kancelaria", "karta podarunkowa", "kawiarnia", "kebab", "kino", "komisja", "koncert", "kosmetyczka", "ksiegarnia", "ksiegowosc", "kwiaciarnia", "kwiaty", "lecznica", "lody", "mandat", "manicure", "market opt", "mikrorachunek podatkowy", "monthly fee", "mpec", "mpk", "mpwik", "muzeum", "myjnia", "notariat", "notariusz", "oblenergo", "oplata miesieczna", "oplata za karte", "oplata za prowadzenie", "osbb", "park and ride", "parking", "parking miejski", "parkomat", "parkovka", "parkowanie", "pharmacy", "piekarnia", "pizzeria", "podatek", "podatek od nieruchomosci", "prowadzenie rachunku", "prowizja", "przedszkole", "przychodnia", "przychodnia weterynaryjna", "restauracja", "rower miejski", "salon fryzjerski", "silownia", "spoldzielnia mieszkaniowa", "stacja kontroli pojazdow", "stacja paliw", "stomatolog", "stomatologia", "strefa platnego parkowania", "szkola jezykowa", "taksi", "taksowka", "taxi", "teatr", "teploenergo", "top market", "ubezpieczenie", "vodokanal", "weterynarz", "wodociagi", "wulkanizacja", "wyplata z bankomatu", "wywoz smieci", "yoga", "zlobek", "zoo market", "ztm", "автозапчастини", "автомиика", "автосервіс", "адвокат", "азс", "аквапарк", "аптека", "банкомат", "барбершоп", "басеин", "боулінг", "будмаркет", "букет", "бухгалтерські послуги", "велопрокат", "ветеринар", "ветеринарна клініка", "ветклініка", "вивіз сміття", "видача готівки", "водоканал", "газзбут", "газмережі", "газопостачання", "готель", "дитсадок", "дитячии садок", "енергозбут", "жек", "зняття готівки", "зоомаркет", "зоопарк", "иога", "кав ярня", "квартплата", "квест", "квіти", "книгарня", "комунальні послуги", "комісія", "концерт", "кінотеатр", "манікюр", "маркет опт", "музеи", "мультимаркет", "нотаріус", "обленерго", "обслуговування картки", "обслуговування рахунку", "оренда квартири", "орендна плата", "осбб", "парковка", "паркування", "пекарня", "перукарня", "подарунковии сертифікат", "податкова", "податок", "піцерія", "ресторан", "салон краси", "спортивне харчування", "стоматолог", "стоматологія", "страхування", "такси", "таксі", "театр", "теплоенерго", "тепломережа", "тренажернии зал", "фітнес", "хостел", "цукерня", "шаурма", "шиномонтаж", "штраф", "юридичні послуги", "єдинии податок"]
+
+  /// The brand a shop's name carries, or nil: whole words, longest first, never a kind of place.
+  /// Mirrors core `chainOf`.
+  static func chain(_ raw: String) -> String? {
+    let n = " \(normalize(raw)) "
+    if n.trimmingCharacters(in: .whitespaces).count < 2 { return nil }
+    return terms.first { !generic.contains($0.term) && n.contains(" \($0.term) ") }?.term
+  }
+
   /// The type a shop's name says it is, or nil: whole words, longest term first, each name in turn.
   static func type(_ names: String?...) -> String? {
     for raw in names {

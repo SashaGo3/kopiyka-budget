@@ -71,13 +71,62 @@ export function splitPlacement(style: ViewStyle | undefined | null): { outer: Vi
 /** The switch's geometry and timing: a 51 × 31 track like UISwitch, so rows keep their height. */
 export const SWITCH = { width: 51, height: 31, knob: 27, pad: 2, travel: 51 - 27 - 2 * 2, ms: 180 } as const;
 
-/** The tab bar's geometry: a pill `pad` thick around equal slots, and how it shrinks when minimised. */
-export const TAB_BAR = { pad: 5, itemHeight: 54, maxWidth: 480, downShift: 14, downScale: 0.86 } as const;
+/**
+ * The tab bar's geometry: a pill `pad` thick around its slots, and how it shrinks when minimised.
+ * `labelShift` is how far an icon moves down when the label under it fades, so a shrunk bar holds
+ * its icons in the middle; `labelPad` is the room a label keeps either side inside its slot.
+ */
+export const TAB_BAR = { pad: 5, itemHeight: 54, maxWidth: 480, downShift: 14, downScale: 0.86, labelShift: 8, labelPad: 10, minSlot: 56 } as const;
+
+/** How tall the bar is, face only (its extrusion hangs below). */
+export const TAB_BAR_HEIGHT = TAB_BAR.itemHeight + TAB_BAR.pad * 2;
+
+/** Where the bar's face sits above the screen's foot, given the home indicator's inset. */
+export function tabBarBottom(insetBottom: number): number {
+  return Math.max(insetBottom - 8, 12);
+}
+
+/** How much of the screen's foot the bar takes, its extrusion included: what a floating control has to clear. */
+export function tabBarClearance(insetBottom: number): number {
+  return tabBarBottom(insetBottom) + TAB_BAR_HEIGHT + EXTRUDE.card.y;
+}
 
 /**
- * Where the chosen tab's indicator sits, from the bar's edge: an absolutely placed child is measured
- * from the edge, not from inside the bar's padding, so the padding is added back.
+ * Each tab's width inside the bar. Equal while every label fits its share; a label that does not
+ * ("Налаштування") takes what it needs from the others, never pushing one below its own need. If
+ * the labels together need more than the bar has, each gets its share in proportion.
  */
+export function tabSlots(inner: number, needs: number[]): number[] {
+  const n = needs.length;
+  if (!n || inner <= 0) return needs.map(() => 0);
+  const total = needs.reduce((a, b) => a + b, 0);
+  if (total >= inner) return needs.map((w) => (inner * w) / total);
+  const fixed = new Set<number>();
+  for (;;) {
+    const left = inner - [...fixed].reduce((a, i) => a + (needs[i] ?? 0), 0);
+    const share = left / (n - fixed.size);
+    const grow = needs.findIndex((w, i) => !fixed.has(i) && w > share);
+    if (grow < 0) return needs.map((w, i) => (fixed.has(i) ? w : share));
+    fixed.add(grow);
+  }
+}
+
+/** Where each slot starts, from the bar's edge (an absolute child is measured from the edge, outside the padding). */
+export function tabOffsets(slots: number[], pad: number): number[] {
+  const out: number[] = [];
+  let x = pad;
+  for (const w of slots) { out.push(x); x += w; }
+  return out;
+}
+
+/** The slot under a finger at `x` (from the bar's edge), clamped to the first and the last. */
+export function tabAt(x: number, offsets: number[]): number {
+  "worklet";
+  for (let i = offsets.length - 1; i > 0; i--) if (x >= (offsets[i] ?? 0)) return i;
+  return 0;
+}
+
+/** Where the chosen tab's indicator sits, from the bar's edge, with equal slots. */
 export function tabIndicatorX(index: number, slot: number, pad: number): number {
   return pad + Math.max(0, index) * slot;
 }

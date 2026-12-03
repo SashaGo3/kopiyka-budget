@@ -8,7 +8,7 @@ import { PersonAvatar } from "@/components/PersonAvatar";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { Collapsible } from "@/components/Collapsible";
-import { Card, Empty, Money, Row, ScreenNote, SectionHeader, Tap, ButtonText } from "@/components/ui";
+import { Card, Empty, Money, Row, ScreenNote, SectionHeader, Tap, ButtonText, AppearList } from "@/components/ui";
 import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { t } from "@/i18n";
@@ -72,6 +72,7 @@ export default function DebtsSettings() {
     <>
       <Stack.Screen options={{ title: t("settingsLists.debts.title"), headerLargeTitle: true }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 180 }} onScroll={onScroll} scrollEventThrottle={16}>
+        <AppearList>
         <ScreenNote more={t("settingsLists.debts.introMore")}>{t("settingsLists.debts.introShort")}</ScreenNote>
         {data.friends.length ? (
           <SectionHeader right={data.friends.length > 1
@@ -86,7 +87,7 @@ export default function DebtsSettings() {
           ].filter(Boolean).join(" · ")}</Text>
         ) : null}
         {entries.length ? (
-          <Card>
+          <Card raised>
             {entries.map((e, i) => e.kind === "one" ? (
               <FriendRow key={e.friend.id} p={e.friend} style={i ? styles.divider : undefined} />
             ) : (
@@ -110,13 +111,14 @@ export default function DebtsSettings() {
         ) : null}
         {data.totals.length ? <Summary totals={data.totals} /> : <Empty title={t("settingsLists.debts.emptyTitle")} hint={t("settingsLists.debts.emptyHint")} />}
         {owedToMe.length ? <SectionHeader>{t("settingsLists.debts.owedToYou")}</SectionHeader> : null}
-        {owedToMe.length ? <Card>{owedToMe.map((d, i) => <DebtRow key={d.id} d={d} first={i === 0} today={today} />)}</Card> : null}
+        {owedToMe.length ? <Card raised>{owedToMe.map((d, i) => <DebtRow key={d.id} d={d} first={i === 0} today={today} />)}</Card> : null}
         {iOwe.length ? <SectionHeader>{t("settingsLists.debts.youOwe")}</SectionHeader> : null}
-        {iOwe.length ? <Card>{iOwe.map((d, i) => <DebtRow key={d.id} d={d} first={i === 0} today={today} />)}</Card> : null}
+        {iOwe.length ? <Card raised>{iOwe.map((d, i) => <DebtRow key={d.id} d={d} first={i === 0} today={today} />)}</Card> : null}
         {settled.length ? <SectionHeader>{t("settingsLists.debts.settled")}</SectionHeader> : null}
-        {settled.length ? <Card>{settled.map((d, i) => <DebtRow key={d.id} d={d} first={i === 0} today={today} settled />)}</Card> : null}
+        {settled.length ? <Card raised>{settled.map((d, i) => <DebtRow key={d.id} d={d} first={i === 0} today={today} settled />)}</Card> : null}
+      </AppearList>
       </ScrollView>
-      <BottomBar visible={visible}><BarButton icon="plus" label={t("settingsLists.debts.add")} onPress={() => router.push({ pathname: "/debt/edit", params: { id: "new" } })} a11y={t("settingsLists.debts.addA11y")} /></BottomBar>
+      <BottomBar visible={visible}><BarButton primary icon="plus" label={t("settingsLists.debts.add")} onPress={() => router.push({ pathname: "/debt/edit", params: { id: "new" } })} a11y={t("settingsLists.debts.addA11y")} /></BottomBar>
     </>
   );
 }
@@ -132,7 +134,7 @@ function balanceLine(balances: { currency: string; owed_minor: number }[], group
 
 function FriendRow({ p, style }: { p: Friend; style?: object }) {
   return (
-    <Row title={p.name} left={<PersonAvatar person={p} />} style={style} subtitle={balanceLine(p.balances)}
+    <Row appear title={p.name} left={<PersonAvatar person={p} />} style={style} subtitle={balanceLine(p.balances)}
       onPress={() => router.push({ pathname: "/person/[id]", params: { id: p.id } })} />
   );
 }

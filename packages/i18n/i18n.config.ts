@@ -13,6 +13,8 @@ export interface Language {
   /** In its own language, so the picker is readable by someone who does not read English. */
   name: string;
   english: string;
+  /** Drawn beside the name in the language pickers, so a language is found at a glance. */
+  flag: string;
   /** BCP 47 tag for dates and numbers ("uk-UA"), and the App Store / website language code. */
   locale: string;
   /** null for a language the App Store does not offer (Kyrgyz): no listing text is written for it. */
@@ -24,9 +26,9 @@ export type Output = "ts" | "swift" | "android" | "expo" | "site" | "store" | "d
 export const config = {
   source: "en",
   languages: [
-    { code: "en", name: "English", english: "English", locale: "en-GB", appStore: "en-US" },
-    { code: "uk", name: "Українська", english: "Ukrainian", locale: "uk-UA", appStore: "uk" },
-    { code: "ky", name: "Кыргызча", english: "Kyrgyz", locale: "ky-KG", appStore: null },
+    { code: "en", name: "English", english: "English", flag: "🇬🇧", locale: "en-GB", appStore: "en-US" },
+    { code: "uk", name: "Українська", english: "Ukrainian", flag: "🇺🇦", locale: "uk-UA", appStore: "uk" },
+    { code: "ky", name: "Кыргызча", english: "Kyrgyz", flag: "🇰🇬", locale: "ky-KG", appStore: null },
   ] satisfies Language[],
   /** Namespaces whose messages are not for the React Native app. */
   outputs: {

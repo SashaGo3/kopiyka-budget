@@ -4,8 +4,8 @@ import { SymbolView } from "expo-symbols";
 import { accountBalanceMinor, listRows } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
-import { Money, Row, accountIcon } from "@/components/ui";
-import { C, S, themed, Fonts } from "@/constants/theme";
+import { Money, Row, accountIcon, cardCell } from "@/components/ui";
+import { C, S, themed, Type, textDepth } from "@/constants/theme";
 import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
@@ -16,11 +16,11 @@ export default function PickAccount() {
   return (
     <FlatList style={{ flex: 1, backgroundColor: C.bgGrouped }} data={accounts} keyExtractor={(a) => a.id} contentContainerStyle={{ paddingTop: S.sm, paddingBottom: 60 }}
       ListHeaderComponent={<Text style={styles.title}>{t("pick.account.title")}</Text>}
-      renderItem={({ item: a }) => (
-        <Row title={acctName(a)} subtitle={groupName(a.group_name) || undefined} icon={accountIcon(a.type)} iconFill={a.color} style={{ backgroundColor: "transparent" }}
+      renderItem={({ item: a, index }) => (
+        <View style={cardCell(index, accounts.length)}><Row title={acctName(a)} subtitle={groupName(a.group_name) || undefined} icon={accountIcon(a.type)} iconFill={a.color} style={{ backgroundColor: "transparent" }}
           onPress={() => { resolvePick(key, a.id); router.back(); }}
-          right={<View style={{ flexDirection: "row", alignItems: "center", gap: S.sm }}><Money minor={a.balance} currency={a.currency} style={{ color: C.secondary, fontSize: 15 }} />{selected === a.id ? <SymbolView name="checkmark" size={16} tintColor={C.tint} /> : null}</View>} />
+          right={<View style={{ flexDirection: "row", alignItems: "center", gap: S.sm }}><Money minor={a.balance} currency={a.currency} style={{ color: C.secondary, fontSize: 15 }} />{selected === a.id ? <SymbolView name="checkmark" size={16} tintColor={C.tint} /> : null}</View>} /></View>
       )} />
   );
 }
-const styles = themed(() => StyleSheet.create({ title: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingVertical: S.md } }));
+const styles = themed(() => StyleSheet.create({ title: { ...Type.title3, color: C.label, textAlign: "center", paddingVertical: S.md, ...textDepth() } }));

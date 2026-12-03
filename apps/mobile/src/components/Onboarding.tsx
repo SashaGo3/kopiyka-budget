@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useNavigation } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { ButtonText, ClearOfSides, FadeIn, Tap } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { C, R, S, themed, Fonts, textDepth } from "@/constants/theme";
 import { t } from "@/i18n";
 import { useKeptScroll } from "@/lib/keptScroll";
 
@@ -81,7 +81,7 @@ const styles = themed(() => StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.fill2 },
   dotOn: { width: 22, backgroundColor: C.tint },
   dotDone: { backgroundColor: C.tint, opacity: 0.4 },
-  title: { fontFamily: Fonts.rounded, fontSize: 34, fontWeight: "800", letterSpacing: -0.5, color: C.label },
+  title: { fontFamily: Fonts.rounded, fontSize: 34, fontWeight: "800", letterSpacing: -0.5, color: C.label, ...textDepth("hero") },
   subtitle: { fontSize: 17, lineHeight: 24, color: C.secondary },
   footer: { paddingHorizontal: S.xl, paddingTop: S.md, gap: S.sm, backgroundColor: C.bg },
   // Compact (a short screen): every point that is not a key goes, and the keys keep theirs.

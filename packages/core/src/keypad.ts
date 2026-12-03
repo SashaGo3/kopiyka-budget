@@ -138,6 +138,24 @@ export function applyKeySigned(expr: string, key: string, opts: { negativeDefaul
   return applyKey(expr, key);
 }
 
+/**
+ * The Log sheet's sign belongs to the whole sum, not to its first number: an expense of 20 with
+ * "+ 10" typed after it is an expense of 30, −(20 + 10) (2026-12-03). Read with arithmetic's own
+ * rules, "−20+10" was −10 — the + took money off the expense it was meant to add to.
+ */
+export function evalSigned(expr: string): number | null {
+  if (!expr.startsWith("−")) return evalPartial(expr);
+  const v = evalPartial(expr.slice(1));
+  return v === null ? null : v === 0 ? 0 : -v;
+}
+
+/** `formatExpr` for a signed sum: the sign outside the brackets, "−(20 + 10)". Empty for a plain number. */
+export function formatSigned(expr: string): string {
+  if (!hasOperator(expr)) return "";
+  if (!expr.startsWith("−")) return formatExpr(expr);
+  return `−(${formatExpr("0" + expr.slice(1)).slice(1).trim()})`;
+}
+
 /** Sign of the evaluated expression: 1, -1, 0, or null when it doesn't evaluate (yet). */
 export function exprSign(expr: string): 1 | -1 | 0 | null {
   const v = evalExpr(expr);

@@ -17,6 +17,7 @@ export * from "./insights";
 export * from "./insightHints";
 export * from "./insightHistory";
 export * from "./spendInsights";
+export * from "./blocks";
 export * from "./forecast";
 export * from "./trips";
 export * from "./debts";

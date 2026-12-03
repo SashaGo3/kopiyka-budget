@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -10,6 +10,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { BusyOverlay, Card, DeleteRow, ModalHeader, Row, SectionHeader, TagPill, runBusy } from "@/components/ui";
 import { dismissTo } from "@/lib/nav";
 import { C, R, S, themed } from "@/constants/theme";
+import { Field } from "@/kit/Field";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { catName, catNameById } from "@/lib/names";
 import { colorLabel } from "@/app/pick/color";
@@ -109,36 +110,25 @@ export default function TagEdit() {
             half the width and left the text being edited too narrow to read or select. Multiline so a
             long name wraps whole instead of scrolling sideways; Return still saves, never a new line. */}
         <View style={styles.nameBlock}>
-          <TextInput value={name} onChangeText={setName} placeholder={t("tag.name")} placeholderTextColor={C.tertiary} style={styles.input} autoFocus={!existing}
+          <Field value={name} onChangeText={setName} placeholder={t("tag.name")} autoFocus={!existing}
             multiline submitBehavior="blurAndSubmit" returnKeyType="done" onSubmitEditing={commit} autoCapitalize="none" accessibilityLabel={t("tag.name")} />
           <View style={styles.preview}><TagPill name={name || t("tag.pillPlaceholder")} color={color} /></View>
         </View>
-        <SectionHeader>{t("tag.appearance")}</SectionHeader>
+        {/* What the tag looks like and where it is offered, in one card: both are about using it.
+            Then, for one that exists, everything that can be done with it in another (2026-12-03). */}
         <Card>
           <Row icon="paintpalette.fill" iconColor="#8E8E93" title={t("tag.colour")} subtitle={color ? (colorName ? colorLabel(colorName) : color) : t("tag.automatic")} onPress={() => router.push({ pathname: "/pick/color", params: { key: keys.color, selected: color ?? "" } })}
             right={<View style={styles.right}><View style={[styles.swatch, { backgroundColor: tagColor(name, color) }]} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />
-        </Card>
-        <Text style={styles.hint}>{t("tag.automaticHint")}</Text>
-        <SectionHeader>{t("tag.scope.header")}</SectionHeader>
-        <Card>
-          <Row icon="folder" iconColor="#FF9F0A" title={t("tag.scope.categories")} subtitle={scopeLabel} onPress={() => router.push({ pathname: "/pick/categories", params: { key: keys.cats, selected: scope.join(","), title: t("tag.scope.pickTitle") } })} />
+          <Row icon="folder" iconColor="#FF9F0A" title={t("tag.scope.categories")} subtitle={scopeLabel} style={styles.divider} onPress={() => router.push({ pathname: "/pick/categories", params: { key: keys.cats, selected: scope.join(","), title: t("tag.scope.pickTitle") } })} />
         </Card>
         <Text style={styles.hint}>{scope.length ? t("tag.scope.some") : t("tag.scope.all")}</Text>
         {existing ? (
           <>
-            <SectionHeader>{t("tag.transactions.header")}</SectionHeader>
-            <Card><Row icon="list.bullet" iconColor="#8E8E93" title={t("tag.transactions.count", { count: uses })} subtitle={t("tag.transactions.subtitle")} onPress={uses ? showTransactions : undefined} /></Card>
-            <SectionHeader>{t("tag.convert.header")}</SectionHeader>
+            <SectionHeader>{t("category.section.manage")}</SectionHeader>
             <Card>
-              <Row icon="arrow.turn.down.right" iconColor="#5E5CE6" title={t("tag.convert.row")} subtitle={t("tag.convert.rowSubtitle", { count: uses })} onPress={convert} />
-            </Card>
-          </>
-        ) : null}
-        {existing ? (
-          <>
-            <SectionHeader>{t("tag.archive.header")}</SectionHeader>
-            <Card>
-              <Row icon={existing.archived ? "tray.and.arrow.up" : "archivebox"} iconColor="#FF9F0A"
+              <Row icon="list.bullet" iconColor="#8E8E93" title={t("tag.transactions.count", { count: uses })} subtitle={t("tag.transactions.subtitle")} onPress={uses ? showTransactions : undefined} />
+              <Row icon="arrow.turn.down.right" iconColor="#5E5CE6" title={t("tag.convert.row")} subtitle={t("tag.convert.rowSubtitle", { count: uses })} onPress={convert} style={styles.divider} />
+              <Row icon={existing.archived ? "tray.and.arrow.up" : "archivebox"} iconColor="#FF9F0A" style={styles.divider}
                 title={existing.archived ? t("tag.archive.restore") : t("tag.archive.row")}
                 subtitle={existing.archived ? t("tag.archive.restoreSubtitle")
                   : onTrip ? t("tag.archive.tripSubtitle")
@@ -157,8 +147,8 @@ export default function TagEdit() {
 const styles = themed(() => StyleSheet.create({
   hint: { color: C.tertiary, fontSize: 13, paddingHorizontal: S.xl, paddingTop: S.sm },
   nameBlock: { gap: S.sm, padding: S.lg },
-  input: { backgroundColor: C.card, borderRadius: R.md, paddingHorizontal: S.md, paddingTop: 13, paddingBottom: 13, minHeight: 50, fontSize: 17, color: C.label },
   preview: { flexDirection: "row", paddingHorizontal: S.xs },
   right: { flexDirection: "row", alignItems: "center", gap: S.sm },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   swatch: { width: 24, height: 24, borderRadius: R.pill },
 }));

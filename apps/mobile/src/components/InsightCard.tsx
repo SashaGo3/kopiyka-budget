@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
+import { secretMinor, usePrivate } from "@/lib/privacy";
 import { StyleSheet, Text, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { animateNextLayout } from "@/lib/motion";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { accountLeftover, biggestOneOffs, monthVsUsual, spendingPlaces, topShops, categoryChecklist, save, checklistTotals, daysToSalary, formatMinor, freeMoney, getRow, listRows, parseInsightParams, regularSpending, retiredKind, safeToSpend, safetyBuffer, subscriptionsPerYear, valueSplit, withChecklistTick, type Insight, type InsightParams, type ValuePeriod } from "@kopiyka/core";
+import { accountLeftover, biggestOneOffs, monthVsUsual, spendingPlaces, topShops, categoryChecklist, save, checklistTotals, daysToSalary, formatMinor, freeMoney, getRow, listRows, parseInsightParams, regularSpending, retiredKind, safeToSpend, safetyBuffer, subscriptionsPerYear, valueSplit, withChecklistTick, blockOf, type Insight, type InsightParams, type ValuePeriod } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { CategoryIcon, Money, PressCard, ProgressBar, TagPill, Tap } from "@/components/ui";
 import { PaymentIcon } from "@/components/PaymentIcon";
@@ -19,6 +20,7 @@ import { rowText } from "@/lib/rowText";
 import { t, Trans } from "@/i18n";
 import { scopeAccount, scopeAccountIds } from "@/lib/scope";
 import { future } from "@/components/future/lazy";
+import { BlockBody, blockTitle, useBlockNames } from "@/components/BlockCard";
 
 /**
  * One insight card: its heading and what it computes to for the period Budgets and Transactions are
@@ -31,6 +33,7 @@ import { future } from "@/components/future/lazy";
  * her to the first card that wants her and the rest go without (`components/Siriusia.tsx`).
  */
 export function InsightCard({ insight, preview, detail, cat = true }: { insight: Insight; preview?: boolean; detail?: boolean; cat?: boolean }) {
+  if (insight.kind === "custom") return <BlockInsightCard insight={insight} preview={preview} detail={detail} />;
   const p = parseInsightParams(insight.params);
   const shownKind = retiredKind(insight.kind) ?? insight.kind;
   const title = p.title || kindTitle(shownKind);
@@ -54,7 +57,32 @@ export function InsightCard({ insight, preview, detail, cat = true }: { insight:
   );
 }
 
+/** A card built like a sentence (`app/insight/build.tsx`): the same frame, its own body. */
+function BlockInsightCard({ insight, preview, detail }: { insight: Insight; preview?: boolean; detail?: boolean }) {
+  const p = parseInsightParams(insight.params);
+  const spec = blockOf(p.block);
+  const names = useBlockNames();
+  const title = p.title || blockTitle(spec, names);
+  const look = INSIGHT_LOOK.custom;
+  const still = preview || detail;
+  const head = (
+    <View style={styles.head} accessibilityRole={still ? "header" : undefined}>
+      <SymbolView name={look.icon} size={15} tintColor={themeHue(look.color)} weight="semibold" />
+      <Text style={styles.title}>{title}</Text>
+      {still ? null : <SymbolView name="chevron.right" size={13} tintColor={C.tertiary} />}
+    </View>
+  );
+  if (still) return <Surface style={styles.card}>{head}<BlockBody spec={spec} detail={detail} /></Surface>;
+  return (
+    <PressCard style={styles.card} onPress={() => router.push({ pathname: "/insights/[id]", params: { id: insight.id } })} accessibilityLabel={t("insights.openLabel", { title })}>
+      {head}
+      <BlockBody spec={spec} />
+    </PressCard>
+  );
+}
+
 function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: InsightParams; preview?: boolean; detail?: boolean; cat: boolean }) {
+  usePrivate(); // amounts below are drawn as dots in private mode (lib/privacy.ts)
   const startDay = useQuery(() => getPeriodStartDay());
   const scope = useQuery(() => getBudgetScope());
   const accounts = useQuery((db) => listRows(db, "accounts", "1=1"));
@@ -93,7 +121,7 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
   const more = (s: string | null | false | undefined) => (detail && s ? sub(s) : null);
   const pn = period.subtitle ?? period.title;
   const strong = { b: (c: ReactNode) => <Text style={styles.lineStrong}>{c}</Text>, g: (c: ReactNode) => <Text style={[styles.lineStrong, { color: C.green }]}>{c}</Text> };
-  const amt = (minor: number, currency: string) => `${formatMinor(minor, currency)} ${currency}`;
+  const amt = (minor: number, currency: string) => `${secretMinor(minor, currency)} ${currency}`;
 
   switch (data.kind) {
     case "gone":
@@ -102,7 +130,7 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
       const s = data.safe;
       return (
         <View style={{ gap: 2 }}>
-          {data.v.length ? data.v.map((m) => <Money key={m.currency} minor={m.minor} currency={m.currency} style={[styles.big, { color: m.minor < 0 ? C.red : C.green }]} />) : sub(t("insights.noBudgets"))}
+          {data.v.length ? data.v.map((m) => <Money secret key={m.currency} minor={m.minor} currency={m.currency} style={[styles.big, { color: m.minor < 0 ? C.red : C.green }]} />) : sub(t("insights.noBudgets"))}
           {sub(t("insights.free.left", { period: pn }))}
           {/* Only for the period running now: "still to be charged" is about days still to come. */}
           {detail && s && s.committed.length ? <Text style={styles.line}>{t("insights.free.committed", { amount: s.committed.map((c) => amt(c.minor, c.currency)).join(" · "), day: humanDayTime(s.next) })}</Text> : null}
@@ -127,8 +155,8 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
       const a = data.v;
       const waiting = a.with_pending_minor - a.balance_minor;
       return <View>
-        <Money minor={a.balance_minor} currency={a.currency} style={[styles.big, { color: a.balance_minor < 0 ? C.red : C.label }]} />
-        {more(waiting ? t("insights.balance.leftPending", { account: acctName(a), amount: formatMinor(a.with_pending_minor, a.currency) }) : t("insights.balance.left", { account: acctName(a) }))}
+        <Money secret minor={a.balance_minor} currency={a.currency} style={[styles.big, { color: a.balance_minor < 0 ? C.red : C.label }]} />
+        {more(waiting ? t("insights.balance.leftPending", { account: acctName(a), amount: secretMinor(a.with_pending_minor, a.currency) }) : t("insights.balance.left", { account: acctName(a) }))}
         <Text style={styles.line}>
           <Trans k="insights.balance.inOut" vars={{ income: amt(a.in_minor, a.currency), spent: amt(a.out_minor, a.currency) }} tags={strong} />
         </Text>
@@ -215,7 +243,7 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
             ) : null}
             {detail && hint ? <Text style={styles.sub}>{hint}</Text> : null}
           </View>
-          {detail && c.spent_minor && c.currency && (c.done || times) ? <Money minor={-c.spent_minor} currency={c.currency} style={styles.sub} /> : null}
+          {detail && c.spent_minor && c.currency && (c.done || times) ? <Money secret minor={-c.spent_minor} currency={c.currency} style={styles.sub} /> : null}
         </Tap>;
       }) : sub(t("insights.checklist.choose"))}
         {!data.v.length || !open.length ? null : !detail && paid ? sub(t("insights.checklist.paidCount", { count: paid })) : null}</View>;
@@ -223,11 +251,11 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
     case "subscriptions": {
       // The payments themselves are on the details screen, where there is room for every one of them.
       const included = data.v.lines.filter((l) => l.included);
-      return <View>{data.v.totals.map((x) => <Money key={x.currency} minor={x.minor} currency={x.currency} style={styles.big} />)}{more(t("insights.subscriptions.perYear", { included: included.length, count: data.v.lines.length }))}
+      return <View>{data.v.totals.map((x) => <Money secret key={x.currency} minor={x.minor} currency={x.currency} style={styles.big} />)}{more(t("insights.subscriptions.perYear", { included: included.length, count: data.v.lines.length }))}
         {data.v.totals.map((x) => <Text key={x.currency} style={styles.line}><Trans k="insights.subscriptions.perMonth" vars={{ amount: amt(Math.round(x.minor / 12), x.currency) }} tags={strong} /></Text>)}</View>;
     }
     case "regular":
-      return <View>{data.v.length ? data.v.map((r) => <View key={r.currency}><Money minor={r.average_minor} currency={r.currency} style={styles.big} />{sub(r.frequency === "weekly" ? t("insights.regular.weekly", { names: data.names, last: amt(r.last_minor, r.currency) }) : t("insights.regular.monthly", { names: data.names, last: amt(r.last_minor, r.currency) }))}{p.window_months ? more(t("insights.regular.window", { count: p.window_months })) : null}</View>) : sub(t("insights.regular.choose"))}</View>;
+      return <View>{data.v.length ? data.v.map((r) => <View key={r.currency}><Money secret minor={r.average_minor} currency={r.currency} style={styles.big} />{sub(r.frequency === "weekly" ? t("insights.regular.weekly", { names: data.names, last: amt(r.last_minor, r.currency) }) : t("insights.regular.monthly", { names: data.names, last: amt(r.last_minor, r.currency) }))}{p.window_months ? more(t("insights.regular.window", { count: p.window_months })) : null}</View>) : sub(t("insights.regular.choose"))}</View>;
     case "values": {
       const v = data.v[0];
       if (!v) return sub(t("insights.values.nothing"));
@@ -263,7 +291,7 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
                 <View style={styles.legend}>
                   <View style={[styles.swatch, { backgroundColor: ValueRamp[lv] }]} />
                   <Text style={styles.legendName}>{t(`insights.values.level.l${lv}`)}</Text>
-                  <Money minor={now.by_level[lv]} currency={v.currency} style={styles.legendMoney} />
+                  <Money secret minor={now.by_level[lv]} currency={v.currency} style={styles.legendMoney} />
                   <Text style={styles.legendPct}>{pct(now.by_level[lv])}%</Text>
                 </View>
                 {detail && list.length ? (
@@ -343,7 +371,7 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
                   <Text style={styles.line}>{title}</Text>
                   {detail ? <Text style={styles.sub}>{cat ? `${when} · ${catName(cat)}` : when}</Text> : null}
                 </View>
-                <Money minor={-r.amount_minor} currency={v.currency} style={styles.lineStrong} />
+                <Money secret minor={-r.amount_minor} currency={v.currency} style={styles.lineStrong} />
               </Tap>
             );
           })}
@@ -366,7 +394,7 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
                   {more(t("insights.shops.count", { count: s.count }))}
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <Money minor={s.spent_minor} currency={v.currency} style={styles.lineStrong} />
+                  <Money secret minor={s.spent_minor} currency={v.currency} style={styles.lineStrong} />
                   <Text style={[styles.sub, r !== null && Math.abs(r) >= 0.03 && { color: r > 0 ? C.orange : C.green }]}>{r === null ? t("insights.shops.new") : Math.abs(r) < 0.03 ? "=" : pctChange(r)}</Text>
                 </View>
               </View>
@@ -392,7 +420,7 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
                   <Text style={styles.line}>{name}</Text>
                   {more(t("insights.shops.count", { count: pl.count }))}
                 </View>
-                <Money minor={pl.spent_minor} currency={v.currency} style={styles.lineStrong} />
+                <Money secret minor={pl.spent_minor} currency={v.currency} style={styles.lineStrong} />
               </View>
             );
           })}

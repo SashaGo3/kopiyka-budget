@@ -126,6 +126,9 @@ struct KPWatchState: Codable {
     /// For the watch's entry page; absent in older state files and on a row the watch just wrote.
     var note: String? = nil; var bank_note: String? = nil; var place: String? = nil; var lat: Double? = nil; var lon: Double? = nil
     var entered_amount: Double? = nil; var entered_currency: String? = nil
+    /// Pending only: how this shop was filed before, most used first (core `payeeOptions`).
+    var options: [Option]? = nil
+    struct Option: Codable, Hashable { let category_id: String; let tag_ids: [String] }
     var day: String { String(date.prefix(10)) }
     var time: String { date.count >= 16 ? String(date[date.index(date.startIndex, offsetBy: 11)..<date.index(date.startIndex, offsetBy: 16)]) : "" }
   }
@@ -153,6 +156,18 @@ struct KPWatchState: Codable {
   /// The app's language ("uk"), so the watch and its complication speak it too (`KPL.store` on arrival).
   /// Absent in an older state file, and then the watch keeps whatever it last heard.
   var language: String? = nil
+  /// The app's colour theme, dark side, as hex roles (core `themeColors`). Absent in an older state
+  /// file, and then the watch draws in the default (Graphite).
+  var palette: Palette? = nil
+  /// Private mode (`hide_income`): totals, budgets and balances are drawn as dots. Absent means off.
+  var private_mode: Bool? = nil
+  struct Palette: Codable, Hashable {
+    let tint: String; let onTint: String; let card: String; let deep: String; let edge: String; let line: String
+    let red: String; let green: String; let orange: String
+    /// Graphite's dark side, what the app is in until someone picks another theme.
+    static let standard = Palette(tint: "#E6E3DA", onTint: "#141413", card: "#1F1F1E", deep: "#6C6B67", edge: "#595855", line: "#41413E",
+                                  red: "#FF7869", green: "#30D158", orange: "#FF9F0A")
+  }
 
   static let empty = KPWatchState(generated_at: "", current_account: "", accounts: [], categories: [], tags: [], together: [:], history: [], snapshot: nil, location_enabled: false)
 
@@ -178,6 +193,19 @@ struct KPWatchState: Codable {
     }
     s.accounts = accounts.map { a in var a = a; a.numbers = nil; return a }
     s.home = nil; s.shortcut_notify = nil; s.pending_reminder = nil; s.rates = nil
+    // WatchConnectivity refuses a context or a reply over 64 KB, and a refused reply reads on the watch
+    // as a write that failed. Long notes are shortened first, then the oldest settled rows go;
+    // pending ones stay, they are what the watch is for (2026-12-03).
+    func size(_ s: KPWatchState) -> Int { (try? JSONEncoder().encode(s))?.count ?? 0 }
+    let limit = 60_000
+    if size(s) > limit {
+      s.history = s.history.map { t in
+        var t = t
+        t.note = t.note.map { String($0.prefix(80)) }; t.bank_note = t.bank_note.map { String($0.prefix(80)) }
+        return t
+      }
+    }
+    while size(s) > limit, let i = s.history.lastIndex(where: { !$0.pending }) { s.history.remove(at: i) }
     return s
   }
   static func from(json: String) -> KPWatchState? { json.data(using: .utf8).flatMap { try? JSONDecoder().decode(KPWatchState.self, from: $0) } }
@@ -880,7 +908,7 @@ enum KPStore {
     var lon: Double?
     /// How many different (category, tags) pairs this name was ever filed under (core `payeeOptions`).
     var variants: Int = 0
-    /// How the row that supplied the category and tags was found — "exact" or "similar", nil when
+    /// How the row that supplied the category and tags was found — "exact", "chain" or "similar", nil when
     /// nothing was found (core `PayeeMatch`). A first-word match is a guess: "BLIK INTERNET:
     /// FLYSTORE.PL" and "BLIK INTERNET: ALLEGRO.PL" share everything except the shop.
     var match: String?
@@ -891,7 +919,7 @@ enum KPStore {
     var filedBefore: Bool { categoryId != nil }
     /// …and it was this very name, so the entry is already understood and needs no trip through the
     /// pending queue (core `isTrustedFiling`).
-    var trusted: Bool { categoryId != nil && match == "exact" }
+    var trusted: Bool { categoryId != nil && (match == "exact" || match == "chain") }
     /// The same shop, filed more than one way — fuel one week, a hot dog the next. History can only
     /// repeat the last of them, so nothing here is a decision: the entry has to be asked about.
     var ambiguous: Bool { variants > 1 }
@@ -952,11 +980,11 @@ enum KPStore {
     guard ways.count >= 2 else { return nil }
     let exact = order.filter { ways[$0]!.contains(target) }
     if exact.count > 1 { return nil }
-    if let key = exact.first { return (key, true) }
+    if let key = exact.first { return (key, ways[key]!.filter { $0 == target }.count >= 2) }
     // Integers only: within 10 % of [min, max] is 10·target ∈ [9·min, 11·max].
     let near = order.filter { target * 10 >= ways[$0]!.min()! * 9 && target * 10 <= ways[$0]!.max()! * 11 }
-    guard near.count == 1, let key = near.first, let a = ways[key] else { return nil }
-    return (key, a.count >= 2 && target >= a.min()! && target <= a.max()!)
+    guard near.count == 1, let key = near.first else { return nil }
+    return (key, false)
   }
 
   private static func payeeHistory(_ db: OpaquePointer, payee: String?, note: String?,
@@ -976,13 +1004,18 @@ enum KPStore {
     // A friend's share of a purchase (v25, DATA.md rule 23) carries the shop's name but is not a
     // payment at that shop of yours, so it never answers what the shop is.
     let mine = hasColumn(db, "transactions", "person_id") ? " AND person_id IS NULL" : ""
-    var tries: [(clause: String, binds: [String], exact: Bool)] = []
-    if let s = shop, !s.isEmpty { tries.append((byName, names(s), true)) }
-    if let t = title, !t.isEmpty, t.lowercased() != shop?.lowercased() { tries.append((byName, names(t), true)) }
+    var tries: [(clause: String, binds: [String], exact: Bool, match: String)] = []
+    if let s = shop, !s.isEmpty { tries.append((byName, names(s), true, "exact")) }
+    if let t = title, !t.isEmpty, t.lowercased() != shop?.lowercased() { tries.append((byName, names(t), true, "exact")) }
+    // A chain everybody knows, in any branch (core `nameTries`): "Sklep Lidl 161941, Wroclaw" and
+    // "LIDL 0874" are one shop, and what was filed for one branch is a decision for the next.
+    if let s = shop, let chain = KPShops.chain(s), chain.count >= 4, KPShops.normalize(s) != chain {
+      tries.append(("payee LIKE ? COLLATE NOCASE", ["%" + chain + "%"], true, "chain"))
+    }
     // A first word that says how you paid is no name at all, so there is nothing to widen to.
     if let s = shop, let head = s.split(separator: " ").first.map(String.init), head.count >= 3, head != s,
        !isMethodWord(head) {
-      tries.append(("payee LIKE ? COLLATE NOCASE", [head + "%"], false))
+      tries.append(("payee LIKE ? COLLATE NOCASE", [head + "%"], false, "similar"))
     }
     guard !tries.isEmpty else { return out }
 
@@ -1003,7 +1036,7 @@ enum KPStore {
     let skip = uncarriedTagIds(db)
     /// The filed rows (category, tags it may hand on) for the first name that has any, newest first.
     /// A row whose only tags are ones it cannot hand on was never filed as far as the shop goes.
-    var filed: (rows: [(categoryId: String?, tagIds: [String], amountMinor: Int, currency: String?)], exact: Bool)?
+    var filed: (rows: [(categoryId: String?, tagIds: [String], amountMinor: Int, currency: String?)], match: String)?
     for t in tries {
       var stmt: OpaquePointer?
       let sql = "SELECT category_id, tag_ids, amount_minor, (SELECT currency FROM accounts a WHERE a.id = transactions.account_id) FROM transactions WHERE deleted=0 AND transfer_id IS NULL\(mine) AND (category_id IS NOT NULL OR tag_ids <> '[]') AND \(t.clause) ORDER BY date DESC LIMIT 200"
@@ -1016,14 +1049,14 @@ enum KPStore {
         if row.categoryId != nil || !row.tagIds.isEmpty { rows.append(row) }
       }
       sqlite3_finalize(stmt)
-      if !rows.isEmpty { filed = (rows, t.exact); break }
+      if !rows.isEmpty { filed = (rows, t.match); break }
     }
     // Category and tags come from whichever single row matches, so they always describe one past
     // decision; a row with tags but no category still counts.
     if let filed, let first = filed.rows.first {
       out.categoryId = first.categoryId
       out.tagIds = first.tagIds
-      out.match = filed.exact ? "exact" : "similar"
+      out.match = filed.match
       // How many ways this name was filed, so a caller can tell a decision from a coin toss — over
       // the same name that answered above, and with a trip's tag not making a way of its own.
       out.variants = Set(filed.rows.map { "\($0.categoryId ?? "")|\($0.tagIds.sorted().joined(separator: ","))" }).count

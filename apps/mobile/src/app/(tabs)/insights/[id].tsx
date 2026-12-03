@@ -4,12 +4,12 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
   accountBalanceMinor, accountHistory, budgetRows, categoryChecklist, categoryImportance, checklistTotals, commitments, formatMinor, getRow, incomeSeries, incomeSources, listRows, parseInsightParams, regularSeries,
-  retiredKind, safetyBuffer, shownPaymentIcon, spendSeries, spendingPlaces, subscriptionsPerYear, toSeries, type Category, type Insight, type Series,
-} from "@kopiyka/core";
+  retiredKind, safetyBuffer, shownPaymentIcon, spendSeries, spendingPlaces, subscriptionsPerYear, toSeries, type Category, type Insight, type Series, blockOf } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { ButtonText, Card, Empty, Money, ProgressBar, Row, SectionHeader, Tap } from "@/components/ui";
 import { InsightCard } from "@/components/InsightCard";
+import { blockTitle, useBlockNames } from "@/components/BlockCard";
 import { HistoryChart } from "@/components/HistoryChart";
 import { PeriodPill } from "@/components/PeriodPill";
 import { PaymentIcon } from "@/components/PaymentIcon";
@@ -51,7 +51,9 @@ export default function InsightDetail() {
   usePickResult<string>(monthKey, useCallback((d: string) => setPeriod(periodContaining(`${d.slice(0, 8)}${String(Math.min(getPeriodStartDay(), 28)).padStart(2, "0")}`)), [setPeriod]));
   const p = insight ? parseInsightParams(insight.params) : {};
   const kind = insight ? retiredKind(insight.kind) : null;
-  const title = insight ? p.title || kindTitle(kind ?? insight.kind) : "";
+  const names = useBlockNames();
+  const custom = insight?.kind === "custom";
+  const title = insight ? p.title || (custom ? blockTitle(blockOf(p.block), names) : kindTitle(kind ?? insight.kind)) : "";
   const hue = kind ? themeHue(INSIGHT_LOOK[kind]?.color ?? "#007AFF") : C.tint;
 
   if (!insight || insight.deleted || !kind) return (
@@ -65,13 +67,15 @@ export default function InsightDetail() {
     <>
       <Stack.Screen options={{ title, headerLargeTitle: false,
         headerRight: () => (
-          <Tap onPress={() => router.push({ pathname: "/insight/edit", params: { id: insight.id } })} hitSlop={10} style={styles.headerText} accessibilityRole="button" accessibilityLabel={t("insights.detail.edit")}>
+          <Tap onPress={() => router.push({ pathname: custom ? "/insight/build" : "/insight/edit", params: { id: insight.id } })} hitSlop={10} style={styles.headerText} accessibilityRole="button" accessibilityLabel={t("insights.detail.edit")}>
             <ButtonText style={styles.headerLink} maxFontSizeMultiplier={1.3}>{t("insights.detail.edit")}</ButtonText>
           </Tap>
         ) }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 120, paddingTop: S.sm, gap: S.md }}>
         {/* The future has no month: Purrphecy is drawn whole, with no pill and no card above it. */}
-        {kind === "forecast" ? (() => { const { PurrphecyDetails } = future(); return <PurrphecyDetails insight={insight} />; })() : <>
+        {kind === "forecast" ? (() => { const { PurrphecyDetails } = future(); return <PurrphecyDetails insight={insight} />; })()
+          // A block keeps its own time ("each month", "this week"): no month to pick above it.
+          : custom ? <InsightCard insight={insight} detail /> : <>
         <View style={styles.pills}>
           <PeriodPill period={period} onPrev={() => setPeriod(shiftPeriod(period, -1))} onNext={() => setPeriod(shiftPeriod(period, 1))} onReset={() => setPeriod(currentPeriod())}
             onPick={() => router.push({ pathname: "/pick/month", params: { key: monthKey, selected: period.start, now: currentPeriod().start } })} />

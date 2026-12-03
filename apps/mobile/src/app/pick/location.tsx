@@ -150,7 +150,7 @@ export default function PickLocation() {
 const styles = themed(() => StyleSheet.create({
   search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginBottom: S.sm, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
   input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
-  results: { position: "absolute", left: S.md, right: S.md, top: 0, maxHeight: 260, borderRadius: R.card, backgroundColor: C.card, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  results: { position: "absolute", left: S.md, right: S.md, top: 0, maxHeight: 260, borderRadius: R.card, backgroundColor: C.card, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   hit: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.md, paddingVertical: 10, minHeight: 48 },
   hitName: { fontSize: 17, color: C.label },
   hitSub: { fontSize: 13, color: C.secondary },

@@ -231,6 +231,8 @@ export interface FutureInputs {
   mortgage_extra_minor?: number;
   /** Small habits: the category whose spending is weighed, and how much of it could go. */
   habit_category_id?: string;
+  /** Small habits by a tag instead ("Coffee", "McDonald's"): a habit is often a tag, not a category. Wins over the category. */
+  habit_tag_id?: string;
   habit_cut_pct?: number;
   /** Freedom: the share of the pot taken out each year. */
   withdraw_pct?: number;
@@ -346,7 +348,7 @@ export function paceIn(paces: MoneyPace[], currency: string, rateFor: (from: str
 }
 
 /** The Purrphecy card's inputs with every gap filled: from the card, else the defaults, else your pace. */
-export function futureInputs(f: FutureInputs | undefined, pace: MoneyPace | null): Required<Omit<FutureInputs, "habit_category_id" | "account_ids">> & { habit_category_id: string | null; account_ids: string[] } {
+export function futureInputs(f: FutureInputs | undefined, pace: MoneyPace | null): Required<Omit<FutureInputs, "habit_category_id" | "habit_tag_id" | "account_ids">> & { habit_category_id: string | null; habit_tag_id: string | null; account_ids: string[] } {
   const x = f ?? {};
   const monthly = x.monthly_minor ?? Math.max(0, pace?.net_minor ?? 0);
   return {
@@ -365,6 +367,7 @@ export function futureInputs(f: FutureInputs | undefined, pace: MoneyPace | null
     mortgage_years: x.mortgage_years ?? FUTURE_DEFAULTS.mortgage_years,
     mortgage_extra_minor: x.mortgage_extra_minor ?? 0,
     habit_category_id: x.habit_category_id ?? null,
+    habit_tag_id: x.habit_tag_id ?? null,
     account_ids: x.account_ids ?? [],
     habit_cut_pct: x.habit_cut_pct ?? FUTURE_DEFAULTS.habit_cut_pct,
     withdraw_pct: x.withdraw_pct ?? FUTURE_DEFAULTS.withdraw_pct,

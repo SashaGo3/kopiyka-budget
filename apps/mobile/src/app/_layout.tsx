@@ -1,14 +1,14 @@
 import { UndoToast } from "@/components/UndoToast";
 import { DialogHost } from "@/kit/Dialog";
 import { useEffect, useRef, useState, type ReactElement } from "react";
-import { ClearOfSides } from "@/components/ui";
+import { ClearOfSides, Tap } from "@/components/ui";
 import { Stack, router, useNavigationContainerRef, ThemeProvider, DarkTheme, DefaultTheme, type ErrorBoundaryProps } from "expo-router";
-import { useColorScheme, AppState, InteractionManager, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { useColorScheme, AppState, InteractionManager, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import "@/db"; // opens + migrates synchronously before first render
 import { C, NAMED_COLORS, R, S, layoutColor, themed, Fonts } from "@/constants/theme";
 import { themeColors, themeOf, type ThemeId } from "@kopiyka/core";
 import { themeMounted, useTheme } from "@/lib/theme";
-import { onAfterWrite , notifyChange } from "@/store";
+import { onAfterWrite, notifyChange } from "@/store";
 import { installBackupTriggers } from "@/lib/backup";
 import { writeWidgetSnapshot } from "@/lib/widget";
 import { KPBridge } from "@/lib/bridge";
@@ -214,6 +214,7 @@ export default function RootLayout() {
           <Stack.Screen name="person/[id]" options={{ ...pushed, title: "", headerBackTitle: t("common.back") }} />
           <Stack.Screen name="tosplit" options={{ ...pushed, title: t("people.toSplit.title"), headerBackTitle: t("common.back") }} />
           <Stack.Screen name="transaction/[id]" options={fit} />
+          <Stack.Screen name="receipt/[id]" options={fit} />
           <Stack.Screen name="transaction/split" options={modal} />
           <Stack.Screen name="shares/[id]" options={modal} />
           {/* A list that has to be read before it is agreed to, so a full card rather than a sheet. */}
@@ -269,6 +270,7 @@ export default function RootLayout() {
           <Stack.Screen name="pick/transaction" options={picker} />
           <Stack.Screen name="pick/location" options={modal} />
           <Stack.Screen name="insight/edit" options={modal} />
+          <Stack.Screen name="insight/build" options={modal} />
           {/* A drag list, like budget/reorder: the sheet's own swipe would fight every row. */}
           <Stack.Screen name="insight/reorder" options={{ ...modal, gestureEnabled: false }} />
           <Stack.Screen name="filter" options={modal} />
@@ -295,9 +297,9 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <View style={errorStyles.screen}>
       <Text style={errorStyles.title}>{t("layout.error.title")}</Text>
       <Text style={errorStyles.message}>{error.message}</Text>
-      <Pressable onPress={() => void retry()} accessibilityRole="button" accessibilityLabel={t("common.retry")} style={({ pressed }) => [errorStyles.button, pressed && { opacity: 0.7 }]}>
+      <Tap onPress={() => void retry()} accessibilityRole="button" accessibilityLabel={t("common.retry")} style={errorStyles.button}>
         <Text style={errorStyles.buttonText}>{t("common.retry")}</Text>
-      </Pressable>
+      </Tap>
     </View>
   );
 }

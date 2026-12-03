@@ -2,7 +2,8 @@
  * Tiny reactive layer over the synchronous DB: every write bumps a version;
  * useQuery re-runs its selector when the version changes. Fast, no cache layer.
  */
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useReducer, useSyncExternalStore } from "react";
+import { useFocusEffect } from "expo-router";
 import { db } from "@/db";
 import type { SqlDriver } from "@kopiyka/core";
 
@@ -64,4 +65,17 @@ export function useQuery<T>(select: (db: SqlDriver) => T, deps: unknown[] = []):
   // Computed in the render that asks, so a changed dep (a category just picked) never shows the
   // previous answer for a frame, as running it in an effect after the render did.
   return useMemo(() => select(db), [v, key]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/**
+ * A screen's lists are re-read when it comes back into view, if anything was written while it was
+ * not looking: an entry edited in a sheet over it, or on another tab. The version subscription
+ * already does this; this is the guarantee for when a screen hidden by navigation missed the
+ * notification (a paused tab kept showing an edit until pull to refresh, 2026-12-03). It costs one
+ * comparison per focus, and a re-render only when the data really moved.
+ */
+export function useFreshOnFocus(): void {
+  const seen = useDbVersion();
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  useFocusEffect(useCallback(() => { if (version !== seen) refresh(); }, [seen]));
 }

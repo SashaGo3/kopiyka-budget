@@ -25,6 +25,7 @@ export const INSIGHT_LOOK: Record<InsightKind, { icon: SFSymbol; color: string }
   top_shops: { icon: "storefront", color: "#5856D6" },
   spending_map: { icon: "map", color: "#34C759" },
   forecast: { icon: "sparkles", color: "#AF52DE" },
+  custom: { icon: "square.stack.3d.up.fill", color: "#FF9500" },
 };
 
 /**
@@ -65,6 +66,7 @@ export function addableKinds(existing: Pick<Insight, "kind">[]): typeof INSIGHT_
 export function kindTitle(kind: InsightKind): string {
   const k = INSIGHT_KINDS.find((x) => x.kind === kind)?.kind;
   if (k) return t(`insights.kind.${k}.title`);
+  if (kind === "custom") return t("insights.block.title");
   // A card of a kind no longer offered (core `retiredKind`) still has a name, never its id.
   if (kind === "upcoming") return t("insights.retired.upcoming");
   if (kind === "recurring_spend") return t("insights.retired.recurringSpend");

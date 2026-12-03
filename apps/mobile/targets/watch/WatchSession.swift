@@ -24,6 +24,8 @@ final class WatchSession: NSObject, ObservableObject {
   /// History grouped by day with every label already formatted, so list rows are plain values
   /// (no lookups, no formatters, no session observation) — rebuilt only when the data changes.
   @Published private(set) var historyDays: [HistoryDay] = []
+  /// Every pending entry, newest first, each with the ways its shop was filed before.
+  @Published private(set) var pending: [PendingItem] = []
   @Published var reachable = false
   @Published var loading = false
   /// Only problems are shown ("iPhone could not save"); successes are announced to VoiceOver and land in History.
@@ -84,6 +86,21 @@ final class WatchSession: NSObject, ObservableObject {
        time.isEmpty ? nil : L10n.Watch.History.a11yAt(time: time)].compactMap { $0 }.joined(separator: ", ")
     }
   }
+  /// A pending entry as the Pending page shows it: what it is, and the answers likely to fit.
+  struct PendingItem: Identifiable, Equatable {
+    let item: HistoryItem
+    /// The category it is filed under now (the automation's guess), if any.
+    let current: KPWatchState.Category?
+    /// The ways this shop was filed before, the current one left out; each a category and its tags.
+    let options: [Answer]
+    let day: String
+    var id: String { item.id }
+  }
+  struct Answer: Identifiable, Equatable {
+    let category: KPWatchState.Category
+    let tagIds: [String]
+    var id: String { category.id + "|" + tagIds.joined(separator: ",") }
+  }
   struct TagChip: Identifiable, Equatable { let id: String; let name: String; let color: String? }
   struct HistoryDay: Identifiable, Equatable { let id: String; let label: String; var rows: [HistoryItem] }
 
@@ -101,9 +118,10 @@ final class WatchSession: NSObject, ObservableObject {
     let queuedIds = Set(queued.map(\.id))
     let recent = Self.recentDays()
     var days: [HistoryDay] = []
+    var waiting: [PendingItem] = []
     for t in queued.reversed() + state.history {
       let isQueued = queuedIds.contains(t.id)
-      guard isQueued || recent.contains(t.day) else { continue }
+      guard isQueued || recent.contains(t.day) || t.pending else { continue }
       let c = t.category_id.flatMap { cats[$0] }
       let path = t.transfer ? L10n.Common.transfer : c.map { c in c.parent_name.map { "\($0) › \(c.name)" } ?? c.name } ?? L10n.Common.uncategorized
       let item = HistoryItem(
@@ -113,10 +131,22 @@ final class WatchSession: NSObject, ObservableObject {
         tags: t.tag_ids.compactMap { tagsById[$0] }.map { TagChip(id: $0.id, name: $0.name, color: $0.color) }, queued: isQueued, pending: t.pending,
         account: accounts[t.account_id] ?? "", original: t.entered_amount.flatMap { a in t.entered_currency.map { KPFormat.money(a, $0) } },
         note: t.note, bankNote: t.bank_note, place: t.place, lat: t.lat, lon: t.lon)
+      if t.pending && !isQueued {
+        // One answer per category, with the tags it was filed with most often (the list comes most used first).
+        var seen = Set<String>()
+        let answers = (t.options ?? []).compactMap { o -> Answer? in
+          guard seen.insert(o.category_id).inserted, let c = cats[o.category_id], c.archived != true, c.id != t.category_id else { return nil }
+          return Answer(category: c, tagIds: o.tag_ids)
+        }
+        waiting.append(PendingItem(item: item, current: c, options: answers, day: KPFormat.dayLabel(t.day)))
+      }
+      guard isQueued || recent.contains(t.day) else { continue }
       if days.last?.id == t.day { days[days.count - 1].rows.append(item) }
       else { days.append(HistoryDay(id: t.day, label: KPFormat.dayLabel(t.day), rows: [item])) }
     }
     if days != historyDays { historyDays = days }
+    if waiting != pending { withAnimation(.snappy) { pending = waiting } }
+    WatchNav.shared.stateArrived()
   }
 
   func activate() {
@@ -183,7 +213,7 @@ final class WatchSession: NSObject, ObservableObject {
                               sub: [account.name, catLabel].compactMap { $0 }.joined(separator: " · "),
                               amount: KPFormat.major(amountMinor, account.currency), currency: account.currency, account_id: account.id,
                               category_id: category?.id, tag_ids: tagIds, pending: false, transfer: false)
-    queued.append(row); saveQueued()
+    withAnimation(.snappy) { queued.append(row) }; saveQueued()
     let money = KPFormat.money(abs(KPFormat.major(amountMinor, account.currency)), account.currency)
     deliver(m, savedText: category.map { L10n.Watch.Write.addedFor(amount: money, category: $0.name) } ?? L10n.Watch.Write.added(amount: money),
             queuedText: category.map { L10n.Watch.Write.queuedFor(amount: money, category: $0.name) } ?? L10n.Watch.Write.queued(amount: money))
@@ -192,16 +222,17 @@ final class WatchSession: NSObject, ObservableObject {
 
   /// Take a pending entry out of the Pending queue, filed under `category` first when one is chosen.
   /// The row reads as approved at once; the phone's reply (or its next state) has the final word.
-  func approve(_ id: String, category: KPWatchState.Category? = nil) {
+  func approve(_ id: String, category: KPWatchState.Category? = nil, tagIds: [String] = []) {
     // This row at once; the other leg of a transfer comes back approved with the phone's reply.
     state.history = state.history.map { r in
       guard r.id == id else { return r }
       return KPWatchState.Tx(id: r.id, date: r.date, title: r.title, sub: r.sub, amount: r.amount, currency: r.currency, account_id: r.account_id,
-                             category_id: r.transfer ? r.category_id : category?.id ?? r.category_id, tag_ids: r.tag_ids, pending: false, transfer: r.transfer,
+                             category_id: r.transfer ? r.category_id : category?.id ?? r.category_id, tag_ids: r.transfer ? r.tag_ids : Array(Set(r.tag_ids + tagIds)), pending: false, transfer: r.transfer,
                              note: r.note, bank_note: r.bank_note, place: r.place, lat: r.lat, lon: r.lon, entered_amount: r.entered_amount, entered_currency: r.entered_currency)
     }
     var m: [String: Any] = ["type": "approve", "id": id]
     if let c = category { m["category_id"] = c.id }
+    if !tagIds.isEmpty { m["tag_ids"] = tagIds }
     deliver(m, savedText: L10n.Watch.Write.approved, queuedText: L10n.Watch.Write.approveQueued)
   }
 
@@ -247,6 +278,8 @@ final class WatchSession: NSObject, ObservableObject {
 
   private func apply(json: String) {
     guard let s = KPWatchState.from(json: json) else { return }
+    // A state can arrive late (a file transfer after a newer reply): never step back to an older one.
+    if !state.generated_at.isEmpty, !s.generated_at.isEmpty, s.generated_at < state.generated_at { return }
     // The same state again (most replies to an ask): only the time it was checked moves. Nothing to
     // write to disk, no history to rebuild.
     var probe = s; probe.generated_at = ""
@@ -291,6 +324,12 @@ extension WatchSession: WCSessionDelegate {
   }
   nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
     if let json = applicationContext["state"] as? String { Task { @MainActor in self.apply(json: json) } }
+  }
+  /// A state too big for the application context comes as a file (WatchBridge.pushState). Read
+  /// here and now: WatchConnectivity deletes the file once this returns.
+  nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+    guard file.metadata?["kind"] as? String == "state", let json = try? String(contentsOf: file.fileURL, encoding: .utf8) else { return }
+    Task { @MainActor in self.apply(json: json) }
   }
 }
 

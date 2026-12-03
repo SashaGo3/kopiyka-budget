@@ -1,36 +1,38 @@
 import { offerUndo } from "@/lib/undo";
 import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Raised } from "@/kit/Raised";
 import { Alert } from "@/kit/Dialog";
 import * as Haptics from "expo-haptics";
 import { Stack, router, useLocalSearchParams, useNavigation } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { SymbolView, type SFSymbol } from "expo-symbols";
 import { convertMinor, daysToSalary, dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, type BulkChange } from "@kopiyka/core";
 import type { SearchBarCommands } from "react-native-screens";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { TransactionList, sortByAmount, useTransactions } from "@/components/TransactionList";
-import { BarButton, BottomBar, LogButton, useScrollHide } from "@/components/BottomBar";
+import { TX_SORTS, TransactionList, sortIsFlat, sortRows, useTransactions, type TxSort } from "@/components/TransactionList";
+import { BarButton, BottomBar, FloatingLog, LogButton, useScrollHide } from "@/components/BottomBar";
+import { isPad } from "@/constants/layout";
 import { PeriodPill } from "@/components/PeriodPill";
 import { TripCard } from "@/components/TripCard";
 import { ScopePill } from "@/components/ScopePill";
-import { ButtonText, Empty, Money, StatPair, Tap } from "@/components/ui";
+import { ButtonText, Chip, Empty, Money, StatPair, Tap } from "@/components/ui";
+import { IconButton, ownHeaderItems } from "@/kit/IconButton";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
-import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, rangeLabel, type TxFilter, type TxType } from "@/lib/filters";
+import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, filterChips, rangeLabel, type TxFilter, type TxType, sameFilter } from "@/lib/filters";
 import { todayLocal } from "@/lib/dates";
 import { anchorDay, currentPeriod, getPeriodStartDay, getSelectedPeriod, periodContaining, shiftPeriod, usePeriod, type Period } from "@/lib/period";
 import { ENTER_WINDOW_MS, listKey, slideDirection } from "@/lib/listMotion";
 import { getBaseCurrency, useRates } from "@/lib/rates";
-import { getBudgetScope, getHideIncome, setBudgetScope, waitDefaultDays } from "@/lib/settings";
+import { getBudgetScope, setBudgetScope, waitDefaultDays } from "@/lib/settings";
 import { scopeAccount, scopeAccountIds, scopeLabel, scopeOptions } from "@/lib/scope";
 import { markBooted } from "@/lib/boot";
 import { DISMISS_MS } from "@/lib/nav";
-import { isPad } from "@/constants/layout";
 import { t } from "@/i18n";
-import { catNameById } from "@/lib/names";
+import { usePrivate } from "@/lib/privacy";
+import { acctName, catNameById } from "@/lib/names";
 import { useSearchIds } from "@/lib/search";
 
 /** Two presses of the tab within this are one gesture, not two taps. */
@@ -60,6 +62,8 @@ type Params = { category?: string; tag?: string; name?: string; from?: string; t
  * large title while selecting: toggling it forces a native relayout of the whole screen and made
  * leaving selection mode stutter.
  */
+const SORT_ICON: Record<TxSort, SFSymbol> = { date: "calendar", oldest: "calendar.badge.clock", amount: "arrow.down.to.line", smallest: "arrow.up.to.line", name: "textformat" };
+
 export default function TransactionsTab() {
   usePerfScreen("transactions"); usePerfJank("transactions");
   return <TransactionsScreen isSearch={false} />;
@@ -99,8 +103,10 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const inScope = isSearch ? NO_ACCOUNTS : scopeAccounts;
   const fromParams = useCallback((): TxFilter => ({ ...EMPTY_FILTER, categories: p.category ? [p.category] : [], tags: p.tag ? [p.tag] : [], accounts: p.accounts ? p.accounts.split(",").filter(Boolean) : p.tag ? [] : inScope, type: p.type ?? null, from: p.from ?? null, to: p.to ?? null }), [p.category, p.tag, p.accounts, p.type, p.from, p.to, inScope]);
   const [filter, setFilter] = useState<TxFilter>(fromParams);
-  const [sort, setSort] = useState<"date" | "amount">("date");
+  const [sort, setSort] = useState<TxSort>("date");
   const [sortGen, setSortGen] = useState(0);
+  /** The list holds still while the Log button is dragged over it. */
+  const [draggingLog, setDraggingLog] = useState(false);
   // Adjusted during render when the scope or the link changes (React's pattern for state that follows
   // a value): an effect showed the old filter for a frame first. A link (`nonce`) wins over the scope.
   const scopeKey = inScope.join(",");
@@ -112,9 +118,12 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   }
   const navigation = useNavigation();
   const lastTabPress = useRef(0);
+  /** What is on screen now, for the tab-press reset (read inside a listener that is not re-made per render). */
+  const onScreen = useRef({ filter, sort });
+  useEffect(() => { onScreen.current = { filter, sort }; }, [filter, sort]);
   // What the tab-press handler needs to read without being re-subscribed on every keystroke — and
   // written in an effect, not during render, because the React Compiler is on.
-  const shown = useRef({ filter, period, sort: "date" as "date" | "amount" });
+  const shown = useRef({ filter, period, sort: "date" as TxSort });
   useEffect(() => { shown.current = { filter, period, sort }; }, [filter, period, sort]);
   /** Everything back to the defaults: no filters, no account scope, this month, by date. */
   const showEverything = useCallback(() => {
@@ -184,7 +193,11 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
         resetNow();   // nothing on: no jolt, no toast
         return;
       }
-      setFilter({ ...EMPTY_FILTER, accounts: scoped() });
+      // Only when something is actually filtered or sorted: a reset that changes nothing still
+      // re-read the month and rebuilt the list, 30 ms on every return to the tab (measured 2026-12-03).
+      const fresh = { ...EMPTY_FILTER, accounts: scoped() };
+      if (sameFilter(onScreen.current.filter, fresh) && onScreen.current.sort === "date") return;
+      setFilter(fresh);
       setSort("date"); setSortGen((g) => g + 1);   // the period is shared with Budgets: whatever month is open stays open
     });
   }, [navigation, resetNow, isSearch]);
@@ -195,6 +208,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const { visible, onScroll } = useScrollHide();
 
   const trips = useQuery((d) => listTrips(d));
+  const tagNames = useQuery((d) => new Map(listRows(d, "tags", "1=1").map((x) => [x.id, x.name])));
   // A travel is out of the month's boundaries — the flights were bought weeks before, the trip may
   // straddle two months — so a list filtered to one has no period at all, and its card, not the
   // month's Income/Expenses, is what sums it up.
@@ -207,9 +221,10 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const { where, params } = buildWhere(filter, listPeriod, undefined, searchIds);
   // "Hide income" is a display preference, not a filter — but asking for income explicitly still wins,
   // so picking Income in the filter sheet never lands on a list that is empty by design.
-  const hideIncome = useQuery(() => getHideIncome()) && filter.type !== "income";
+  // Private mode (lib/privacy.ts) leaves income out of the list, unless income is what was asked for.
+  const hideIncome = usePrivate() && filter.type !== "income";
   const rows = useTransactions(hideIncome ? `(${where}) AND NOT (t.transfer_id IS NULL AND t.amount_minor>0)` : where, params, 2000);
-  const sorted = sort === "amount" ? sortByAmount(rows) : rows;
+  const sorted = sortRows(rows, sort);
   const n = activeCount(filter, { accounts: inScope, period: isSearch ? null : period });
   // The travel budget at the top: the trip whose tag the list is filtered on (from its card, from
   // Budgets, or the filter sheet's Travel row), else the one running now while the list is unfiltered
@@ -274,36 +289,37 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const perDaySum = perDay?.per_day.length ? oneCurrency([perDay.per_day], base, rateFor) : null;
   const missingRates = [...new Set([...totals.missing, ...pendingSum.missing, ...dueSum.missing])];
   /**
-   * A stat, and — when its number had to be converted — a way to find out why. The "≈" otherwise has
-   * to be taken on trust, which is the one thing an approximate number cannot ask for: tapping names
-   * the money that was converted and the rate it went at, and offers the rows themselves.
+   * A stat, and what tapping it does (2026-12-03). Income filters the list to the month's income —
+   * every currency, the same rows the number adds up — and a second tap takes the filter off. Spending
+   * is most of the list already, so it only explains itself, and only when part of it had to be
+   * converted: which currencies went into it and at what rate. Offering "Show them" there listed the
+   * one foreign payment and read as if that were the month's spending.
    */
   const statOf = (s: { minor: number; approx: boolean; converted: { currency: string; minor: number }[] }, kind: "income" | "expense") => ({
     minor: s.minor, currency: totals.currency, approx: s.approx,
-    onPress: s.approx ? () => {
+    ...(kind === "income" ? { a11y: t("transactions.incomeFilterA11y"), active: filter.type === "income" } : {}),
+    onPress: kind === "income" ? () => setFilter((f) => ({ ...f, type: f.type === "income" ? null : "income" }))
+      : s.approx ? () => {
       // Every currency the total is made of, its own first: listing only what was converted read as
       // if the whole total were those few dollars (2026-12-02).
-      const parts = kind === "income" ? perCurrency.inc : perCurrency.exp;
-      const own = parts.filter((c) => c.currency === totals.currency).map((c) => `${formatMinor(Math.abs(c.minor), c.currency)} ${c.currency}`);
+      const own = perCurrency.exp.filter((c) => c.currency === totals.currency).map((c) => `${formatMinor(Math.abs(c.minor), c.currency)} ${c.currency}`);
       const lines = [...own, ...s.converted.map((c) => {
         const rate = rateFor(c.currency, totals.currency);
         const amount = formatMinor(Math.abs(c.minor), c.currency);
         return rate ? t("transactions.approx.at", { amount, currency: c.currency, rate: trimNumber(rate).replace(".", numberFormat().decimal), converted: `${formatMinor(Math.round(convertMinor(Math.abs(c.minor), c.currency, totals.currency, rate)), totals.currency)} ${totals.currency}` }) : t("transactions.approx.noRate", { amount, currency: c.currency });
       })];
-      const ids = accounts.filter((a) => s.converted.some((c) => c.currency === a.currency)).map((a) => a.id);
-      const income = kind === "income";
-      Alert.alert(income ? t("transactions.approx.incomeTitle") : t("transactions.approx.expensesTitle"),
-        income ? t("transactions.approx.incomeBody", { lines: lines.join("\n"), currency: totals.currency }) : t("transactions.approx.expensesBody", { lines: lines.join("\n"), currency: totals.currency }), [
-          { text: t("common.ok"), style: "cancel" },
-          ...(ids.length ? [{ text: t("transactions.approx.show"), onPress: () => router.push({ pathname: "/transactions", params: { accounts: ids.join(","), type: kind, ...(filter.from ? { from: filter.from } : {}), ...(filter.to ? { to: filter.to } : {}), nonce: String(Date.now()) } }) }] : []),
-        ]);
+      Alert.alert(t("transactions.approx.expensesTitle"), t("transactions.approx.expensesBody", { lines: lines.join("\n"), currency: totals.currency }), [{ text: t("common.ok"), style: "cancel" }]);
     } : undefined,
   });
   const dueTitle = dueRecurring.n === 0 ? t("transactions.due.expected", { count: dueRecurring.waiting }) : t("transactions.due.due", { count: dueRecurring.n });
   const dueSub = dueRecurring.n === 0 ? t("transactions.due.waiting")
     : dueRecurring.waiting ? t("transactions.due.tapMore", { count: dueRecurring.waiting }) : t("transactions.due.tap");
   const openFilter = () => router.push({ pathname: "/filter", params: { key: keys.filter, value: JSON.stringify(filter) } });
-  const toggleSort = () => { setSort((s) => (s === "date" ? "amount" : "date")); setSortGen((g) => g + 1); };
+  // One chip says how the list is ordered and opens every way it can be (2026-12-03: five, not two).
+  const sortKey = useMemo(() => newPickKey("txsort"), []);
+  usePickResult<string>(sortKey, useCallback((v: string) => { setSort(v as TxSort); setSortGen((g) => g + 1); }, []));
+  const openSort = () => router.push({ pathname: "/pick/option", params: { key: sortKey, title: t("transactions.filter.sortA11y"), selected: sort,
+    options: JSON.stringify(TX_SORTS.map((v) => ({ value: v, label: t(`transactions.sort.${v}`), icon: SORT_ICON[v], color: null }))) } });
   /**
    * An empty list that says why it is empty. Every reason is something the screen is doing —
    * the account scope, the month, the filter sheet — and each of them is a pill or a badge the
@@ -346,6 +362,8 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const toggleAll = () => setSelected(allChosen ? new Set() : new Set(rows.map((t) => t.id)));
   /** A row touched and held: selection mode, starting with that row. */
   const startSelect = useCallback((id: string) => setSelected(new Set([id])), []);
+  /** Touch, hold and slide: the list hands back the whole selection (TransactionList's useDragSelect). */
+  const selectMany = useCallback((ids: Set<string>) => setSelected(ids), []);
   // Switching to another tab ends selection mode. Search is on the root stack, over the tab bar, so
   // it never sees a tab switch; going back from it needs nothing: the screen is gone, and the next
   // one starts empty. The tab bar's own state, not `blur`: a sheet opened over the list — a picker,
@@ -469,27 +487,26 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
     setSort("date"); setSortGen((g) => g + 1);
   };
 
+  const chips = filterChips(filter, {
+    account: (id) => acctName(accounts.find((x) => x.id === id)) ?? t("transactions.filter.account"),
+    category: (id) => catNameById(id) ?? t("transactions.filter.category"),
+    tag: (id) => `#${tagNames.get(id) ?? t("transactions.filter.tag")}`,
+  }, inScope);
   return (
     <>
       <Stack.Screen options={{ title: selecting ? t("transactions.selected", { count: chosen.length }) : custom ? customTitle : isSearch ? named || t("transactions.searchTitle") : t("transactions.title"), headerLargeTitle: !custom,
         headerLeft: selecting ? () => headerButton(allChosen ? t("transactions.deselectAll") : t("transactions.selectAll"), toggleAll) : undefined,
         // No Select button: a row touched and held starts selecting (TransactionList). Search carries
         // its filter and sort here; on Transactions they are in the bottom bar, and this is the way to Search.
-        unstable_headerRightItems: () => selecting
-          ? [{ type: "button", label: t("common.done"), variant: "done", onPress: () => setSelected(null), accessibilityLabel: t("common.done") }]
-          : isSearch ? [
-            { type: "button", label: sort === "date" ? t("transactions.bar.byDate") : t("transactions.bar.byAmount"), icon: { type: "sfSymbol", name: sort === "date" ? "arrow.up.arrow.down" : "arrow.down.to.line" }, selected: sort === "amount", onPress: toggleSort, sharesBackground: false,
-              accessibilityLabel: sort === "date" ? t("transactions.bar.sortByAmount") : t("transactions.bar.sortByDate") },
-            { type: "spacing", spacing: 8 },
-            { type: "button", label: t("transactions.bar.filter"), icon: { type: "sfSymbol", name: "line.3.horizontal.decrease" }, selected: n > 0, onPress: openFilter, sharesBackground: false,
-              ...(n ? { badge: { value: String(n) } } : {}), accessibilityLabel: n ? t("transactions.bar.filtersActiveA11y", { count: n }) : t("transactions.bar.filtersA11y") },
-          ] : [
-            { type: "button", label: t("transactions.searchTitle"), icon: { type: "sfSymbol", name: "magnifyingglass" }, onPress: () => router.push("/search"), accessibilityLabel: t("transactions.searchTitle") },
-          ],
+        // The app's own buttons, not the system's glass bubbles (DESIGN.md rule 11). Filter and sort
+        // live in the strip over the list on both screens; this is the way to Search, or Done.
+        unstable_headerRightItems: ownHeaderItems(selecting ? headerButton(t("common.done"), () => setSelected(null), true)
+          : isSearch ? null
+          : <IconButton icon="magnifyingglass" label={t("transactions.searchTitle")} size={36} flat onPress={() => router.push("/search")} />),
         headerSearchBarOptions: isSearch ? { ref: searchRef, placeholder: t("transactions.searchPlaceholder"), hideWhenScrolling: false, autoFocus: typing,
           onChangeText: (e) => { const text = e?.nativeEvent?.text ?? ""; setFilter((f) => (f.q === text ? f : { ...f, q: text })); },
           onCancelButtonPress: () => setFilter((f) => (f.q ? { ...f, q: "" } : f)) } : undefined }} />
-      <TransactionList rows={sorted} flat={sort === "amount"} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null)} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
+      <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null)} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
         <>
           {/* Same place as on Budgets: under the large title, so they scroll away with it instead of crowding the compact bar.
               Kept while selecting, only inert: taking them out moved every row under the finger up by their height. */}
@@ -500,12 +517,25 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
               <ScopePill label={scopeLabel(scope, accounts)} active={!!scope} onPress={pickScope} />
             </View>
           ) : null}
+          {/* What the list is showing, said where it is read: the filter, the sort, every filter in force
+              as a chip that takes itself off, and Clear all. */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} style={selecting && styles.inert}
+            pointerEvents={selecting ? "none" : "auto"} keyboardShouldPersistTaps="handled">
+            {rows.length || n ? <Chip raised icon="line.3.horizontal.decrease" label={n ? t("transactions.bar.filters", { count: n }) : t("transactions.bar.filter")} active={n > 0} compact onPress={openFilter}
+              onLongPress={resetNow} a11yLabel={n ? t("transactions.bar.filtersActiveA11y", { count: n }) : t("transactions.bar.filtersA11y")} a11yHint={t("transactions.bar.filtersHint")} /> : null}
+            {/* Sorting needs two entries to sort; a filter needs entries, or a filter already on to take off. */}
+            {rows.length > 1 ? <Chip raised icon={SORT_ICON[sort]} trailing="chevron.down" label={t(`transactions.sort.${sort}`)} active={sort !== "date"} compact onPress={openSort}
+              a11yLabel={t("transactions.sort.a11y", { sort: t(`transactions.sort.${sort}`) })} /> : null}
+            {chips.map((c) => <Chip raised key={c.key} icon={c.icon as SFSymbol} trailing="xmark" label={c.label} compact onPress={() => setFilter(c.without)}
+              a11yLabel={t("transactions.filter.removeA11y", { name: c.label })} />)}
+            {chips.length > 1 ? <Chip raised label={t("transactions.filter.clearAll")} compact onPress={() => setFilter({ ...EMPTY_FILTER, accounts: inScope })} /> : null}
+          </ScrollView>
           {shownTrip ? <View style={[styles.trip, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"}><TripCard budget={shownTrip} onShow={tripTag === shownTrip.tag_id ? showInTrip : undefined} /></View> : null}
           {/* First, the one answer a day needs: how much is left to spend per day. */}
           {perDaySum && perDay && !tripTag && !isSearch ? (
             <Tap onPress={() => router.navigate("/budgets")} style={styles.perDay} accessibilityRole="button"
               accessibilityLabel={t("transactions.perDay.a11y", { amount: `${formatMinor(perDaySum.totals[0]!.minor, perDaySum.currency)} ${perDaySum.currency}`, count: perDay.days })}>
-              <Money minor={perDaySum.totals[0]!.minor} currency={perDaySum.currency} approx={perDaySum.totals[0]!.approx} maxScale={1.4}
+              <Money secret minor={perDaySum.totals[0]!.minor} currency={perDaySum.currency} approx={perDaySum.totals[0]!.approx} maxScale={1.4}
                 style={[styles.perDayAmt, perDaySum.totals[0]!.minor < 0 ? { color: C.red } : null]} />
               <Text style={styles.perDayText}>{t("transactions.perDay.line", { count: perDay.days })}</Text>
             </Tap>
@@ -530,7 +560,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
                 <Text style={styles.pendingTitle}>{dueTitle}</Text>
                 <Text style={styles.pendingSub}>{dueSub}</Text>
               </View>
-              {dueRecurring.n && dueSum.totals[0]!.minor ? <Money minor={dueSum.totals[0]!.minor} currency={dueSum.currency} approx={dueSum.totals[0]!.approx} style={styles.dueSum} /> : null}
+              {dueRecurring.n && dueSum.totals[0]!.minor ? <Money secret minor={dueSum.totals[0]!.minor} currency={dueSum.currency} approx={dueSum.totals[0]!.approx} style={styles.dueSum} /> : null}
               <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
             </Raised>
           ) : null}
@@ -543,7 +573,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
                 <Text style={styles.pendingTitle}>{t("transactions.pending.title", { count: pending.n })}</Text>
                 <Text style={styles.pendingSub}>{t("transactions.pending.sub")}</Text>
               </View>
-              {pendingSum.totals[0]!.minor ? <Money minor={pendingSum.totals[0]!.minor} currency={pendingSum.currency} approx={pendingSum.totals[0]!.approx} style={styles.pendingSum} /> : null}
+              {pendingSum.totals[0]!.minor ? <Money secret minor={pendingSum.totals[0]!.minor} currency={pendingSum.currency} approx={pendingSum.totals[0]!.approx} style={styles.pendingSum} /> : null}
               <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
             </Raised>
           ) : null}
@@ -573,25 +603,18 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
             {chosen.some((x) => x.pending) ? <BarButton icon="checkmark.circle" label={t("transactions.bar.confirm")} active onPress={() => review({ kind: "confirm" })} a11y={t("transactions.bar.confirmA11y", { count: chosen.filter((x) => x.pending).length })} /> : null}
             <BarButton icon="trash" color={C.red} onPress={deleteChosen} a11y={t("transactions.bar.deleteA11y", { count: chosen.length })} />
           </>
-        ) : (
-          <>
-            {/* In the iPad column there is room for the words, and a column of icons alone is a
-                puzzle; on a phone the bar is in the thumb zone and the count is all that fits. */}
-            <BarButton icon="line.3.horizontal.decrease" label={isPad ? (n ? t("transactions.bar.filters", { count: n }) : t("transactions.bar.filter")) : n ? String(n) : undefined}
-              active={n > 0} onPress={openFilter}
-              onLongPress={resetNow} a11y={n ? t("transactions.bar.filtersActiveA11y", { count: n }) : t("transactions.bar.filtersA11y")} a11yHint={t("transactions.bar.filtersHint")} />
-            <BarButton icon={sort === "date" ? "arrow.up.arrow.down" : "arrow.down.to.line"} label={isPad ? (sort === "date" ? t("transactions.bar.byDate") : t("transactions.bar.byAmount")) : undefined}
-              active={sort === "amount"} onPress={toggleSort} a11y={sort === "date" ? t("transactions.bar.sortByAmount") : t("transactions.bar.sortByDate")} />
-            <LogButton />
-          </>
-        )}
+        ) : isPad ? <LogButton /> : null}
       </BottomBar>
+      {/* On a phone Log is round and stands where it was put (FloatingLog); the bar keeps the fade. */}
+      {!selecting && !isPad ? <FloatingLog visible={visible && !isSearch} onDrag={setDraggingLog} /> : null}
     </>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
   inert: { opacity: 0.4 },
+  // Room on the right and below for the chips' extrusion (Extrude.control).
+  strip: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: S.xs },
   pills: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.xs },
   trip: { paddingTop: S.sm },
   // Banners are raised cards you press; the warning's colour is a wash over the solid face, so the
@@ -606,7 +629,9 @@ const styles = themed(() => StyleSheet.create({
   headerLink: { color: C.tint, fontSize: 17 },
   // Room inside the glass capsule iOS draws around a header item: flush, the words touched its edges.
   headerText: { paddingHorizontal: 12, paddingVertical: 6 },
-  perDay: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: S.sm, paddingHorizontal: S.xl, paddingTop: S.xs, paddingBottom: S.sm, minHeight: 44 },
+  // As much room above as below, and the line centred in its height: with S.xs on top it sat on the
+  // chips above it and floated off the totals under it (2026-12-03).
+  perDay: { flexDirection: "row", alignItems: "baseline", alignContent: "center", flexWrap: "wrap", columnGap: S.sm, paddingHorizontal: S.xl, paddingVertical: S.md, minHeight: 44 },
   perDayAmt: { ...Type.title3 },
   perDayText: { ...Type.footnote, color: C.secondary },
   ratesWarn: { color: C.orange, fontSize: 12, paddingHorizontal: S.xl, paddingBottom: S.xs },

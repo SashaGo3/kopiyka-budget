@@ -5,9 +5,11 @@
  * and native/KPShared.swift `KPStore`/`KPWatchState`, which this mirrors field-for-field).
  * Rebuilt after every write, so this stays a handful of grouped queries — no per-row round-trips.
  */
-import { accountName, accountNumbers, categoryMatchText, categoryName, categoryTypes, fromMinor, getHome, iconFor, jsonIds, uncarriedTagIds } from "@kopiyka/core";
+import { accountName, accountNumbers, categoryMatchText, categoryName, categoryTypes, fromMinor, payeeOptions, getHome, iconFor, jsonIds, themeColors, themeOf, uncarriedTagIds } from "@kopiyka/core";
 import { db } from "@/db";
 import { getLanguage, t, type LanguageCode } from "@/i18n";
+import { isPrivate } from "./privacy";
+import { getTheme } from "./theme";
 import { getCurrentAccount, getLocationEnabled, getPendingReminder, getShortcutNotify } from "./settings";
 import type { WidgetSnapshot } from "./widget";
 
@@ -27,6 +29,8 @@ export interface WatchTx {
   note?: string; bank_note?: string; place?: string; lat?: number; lon?: number;
   /** What the bank charged in another currency (DATA.md rule 6), in major units. */
   entered_amount?: number; entered_currency?: string;
+  /** Pending only: how this shop was filed before, most used first (core `payeeOptions`). */
+  options?: { category_id: string; tag_ids: string[] }[];
 }
 
 export interface WatchState {
@@ -50,7 +54,24 @@ export interface WatchState {
   home: { lat: number; lon: number } | null;
   /** "BASE>QUOTE" -> rate, newest cached row per pair, both directions as stored. */
   rates: Record<string, number>;
+  /** The app's colour theme, dark side (the watch is always dark): the watch draws in it too. */
+  palette: WatchPalette;
+  /** Private mode (`hide_income`, lib/privacy.ts): totals, budgets and balances are drawn as dots. */
+  private_mode: boolean;
 }
+
+/** Hex colours, the roles of the same names in core `themeColors`. */
+export interface WatchPalette { tint: string; onTint: string; card: string; deep: string; edge: string; line: string; red: string; green: string; orange: string }
+
+/** The theme's dark side, as hex: what the watch fills its keys and buttons with. */
+export function watchPalette(): WatchPalette {
+  const c = themeColors(themeOf(getTheme()));
+  const dark = (role: keyof WatchPalette) => { const v = c[role][1]; return v.startsWith("#") ? v : "#1F1F1E"; };
+  return { tint: dark("tint"), onTint: dark("onTint"), card: dark("card"), deep: dark("deep"), edge: dark("edge"), line: dark("line"), red: dark("red"), green: dark("green"), orange: dark("orange") };
+}
+
+/** How many pending entries get their "filed here before" answers in one build. */
+const OPTIONS_FOR = 12;
 
 /** yyyy-mm-dd, 180 days ago: the usage window the app's own pickers use. */
 function sinceDay(): string {
@@ -111,6 +132,7 @@ export function buildWatchState(snapshot: WidgetSnapshot): WatchState {
     `SELECT id, name, color, category_ids, archived FROM tags WHERE deleted=0 ORDER BY name`,
   ).map((g) => ({ id: g.id, name: g.name, color: g.color, category_ids: jsonIds(g.category_ids), uses: tagUses.get(g.id) ?? 0, archived: !!g.archived }));
 
+  let answered = 0;
   const history: WatchTx[] = db.all<{
     id: string; date: string; amount_minor: number; currency: string; account_name: string; account_id: string;
     category_id: string | null; cat_name: string | null; cat_preset: string | null; cat_names: string | null; parent_name: string | null; parent_preset: string | null; parent_names: string | null; notes: string | null; bank_note: string | null; payee: string | null;
@@ -122,7 +144,9 @@ export function buildWatchState(snapshot: WidgetSnapshot): WatchState {
        t.place, t.lat, t.lon, t.entered_amount_minor, t.entered_currency
      FROM transactions t JOIN accounts a ON a.id=t.account_id
      LEFT JOIN categories c ON c.id=t.category_id LEFT JOIN categories p ON p.id=c.parent_id LEFT JOIN debts d ON d.id=t.debt_id
-     WHERE t.deleted=0 ORDER BY t.date DESC, t.updated_at DESC LIMIT 50`,
+     WHERE t.deleted=0 AND (t.id IN (SELECT id FROM transactions WHERE deleted=0 ORDER BY date DESC, updated_at DESC LIMIT 50)
+       OR t.id IN (SELECT id FROM transactions WHERE deleted=0 AND pending=1 ORDER BY date DESC LIMIT 40))
+     ORDER BY t.date DESC, t.updated_at DESC`,
   ).map((r) => {
     const transfer = r.transfer_id != null;
     // A debt payment has no category: it is named after whose debt it pays, as in the app's list.
@@ -141,6 +165,14 @@ export function buildWatchState(snapshot: WidgetSnapshot): WatchState {
       place: r.place || undefined, lat: r.lat ?? undefined, lon: r.lon ?? undefined,
       ...(r.entered_amount_minor != null && r.entered_currency && r.entered_currency !== r.currency
         ? { entered_amount: fromMinor(r.entered_amount_minor, r.entered_currency), entered_currency: r.entered_currency } : {}),
+      // A pending payment is filed on the watch: the ways this shop was filed before, most used first
+      // (the entry sheet's "Filed here before"), each a category and the tags that went with it.
+      // Only for the newest few: each is a query over every row with that name, and this runs after
+      // every write (40 took ~65 ms at 19k rows on a Mac, 2026-12-03). The rest get theirs once these are filed.
+      ...(r.pending === 1 && !transfer && (r.payee || r.notes || r.bank_note) && answered++ < OPTIONS_FOR ? {
+        options: payeeOptions(db, r.payee, r.notes?.trim() || r.bank_note, 4, r.id, { amount_minor: r.amount_minor, account_id: r.account_id })
+          .filter((o) => o.category_id).map((o) => ({ category_id: o.category_id!, tag_ids: o.tag_ids })),
+      } : {}),
     };
   });
 
@@ -163,6 +195,8 @@ export function buildWatchState(snapshot: WidgetSnapshot): WatchState {
     pending_reminder: getPendingReminder() ?? "off",
     home: home ? { lat: home.lat, lon: home.lon } : null,
     rates,
+    palette: watchPalette(),
+    private_mode: isPrivate(),
   };
   if (__DEV__) console.log(`[watchState] built in ${Date.now() - t0}ms (${categories.length} categories, ${tags.length} tags, ${history.length} history rows)`);
   return state;

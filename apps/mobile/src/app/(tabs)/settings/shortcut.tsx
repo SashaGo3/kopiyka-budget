@@ -54,7 +54,7 @@ export default function ShortcutScreen() {
         </View>
 
         <SectionHeader>{t("automation.shortcut.setUp")}</SectionHeader>
-        <Card>
+        <Card raised>
           {steps().map((s, i) => (
             <View key={s.title} style={i ? styles.divider : undefined}>
               <View style={styles.step}>
@@ -75,12 +75,12 @@ export default function ShortcutScreen() {
           ))}
         </Card>
 
-        <Card style={{ marginTop: S.lg }}>
+        <Card raised style={{ marginTop: S.lg }}>
           <Row icon="arrow.up.forward.app" title={t("automation.shortcut.open")} onPress={openShortcuts} />
         </Card>
 
         <SectionHeader>{t("automation.shortcut.expect")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="hourglass" iconColor="#FF9F0A" title={t("automation.shortcut.pending")} subtitle={t("automation.shortcut.pendingSub")} />
           <Row icon="wand.and.stars" iconColor="#30D158" title={t("automation.shortcut.known")} subtitle={t("automation.shortcut.knownSub")} style={styles.divider} />
           <Row icon="creditcard" iconColor="#0A84FF" title={t("automation.shortcut.account")} subtitle={t("automation.shortcut.accountSub")} style={styles.divider} />

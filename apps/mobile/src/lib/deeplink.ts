@@ -70,6 +70,23 @@ export function openEntrySheet(params: Params) {
 }
 
 /** `kopiyka://settings/debts?x=1` → the path and params expo-router wants. */
+/**
+ * Where a link naming one entry ("transaction/<id>", from a tapped payment notice) should land. An
+ * entry already filed opens read-only (`receipt/<id>`): there is nothing to do about it but look. A
+ * pending one opens the entry sheet, unless others wait beside it, when the Pending queue is where
+ * they are dealt with together. Read when the tap arrives, so an entry approved since is filed.
+ */
+function entryTarget(name: string): string {
+  const m = /^transaction\/([^/]+)$/.exec(name);
+  if (!m || m[1] === "new") return name;
+  const { db } = require("@/db") as typeof import("@/db"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const row = db.get<{ pending: number }>("SELECT pending FROM transactions WHERE id=? AND deleted=0", [m[1]!]);
+  if (!row) return name;
+  if (row.pending !== 1) return `receipt/${m[1]}`;
+  const waiting = db.get<{ n: number }>("SELECT COUNT(*) AS n FROM transactions WHERE deleted=0 AND pending=1")?.n ?? 0;
+  return waiting > 1 ? "pending" : name;
+}
+
 export function parseLink(url: string): { name: string; params: Params } {
   const [route = "", query = ""] = url.replace(/^[a-z][a-z0-9+.-]*:\/*/i, "").split("?");
   return { name: route.replace(/^\/+|\/+$/g, ""), params: parseQuery(query) };
@@ -96,7 +113,9 @@ export function parseQuery(query: string): Params {
  * tabs is dismissed first, so a tap never buries the target under a sheet that was already open.
  */
 export function openDeepLink(url: string) {
-  const { name, params } = parseLink(url);
+  const parsed = parseLink(url);
+  const params = parsed.params;
+  const name = entryTarget(parsed.name);
   if (!name) return;
   // A cold launch from a tapped notification never passes through `+native-intent`, so the release
   // notes are called off here too: whatever the tap was about is what the user asked to see.

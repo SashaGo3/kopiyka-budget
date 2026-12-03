@@ -23,6 +23,14 @@ export const EMPTY_FILTER: TxFilter = { type: null, accounts: [], categories: []
 export const ALL_TIME = "0000";
 
 /** Human label for a custom range; "" when the selected period applies. */
+/** Two filters that select the same rows (lists compared in order, as the sheet writes them). */
+export function sameFilter(a: TxFilter, b: TxFilter): boolean {
+  return (Object.keys(a) as (keyof TxFilter)[]).every((k) => {
+    const x = a[k], y = b[k];
+    return Array.isArray(x) && Array.isArray(y) ? x.length === y.length && x.every((v, i) => v === y[i]) : x === y;
+  });
+}
+
 export function rangeLabel(from: string | null, to: string | null): string {
   const open = !from || from === ALL_TIME;
   const last = to ? humanDayTime(prevDay(to)) : null;
@@ -86,4 +94,30 @@ export function buildWhere(f: TxFilter, period: { start: string; end: string } |
   // and arrives here as the ids it found.
   if (f.q.trim() && searchIds) { conds.push("t.id IN (SELECT value FROM json_each(?))"); params.push(JSON.stringify(searchIds)); }
   return { where: conds.length ? conds.join(" AND ") : "1=1", params };
+}
+
+export function typeLabel(type: TxType): string {
+  return type === "expense" ? t("transactions.filter.expenses") : type === "income" ? t("transactions.filter.income") : t("transactions.filter.transfers");
+}
+
+/** One active filter as a chip: what kind it is (its symbol), what it says, and the filter without it. */
+export interface FilterChip { key: string; icon: string; label: string; without: (f: TxFilter) => TxFilter }
+
+/**
+ * Every filter in force, one chip each, in the order the filter sheet asks them: the strip over the
+ * list and the sheet's own summary read from this one list, so they never disagree. Accounts that
+ * are only the screen's own scope (`scopeAccounts`) are not a filter and get no chip.
+ */
+export function filterChips(f: TxFilter, names: { account: (id: string) => string; category: (id: string) => string; tag: (id: string) => string }, scopeAccounts: string[] = []): FilterChip[] {
+  const out: FilterChip[] = [];
+  if (f.type) out.push({ key: "type", icon: f.type === "expense" ? "arrow.up.right" : f.type === "income" ? "arrow.down.left" : "arrow.left.arrow.right", label: typeLabel(f.type), without: (x) => ({ ...x, type: null }) });
+  if (f.upcoming) out.push({ key: "status", icon: "calendar.badge.clock", label: t("transactions.filter.upcoming"), without: (x) => ({ ...x, upcoming: null }) });
+  else if (f.pending !== null) out.push({ key: "status", icon: f.pending ? "clock" : "checkmark.circle", label: f.pending ? t("transactions.filter.pending") : t("transactions.filter.completed"), without: (x) => ({ ...x, pending: null }) });
+  if (f.from || f.to) out.push({ key: "range", icon: "calendar", label: rangeLabel(f.from, f.to), without: (x) => ({ ...x, from: null, to: null }) });
+  if (f.recurring !== null) out.push({ key: "recurring", icon: f.recurring ? "repeat" : "1.circle", label: f.recurring ? t("transactions.filter.recurring") : t("transactions.filter.oneOff"), without: (x) => ({ ...x, recurring: null }) });
+  if (!(scopeAccounts.length && sameSet(f.accounts, scopeAccounts)))
+    for (const id of f.accounts) out.push({ key: `a${id}`, icon: "creditcard", label: names.account(id), without: (x) => ({ ...x, accounts: x.accounts.filter((y) => y !== id) }) });
+  for (const id of f.categories) out.push({ key: `c${id}`, icon: "folder", label: id === "none" ? t("common.noCategory") : names.category(id), without: (x) => ({ ...x, categories: x.categories.filter((y) => y !== id) }) });
+  for (const id of f.tags) out.push({ key: `t${id}`, icon: "number", label: names.tag(id), without: (x) => ({ ...x, tags: x.tags.filter((y) => y !== id) }) });
+  return out;
 }

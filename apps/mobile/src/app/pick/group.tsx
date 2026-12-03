@@ -6,8 +6,8 @@ import { SymbolView } from "expo-symbols";
 import { DEFAULT_ACCOUNT_GROUP, listRows } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
-import { Row, Tap } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { Row, Tap, cardCell } from "@/components/ui";
+import { C, R, S, themed, Type, textDepth } from "@/constants/theme";
 import { t } from "@/i18n";
 import { groupName } from "@/lib/names";
 
@@ -46,16 +46,16 @@ export default function PickGroup() {
           ) : null}
         </View>
       }
-      renderItem={({ item: g }) => (
-        <Row title={g.shown} subtitle={g.count ? t("pick.group.count", { count: g.count }) : t("pick.group.empty")} style={styles.transparent} onPress={() => pick(g.name)}
-          right={selected === g.name ? <SymbolView name="checkmark" size={16} tintColor={C.tint} /> : <SymbolView name="circle" size={1} tintColor="transparent" />} />
+      renderItem={({ item: g, index }) => (
+        <View style={cardCell(index, filtered.length)}><Row title={g.shown} subtitle={g.count ? t("pick.group.count", { count: g.count }) : t("pick.group.empty")} style={styles.transparent} onPress={() => pick(g.name)}
+          right={selected === g.name ? <SymbolView name="checkmark" size={16} tintColor={C.tint} /> : <SymbolView name="circle" size={1} tintColor="transparent" />} /></View>
       )}
     />
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  title: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingVertical: S.md },
+  title: { ...Type.title3, color: C.label, textAlign: "center", ...textDepth(), paddingVertical: S.md },
   search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
   input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 48 },

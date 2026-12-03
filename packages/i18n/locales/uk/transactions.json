@@ -16,13 +16,10 @@
   },
   "perDay": { "line": "{count, plural, one {на день · ще # день} few {на день · ще # дні} many {на день · ще # днів} other {на день · ще # дня}}", "a11y": "{amount} на день, {count, plural, one {ще # день} few {ще # дні} many {ще # днів} other {ще # дня}}. Відкриває бюджети" },
   "approx": {
-    "incomeTitle": "Доходи — приблизно",
     "expensesTitle": "Витрати — приблизно",
     "at": "{amount} {currency} за курсом {rate} ≈ {converted}",
     "noRate": "{amount} {currency} — курсу ще немає",
-    "incomeBody": "{lines}\n\nПереведено в {currency} за сьогоднішнім курсом.",
-    "expensesBody": "{lines}\n\nПереведено в {currency} за сьогоднішнім курсом.",
-    "show": "Показати їх"
+    "expensesBody": "{lines}\n\nПереведено в {currency} за сьогоднішнім курсом."
   },
   "empty": {
     "title": "Транзакцій немає",
@@ -95,7 +92,18 @@
     "until": "До {day}",
     "since": "З {day}"
   },
+  "sort": {
+    "date": "Нові",
+    "oldest": "Старі",
+    "amount": "Найбільші",
+    "smallest": "Найменші",
+    "name": "За назвою",
+    "a11y": "Сортування: {sort}"
+  },
   "filter": {
+    "removeA11y": "Прибрати фільтр: {name}",
+    "clearAll": "Скинути все",
+    "sortA11y": "Сортування",
     "title": "Фільтри",
     "clear": "Скинути",
     "type": "Тип",
@@ -139,5 +147,6 @@
     "tripRangeNow": "{from} → {to} · зараз",
     "hint": "Папка включає всі свої категорії. Кілька рахунків, категорій чи тегів поєднуються через «або».",
     "show": "Показати транзакції"
-  }
+  },
+  "incomeFilterA11y": "Доходи, показати лише доходи"
 }

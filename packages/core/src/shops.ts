@@ -252,3 +252,52 @@ export function knownShop(...names: (string | null | undefined)[]): { term: stri
 
 /** The type a shop's name says it is, or null. */
 export function shopType(...names: (string | null | undefined)[]): string | null { return knownShop(...names)?.type ?? null; }
+
+/**
+ * Terms on the list that name a kind of place, not one business: two bakeries are not one shop,
+ * whatever they sell. `chainOf` passes over them, so only a brand makes branches the same shop.
+ */
+export const GENERIC_TERMS: string[] = [
+  "strefa platnego parkowania", "przychodnia weterynaryjna", "spoldzielnia mieszkaniowa", "podatek od nieruchomosci",
+  "stacja kontroli pojazdow", "mikrorachunek podatkowy", "подарунковий сертифікат", "обслуговування рахунку",
+  "oplata za prowadzenie", "бухгалтерські послуги", "обслуговування картки", "prowadzenie rachunku", "спортивне харчування",
+  "wyplata z bankomatu", "ветеринарна клініка", "комунальні послуги", "karta podarunkowa", "oplata miesieczna",
+  "biuro rachunkowe", "salon fryzjerski", "юридичні послуги", "cash withdrawal", "oplata za karte", "parking miejski",
+  "szkola jezykowa", "оренда квартири", "тренажерний зал", "автозапчастини", "видача готівки", "газопостачання",
+  "єдиний податок", "зняття готівки", "park and ride", "rower miejski", "ubezpieczenie", "дитячий садок", "орендна плата",
+  "stacja paliw", "stomatologia", "wulkanizacja", "wywoz smieci", "вивіз сміття", "стоматологія", "account fee",
+  "bar mleczny", "barber shop", "escape room", "kosmetyczka", "kwiaciarnia", "monthly fee", "przedszkole", "przychodnia",
+  "restauracja", "салон краси", "страхування", "barbershop", "kancelaria", "ksiegarnia", "ksiegowosc", "parkowanie",
+  "stomatolog", "weterynarz", "автосервіс", "велопрокат", "ветклініка", "квартплата", "паркування", "стоматолог",
+  "шиномонтаж", "cukiernia", "hulajnoga", "hulajnogi", "kawiarnia", "notariusz", "piekarnia", "автомийка", "барбершоп",
+  "ветеринар", "кінотеатр", "перукарня", "податкова", "aquapark", "bank fee", "bankomat", "car wash", "card fee",
+  "dentysta", "drogeria", "lecznica", "manicure", "notariat", "parkomat", "parkovka", "pharmacy", "pizzeria", "prowizja",
+  "silownia", "taksowka", "аквапарк", "банкомат", "дитсадок", "кавʼярня", "кав ярня", "книгарня", "нотаріус", "парковка",
+  "ресторан", "bowling", "fitness", "fryzjer", "komisja", "koncert", "parking", "podatek", "адвокат", "боулінг", "зоопарк",
+  "комісія", "концерт", "манікюр", "пекарня", "піцерія", "податок", "цукерня", "apteka", "barber", "czynsz", "hostel",
+  "kwiaty", "mandat", "muzeum", "myjnia", "zlobek", "аптека", "басейн", "готель", "фітнес", "хостел", "шаурма", "basen",
+  "hotel", "kebab", "kino", "taksi", "teatr", "букет", "квест", "квіти", "музей", "такси", "таксі", "театр", "штраф",
+  "lody", "taxi", "yoga", "йога", "atm", "azs", "азс", "oblenergo", "обленерго", "teploenergo", "теплоенерго",
+  "тепломережа", "vodokanal", "wodociagi", "водоканал", "mpwik", "mpec", "mpk", "ztm", "osbb", "осбб", "жек",
+  "energozbut", "енергозбут", "gazmerezhi", "газмережі", "газзбут", "zoo market", "зоомаркет", "будмаркет", "market opt",
+  "маркет опт", "мультимаркет", "top market",
+];
+
+let generic: Set<string> | null = null;
+/** Normalised, as `shopTerms` holds them. */
+export function genericTerms(): Set<string> {
+  return generic ??= new Set(GENERIC_TERMS.map(normalizeName));
+}
+
+/**
+ * The brand a shop's name carries, or null: "Sklep Lidl 161941, Wroclaw" is `lidl`. The longest
+ * known term that is a brand, not a kind of place (`GENERIC_TERMS`), so branches of one chain are
+ * one shop for `payeeHistory` and a bakery is not every bakery.
+ */
+export function chainOf(name: string | null | undefined): string | null {
+  const n = name ? ` ${normalizeName(name)} ` : "";
+  if (n.trim().length < 2) return null;
+  const skip = genericTerms();
+  for (const t of shopTerms()) if (!skip.has(t.term) && n.includes(` ${t.term} `)) return t.term;
+  return null;
+}

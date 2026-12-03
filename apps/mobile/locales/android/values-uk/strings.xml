@@ -158,6 +158,7 @@
   <string name="native_watch_category_title">Категорія</string>
   <string name="native_watch_decimalPoint">Десяткова кома</string>
   <string name="native_watch_deleteDigit">Стерти останню цифру</string>
+  <string name="native_watch_expense">Витрата</string>
   <string name="native_watch_hintNext">Далі: обери категорію</string>
   <string name="native_watch_hintType">Введи суму на клавіатурі нижче</string>
   <string name="native_watch_history_a11yAt">о %1$s</string>
@@ -175,8 +176,24 @@
   <string name="native_watch_history_place">Розташування</string>
   <string name="native_watch_history_transferOnPhone">Перекази змінюй на iPhone.</string>
   <string name="native_watch_history_waiting">Чекає на iPhone</string>
+  <string name="native_watch_income">Дохід</string>
   <string name="native_watch_intent_description">Відкриває Копійку на годиннику, готову до введення суми.</string>
   <string name="native_watch_intent_title">Додати витрату</string>
+  <string name="native_watch_kindHint">Перемикає між витратою і доходом</string>
+  <string name="native_watch_pending_asIs">Без категорії</string>
+  <string name="native_watch_pending_before">Тут раніше</string>
+  <plurals name="native_watch_pending_count">
+    <item quantity="one">%1$d на перевірку</item>
+    <item quantity="few">%1$d на перевірку</item>
+    <item quantity="many">%1$d на перевірку</item>
+    <item quantity="other">%1$d на перевірку</item>
+  </plurals>
+  <string name="native_watch_pending_empty">Усе перевірено</string>
+  <string name="native_watch_pending_keep">Підтвердити</string>
+  <string name="native_watch_pending_later">Пізніше</string>
+  <string name="native_watch_pending_other">Інша категорія</string>
+  <string name="native_watch_pending_progress">%1$s з %2$s</string>
+  <string name="native_watch_pending_start">Перевірити</string>
   <string name="native_watch_status_connected">iPhone підключено</string>
   <string name="native_watch_status_connectedDetail">Записи одразу зберігаються на iPhone</string>
   <string name="native_watch_status_data">Дані з iPhone</string>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { router, useFocusEffect } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
@@ -7,7 +7,7 @@ import { eraseAll, listRows } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate } from "@/store";
 import { OnboardingFrame } from "@/components/Onboarding";
-import { FadeIn } from "@/components/ui";
+import { FadeIn, Tap } from "@/components/ui";
 import { reduceMotion } from "@/lib/motion";
 import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { pickAndImport } from "@/lib/importers";
@@ -50,8 +50,8 @@ export default function Welcome() {
   const pickLanguage = () => router.push({ pathname: "/pick/option", params: {
     key: langKey, title: t("common.language.title"), selected: isFollowingDevice() ? "system" : getLanguage(),
     options: JSON.stringify([
-      { value: "system", label: t("common.language.system"), subtitle: ownName(deviceLanguage()) },
-      ...LANGUAGES.map((l) => ({ value: l.code, label: l.name, subtitle: l.code === getLanguage() ? undefined : l.english })),
+      { value: "system", label: t("common.language.system"), subtitle: ownName(deviceLanguage()), emoji: "📱" },
+      ...LANGUAGES.map((l) => ({ value: l.code, label: l.name, subtitle: l.code === getLanguage() ? undefined : l.english, emoji: l.flag })),
     ]) } });
   const enter = () => {
     setOnboarded();
@@ -137,12 +137,12 @@ export default function Welcome() {
           </FadeIn>
         ))}
       </View>
-      <Pressable onPress={pickLanguage} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("onboarding.welcome.languageA11y", { name: ownName(getLanguage()) })}
-        style={({ pressed }) => [styles.language, pressed && { opacity: 0.5 }]}>
+      <Tap onPress={pickLanguage} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("onboarding.welcome.languageA11y", { name: ownName(getLanguage()) })}
+        style={styles.language}>
         <SymbolView name="globe" size={15} tintColor={C.secondary} />
         <Text style={styles.languageText}>{ownName(getLanguage())}</Text>
         <SymbolView name="chevron.up.chevron.down" size={11} tintColor={C.tertiary} />
-      </Pressable>
+      </Tap>
     </OnboardingFrame>
   );
 }

@@ -40,7 +40,7 @@ import type { Catalog } from "../runtime";
 export type { Messages, MessageKey } from "./messages";
 
 export const SOURCE = ${JSON.stringify(config.source)};
-export const LANGUAGES = ${JSON.stringify(config.languages.map(({ code, name, english, locale }) => ({ code, name, english, locale })), null, 2)} as const;
+export const LANGUAGES = ${JSON.stringify(config.languages.map(({ code, name, english, flag, locale }) => ({ code, name, english, flag, locale })), null, 2)} as const;
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
 
 declare const require: (id: string) => { default: Catalog };

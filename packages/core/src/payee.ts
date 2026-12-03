@@ -8,6 +8,8 @@
 import type { SqlDriver, Row } from "./db";
 import type { Transaction } from "./models";
 import { archivedCategoryIds, getRow, jsonIds, listRows, save } from "./repo";
+import { normalizeName } from "./logos";
+import { chainOf } from "./shops";
 import { carriedTagIds, uncarriedTagIds } from "./trips";
 
 /**
@@ -16,9 +18,12 @@ import { carriedTagIds, uncarriedTagIds } from "./trips";
  * `"exact"` — this very name was filed by hand before, and repeating that decision cannot file the
  * entry under the wrong thing. `"similar"` — only the first word matched, which is what lets the
  * branches of a chain find each other ("ZABKA ZE212 K.5" / "ZABKA NANO 3087") and is a guess, not
- * a decision: two shops can share a first word.
+ * a decision: two shops can share a first word. `"chain"` — both names carry the same well-known
+ * chain (`knownShop`): "Sklep Lidl 161941, Wroclaw" and "LIDL SP Z O.O. 0874" are one shop, so
+ * what was filed for one branch is a decision for the next (2026-12-03: every new branch of a
+ * supermarket used to wait in Pending as a guess).
  */
-export type PayeeMatch = "exact" | "similar";
+export type PayeeMatch = "exact" | "chain" | "similar";
 
 export interface PayeeHistory {
   /** From one single past row, together with `tag_ids`: they describe the same past decision. */
@@ -51,12 +56,13 @@ export function isFiledBefore(h: PayeeHistory): boolean {
  * History filed *this exact name* under a category before, so a new entry for it is already
  * understood and needs no trip through the pending queue.
  *
+ * The same well-known chain counts too: its branches print their own numbers and towns.
  * A first-word match is deliberately not enough. "BLIK INTERNET: FLYSTORE.PL" and "BLIK INTERNET:
  * ALLEGRO.PL" share everything but the shop, and the queue is exactly where an entry belongs when
  * the only thing recognised about it is how it was paid for.
  */
 export function isTrustedFiling(h: PayeeHistory): boolean {
-  return h.category_id !== null && h.match === "exact";
+  return h.category_id !== null && (h.match === "exact" || h.match === "chain");
 }
 
 /**
@@ -99,6 +105,13 @@ function nameTries(payee: string | null | undefined, note?: string | null): { wh
   const tries: { where: string; binds: string[]; match: PayeeMatch }[] = [];
   if (shop) tries.push({ where: byName, binds: [shop, shop, shop], match: "exact" });
   if (title && title.toLowerCase() !== shop?.toLowerCase()) tries.push({ where: byName, binds: [title, title, title], match: "exact" });
+  // A chain everybody knows, in any branch: the chain's name anywhere in the shop's (the bank puts
+  // "Sklep" or a company form in front, a branch number and a town after it). Only names of four
+  // letters or more, so a short term cannot turn up inside an unrelated word.
+  const chain = chainOf(shop);
+  if (chain && chain.length >= 4 && normalizeName(shop!) !== chain) {
+    tries.push({ where: "payee LIKE ? COLLATE NOCASE", binds: [`%${chain}%`], match: "chain" });
+  }
   const head = shop?.split(" ")[0];
   // A first word that says how you paid is no name at all, so there is nothing to widen the search to.
   if (head && head.length >= 3 && head !== shop && !isMethodWord(head)) {
@@ -139,11 +152,13 @@ export interface AmountPick {
  * Which of the ways a name was filed this amount belongs to, if any. Only past payments in the same
  * direction and currency are compared, and only when there are two ways or more to choose between.
  *
- * - **The same amount, to the minor unit**, filed one way only: sure. Rent is the same every month.
- * - **Inside one way's range** (smallest to largest it was ever paid), with two payments or more
- *   behind that range, and no other way within 10 % of it: sure.
- * - **Within 10 % of one way's range** and no other's: a lead — the rent went up a little, a bill
- *   came in lower — filled in, but not a decision.
+ * - **The same amount, to the minor unit, paid twice or more** and filed one way only: sure. Rent
+ *   is the same every month.
+ * - **Within 10 % of one way's range** (smallest to largest it was ever paid), or one earlier
+ *   payment of exactly this, and no other way: a lead — filled in, but the payment waits in Pending.
+ *   A range used to settle it too, and a marketplace filed several ways (Allegro: a lamp, then
+ *   groceries) has ranges wide enough to take almost any amount, so payments were filed for the
+ *   person that only they could decide (2026-12-03).
  *
  * Anything else — ranges that overlap, an amount between two of them — says nothing. Mirrored by
  * `KPStore.pickByAmount` (native/KPShared.swift); the payee-history harness checks the two agree.
@@ -162,12 +177,11 @@ export function pickByAmount(rows: AmountRow[], amount_minor: number): AmountPic
   if (ways.size < 2) return null;
   const exact = [...ways].filter(([, a]) => a.includes(target));
   if (exact.length > 1) return null;
-  if (exact[0]) return { key: exact[0][0], sure: true };
+  if (exact[0]) return { key: exact[0][0], sure: exact[0][1].filter((a) => a === target).length >= 2 };
   // Integers only: within 10 % of [min, max] is 10·target ∈ [9·min, 11·max].
   const near = [...ways].filter(([, a]) => target * 10 >= Math.min(...a) * 9 && target * 10 <= Math.max(...a) * 11);
   if (near.length !== 1 || !near[0]) return null;
-  const [key, a] = near[0];
-  return { key, sure: a.length >= 2 && target >= Math.min(...a) && target <= Math.max(...a) };
+  return { key: near[0][0], sure: false };
 }
 
 /** The key a (category, tags) pair is grouped under — tags sorted, so their order is no difference. */

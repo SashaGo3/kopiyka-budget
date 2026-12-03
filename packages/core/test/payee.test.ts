@@ -35,14 +35,24 @@ describe("payeeHistory", () => {
     expect(payeeHistory(db, null, "przelew na telefon 48500100200")).toEqual({ ...nothing, category_id: food.id, match: "exact" });
   });
 
-  test("first-word fallback matches a different branch of the same chain, and says it is only similar", () => {
+  test("first-word fallback matches a name sharing its first word, and says it is only similar", () => {
     const { db, acc, food } = seed();
-    createTransaction(db, { account_id: acc.id, date: "2026-09-01T10:00:00+02:00", amount_minor: -1000, payee: "ZABKA ZE212 K.5", category_id: food.id, tag_ids: JSON.stringify(["snack"]) });
-    const h = payeeHistory(db, "ZABKA NANO 3087");
+    createTransaction(db, { account_id: acc.id, date: "2026-09-01T10:00:00+02:00", amount_minor: -1000, payee: "PIEKARNIA U ZOSI 12", category_id: food.id, tag_ids: JSON.stringify(["snack"]) });
+    const h = payeeHistory(db, "PIEKARNIA NA ROGU 3");
     expect(h).toEqual({ ...nothing, category_id: food.id, tag_ids: ["snack"], match: "similar" });
     // Good enough to fill the category in, not good enough to skip the queue.
     expect(isFiledBefore(h)).toBe(true);
     expect(isTrustedFiling(h)).toBe(false);
+  });
+
+  test("another branch of a well-known chain is the same shop, and trusted", () => {
+    const { db, acc, food } = seed();
+    createTransaction(db, { account_id: acc.id, date: "2026-09-01T10:00:00+02:00", amount_minor: -2448, payee: "Sklep Lidl 160211, Wroclaw", category_id: food.id });
+    // A new branch number, and "Sklep" in front: the first word alone would match every shop.
+    const h = payeeHistory(db, "Sklep Lidl 161941, Wroclaw");
+    expect(h).toEqual({ ...nothing, category_id: food.id, match: "chain" });
+    expect(isTrustedFiling(h)).toBe(true);
+    expect(payeeHistory(db, "LIDL 0874 KRAKOW").match).toBe("chain");
   });
 
   test("how you paid is not who you paid: a method word never widens the search", () => {
@@ -347,11 +357,11 @@ describe("one name, told apart by the amount", () => {
     expect(payeeHistory(db, NAME, null, { amount_minor: -432399, account_id: acc.id })).toMatchObject({ category_id: rent.id, match: "exact", by_amount: "sure" });
   });
 
-  test("an amount inside the service charges' range is a service charge, and settles it", () => {
+  test("an amount inside the service charges' range points to them, but only as a lead: Pending decides", () => {
     const { db, acc, fees, rent } = landlord();
     // Make the rent the newest row, so the amount is what decides and not the order.
     createTransaction(db, { account_id: acc.id, date: "2026-10-01T10:00:00+02:00", amount_minor: -432399, payee: NAME, category_id: rent.id });
-    expect(payeeHistory(db, NAME, null, { amount_minor: -61234, account_id: acc.id })).toMatchObject({ category_id: fees.id, by_amount: "sure" });
+    expect(payeeHistory(db, NAME, null, { amount_minor: -61234, account_id: acc.id })).toMatchObject({ category_id: fees.id, by_amount: "near" });
   });
 
   test("a rent that went up a little points to the rent, but is only a lead", () => {
@@ -379,7 +389,10 @@ describe("one name, told apart by the amount", () => {
     const row = (key: string, amount_minor: number, same_currency = true) => ({ key, amount_minor, same_currency });
     const rows = [row("rent", -432399), row("rent", -432399), row("fees", -50000), row("fees", -67000)];
     expect(pickByAmount(rows, -432399)).toEqual({ key: "rent", sure: true });
-    expect(pickByAmount(rows, -60000)).toEqual({ key: "fees", sure: true });
+    // Inside a range is a lead, not a decision: a marketplace's ranges take almost any amount.
+    expect(pickByAmount(rows, -60000)).toEqual({ key: "fees", sure: false });
+    // The exact amount paid once only is a lead too; twice, it is the rent.
+    expect(pickByAmount([row("rent", -432399), row("fees", -60000)], -432399)).toEqual({ key: "rent", sure: false });
     expect(pickByAmount(rows, -46000)).toEqual({ key: "fees", sure: false });
     expect(pickByAmount(rows, -200000)).toBeNull();
     // Money coming in is not compared with money going out.

@@ -104,6 +104,8 @@ export function getTheme(): ThemeId { return current; }
 export function setTheme(id: ThemeId): Promise<void> {
   if (themeOf(id).id === current) return Promise.resolve();
   setMeta(db, THEME_META_KEY, id);
+  // The watch draws in the theme too.
+  (require("@/lib/widget") as typeof import("@/lib/widget")).writeWidgetSnapshot(); // eslint-disable-line @typescript-eslint/no-require-imports
   return reloadTheme();
 }
 

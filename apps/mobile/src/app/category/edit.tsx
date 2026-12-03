@@ -9,7 +9,9 @@ import { mutate, useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { BusyOverlay, Card, CategoryIcon, DeleteRow, ModalHeader, Row, SectionHeader, Segmented, TILE_ALPHA, Tap, ToggleRow, runBusy, ButtonText } from "@/components/ui";
 import { dismissTo } from "@/lib/nav";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
+import { Field } from "@/kit/Field";
+import Reanimated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { catDescription, catName, catNameById } from "@/lib/names";
 import { getLocationEnabled } from "@/lib/settings";
@@ -207,14 +209,16 @@ export default function CategoryEdit() {
     router.push({ pathname: "/pick/option", params: { key: keys.folder, title: t("category.whichFolder"), selected: parentId ?? "", options: JSON.stringify(options) } });
   };
   const folderName = parentFolder ? catName(parentFolder) : null;
+  const pickIcon = () => router.push({ pathname: "/pick/icon", params: { key: keys.icon, selected: icon ?? "", color: shownColor } });
   const pickType = () => router.push({ pathname: "/pick/types", params: { key: keys.type, title: t("category.type.title"), selected: shownTypes.join(","), kind, exclude: existing?.id ?? "" } });
   return (
     <View style={{ flex: 1, backgroundColor: C.bgGrouped }}>
       <ModalHeader title={existing ? (isFolder ? t("category.title.editFolder") : t("category.title.editCategory")) : isFolder ? t("category.title.newFolder") : t("category.title.newCategory")} left={{ label: t("common.cancel"), onPress: () => router.back() }} right={{ label: t("common.save"), onPress: commit, disabled: !valid }} />
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: 60 }}>
         <View style={styles.nameRow}>
-          <View style={[styles.preview, { backgroundColor: shownColor + TILE_ALPHA }]}><SymbolView name={shownIcon as SFSymbol} size={26} tintColor={shownColor} /></View>
-          <TextInput value={name} onChangeText={setName} placeholder={isFolder ? t("category.folderName") : t("category.categoryName")} placeholderTextColor={C.tertiary} style={styles.input} autoFocus={!existing}
+          {/* The icon is a way in to choosing one, as the Icon row below is. */}
+          <Tap onPress={pickIcon} style={[styles.preview, { backgroundColor: shownColor + TILE_ALPHA }]} accessibilityRole="button" accessibilityLabel={t("category.icon")}><SymbolView name={shownIcon as SFSymbol} size={26} tintColor={shownColor} /></Tap>
+          <Field value={name} onChangeText={setName} placeholder={isFolder ? t("category.folderName") : t("category.categoryName")} wrapStyle={styles.field} autoFocus={!existing}
             multiline submitBehavior="blurAndSubmit" returnKeyType="done" onSubmitEditing={commit} accessibilityLabel={isFolder ? t("category.folderName") : t("category.categoryName")} />
         </View>
         <View style={{ paddingHorizontal: S.md, gap: S.sm }}>
@@ -223,46 +227,63 @@ export default function CategoryEdit() {
           <Segmented value={kind} onChange={setKind} options={[{ value: "expense", label: t("category.expense") }, { value: "income", label: t("category.income") }]} />
         </View>
         {isFolder && hasChildren ? <Text style={styles.hint}>{t("category.contains", { count: hasChildren })}</Text> : null}
+        {/* Grouped by the question each part answers (2026-12-03): what it is called and where it
+            lives, how it looks, how a payment is recognised as belonging here, how much it matters,
+            and — for one that exists — what can be done with it. */}
         {translatable ? (
           <>
             <SectionHeader right={name.trim() !== original.trim() ? <Tap onPress={() => setName(original)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("category.translations.useOriginal")}><ButtonText style={styles.useOriginal}>{t("category.translations.useOriginal")}</ButtonText></Tap> : undefined}>
               {originalLang ? t("category.translations.originalIn", { language: languageName(originalLang) }) : t("category.translations.original")}
             </SectionHeader>
-            <TextInput value={original} onChangeText={setOriginal} style={styles.original} placeholderTextColor={C.tertiary} returnKeyType="done"
+            <Field value={original} onChangeText={setOriginal} wrapStyle={styles.original} returnKeyType="done"
               accessibilityLabel={t("category.translations.original")} />
             <Text style={styles.hint}>{t("category.translations.hint", { language: languageName(here) })}</Text>
           </>
         ) : null}
+        {/* The folder right under the name: where it lives is part of what it is. */}
         {!isFolder ? (
-          <>
-            <SectionHeader>{t("category.description.header")}</SectionHeader>
-            <TextInput value={description} onChangeText={setDescription} placeholder={t("category.description.placeholder")} placeholderTextColor={C.tertiary} style={styles.desc} multiline accessibilityLabel={t("category.description.a11y")} />
-            <Text style={styles.hint}>{t("category.description.hint")}</Text>
-          </>
+          <Reanimated.View entering={SHOW} exiting={HIDE} style={styles.gap}>
+            <Card>
+              <Row icon="folder.fill" iconColor="#8E8E93" title={t("category.folder")} subtitle={folderName ?? t("category.noFolder")} onPress={pickFolder}
+                right={parentFolder ? <View style={styles.right}><CategoryIcon name={catName(parentFolder)} icon={parentFolder.icon} color={parentFolder.color} size={30} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View> : undefined} />
+            </Card>
+          </Reanimated.View>
         ) : null}
         <SectionHeader>{t("category.appearance")}</SectionHeader>
         <Card>
-          <Row icon="app.fill" iconColor="#8E8E93" title={t("category.icon")} subtitle={icon ? icon : t("category.automatic")} onPress={() => router.push({ pathname: "/pick/icon", params: { key: keys.icon, selected: icon ?? "", color: shownColor } })}
+          <Row icon="app.fill" iconColor="#8E8E93" title={t("category.icon")} subtitle={icon ? icon : t("category.automatic")} onPress={pickIcon}
             right={<View style={styles.right}><View style={[styles.rowIcon, { backgroundColor: shownColor + TILE_ALPHA }]}><SymbolView name={shownIcon as SFSymbol} size={16} tintColor={shownColor} /></View><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />
           <Row icon="paintpalette.fill" iconColor="#8E8E93" title={t("category.colour")} subtitle={color ? (colorName ? colorLabel(colorName) : color) : t("category.automatic")} onPress={() => router.push({ pathname: "/pick/color", params: { key: keys.color, selected: color ?? "" } })}
-            right={<View style={styles.right}><View style={[styles.swatch, { backgroundColor: shownColor }]} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />
+            style={styles.divider} right={<View style={styles.right}><View style={[styles.swatch, { backgroundColor: shownColor }]} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />
           {isFolder && hasChildren ? (
             <ToggleRow icon="paintbrush.fill" iconColor="#8E8E93" title={t("category.recolour.title")}
               subtitle={t("category.recolour.subtitle")}
               value={recolour} onChange={setRecolour} style={styles.divider} />
           ) : null}
-          {/* The folder's own icon, like the Icon and Colour rows above it: the row is about which
-              folder this is, and the folder is a thing with a face everywhere else in the app. */}
-          {!isFolder ? <Row icon="folder.fill" iconColor="#8E8E93" title={t("category.folder")} subtitle={folderName ?? t("category.noFolder")} onPress={pickFolder}
-            right={parentFolder ? <View style={styles.right}><CategoryIcon name={catName(parentFolder)} icon={parentFolder.icon} color={parentFolder.color} size={30} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View> : undefined} /> : null}
-          {!isFolder ? <Row icon="storefront.fill" iconColor="#8E8E93" title={t("category.type.title")} onPress={pickType} style={styles.divider}
-            subtitle={shownTypes.length ? (suggested.length ? t("category.type.suggested", { type: typesLine }) : typesLine) : t("category.type.none")} /> : null}
-          {!isFolder && locationOn ? <ToggleRow icon="location" iconColor="#34C759" title={t("category.suggestHere")} value={placeShown} onChange={(v) => setPlaceOn(v)} style={styles.divider} /> : null}
         </Card>
         {!isFolder && inherited && !color ? <Text style={styles.hint}>{t("category.inheritedColour", { folder: folderName ?? "" })}</Text> : null}
         {isFolder ? <Text style={styles.hint}>{t("category.folderHint")}</Text> : null}
+        {/* Everything the app reads to file a payment here by itself: the kind of shop, the place, and
+            the words a receipt might carry. */}
+        {!isFolder ? (
+          <Reanimated.View entering={SHOW} exiting={HIDE}>
+            <SectionHeader>{t("category.section.matching")}</SectionHeader>
+            <Card>
+              <Row icon="storefront.fill" iconColor="#8E8E93" title={t("category.type.title")} onPress={pickType}
+                subtitle={shownTypes.length ? (suggested.length ? t("category.type.suggested", { type: typesLine }) : typesLine) : t("category.type.none")} />
+              {existing && locationOn ? <ToggleRow icon="location" iconColor="#34C759" title={t("category.suggestHere")} value={placeShown} onChange={(v) => setPlaceOn(v)} style={styles.divider} /> : null}
+              {existing ? (
+                <View style={[styles.descBox, styles.divider]}>
+                  <Text style={styles.descLabel}>{t("category.description.header")}</Text>
+                  <TextInput value={description} onChangeText={setDescription} placeholder={t("category.description.placeholder")} placeholderTextColor={C.tertiary} style={styles.desc} multiline accessibilityLabel={t("category.description.a11y")} />
+                </View>
+              ) : null}
+            </Card>
+            {existing ? <Text style={styles.hint}>{t("category.description.hint")}</Text> : null}
+          </Reanimated.View>
+        ) : null}
         {!isFolder && kind === "expense" ? (
-          <>
+          <Reanimated.View entering={SHOW} exiting={HIDE}>
             <SectionHeader>{t("category.matters.header")}</SectionHeader>
             {asksLevel ? (
               <Card>
@@ -275,27 +296,21 @@ export default function CategoryEdit() {
               <Card><Row icon="folder.fill" iconColor="#8E8E93" title={t(folderLevel === 3 ? "ui.value.high" : folderLevel === 1 ? "ui.value.low" : "ui.value.medium")} subtitle={t("category.matters.fromFolder", { folder: folderName ?? "" })} /></Card>
             )}
             {asksLevel ? <Text style={styles.hint}>{levelShown === 2 ? t("category.matters.between") : levelShown ? t("category.matters.tapAgain") : t("category.matters.unmarked")}</Text> : null}
-          </>
+          </Reanimated.View>
         ) : null}
+        {/* One card for what can be done with a category that exists: see its payments, turn it into a
+            tag, retire it. Delete stays apart, under it, as everywhere. */}
         {existing ? (
           <>
-            <SectionHeader>{t("category.transactions.header")}</SectionHeader>
-            <Card><Row icon="list.bullet" iconColor="#8E8E93" title={t("category.transactions.count", { count: uses })} subtitle={isFolder ? t("category.transactions.inFolder") : t("category.transactions.inCategory")} onPress={uses ? showTransactions : undefined} /></Card>
-            <SectionHeader>{t("category.convert.header")}</SectionHeader>
+            <SectionHeader>{t("category.section.manage")}</SectionHeader>
             <Card>
-              <Row icon="number" iconColor="#5E5CE6" title={t("category.convert.row")}
+              <Row icon="list.bullet" iconColor="#8E8E93" title={t("category.transactions.count", { count: uses })} subtitle={isFolder ? t("category.transactions.inFolder") : t("category.transactions.inCategory")} onPress={uses ? showTransactions : undefined} />
+              <Row icon="number" iconColor="#5E5CE6" title={t("category.convert.row")} style={styles.divider}
                 subtitle={hasChildren
                   ? t("category.convert.notWithChildren")
                   : t("category.convert.rowSubtitle", { count: uses })}
                 onPress={hasChildren ? undefined : askWhere} />
-            </Card>
-          </>
-        ) : null}
-        {existing ? (
-          <>
-            <SectionHeader>{t("category.archive.header")}</SectionHeader>
-            <Card>
-              <Row icon={archived ? "tray.and.arrow.up" : "archivebox"} iconColor="#FF9F0A"
+              <Row icon={archived ? "tray.and.arrow.up" : "archivebox"} iconColor="#FF9F0A" style={styles.divider}
                 title={archived ? (isFolder ? t("category.archive.restoreFolder") : t("category.archive.restoreCategory")) : (isFolder ? t("category.archive.rowFolder") : t("category.archive.rowCategory"))}
                 subtitle={archived ? t("category.archive.restoreSubtitle") : t("category.archive.rowSubtitle")}
                 onPress={archive} />
@@ -309,16 +324,24 @@ export default function CategoryEdit() {
   );
 }
 
+/** Sections that come and go with Category/Folder and Expense/Income fade instead of blinking. */
+const SHOW = FadeIn.duration(200);
+const HIDE = FadeOut.duration(120);
+
 const styles = themed(() => StyleSheet.create({
   hint: { color: C.tertiary, fontSize: 13, paddingHorizontal: S.xl, paddingTop: S.sm },
-  original: { marginHorizontal: S.lg, backgroundColor: C.card, borderRadius: R.md, paddingHorizontal: S.md, paddingVertical: S.md, fontSize: 17, color: C.label },
+  original: { marginHorizontal: S.lg },
   useOriginal: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 13, fontWeight: "600" },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   nameRow: { flexDirection: "row", alignItems: "center", gap: S.md, padding: S.lg },
   preview: { width: 50, height: 50, borderRadius: R.card, alignItems: "center", justifyContent: "center" },
   // Multiline so a long name wraps whole and can be read and selected; Return still saves.
-  input: { flex: 1, backgroundColor: C.card, borderRadius: R.md, paddingHorizontal: S.md, paddingTop: 13, paddingBottom: 13, minHeight: 50, fontSize: 17, color: C.label },
-  desc: { marginHorizontal: S.lg, backgroundColor: C.card, borderRadius: R.md, paddingHorizontal: S.md, paddingVertical: S.sm, minHeight: 60, fontSize: 17, color: C.label },
+  field: { flex: 1 },
+  gap: { paddingTop: S.lg },
+  // The description inside the matching card: a caption over a field that grows with what is typed.
+  descBox: { paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: S.sm, gap: S.xs },
+  descLabel: { ...Type.footnote, color: C.secondary },
+  desc: { minHeight: 44, fontSize: 17, color: C.label, paddingVertical: S.xs },
   right: { flexDirection: "row", alignItems: "center", gap: S.sm },
   rowIcon: { width: 30, height: 30, borderRadius: R.sm, alignItems: "center", justifyContent: "center" },
   swatch: { width: 24, height: 24, borderRadius: R.pill },

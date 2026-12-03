@@ -229,7 +229,6 @@ export function StackChart({ stacks, colors, height = 120, describe, startLabel,
         <GestureDetector gesture={gesture}>
           <View style={{ height }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} {...a11y}>
             <View style={[styles.grid, { top: height - peak * scale }]} />
-            <Text style={[styles.axisMax, { top: height - peak * scale + 2 }]}>{compactMinor(peak, currency)}</Text>
             {w ? <Highlight pos={pos} n={n} w={w} /> : null}
             {target ? <View style={[styles.target, { top: height - target.minor * scale, borderColor: target.color ?? C.label }]} /> : null}
             {target?.label ? <Text style={[styles.targetLabel, { top: height - target.minor * scale - 15, color: target.color ?? C.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{target.label}</Text> : null}
@@ -240,6 +239,9 @@ export function StackChart({ stacks, colors, height = 120, describe, startLabel,
                 </View>
               ))}
             </Animated.View>
+            {/* The peak's label over the bars, at the left: a forecast grows to the right, so at the
+                right it sat under the tallest bar and was cut off (2026-12-03). */}
+            <Text style={[styles.axisMax, styles.axisMaxBars, { top: height - peak * scale + 2 }]}>{compactMinor(peak, currency)}</Text>
           </View>
         </GestureDetector>
       </GestureHandlerRootView>
@@ -269,6 +271,7 @@ const styles = themed(() => StyleSheet.create({
   clip: { position: "absolute", left: 0, top: 0, overflow: "hidden" },
   grid: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: C.separator },
   axisMax: { position: "absolute", right: 0, fontSize: 11, color: C.secondary, fontVariant: ["tabular-nums"] },
+  axisMaxBars: { right: undefined, left: 0, paddingRight: S.xs, backgroundColor: C.card },
   target: { position: "absolute", left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: "dashed", opacity: 0.8 },
   targetLabel: { fontFamily: Fonts.rounded, position: "absolute", left: 0, fontSize: 11, fontWeight: "600" },
   rule: { position: "absolute", left: 0, top: 0, width: 1, backgroundColor: C.secondary },

@@ -107,6 +107,11 @@ export default function InsightEdit() {
         {!kind ? (
           <>
             <Text style={styles.question}>{t("insights.edit.question")}</Text>
+            {/* Your own, built like a sentence: first, because it answers whatever the list below does not. */}
+            <Card style={styles.build}>
+              <Row icon={INSIGHT_LOOK.custom.icon} iconColor={INSIGHT_LOOK.custom.color} title={t("insights.block.build.cta")} subtitle={t("insights.block.build.ctaHint")}
+                onPress={() => router.replace({ pathname: "/insight/build", params: { id: "new" } })} />
+            </Card>
             {INSIGHT_GROUPS.map((g) => {
               const here = kindsIn(g.id, kinds);
               if (!here.length) return null;
@@ -245,6 +250,7 @@ function nextSort(d: Parameters<typeof listRows>[0]): number {
 }
 
 const styles = themed(() => StyleSheet.create({
+  build: { marginHorizontal: S.lg, marginBottom: S.sm },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   hint: { color: C.secondary, fontSize: 13, paddingHorizontal: S.xl },
   question: { fontFamily: Fonts.rounded, color: C.label, fontSize: 22, fontWeight: "700", paddingHorizontal: S.xl, paddingTop: S.md },

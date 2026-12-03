@@ -113,7 +113,7 @@ The user's standing rule, and `test/buttons.test.ts` holds buttons to it.
 | An amount, a category, tags, a note | the `pick/*` sheets (`pick/amount` with `kind`). Reuse them; never a bespoke editor |
 | A group of rows | `Card` holding `Row` / `ToggleRow`, with `SectionHeader` above it and `Footnote` below. `Card` has no padding of its own: a row built by hand inside it pads itself (`S.lg`), or the text touches the card's edges (`test/layout.test.ts`) |
 | The main action | `BigButton` or `ConfirmBar`. One per screen |
-| Choices | `Chip` in `ChipRow` (wrapping) or `ChipGrid` (fixed cells), `Segmented` for 2–4 modes |
+| Choices | `Chip` in `ChipRow` (wrapping) or `ChipGrid` (fixed cells), `Segmented` (`src/kit/Segmented.tsx`) for 2–4 modes |
 | Delete | `DeleteRow` under the confirm bar, plus a confirmation or an undo |
 | Anything pressable with a shape of its own | `Raised flat` (`src/kit/Raised.tsx`); `Raised` without `flat` only for the main action (rule 11) |
 | A card | `Card` / `Surface` (`src/kit/Surface.tsx`) |
@@ -123,9 +123,14 @@ The user's standing rule, and `test/buttons.test.ts` holds buttons to it.
 | A day, a time | `DayCalendar` (`/pick/date`), `TimeWheel` (`/pick/time`), `RangeCalendar` for a span — never SwiftUI's `DatePicker` |
 | A value on a scale | `Slider` (`src/kit/Slider.tsx`): the thumb moves on the UI thread, a tick per step, adjustable for VoiceOver |
 | A text field | `Field` (`src/kit/Field.tsx`): a recessed well, the system's input inside it; `icon` for a search, `trailing` for a spinner |
-| A sheet's Save or Done | `ModalHeader` / `PickerHeader` draw it as a raised accent pill; Cancel stays a text link |
+| A sheet's Save or Done | `ModalHeader` / `PickerHeader` draw it as a raised accent pill; Cancel beside it is a raised plain pill (2026-12-03), as are a dialog's buttons |
 | A card of rows (a day of transactions) | rows on one flat face, rounded at the ends; tints (pending, pressed) lie over the face |
-| The tab bar | `TabBar` (`src/kit/TabBar.tsx`), set in `app/(tabs)/_layout.tsx` |
+| The tab bar | `TabBar` (`src/kit/TabBar.tsx`), set in `app/(tabs)/_layout.tsx`. A tab's list shrinks it with `useTabBarScroll` (or `useScrollHide`); a pushed screen hides it, and floating buttons ask `useOverTabBar` where to stand |
+| A saved entry | `/receipt/[id]`: read-only, Edit opens the entry sheet over it. Pending entries open the sheet directly |
+| A bar whose one button is the screen's main action (Add, Approve all) | `BarButton primary` |
+| A button in a native header | `IconButton` through `ownHeaderItems` (no system glass around it) |
+| A picker's rows | on one card: `cardCell(index, count)` around each row |
+| What a list is filtered by | `filterChips` (`lib/filters.ts`): one chip each, with its symbol and an × — the Transactions strip and the filter sheet read the same list |
 | Money | `Money`, `AmountPill` (red/green/orange wash), `StatPair` for the two totals |
 | A category, tag or person | `CategoryIcon` / `CategoryIconStack`, `TagPill`, `PersonAvatar` |
 | Nothing to show | `Empty`, with an `action` when the app caused the emptiness (a filter, a scope) |
@@ -186,8 +191,18 @@ cast one read as clutter (2026-12-02). So almost everything is flat, and only a 
 
 - **Raised** (`Raised`, a face over a solid extrusion): the screen's one main action (`BigButton`,
   `ConfirmBar`'s Save, Log, onboarding's Continue), a sheet's Save or Done in its header, the tab bar,
-  and a dialog floating over everything (`Surface raised`).
-- **Flat** (`Raised flat`, `Surface`): every card, chip, pill, segment, keypad key, round button and
+  a dialog floating over everything (`Surface raised`), and — the user's call on 2026-12-03 — the
+  Transactions strip's Filter, sort and filter chips (`Chip raised`, `Extrude.control`) and the cards
+  of the Settings tab (`Card raised`, outlined in `C.line` like the tab bar). Since 2026-12-03 also
+  every small control that sits on a page rather than in a list: the floating bar buttons
+  (`BarButton`), `IconButton` (flat only in a native header, which clips the extrusion), the month and
+  account pills (`PeriodPill`, `ScopePill`), and the chosen segment of `Segmented` — a sliding accent
+  pill on a recessed track, dragged like the tab bar's. A pill and its extrusion share their slot, so
+  the extrusion never hangs past the rounded ends of the track or bar it sits in.
+- **Tilt:** the tab bar's and Log's extrusions lean a couple of points as the phone tilts and ease
+  back when it is held still (`kit/tilt.ts`, gravity on the UI thread, still under Reduce Motion).
+  Nothing else uses it: one stereo cue is a detail, everything leaning is seasickness.
+- **Flat** (`Raised flat`, `Surface`): every card, chip in a sheet, keypad key and
   banner. A flat control dims while pressed (`FLAT_PRESSED_OPACITY`); a card is set apart from the page
   by its colour alone. Flat is also the cheap path: a plain `Pressable`, no animation state per
   instance, one view instead of two.
@@ -203,6 +218,9 @@ cast one read as clutter (2026-12-02). So almost everything is flat, and only a 
   thread); under Reduce Motion it dims instead.
 - **Placement goes on the wrapper.** A raised `Raised` or `Surface` splits `style`: margins, flex and
   size place the wrapper, everything else draws the face (`splitPlacement`).
+- **A title may carry the icon's depth** (`textDepth()` in `theme.ts`, `"hero"` for a big total): a
+  hard text shadow in `C.edge`, no blur. Sheet titles (`HeaderBar`), `Title`, onboarding and the
+  receipt's total have it; reading text never does.
 - **SF Rounded for titles, numbers and the words on buttons** (`Fonts.rounded`, the `Type` roles
   from `callout` up, screen titles through `headerTitleFonts`); reading text stays in SF Pro.
 - **UIKit's own controls are not used where the kit has one.** `test/kit/dialog.test.ts` fails on

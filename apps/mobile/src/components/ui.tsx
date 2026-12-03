@@ -2,17 +2,18 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { ActivityIndicator, Animated, Easing, FlatList, Pressable, SectionList, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type GestureResponderEvent, type LayoutChangeEvent, type PressableProps, type StyleProp, type ViewStyle, type TextStyle, type FlatListProps, type SectionListProps } from "react-native";
 import { Collapsible } from "@/components/Collapsible";
 import { reduceMotion } from "@/lib/motion";
-import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Reanimated, { FadeIn as FadeInAnim, FadeOut, LayoutAnimationConfig, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useWindowInsets } from "@/constants/layout";
-import { C, Extrude, Fonts, R, S, Type, themeTone, themed } from "@/constants/theme";
-import { Raised } from "@/kit/Raised";
+import { C, Extrude, Fonts, R, S, Type, textDepth, themeTone, themed } from "@/constants/theme";
+import { Raised, raisedText } from "@/kit/Raised";
 import { Surface } from "@/kit/Surface";
 import { Switch } from "@/kit/Switch";
 import { iconFor, numberFormat, tagColor } from "@kopiyka/core";
 import { t } from "@/i18n";
+import { HIDDEN, usePrivate } from "@/lib/privacy";
 import { ButtonText } from "@/kit/ButtonText";
 
 /** Sheet skeleton: informational top, inputs pinned to the bottom. */
@@ -23,7 +24,9 @@ export function SheetFrame({ top, bottom, onLayout }: { top: ReactNode; bottom: 
       {/* Only the top: on the folded iPhone Duo the camera and the clock cover the sheet's top corner,
           and nothing below it, so the keypad keeps the sheet's whole width. */}
       <ClearOfSides>{top}</ClearOfSides>
-      <View style={{ paddingBottom: Math.max(insets.bottom, S.md), paddingTop: S.md, gap: S.md }}>{bottom}</View>
+      {/* A form sheet already floats above the home indicator, so the full safe-area inset under its
+          last button was empty space twice over: keep only enough to clear the sheet's round corners. */}
+      <View style={{ paddingBottom: Math.max(S.lg, insets.bottom - S.lg), paddingTop: S.md, gap: S.md }}>{bottom}</View>
     </View>
   );
 }
@@ -104,7 +107,13 @@ export function useLargeText(): boolean {
 /** Chips sit in a bar of controls: their words grow, but only so far (DESIGN.md rule 9). */
 const CHIP_SCALE = 1.5;
 
-export function Chip({ label, icon, active, onPress, onLongPress, a11yHint, tint, compact, disabled, cell }: { label: string; icon?: SFSymbol; active?: boolean; onPress?: () => void; tint?: string; compact?: boolean; disabled?: boolean;
+export function Chip({ label, icon, active, onPress, onLongPress, a11yHint, a11yLabel, tint, compact, disabled, cell, trailing, raised }: { label: string; icon?: SFSymbol; active?: boolean; onPress?: () => void; tint?: string; compact?: boolean; disabled?: boolean;
+  /** Stands on a small extrusion and sinks into it when pressed, like the tab bar: the strip over the transactions. */
+  raised?: boolean;
+  /** A symbol after the label: the × on a chip that removes what it names. */
+  trailing?: SFSymbol;
+  /** What VoiceOver reads when it is not the label alone ("Remove filter: Food"). */
+  a11yLabel?: string;
   /** A second answer on the same chip, for whoever knows it is there; say what it does in `a11yHint`. */
   onLongPress?: () => void; a11yHint?: string;
   /**
@@ -116,14 +125,15 @@ export function Chip({ label, icon, active, onPress, onLongPress, a11yHint, tint
   const flat = useContext(FlatCells) && cell;
   const scale = useTextScale(cell ? 1.3 : CHIP_SCALE);
   return (
-    <Raised onPress={onPress} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={a11yHint} accessibilityState={{ selected: !!active, disabled: !!disabled }}
+    <Raised onPress={onPress} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11yLabel ?? label} accessibilityHint={a11yHint} accessibilityState={{ selected: !!active, disabled: !!disabled }}
       accessibilityActions={onLongPress ? [{ name: "longpress", label: a11yHint ?? label }] : undefined} onAccessibilityAction={onLongPress ? (e) => { if (e.nativeEvent.actionName === "longpress") onLongPress(); } : undefined}
-      flat tone={active ? "accent" : "plain"} face={active ? undefined : C.fill} radius={cell ? R.md : R.pill} haptic="selection"
-      style={[styles.chip, compact && styles.chipCompact, cell && styles.chipCell, flat && styles.chipCellFlat]}>
+      flat={!raised} size="control" tone={active ? "accent" : "plain"} face={active ? undefined : raised ? C.card : C.fill} radius={cell ? R.md : R.pill} haptic="selection"
+      style={[styles.chip, compact && styles.chipCompact, cell && styles.chipCell, flat && styles.chipCellFlat, raised && !active && styles.chipRaised]}>
       {icon ? <SymbolView name={icon} size={Math.round(15 * scale)} tintColor={active ? C.onTint : tint ?? C.tint} /> : null}
       {cell
         ? <ButtonText fit={1} style={[styles.chipText, styles.chipCellText, flat && styles.chipCellFlatText, active && styles.chipTextActive]} maxFontSizeMultiplier={1.3}>{label}</ButtonText>
         : <ButtonText style={[styles.chipText, active && styles.chipTextActive]} maxFontSizeMultiplier={CHIP_SCALE}>{label}</ButtonText>}
+      {trailing ? <SymbolView name={trailing} size={Math.round(11 * scale)} weight="bold" tintColor={active ? C.onTint : C.secondary} /> : null}
     </Raised>
   );
 }
@@ -170,12 +180,12 @@ export function accountIcon(type: string): SFSymbol {
  * Amount pill like Budget Flow: red tint for expenses, green for income. `warn` draws a negative in
  * orange instead — a budget gone over is a warning about the rest of the month, not an error.
  */
-export function AmountPill({ minor, currency, neutral, warn }: { minor: number; currency: string; neutral?: boolean; warn?: boolean }) {
+export function AmountPill({ minor, currency, neutral, warn, secret }: { minor: number; currency: string; neutral?: boolean; warn?: boolean; secret?: boolean }) {
   const neg = minor < 0;
   const negColor = warn ? C.orange : C.red;
   return (
     <View style={[styles.pill, neutral ? styles.pillNeutral : neg ? (warn ? styles.pillWarn : styles.pillNeg) : styles.pillPos]}>
-      <Money minor={minor} currency={currency} style={[styles.pillText, { color: neutral ? C.label : neg ? negColor : C.green }]} sign={!neutral && !neg} />
+      <Money minor={minor} currency={currency} style={[styles.pillText, { color: neutral ? C.label : neg ? negColor : C.green }]} sign={!neutral && !neg} secret={secret} />
     </View>
   );
 }
@@ -185,22 +195,7 @@ export function ChipRow({ children }: { children: ReactNode }) {
   return <View style={styles.chipRow}>{children}</View>;
 }
 
-export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; color?: string }[]; onChange: (v: T) => void }) {
-  return (
-    <View style={styles.seg}>
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <Raised key={o.value} onPress={() => onChange(o.value)} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: on }}
-            flat tone={on ? "accent" : "plain"} face={on ? undefined : "transparent"} radius={R.pill} haptic="selection" style={styles.segItem}>
-            {/* One line, shrinking to fit: a segment is a third of a row, and "Автоматично" broke mid-word. */}
-            <ButtonText fit={1} style={[styles.segText, on && styles.segTextOn]}>{o.label}</ButtonText>
-          </Raised>
-        );
-      })}
-    </View>
-  );
-}
+export { Segmented } from "@/kit/Segmented";
 
 /**
  * `titleNode` draws something else where the title text goes (a tag's pill); `title` is still what VoiceOver reads.
@@ -209,15 +204,35 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
  * theme's colour for that role (`themeTone` — an iOS indigo square clashes on Gruvbox); `iconFill` is
  * the user's own colour (an account's, a category's) and is drawn exactly as chosen. Neither: the accent.
  */
-export function Row({ title, titleNode, subtitle, subtitleColor, left, right, onPress, icon, iconColor, iconFill, destructive, badge, style, toggled }: {
+/** A row added to a list fades in and the rows under it slide down; one removed fades out. */
+const ROW_IN = FadeInAnim.duration(220);
+const ROW_OUT = FadeOut.duration(150);
+const ROW_MOVE = LinearTransition.duration(220);
+
+/**
+ * Wraps a list so the rows already there when it first draws stand still, and only rows added after
+ * that (a new category, a tag, an account) animate in (`Row appear`, `Appear`).
+ */
+export function AppearList({ children }: { children: ReactNode }) {
+  return <LayoutAnimationConfig skipEntering skipExiting>{children}</LayoutAnimationConfig>;
+}
+
+/** Anything that is not a `Row` but comes and goes in a list the same way (a card, a custom row). */
+export function Appear({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <Reanimated.View entering={ROW_IN} exiting={ROW_OUT} layout={ROW_MOVE} style={style}>{children}</Reanimated.View>;
+}
+
+export function Row({ title, titleNode, subtitle, subtitleColor, left, right, onPress, icon, iconColor, iconFill, destructive, badge, style, toggled, appear }: {
   title: string; titleNode?: ReactNode; subtitle?: string; subtitleColor?: ColorValue; left?: ReactNode; right?: ReactNode; onPress?: () => void; icon?: SFSymbol; iconColor?: string; iconFill?: string | null; destructive?: boolean;
   /** A short label beside the title ("Beta"), read after it by VoiceOver. */
   badge?: string; style?: StyleProp<ViewStyle>;
   /** The row is an on/off (`ToggleRow`): VoiceOver hears a switch and whether it is on. */
   toggled?: boolean;
+  /** A row of a list that grows and shrinks: it animates in and out (inside an `AppearList`). */
+  appear?: boolean;
 }) {
   const tone = iconFill ? { fill: iconFill, glyph: "white" } : iconColor ? themeTone(iconColor) : { fill: C.tint, glyph: C.onTint };
-  return (
+  const row = (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={toggled != null ? "switch" : onPress ? "button" : undefined} accessibilityState={toggled != null ? { checked: toggled } : undefined} accessibilityLabel={[title, badge, subtitle].filter(Boolean).join(", ")} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.fill }, style]}>
       {left ?? (icon ? <View style={[styles.iconBox, { backgroundColor: tone.fill }]}><SymbolView name={icon} size={16} tintColor={tone.glyph} /></View> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -233,11 +248,13 @@ export function Row({ title, titleNode, subtitle, subtitleColor, left, right, on
       {onPress && !right ? <SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /> : null}
     </Pressable>
   );
+  return appear ? <Reanimated.View entering={ROW_IN} exiting={ROW_OUT} layout={ROW_MOVE}>{row}</Reanimated.View> : row;
 }
 
 /** A group of rows: a `Surface` with the screen inset and its rows clipped to its corners. */
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <Surface style={[styles.card, style]}>{children}</Surface>;
+/** `raised`: the card stands on the tab bar's extrusion, outlined like it (Settings' lists). */
+export function Card({ children, style, raised }: { children: ReactNode; style?: StyleProp<ViewStyle>; raised?: boolean }) {
+  return <Surface raised={raised} style={[styles.card, raised && styles.cardRaised, style]}>{children}</Surface>;
 }
 
 export function SectionHeader({ children, right }: { children: ReactNode; right?: ReactNode }) {
@@ -254,7 +271,9 @@ export function SectionHeader({ children, right }: { children: ReactNode; right?
  * takes 1.2, so "40 860,02" stays on one line; shrink-to-fit cannot help there, because it does not
  * shrink a text with the currency nested in it — it clips.
  */
-export function Money({ minor, currency, style, colored, sign, approx, maxScale = 2 }: { minor: number; currency: string; style?: StyleProp<TextStyle>; colored?: boolean; sign?: boolean; approx?: boolean; maxScale?: number }) {
+/** `secret`: a total, a balance — drawn as dots in private mode (lib/privacy.ts). A single entry's amount is not. */
+export function Money({ minor, currency, style, colored, sign, approx, maxScale = 2, secret }: { minor: number; currency: string; style?: StyleProp<TextStyle>; colored?: boolean; sign?: boolean; approx?: boolean; maxScale?: number; secret?: boolean }) {
+  const hidden = usePrivate() && !!secret;
   const neg = minor < 0;
   const abs = Math.abs(minor);
   const d = 2;
@@ -265,7 +284,7 @@ export function Money({ minor, currency, style, colored, sign, approx, maxScale 
   const color = colored ? (neg ? C.label : C.green) : C.label;
   return (
     <Text style={[styles.money, { color }, style]} maxFontSizeMultiplier={maxScale}>
-      {approx ? "≈" : ""}{neg ? "−" : sign ? "+" : ""}{int}{decimal}{frac} <Text style={{ opacity: 0.55, fontSize: 13 }}>{currency}</Text>
+      {hidden ? HIDDEN : <>{approx ? "≈" : ""}{neg ? "−" : sign ? "+" : ""}{int}{decimal}{frac}</>} <Text style={{ opacity: 0.55, fontSize: 13 }}>{currency}</Text>
     </Text>
   );
 }
@@ -396,6 +415,14 @@ export function PickerHeader({ title, clear, done, children }: {
   );
 }
 
+/**
+ * One row of a list drawn as a card: the rows of a picker sit on one face, rounded at its ends, a
+ * hairline between them. `index` and `count` are the row's place in its list (or section).
+ */
+export function cardCell(index: number, count: number): StyleProp<ViewStyle> {
+  return [styles.cardCell, index === 0 && styles.cardCellFirst, index === count - 1 && styles.cardCellLast, index > 0 && styles.cardCellSep];
+}
+
 /** The tick a picker row ends with. */
 export function PickCheck({ state }: { state: boolean | "half" }) {
   return <SymbolView name={state === "half" ? "minus.circle.fill" : state ? "checkmark.circle.fill" : "circle"} size={22} tintColor={state === true ? C.tint : C.tertiary} />;
@@ -405,22 +432,21 @@ export function PickCheck({ state }: { state: boolean | "half" }) {
 export function ModalHeader({ title, left, right }: { title: string; left?: { label: string; onPress: () => void }; right?: { label: string; onPress: () => void; disabled?: boolean; bold?: boolean } }) {
   return (
     <HeaderBar title={title} style={styles.modalHeader}
-      left={left ? <Tap onPress={left.onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={left.label}><ButtonText style={styles.modalLink} maxFontSizeMultiplier={1.3}>{left.label}</ButtonText></Tap> : null}
-      right={!right ? null : right.bold === false
-        ? <Tap onPress={right.onPress} disabled={right.disabled} hitSlop={10} accessibilityRole="button" accessibilityLabel={right.label} accessibilityState={{ disabled: !!right.disabled }}><ButtonText style={[styles.modalLink, right.disabled && { opacity: 0.4 }]} maxFontSizeMultiplier={1.3}>{right.label}</ButtonText></Tap>
-        : <HeaderAction label={right.label} onPress={right.onPress} disabled={right.disabled} />} />
+      left={left ? <HeaderAction plain label={left.label} onPress={left.onPress} /> : null}
+      right={!right ? null : <HeaderAction plain={right.bold === false} label={right.label} onPress={right.onPress} disabled={right.disabled} />} />
   );
 }
 
 /**
- * A sheet's main action in its title bar (Save, Done): a small raised accent pill, like every other
- * control you press. Cancel and the like stay text links beside it, so the one that commits stands out.
+ * A button in a sheet's title bar: a small raised pill, like every other control you press. The one
+ * that commits (Save, Done) is filled with the accent; Cancel and the like are `plain`, on the card's
+ * colour, so they stand on the same extrusion without competing with it (2026-12-03).
  */
-function HeaderAction({ label, a11y, onPress, disabled }: { label: string; a11y?: string; onPress: () => void; disabled?: boolean }) {
+function HeaderAction({ label, a11y, onPress, disabled, plain }: { label: string; a11y?: string; onPress: () => void; disabled?: boolean; plain?: boolean }) {
   return (
-    <Raised onPress={onPress} disabled={disabled} tone="accent" radius={R.pill} hitSlop={8} haptic="light" style={styles.mainAction}
+    <Raised onPress={onPress} disabled={disabled} tone={plain ? "plain" : "accent"} radius={R.pill} hitSlop={8} haptic="light" style={styles.mainAction}
       accessibilityRole="button" accessibilityLabel={a11y ?? label}>
-      <ButtonText style={styles.mainActionText} maxFontSizeMultiplier={1.3}>{label}</ButtonText>
+      <ButtonText style={[styles.mainActionText, plain && { color: raisedText("plain") }]} maxFontSizeMultiplier={1.3}>{label}</ButtonText>
     </Raised>
   );
 }
@@ -434,6 +460,20 @@ export function ToggleRow({ title, subtitle, value, onChange, icon, iconColor, s
 }
 
 /** Red text row for destructive actions, placed under the confirm bar. */
+/**
+ * One of the actions along the bottom of a card (Approve, Skip, Delete on a pending or due row): an
+ * icon in the action's colour, its label beside it when `grow`, the row's highlight when pressed.
+ */
+export function CardAction({ icon, label, a11y, color, onPress, grow }: { icon: SFSymbol; label: string; a11y?: string; color: ColorValue; onPress: () => void; grow?: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y ?? label}
+      style={({ pressed }) => [styles.cardAction, grow && styles.grow, pressed && { backgroundColor: C.fill }]}>
+      <SymbolView name={icon} size={16} tintColor={color} />
+      {grow ? <ButtonText style={[styles.cardActionText, { color }]}>{label}</ButtonText> : null}
+    </Pressable>
+  );
+}
+
 export function DeleteRow({ label, onPress, icon = "trash" }: { label: string; onPress: () => void; icon?: SFSymbol }) {
   return (
     <Tap onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.deleteRow}>
@@ -508,20 +548,30 @@ export function BigButton({ label, onPress, destructive, disabled }: { label: st
  * The label is set small and tracked like a section header so the number, not the caption, is
  * what the eye lands on first.
  */
-export function StatPair({ stats }: { stats: { label: string; minor: number; currency: string; color?: ColorValue; approx?: boolean; onPress?: () => void }[] }) {
+/**
+ * Two totals side by side. A new number fades in where the old one stood (a month switched, a row
+ * approved), so a change is seen rather than missed. `a11y` names what a tap does when it is not the
+ * "why is this approximate" explanation; `active` outlines a stat that is filtering the list.
+ */
+export function StatPair({ stats }: { stats: { label: string; minor: number; currency: string; color?: ColorValue; approx?: boolean; onPress?: () => void; a11y?: string; active?: boolean }[] }) {
+  const value = (s: (typeof stats)[number]) => (
+    <Reanimated.View key={`${s.minor}${s.currency}`} entering={FadeInAnim.duration(220)}>
+      <Money secret maxScale={1.2} minor={s.minor} currency={s.currency} approx={s.approx} style={[styles.statValue, s.color ? { color: s.color } : null]} />
+    </Reanimated.View>
+  );
   return (
     <View style={styles.stats}>
       {stats.map((s) => (
         s.onPress ? (
-          <Raised flat key={s.label} onPress={s.onPress} radius={R.card} style={styles.stat}
-            accessibilityRole="button" accessibilityLabel={t("ui.approxA11y", { label: s.label })}>
+          <Raised flat key={s.label} onPress={s.onPress} radius={R.card} style={[styles.stat, s.active && styles.statActive]}
+            accessibilityRole="button" accessibilityLabel={s.a11y ?? t("ui.approxA11y", { label: s.label })} accessibilityState={s.active !== undefined ? { selected: s.active } : undefined}>
             <Text style={styles.statLabel} maxFontSizeMultiplier={1.4}>{s.label}</Text>
-            <Money maxScale={1.2} minor={s.minor} currency={s.currency} approx={s.approx} style={[styles.statValue, s.color ? { color: s.color } : null]} />
+            {value(s)}
           </Raised>
         ) : (
           <Surface key={s.label} style={styles.stat}>
             <Text style={styles.statLabel} maxFontSizeMultiplier={1.4}>{s.label}</Text>
-            <Money maxScale={1.2} minor={s.minor} currency={s.currency} approx={s.approx} style={[styles.statValue, s.color ? { color: s.color } : null]} />
+            {value(s)}
           </Surface>
         )
       ))}
@@ -619,6 +669,10 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
 }
 
 const styles = themed(() => StyleSheet.create({
+  cardCell: { marginHorizontal: S.lg, backgroundColor: C.card, overflow: "hidden" },
+  cardCellFirst: { borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
+  cardCellLast: { borderBottomLeftRadius: R.card, borderBottomRightRadius: R.card },
+  cardCellSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   pickerList: { flex: 1, backgroundColor: C.bgGrouped },
   pickerContent: { paddingBottom: 60 },
   pickerHead: { backgroundColor: C.bgGrouped, paddingBottom: S.sm },
@@ -638,7 +692,7 @@ const styles = themed(() => StyleSheet.create({
   noteText: { flex: 1, color: C.tertiary, fontSize: 13, lineHeight: 18 },
   noteInfo: { paddingTop: 1 },
   noteMore: { marginTop: S.xs },
-  title: { fontFamily: Fonts.rounded, fontSize: 22, fontWeight: "700", color: C.label },
+  title: { ...Type.title, color: C.label, ...textDepth() },
   subtle: { fontSize: 15, color: C.secondary },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: S.sm, paddingHorizontal: S.lg },
   pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.sm },
@@ -648,6 +702,7 @@ const styles = themed(() => StyleSheet.create({
   pillNeutral: { backgroundColor: C.fill },
   pillText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600" },
   chip: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12, minHeight: 38, paddingVertical: 6, borderRadius: R.pill, flexGrow: 1, flexBasis: "auto", minWidth: 0, maxWidth: "100%" },
+  chipRaised: { borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   chipCompact: { flexGrow: 0, flexBasis: "auto", minWidth: 0 },
   chipText: { color: C.label, fontSize: 15, fontWeight: "500" },
   chipTextActive: { color: C.onTint },
@@ -661,10 +716,6 @@ const styles = themed(() => StyleSheet.create({
   chipGridCell: { flex: 1, minWidth: 0, flexDirection: "row" },
   // Separate raised pills, the chosen one in the accent. The bottom padding keeps the extrusion inside.
   // One track, the chosen segment filled: the classic control, quiet next to the content it switches.
-  seg: { flexDirection: "row", gap: 2, padding: 3, alignSelf: "stretch", borderRadius: R.pill, backgroundColor: C.fill },
-  segItem: { flex: 1, minHeight: 36, paddingVertical: 4, paddingHorizontal: S.sm, alignItems: "center", justifyContent: "center" },
-  segText: { color: C.label, ...Type.callout },
-  segTextOn: { fontFamily: Fonts.rounded, color: C.onTint, fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.lg, paddingVertical: 8, minHeight: 50, backgroundColor: C.card },
   rowTitle: { fontSize: 17, color: C.label },
   rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -674,22 +725,27 @@ const styles = themed(() => StyleSheet.create({
   rowSub: { fontSize: 13, color: C.secondary, marginTop: 1 },
   iconBox: { width: 30, height: 30, borderRadius: R.sm, alignItems: "center", justifyContent: "center" },
   card: { overflow: "hidden", marginHorizontal: S.lg },
+  cardRaised: { borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   stats: { flexDirection: "row", gap: S.md, paddingHorizontal: S.lg, paddingTop: S.sm, paddingBottom: S.md },
   stat: { flex: 1, paddingHorizontal: S.md, paddingVertical: 10, gap: 3 },
+  statActive: { borderWidth: 1.5, borderColor: C.tint },
   statLabel: { fontFamily: Fonts.rounded, color: C.secondary, fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 },
   statValue: { fontSize: 20, fontWeight: "800", fontFamily: Fonts.rounded },
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingHorizontal: S.xl, paddingTop: S.xl, paddingBottom: S.sm },
-  sectionText: { fontSize: 13, fontWeight: "600", fontFamily: Fonts.rounded, color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
+  cardAction: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 44, paddingHorizontal: S.md },
+  cardActionText: { ...Type.callout, flexShrink: 1 },
+  grow: { flex: 1 },
+  sectionText: { ...Type.section, color: C.secondary },
   money: { fontSize: 17, fontVariant: ["tabular-nums"], fontWeight: "600", fontFamily: Fonts.rounded },
   deleteRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44 },
   tag: { paddingHorizontal: 8, minHeight: 24, paddingVertical: 2, borderRadius: R.pill, borderWidth: 1, alignItems: "center", justifyContent: "center", maxWidth: 200 },
   tagText: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "600" },
   headerBar: { flexDirection: "row", alignItems: "center", paddingHorizontal: S.lg },
-  modalHeader: { minHeight: 52 },
+  modalHeader: { minHeight: 56 },
   headerSide: { flexDirection: "row", flexShrink: 0, flexGrow: 0 },
   headerAction: { flexShrink: 0 },
-  modalTitle: { fontFamily: Fonts.rounded, flex: 1, flexShrink: 1, minWidth: 0, marginHorizontal: S.sm, textAlign: "center", fontSize: 17, fontWeight: "600", color: C.label },
-  modalLink: { color: C.tint, fontSize: 17 },
+  // A sheet's title: SF Rounded at title3 with the icon's depth, so every sheet opens on the same voice.
+  modalTitle: { ...Type.title3, flex: 1, flexShrink: 1, minWidth: 0, marginHorizontal: S.sm, textAlign: "center", color: C.label, ...textDepth() },
   deleteText: { color: C.red, fontSize: 15, fontWeight: "500" },
   big: { marginHorizontal: S.lg, minHeight: 52, paddingVertical: 10, paddingHorizontal: S.lg, alignItems: "center", justifyContent: "center" },
   bigText: { color: C.onTint, fontSize: 17, fontWeight: "800", fontFamily: Fonts.rounded },

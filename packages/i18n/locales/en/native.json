@@ -727,6 +727,20 @@
         "max": 24
       }
     },
+    "expense": { "message": "Expense", "note": "VoiceOver: the − beside the amount, the entry is money going out." },
+    "income": { "message": "Income", "note": "VoiceOver: the + beside the amount, the entry is money coming in." },
+    "kindHint": { "message": "Switches between expense and income", "note": "VoiceOver hint." },
+    "pending": {
+      "count": { "message": "{count, plural, one {# to check} other {# to check}}", "note": "Top of the Pending page: how many entries wait in the Pending queue.", "max": 24 },
+      "start": { "message": "Check", "note": "Raised button on the Pending page: open the first pending entry, then each next one.", "max": 14 },
+      "empty": { "message": "All checked", "note": "Pending page when nothing waits.", "max": 24 },
+      "progress": { "message": "{index} of {count}", "note": "Above a pending entry being checked: which one of how many.", "max": 14 },
+      "keep": { "message": "Approve", "note": "Raised button: approve a pending entry filed as it is, under the category shown under it.", "max": 16 },
+      "before": { "message": "Filed here before", "note": "Small heading over the categories this shop was filed under before.", "max": 24 },
+      "other": { "message": "Another category", "note": "Row: choose any category for this pending entry.", "max": 22 },
+      "later": { "message": "Later", "note": "Row: leave this pending entry for later and go to the next.", "max": 14 },
+      "asIs": { "message": "Approve without category", "note": "Row: approve a pending entry that has no category.", "max": 28 }
+    },
     "intent": {
       "title": {
         "message": "Log expense",

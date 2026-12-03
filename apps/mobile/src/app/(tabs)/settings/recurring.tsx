@@ -6,7 +6,7 @@ import { Stack, router, useFocusEffect } from "expo-router";
 import { listRows, dueOccurrences, detectRecurring, adoptCandidate, dismissSuggestion, shownPaymentIcon, ruleWaitDays, sumInBase, waitingOccurrences, yearlyAmountMinor, type RecurringCandidate, type RecurringRule } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { ensureNotificationPermission, notificationStatus } from "@/lib/notifications";
-import { AmountPill, Card, Chip, Empty, Footnote, Row, ScreenNote, SectionHeader, StatPair, ToggleRow, Tap, ButtonText } from "@/components/ui";
+import { AmountPill, Card, Chip, Empty, Footnote, Row, ScreenNote, SectionHeader, Segmented, StatPair, ToggleRow, Tap, ButtonText, AppearList } from "@/components/ui";
 import { BarButton, BottomBar, useScrollHide } from "@/components/BottomBar";
 import { PaymentIcon } from "@/components/PaymentIcon";
 import { PaymentsCalendar } from "@/components/PaymentsCalendar";
@@ -125,6 +125,7 @@ export default function RecurringList() {
     <>
       <Stack.Screen options={{ title: t("settingsLists.recurring.title") }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 180 }} onScroll={onScroll} scrollEventThrottle={16}>
+        <AppearList>
         {perCurrency.length ? (
           <StatPair stats={[
             { label: t("settingsLists.recurring.perMonth"), minor: Math.round(yearly.minor / 12), currency: base, color: yearly.minor < 0 ? C.red : C.green },
@@ -133,13 +134,17 @@ export default function RecurringList() {
         ) : null}
         {yearly.missing.length ? <Text style={styles.warn}>{t("settingsLists.recurring.noRate", { currencies: yearly.missing.join(", ") })}</Text> : null}
         {rules.length ? (
-          <View style={styles.views} accessibilityRole="tablist">
-            <Chip icon="list.bullet" label={t("settingsLists.recurring.calendar.list")} active={view === "list"} onPress={() => setView("list")} />
-            <Chip icon="calendar" label={t("settingsLists.recurring.calendar.title")} active={view === "calendar"} onPress={() => setView("calendar")} />
+          <View style={styles.views}>
+            <Segmented value={view} onChange={setView} options={[
+              { value: "list", label: t("settingsLists.recurring.calendar.list"), icon: "list.bullet" },
+              { value: "calendar", label: t("settingsLists.recurring.calendar.title"), icon: "calendar" },
+            ]} />
           </View>
         ) : null}
         {view === "calendar" && rules.length ? <PaymentsCalendar /> : <>
-        <Card style={{ marginTop: S.sm }}>
+        {/* Reminders and waiting are about rules: with none yet, the screen offers what to add instead. */}
+        {rules.length ? <>
+        <Card raised style={{ marginTop: S.sm }}>
           <ToggleRow icon="bell.badge" iconColor="#FF3B30" title={t("settings.notifications.title")} subtitle={notif === "granted" ? t("settings.notifications.granted") : notif === "denied" ? t("settings.notifications.denied") : t("settings.notifications.ask")} value={notif === "granted"} onChange={(v) => void toggleNotifications(v)} />
           <Row icon="bell" iconColor="#FF375F" title={t("settingsLists.recurring.defaultReminder")} subtitle={reminderLabel(remind)} onPress={pickRemind} style={styles.divider} />
           <ToggleRow icon="hourglass" iconColor="#64D2FF" title={t("settingsLists.recurring.wait")} style={styles.divider}
@@ -148,22 +153,23 @@ export default function RecurringList() {
           {wait ? <Row icon="clock.badge.exclamationmark" iconColor="#FF9F0A" title={t("settingsLists.recurring.waitUpTo")} subtitle={dayCount(waitDays)} onPress={pickWait} style={styles.divider} /> : null}
         </Card>
         <ScreenNote more={wait ? t("settingsLists.recurring.noteMoreWait") : t("settingsLists.recurring.noteMoreNoWait")}>{t("settingsLists.recurring.noteShort")}</ScreenNote>
+        </> : null}
         {rules.length === 0 && suggestions.length === 0 ? <Empty title={t("settingsLists.recurring.emptyTitle")} hint={t("settingsLists.recurring.emptyHint")} /> : null}
         {expecting.length ? <SectionHeader>{t("settingsLists.recurring.expecting")}</SectionHeader> : null}
-        {expecting.length ? <Card>{expecting.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} />)}</Card> : null}
+        {expecting.length ? <Card raised>{expecting.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} />)}</Card> : null}
         {due.length ? <SectionHeader>{t("settingsLists.recurring.due")}</SectionHeader> : null}
-        {due.length ? <Card>{due.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} confirm />)}</Card> : null}
+        {due.length ? <Card raised>{due.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} confirm />)}</Card> : null}
         {manual.length ? <SectionHeader>{t("settingsLists.recurring.manual")}</SectionHeader> : null}
-        {manual.length ? <Card>{manual.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} />)}</Card> : null}
+        {manual.length ? <Card raised>{manual.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} />)}</Card> : null}
         {auto.length ? <SectionHeader>{t("settingsLists.recurring.auto")}</SectionHeader> : null}
-        {auto.length ? <Card>{auto.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} />)}</Card> : null}
+        {auto.length ? <Card raised>{auto.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} />)}</Card> : null}
         {paused.length ? <SectionHeader>{t("settingsLists.recurring.paused")}</SectionHeader> : null}
-        {paused.length ? <Card>{paused.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} />)}</Card> : null}
+        {paused.length ? <Card raised>{paused.map((r, i) => <RuleRow key={r.id} r={r} first={i === 0} />)}</Card> : null}
         {suggestions.length ? (
           <SectionHeader right={<Tap onPress={() => void adopt(suggestions)} hitSlop={8} accessibilityLabel={t("settingsLists.recurring.addAll")}><ButtonText style={styles.addAll}>{t("settingsLists.recurring.addAll")}</ButtonText></Tap>}>{t("settingsLists.recurring.suggested")}</SectionHeader>
         ) : null}
         {suggestions.length ? (
-          <Card>
+          <Card raised>
             {suggestions.map((c, i) => (
               <Row key={c.key} title={c.title ?? catNameById(c.category_id, c.category_name) ?? t("settingsLists.recurring.fallbackTitle")}
                 left={<PaymentIcon icon={shownPaymentIcon({ payee: c.title, match_payee: c.match_payee })} category={catRef(c.category_id ? catsById.get(c.category_id) : undefined)} size={26} />}
@@ -186,8 +192,9 @@ export default function RecurringList() {
         ) : null}
         <Footnote style={styles.foot} more={wait ? t("settingsLists.recurring.footMoreWait") : t("settingsLists.recurring.footMoreNoWait")}>{t("settingsLists.recurring.footShort")}</Footnote>
         </>}
+      </AppearList>
       </ScrollView>
-      <BottomBar visible={visible}><BarButton icon="plus" label={t("settingsLists.recurring.add")} onPress={addRule} a11y={t("settingsLists.recurring.addA11y")} /></BottomBar>
+      <BottomBar visible={visible}><BarButton primary icon="plus" label={t("settingsLists.recurring.add")} onPress={addRule} a11y={t("settingsLists.recurring.addA11y")} /></BottomBar>
     </>
   );
 }
@@ -209,7 +216,7 @@ function RuleRow({ r, first, confirm }: { r: RuleRowData; first: boolean; confir
     ? (r.auto_post ? t("settingsLists.recurring.expectedPosts", expected) : t("settingsLists.recurring.expectedAsks", expected))
     : `${freqLabel(r.frequency, r.interval)} · ${acctName(r.account) ?? ""}${category && r.payee ? ` · ${category}` : ""}`;
   return (
-    <Row title={title}
+    <Row appear title={title}
       left={<PaymentIcon icon={shownPaymentIcon(r)} category={catRef(r.category)} size={26} />}
       subtitle={sub}
       right={<View style={styles.right}><Text style={styles.when}>{humanDayTime(r.next_date, r.time_of_day, todayLocal(), r.frequency === "yearly")}</Text><AmountPill minor={r.amount_minor} currency={r.account?.currency ?? ""} /></View>}
@@ -223,7 +230,7 @@ function catRef(c: CatRef | undefined) { return c ? { name: catName(c), icon: c.
 
 const styles = themed(() => StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: S.sm },
-  views: { flexDirection: "row", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.md },
+  views: { paddingHorizontal: S.lg, paddingTop: S.md },
   dismiss: { width: 30, height: 30, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   foot: { marginTop: S.xl },

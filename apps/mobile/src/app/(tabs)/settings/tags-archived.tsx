@@ -19,7 +19,7 @@ export default function ArchivedTagsScreen() {
         <ScreenNote>{tr("settingsLists.tags.archivedNote")}</ScreenNote>
         {archived.length === 0 ? <Empty title={tr("settingsLists.tags.emptyTitle")} hint={tr("settingsLists.tags.emptyHint")} /> : null}
         {archived.length ? (
-          <Card style={{ marginTop: S.lg }}>
+          <Card raised style={{ marginTop: S.lg }}>
             {archived.map((t, i) => (
               <Row key={t.id} {...(t.trip ? { icon: tripLook(t.trip).icon, iconColor: tripLook(t.trip).color } : null)} title={t.name}
                 subtitle={tr("settingsLists.tags.usesArchived", { count: t.uses })}

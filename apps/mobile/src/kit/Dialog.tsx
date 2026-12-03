@@ -109,7 +109,7 @@ function AlertBody({ req, finish }: { req: Extract<DialogRequest, { kind: "alert
         {order.map((b, i) => {
           const tone = b.style === "destructive" ? "danger" : b === main ? "accent" : "plain";
           return (
-            <Raised flat key={i} onPress={() => finish(b.onPress ? () => b.onPress!() : undefined)} tone={tone} radius={R.pill} haptic="light"
+            <Raised size="control" key={i} onPress={() => finish(b.onPress ? () => b.onPress!() : undefined)} tone={tone} radius={R.pill} haptic="light"
               accessibilityRole="button" accessibilityLabel={b.text ?? ""} style={[styles.button, !stacked && styles.buttonSide]}>
               <ButtonText style={[styles.buttonText, { color: raisedText(tone) }]}>{b.text ?? ""}</ButtonText>
             </Raised>
@@ -141,7 +141,7 @@ function SheetBody({ req, finish }: { req: Extract<DialogRequest, { kind: "sheet
         ))}
       </Surface>
       {req.cancelIndex != null ? (
-        <Raised flat onPress={() => finish(() => req.onPick(req.cancelIndex!))} radius={R.pill} haptic="light"
+        <Raised size="control" onPress={() => finish(() => req.onPick(req.cancelIndex!))} radius={R.pill} haptic="light"
           accessibilityRole="button" accessibilityLabel={req.options[req.cancelIndex] ?? t("common.cancel")} style={styles.sheetCancel}>
           <ButtonText style={styles.sheetCancelText}>{req.options[req.cancelIndex] ?? t("common.cancel")}</ButtonText>
         </Raised>

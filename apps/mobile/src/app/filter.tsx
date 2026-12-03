@@ -6,7 +6,8 @@ import { useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { BigButton, Card, Chip, ChipRow, ModalHeader, Row, SectionHeader, Segmented } from "@/components/ui";
 import { C, S, themed } from "@/constants/theme";
-import { ALL_TIME, EMPTY_FILTER, prevDay, rangeLabel, type TxFilter, type TxType } from "@/lib/filters";
+import { ALL_TIME, EMPTY_FILTER, filterChips, prevDay, typeLabel, type TxFilter, type TxType } from "@/lib/filters";
+import type { SFSymbol } from "expo-symbols";
 import { currentPeriod, shiftPeriod } from "@/lib/period";
 import { humanDayTime, monthBounds, shiftMonth, todayLocal } from "@/lib/dates";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -45,16 +46,11 @@ export default function FilterScreen() {
   const is = (from: string | null, to: string | null) => f.from === from && f.to === to;
   const year = `${todayLocal().slice(0, 4)}-01-01`;
   const list = (ids: string[], map: Map<string, string>, none: string, fallback: string) => ids.length ? ids.map((id) => (id === "none" ? t("common.noCategory") : map.get(id) ?? fallback)).join(", ") : none;
-  const custom = !!(f.from || f.to);
-  const active: { key: string; label: string; remove: () => void }[] = [
-    ...(f.type ? [{ key: "type", label: typeLabel(f.type), remove: () => setF((s) => ({ ...s, type: null })) }] : []),
-    ...(f.upcoming ? [{ key: "status", label: t("transactions.filter.upcoming"), remove: () => setF((s) => ({ ...s, upcoming: null })) }] : f.pending !== null ? [{ key: "status", label: f.pending ? t("transactions.filter.pending") : t("transactions.filter.completed"), remove: () => setF((s) => ({ ...s, pending: null })) }] : []),
-    ...(custom ? [{ key: "range", label: rangeLabel(f.from, f.to), remove: () => range(null, null) }] : []),
-    ...(f.recurring !== null ? [{ key: "recurring", label: f.recurring ? t("transactions.filter.recurring") : t("transactions.filter.oneOff"), remove: () => setF((s) => ({ ...s, recurring: null })) }] : []),
-    ...f.accounts.map((id) => ({ key: `a${id}`, label: names.accounts.get(id) ?? t("transactions.filter.account"), remove: () => setF((s) => ({ ...s, accounts: s.accounts.filter((x) => x !== id) })) })),
-    ...f.categories.map((id) => ({ key: `c${id}`, label: id === "none" ? t("common.noCategory") : names.categories.get(id) ?? t("transactions.filter.category"), remove: () => setF((s) => ({ ...s, categories: s.categories.filter((x) => x !== id) })) })),
-    ...f.tags.map((id) => ({ key: `t${id}`, label: `#${names.tags.get(id) ?? t("transactions.filter.tag")}`, remove: () => setF((s) => ({ ...s, tags: s.tags.filter((x) => x !== id) })) })),
-  ];
+  const active = filterChips(f, {
+    account: (id) => names.accounts.get(id) ?? t("transactions.filter.account"),
+    category: (id) => names.categories.get(id) ?? t("transactions.filter.category"),
+    tag: (id) => `#${names.tags.get(id) ?? t("transactions.filter.tag")}`,
+  });
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bgGrouped }}>
@@ -62,7 +58,8 @@ export default function FilterScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
         {active.length ? (
           <View style={styles.active}>
-            <ChipRow>{active.map((a) => <Chip key={a.key} icon="xmark" label={a.label} active compact onPress={a.remove} />)}</ChipRow>
+            <ChipRow>{active.map((a) => <Chip key={a.key} icon={a.icon as SFSymbol} trailing="xmark" label={a.label} active compact onPress={() => setF(a.without)}
+              a11yLabel={t("transactions.filter.removeA11y", { name: a.label })} />)}</ChipRow>
           </View>
         ) : null}
         <SectionHeader>{t("transactions.filter.type")}</SectionHeader>
@@ -124,9 +121,6 @@ export default function FilterScreen() {
   );
 }
 
-function typeLabel(type: TxType): string {
-  return type === "expense" ? t("transactions.filter.expenses") : type === "income" ? t("transactions.filter.income") : t("transactions.filter.transfers");
-}
 
 const styles = themed(() => StyleSheet.create({
   pad: { paddingHorizontal: S.lg },

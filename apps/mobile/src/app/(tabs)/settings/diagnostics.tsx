@@ -32,10 +32,10 @@ export default function Diagnostics() {
       <Stack.Screen options={{ title: t("data.diagnostics.title") }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 80 }}>
         <SectionHeader>{t("data.diagnostics.app")}</SectionHeader>
-        <Card><Row title={t("data.diagnostics.version")} subtitle={APP_VERSION} /></Card>
+        <Card raised><Row title={t("data.diagnostics.version")} subtitle={APP_VERSION} /></Card>
 
         <SectionHeader>{t("data.diagnostics.lastLaunch")}</SectionHeader>
-        <Card>
+        <Card raised>
           {trace.map((r, i) => (
             <Row key={r.label} title={r.label} subtitle={r.deltaMs != null ? `+${r.deltaMs} ms` : t("data.diagnostics.notReached")} style={i ? styles.divider : undefined} />
           ))}
@@ -44,23 +44,23 @@ export default function Diagnostics() {
         <SectionHeader>{t("data.diagnostics.lastCrash")}</SectionHeader>
         {crash ? (
           <>
-            <Card>
+            <Card raised>
               <Row title={crash.fatal ? t("data.diagnostics.fatal") : t("data.diagnostics.error")} subtitle={new Date(crash.at).toLocaleString(getLocale())} />
               <Row title={t("data.diagnostics.errorMessage")} subtitle={crash.message} style={styles.divider} />
               <Row title={t("data.diagnostics.appVersion")} subtitle={crash.version} style={styles.divider} />
             </Card>
             {crash.stack ? (
-              <Card style={styles.stackCard}>
+              <Card raised style={styles.stackCard}>
                 <Text style={styles.stack} selectable>{crash.stack.split("\n").slice(0, 30).join("\n")}</Text>
               </Card>
             ) : null}
-            <Card style={{ marginTop: S.md }}>
+            <Card raised style={{ marginTop: S.md }}>
               <Row icon="square.and.arrow.up" title={t("data.diagnostics.share")} onPress={() => void share()} />
             </Card>
             <View style={{ marginTop: S.xl }}><DeleteRow label={t("data.diagnostics.clear")} onPress={clear} /></View>
           </>
         ) : (
-          <Card><Empty title={t("data.diagnostics.noCrashes")} hint={t("data.diagnostics.noCrashesHint")} /></Card>
+          <Card raised><Empty title={t("data.diagnostics.noCrashes")} hint={t("data.diagnostics.noCrashesHint")} /></Card>
         )}
       </ScrollView>
     </>

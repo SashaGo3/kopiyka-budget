@@ -7,14 +7,14 @@ import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
-import { Empty, ModalHeader, ButtonText } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { Empty, ModalHeader, ButtonText, Tap } from "@/components/ui";
+import { C, Extrude, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 
 /** A row's height before it has been measured; rows grow to hold their text (DESIGN.md §4). */
 const H = 52;
 /** The space under every row. */
-const GAP = 6;
+const GAP = S.sm;
 /** How close to the list's top or bottom edge the finger has to be before the list scrolls under it. */
 const EDGE = 90;
 /** The fastest it scrolls, in points a frame, with the finger right at the edge. */
@@ -254,7 +254,9 @@ export function ReorderList({ title, items, hint, empty, onDone, onLongPress, ke
         <Animated.View style={listStyle}>
           {items.map((row) => removed.includes(row.id) ? null : (
             <SortRow key={row.id} row={row} sectioned={sectioned} grip={gestures.get(row.id)!} placed={placed} hidden={hidden} drag={drag} dragTop={dragTop} moving={moving}
-              onHeight={(h) => { heights.set({ ...heights.value, [row.id]: h }); }}
+              // One row at a time on the UI thread: rows laid out in the same frame each spread a stale copy
+              // and the last one won, so the others fell back to the guess and the gaps closed up.
+              onHeight={(h) => { heights.modify((v) => { "worklet"; v[row.id] = h; return v; }); }}
               holding={holding} onDelete={row.deletable ? () => del(row.id) : undefined}
               onLongPress={onLongPress && !row.section ? () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onLongPress(row.id, orderRef.current, setOrder); } : undefined}
               swipeRef={(m) => { if (m) rowRefs.current.set(row.id, m); else rowRefs.current.delete(row.id); }}
@@ -281,12 +283,18 @@ function SortRow({ row, sectioned, grip, placed, hidden, drag, dragTop, moving, 
     const top = placed.value.tops[id] ?? 0;
     const y = inHand ? dragTop.value : moving.value ? withTiming(top, MOVE) : top;
     return {
-      transform: [{ translateY: y }, { scale: withTiming(inHand ? 1.02 : 1, MOVE) }],
+      transform: [{ translateY: y }],
       opacity: withTiming(hidden.value[id] ? 0 : 1, MOVE),
       zIndex: inHand ? 10 : 0,
-      shadowOpacity: withTiming(inHand ? 0.22 : 0, MOVE),
     };
   });
+  // Picked up, the row rises off a solid extrusion (the app icon's depth, DESIGN.md rule 11) and
+  // settles back into the list when let go. A plain layer, never an iOS shadow.
+  // (A derived value holds the animation: a `withTiming` inside a style is a descriptor, not a
+  // number, and multiplying it gave every row a NaN transform — the list drew empty.)
+  const lift = useDerivedValue(() => withTiming(drag.value.id === id ? 1 : 0, MOVE));
+  const lifted = useAnimatedStyle(() => ({ transform: [{ translateX: -Extrude.card.x * lift.value }, { translateY: -Extrude.card.y * lift.value }] }));
+  const under = useAnimatedStyle(() => ({ opacity: lift.value }));
   const content = (
     <Pressable style={[styles.rowInner, row.section && styles.sectionInner]} disabled={!onLongPress || holding} delayLongPress={350} onLongPress={onLongPress}>
       {row.icon}
@@ -296,47 +304,55 @@ function SortRow({ row, sectioned, grip, placed, hidden, drag, dragTop, moving, 
       </View>
       <GestureDetector gesture={grip}>
         <View style={styles.grip} accessibilityRole="adjustable" accessibilityLabel={t("ui.reorderA11y", { title: row.title })}>
-          <SymbolView name="line.3.horizontal" size={18} tintColor={C.tertiary} />
+          <View style={styles.gripWell}><SymbolView name="line.3.horizontal" size={16} tintColor={C.secondary} /></View>
         </View>
       </GestureDetector>
     </Pressable>
   );
   return (
     <Animated.View onLayout={(e: LayoutChangeEvent) => onHeight(Math.round(e.nativeEvent.layout.height))}
-      style={[styles.row, row.section && styles.sectionRow, sectioned && !row.section && styles.inSection, style]}
+      style={[styles.row, sectioned && !row.section && styles.inSection, style]}
       accessibilityActions={onDelete ? [{ name: "delete", label: t("common.delete") }] : undefined}
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "delete") onDelete?.(); }}>
+      <Animated.View pointerEvents="none" style={[styles.under, under]} />
+      <Animated.View style={[styles.face, row.section && styles.sectionFace, lifted]}>
       {onDelete ? (
         <ReanimatedSwipeable friction={1.6} rightThreshold={40} overshootRight={false} enabled={!holding} containerStyle={styles.swipe}
           ref={swipeRef} onSwipeableWillOpen={onSwipeOpen}
           renderRightActions={() => (
-            <Pressable onPress={onDelete} style={({ pressed }) => [styles.delete, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={t("ui.reorderDeleteA11y", { title: row.title })}>
+            <Tap onPress={onDelete} style={styles.delete} accessibilityRole="button" accessibilityLabel={t("ui.reorderDeleteA11y", { title: row.title })}>
               <SymbolView name="trash" size={18} tintColor="#FFFFFF" />
               <ButtonText style={styles.deleteText}>{t("common.delete")}</ButtonText>
-            </Pressable>
+            </Tap>
           )}>
           {content}
         </ReanimatedSwipeable>
       ) : content}
+      </Animated.View>
     </Animated.View>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  hint: { color: C.secondary, fontSize: 13, paddingBottom: S.sm },
+  hint: { ...Type.footnote, color: C.secondary, paddingHorizontal: S.sm, paddingBottom: S.md },
   // Placed by translateY from the top of the list (see `layout`), so every row starts at 0.
-  row: { position: "absolute", top: 0, left: 0, right: 0, borderRadius: R.card, backgroundColor: C.card, shadowColor: "#000", shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
-  rowInner: { minHeight: H, flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.md, paddingVertical: S.sm, backgroundColor: C.card, borderRadius: R.card },
+  row: { position: "absolute", top: 0, left: 0, right: 0 },
+  // The flat face every row is drawn on, and the extrusion it lifts off while in the hand.
+  face: { borderRadius: R.card, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line, overflow: "hidden" },
+  under: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: R.card, backgroundColor: C.edge },
+  rowInner: { minHeight: H, flexDirection: "row", alignItems: "center", gap: S.md, paddingLeft: S.lg, paddingRight: S.sm, paddingVertical: S.sm, backgroundColor: C.card },
   // Clipped to the row's corners, so Delete comes out from under the row rather than beside it.
   swipe: { borderRadius: R.card, overflow: "hidden", backgroundColor: C.red },
   delete: { width: 88, flex: 1, backgroundColor: C.red, alignItems: "center", justifyContent: "center", gap: 2 },
-  deleteText: { fontFamily: Fonts.rounded, color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
-  name: { fontSize: 17, color: C.label },
-  sectionName: { fontFamily: Fonts.rounded, fontWeight: "700" },
+  deleteText: { ...Type.footnote, fontFamily: Fonts.rounded, color: "#FFFFFF", fontWeight: "600" },
+  name: { ...Type.body, color: C.label },
+  sectionName: { ...Type.headline },
   // A header reads as one by its weight and its tint; the rows under one are stepped in.
-  sectionRow: { backgroundColor: C.fill },
+  sectionFace: { backgroundColor: C.fill, borderColor: "transparent" },
   sectionInner: { backgroundColor: "transparent" },
   inSection: { left: S.xl },
-  sub: { fontSize: 13, color: C.secondary },
-  grip: { paddingHorizontal: S.sm, paddingVertical: S.md, minHeight: 44, justifyContent: "center" },
+  sub: { ...Type.footnote, color: C.secondary },
+  // 44 pt to hold, drawn as a small well so it reads as the handle it is.
+  grip: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  gripWell: { width: 32, height: 28, borderRadius: R.sm, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
 }));

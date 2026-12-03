@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Pressable, SectionList, StyleSheet, Text, View, type ColorValue } from "react-native";
+import { ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
+import Reanimated, { FadeOut } from "react-native-reanimated";
 import { Alert } from "@/kit/Dialog";
 import { Stack, router, useIsFocused } from "expo-router";
-import { SymbolView, type SFSymbol } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
-import { approvePending, getRow, listRows, remove, save, shopName } from "@kopiyka/core";
-import { mutate } from "@/store";
+import { approvePending, getRow, listRows, quickCategories, remove, save, shopName, type Category } from "@kopiyka/core";
+import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { groupByDay, rowCategory, useTransactions, type TxRow } from "@/components/TransactionList";
 import { BarButton, BottomBar } from "@/components/BottomBar";
-import { AmountPill, ButtonText, CategoryIcon, Empty, Money, Tap } from "@/components/ui";
+import { AmountPill, ButtonText, CategoryIcon, Empty, Money, Tap, CardAction } from "@/components/ui";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { timeLabel } from "@/lib/dates";
 import { Trans, t } from "@/i18n";
-import { acctName } from "@/lib/names";
+import { acctName, catName } from "@/lib/names";
 import { rowText } from "@/lib/rowText";
 import { shopParams } from "@/lib/shopPick";
 
@@ -78,10 +79,27 @@ export default function PendingScreen() {
     });
   }, []));
 
+  // The categories filed into most often, each way: one tap files a pending entry and approves it,
+  // which is what most of them are waiting for.
+  const quick = useQuery((d) => {
+    const cats = new Map(listRows(d, "categories", "deleted=0").map((c) => [c.id, c]));
+    const pick = (income: boolean) => quickCategories(d, income).map((id) => cats.get(id)).filter((c): c is Category => !!c);
+    return { expense: pick(false), income: pick(true) };
+  });
+  const file = (tx: TxRow, categoryId: string) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    mutate((d) => {
+      const row = getRow(d, "transactions", tx.id);
+      if (!row) return;
+      save(d, "transactions", { ...row, category_id: categoryId });
+      approvePending(d, [tx.id]);
+    });
+  };
+
   // Both legs of a transfer at once, and each approval teaches the accounts the digits their bank
   // prints for them (core `approvePending`).
   const approve = (ids: string[]) => mutate((d) => { approvePending(d, ids); });
-  const approveAll = () => approve(rows.map((tx) => tx.id));
+  const approveAll = () => { void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); approve(rows.map((tx) => tx.id)); };
   const pickCategory = (tx: TxRow) => {
     editing.current = tx.id;
     router.push({ pathname: "/pick/category", params: { key: catKey, kind: tx.amount_minor > 0 ? "income" : "expense", selected: tx.category_id ?? "", ...shopParams(tx.payee, tx.notes || tx.bank_note, tx.id) } });
@@ -117,14 +135,18 @@ export default function PendingScreen() {
         ) : null}
         ListEmptyComponent={<Empty title={t("pending.emptyTitle")} hint={t("pending.emptyHint")} />}
         renderSectionHeader={({ section }) => <Text style={styles.sh}>{section.title}</Text>}
+        // An approved or deleted entry fades out of the queue rather than blinking away (2026-12-03).
         renderItem={({ item, index, section }) => (
+          <Reanimated.View exiting={FadeOut.duration(180)}>
           <PendingItem tx={item} partner={item.transfer_id ? partners.get(item.transfer_id) ?? null : null} first={index === 0} last={index === section.data.length - 1}
-            onApprove={() => approve([item.id])} onCategory={() => pickCategory(item)} onDelete={() => del(item)} />
+            onApprove={() => approve([item.id])} onCategory={() => pickCategory(item)} onDelete={() => del(item)}
+            quick={item.amount_minor > 0 ? quick.income : quick.expense} onFile={(id) => file(item, id)} />
+          </Reanimated.View>
         )}
       />
       {rows.length ? (
         <BottomBar>
-          <BarButton icon="checkmark.circle" label={t("pending.approveAll", { count: rows.length })} active wide onPress={approveAll} a11y={t("pending.approveAllA11y", { count: rows.length })} />
+          <BarButton primary icon="checkmark.circle" label={t("pending.approveAll", { count: rows.length })} active wide onPress={approveAll} a11y={t("pending.approveAllA11y", { count: rows.length })} />
         </BottomBar>
       ) : null}
     </GestureHandlerRootView>
@@ -144,8 +166,9 @@ const sourceLabel = (source: string | null): string | undefined => {
 /** A category nobody has agreed to: the automation guessed it from the shop's name (see KopiykaIntents). */
 const GUESSED = "shortcut-guess";
 
-function PendingItem({ tx, partner, first, last, onApprove, onCategory, onDelete }: {
+function PendingItem({ tx, partner, first, last, onApprove, onCategory, onDelete, quick, onFile }: {
   tx: TxRow; partner: TxRow | null; first: boolean; last: boolean; onApprove: () => void; onCategory: () => void; onDelete: () => void;
+  quick: Category[]; onFile: (categoryId: string) => void;
 }) {
   if (tx.transfer_id) return <PendingTransfer tx={tx} partner={partner} first={first} last={last} onApprove={onApprove} onDelete={onDelete} />;
   const names = rowCategory(tx);
@@ -174,12 +197,34 @@ function PendingItem({ tx, partner, first, last, onApprove, onCategory, onDelete
         <AmountPill minor={tx.amount_minor} currency={tx.currency} />
         <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
       </Tap>
+      {/* No category yet, or only a guess: the guess first, lit and ticked, so it reads as the answer
+          already chosen, then the usual alternatives, one tap each to file and approve (2026-12-03:
+          with the guess named only in the bar below, the row read as having no answer at all). */}
+      {(!categorised || guessed) && (quick.length || guessed) ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quick}>
+          {guessed ? (
+            <Tap onPress={onApprove} style={[styles.quickChip, styles.quickOn]} accessibilityRole="button" accessibilityState={{ selected: true }}
+              accessibilityLabel={t("pending.guessChipA11y", { category: catLabel ?? "" })}>
+              <CategoryIcon name={catLabel ?? "?"} icon={tx.cat_icon ?? tx.parent_icon} color={tx.cat_color ?? tx.parent_color} size={22} />
+              <ButtonText style={[styles.quickText, styles.quickOnText]} maxFontSizeMultiplier={1.4}>{t("pending.guess", { category: catLabel ?? "" })}</ButtonText>
+              <SymbolView name="checkmark" size={12} weight="bold" tintColor={C.onTint} />
+            </Tap>
+          ) : null}
+          {quick.filter((c) => c.id !== tx.category_id).map((c) => (
+            <Tap key={c.id} onPress={() => onFile(c.id)} style={styles.quickChip} accessibilityRole="button" accessibilityLabel={t("pending.fileA11y", { category: catName(c) })}>
+              <CategoryIcon name={catName(c)} icon={c.icon} color={c.color} size={22} />
+              <ButtonText style={styles.quickText} maxFontSizeMultiplier={1.4}>{catName(c)}</ButtonText>
+            </Tap>
+          ))}
+        </ScrollView>
+      ) : null}
       <View style={styles.actions}>
-        <Action icon="checkmark.circle.fill" label={t("pending.approve")} color={C.green} onPress={onApprove} grow />
-        <Action icon={categorised ? "folder.fill" : "folder.badge.plus"} color={categorised && !guessed ? C.secondary : C.tint} onPress={onCategory}
-          label={guessed ? t("pending.guess", { category: catLabel ?? "" }) : catLabel ?? t("pending.category")}
+        <CardAction icon="checkmark.circle.fill" label={t("pending.approve")} color={C.green} onPress={onApprove} grow />
+        {/* The guess is the lit chip above, so here it is only the way to every other category. */}
+        <CardAction icon={categorised && !guessed ? "folder.fill" : "folder.badge.plus"} color={categorised && !guessed ? C.secondary : C.tint} onPress={onCategory}
+          label={guessed ? t("pending.otherCategory") : catLabel ?? t("pending.category")}
           a11y={guessed ? t("pending.guessA11y", { category: catLabel ?? "" }) : categorised ? t("pending.changeA11y", { category: catLabel ?? "" }) : t("pending.setCategory")} grow />
-        <Action icon="trash" label={t("common.delete")} color={C.red} onPress={onDelete} />
+        <CardAction icon="trash" label={t("common.delete")} color={C.red} onPress={onDelete} />
       </View>
     </SwipeToApprove>
   );
@@ -238,26 +283,23 @@ function PendingTransfer({ tx, partner, first, last, onApprove, onDelete }: {
       </Tap>
       <View style={styles.actions}>
         {unknown
-          ? <Action icon="pencil" label={t("pending.transfer.fill")} color={C.tint} onPress={edit} grow />
-          : <Action icon="checkmark.circle.fill" label={t("pending.approve")} color={C.green} onPress={onApprove} grow />}
-        <Action icon="pencil" label={t("pending.transfer.edit")} color={C.secondary} onPress={edit} />
-        <Action icon="trash" label={t("common.delete")} color={C.red} onPress={onDelete} />
+          ? <CardAction icon="pencil" label={t("pending.transfer.fill")} color={C.tint} onPress={edit} grow />
+          : <CardAction icon="checkmark.circle.fill" label={t("pending.approve")} color={C.green} onPress={onApprove} grow />}
+        <CardAction icon="pencil" label={t("pending.transfer.edit")} color={C.secondary} onPress={edit} />
+        <CardAction icon="trash" label={t("common.delete")} color={C.red} onPress={onDelete} />
       </View>
     </SwipeToApprove>
   );
 }
 
-function Action({ icon, label, a11y, color, onPress, grow }: { icon: SFSymbol; label: string; a11y?: string; color: ColorValue; onPress: () => void; grow?: boolean }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y ?? label}
-      style={({ pressed }) => [styles.action, grow && { flex: 1 }, pressed && { backgroundColor: C.fill }]}>
-      <SymbolView name={icon} size={16} tintColor={color} />
-      {grow ? <ButtonText style={[styles.actionText, { color }]}>{label}</ButtonText> : null}
-    </Pressable>
-  );
-}
 
 const styles = themed(() => StyleSheet.create({
+  quick: { flexDirection: "row", gap: S.sm, paddingHorizontal: S.lg, paddingBottom: S.sm },
+  quickChip: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 36, paddingLeft: S.xs, paddingRight: S.md, borderRadius: R.pill, backgroundColor: C.fill },
+  quickText: { ...Type.footnote, fontFamily: Fonts.rounded, fontWeight: "600", color: C.label },
+  // The category already chosen (a guess): the accent, so it reads as picked, not as one more offer.
+  quickOn: { backgroundColor: C.tint, paddingRight: S.md },
+  quickOnText: { color: C.onTint },
   intro: { color: C.secondary, fontSize: 15, lineHeight: 20, paddingHorizontal: S.xl, paddingTop: S.sm, paddingBottom: S.md },
   introSum: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "700" },
   sh: { fontFamily: Fonts.rounded, fontSize: 20, fontWeight: "700", color: C.label, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.sm },
@@ -274,8 +316,6 @@ const styles = themed(() => StyleSheet.create({
   title: { fontSize: 17, color: C.label },
   sub: { fontSize: 13, color: C.secondary },
   actions: { flexDirection: "row", alignItems: "stretch", gap: 1, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  action: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, paddingHorizontal: S.md },
-  actionText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", flexShrink: 1 },
   transferIcon: { width: 34, height: 34, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   amounts: { alignItems: "flex-end", gap: 4 },
 }));

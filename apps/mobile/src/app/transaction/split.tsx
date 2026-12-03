@@ -15,7 +15,7 @@ import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap } from "@/componen
 import { BillChips, BillDrag, useDropZone } from "@/components/BillDrag";
 import { usePhotoReading } from "@/lib/photoText";
 import { PersonAvatar } from "@/components/PersonAvatar";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 import { reduceMotion } from "@/lib/motion";
@@ -542,7 +542,7 @@ const styles = themed(() => StyleSheet.create({
   suggest: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 44, paddingHorizontal: S.md, borderRadius: R.pill, backgroundColor: C.card, alignSelf: "center" },
   suggestText: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.tint, flexShrink: 1 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingHorizontal: S.xs, paddingBottom: 6 },
-  headerText: { fontSize: 15, color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
+  headerText: { ...Type.section, color: C.secondary },
   friendsButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 50, borderRadius: R.md, backgroundColor: C.card },
   headerLink: { fontSize: 17, color: C.tint },
   // Flush with the screen's edges, the same inset both sides as the section headers below it.

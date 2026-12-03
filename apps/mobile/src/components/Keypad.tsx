@@ -1,14 +1,15 @@
-import { memo, useCallback, useEffect, useState, type ReactNode } from "react";
+import { memo, useCallback, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import * as Haptics from "expo-haptics";
 import { SymbolView } from "expo-symbols";
-import { applyDigitWhole, applyKey, applyKeySigned, evalExpr, evalPartial, exprSign, formatExpr, hasOperator, negateExpr, numberFormat } from "@kopiyka/core";
+import Reanimated, { ZoomIn } from "react-native-reanimated";
+import { applyDigitWhole, applyKey, applyKeySigned, evalExpr, evalPartial, evalSigned, exprSign, formatExpr, formatSigned, hasOperator, negateExpr, numberFormat } from "@kopiyka/core";
 import { C, Fonts, R, S, Type, themed } from "@/constants/theme";
 import { Raised } from "@/kit/Raised";
 import { getLanguage, t } from "@/i18n";
 import { ButtonText } from "@/components/ui";
-export { applyDigitWhole, applyKey, applyKeySigned, evalExpr, evalPartial, exprSign, formatExpr, hasOperator, negateExpr };
+export { applyDigitWhole, applyKey, applyKeySigned, evalExpr, evalPartial, evalSigned, exprSign, formatExpr, formatSigned, hasOperator, negateExpr };
 
 /**
  * Numeric keypad in the Control-app layout: an operator strip, then
@@ -182,33 +183,29 @@ export const Keypad = memo(function Keypad({ value, onChange, extra, extra2, all
  * reads 60. Blank (but still occupying its line, so nothing jumps) when the amount is a plain number.
  * One line, shrinking to fit, because a long sum must stay readable next to a large amount.
  */
-export function CalcLine({ expr, style }: { expr: string; style?: StyleProp<TextStyle> }) {
-  // Display only: the expression keeps its ".", the line shows the language's separator.
+export function CalcLine({ expr, style, signed }: { expr: string; style?: StyleProp<TextStyle>; signed?: boolean }) {
+  // Display only: the expression keeps its ".", the line shows the language's separator. `signed`:
+  // the Log sheet, where the sign covers the whole sum and is drawn outside brackets, −(20 + 10).
   const decimal = numberFormat().decimal;
-  const calc = decimal === "." ? formatExpr(expr) : formatExpr(expr).replace(/\./g, decimal);
+  const text = signed ? formatSigned(expr) : formatExpr(expr);
+  const calc = decimal === "." ? text : text.replace(/\./g, decimal);
   return <Text style={[styles.calc, style]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityLabel={calc || undefined}>{calc || " "}</Text>;
 }
 
-/**
- * Where the amount is being edited, shown for a moment after each key and gone again: the field shows
- * the formatted answer rather than the keystrokes, so without it a ⌫ on "28 961,08" leaves you to
- * work out which digit went. Nested inside the amount's `<Text>`; it always takes its width, clear
- * while idle, so the amount does not shift when it comes and goes. `pulse` restarts it.
- */
-export function Caret({ pulse, color }: { pulse: number; color: string }) {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    if (!pulse) return;
-    setOn(true); // eslint-disable-line react-hooks/set-state-in-effect -- the first blink of a timer this effect starts
-    let n = 0;
-    const blink = setInterval(() => { n++; setOn(n < 4 ? n % 2 === 0 : false); if (n >= 4) clearInterval(blink); }, 420);
-    return () => clearInterval(blink);
-  }, [pulse]);
-  return <Text style={[styles.caret, { color: on ? color : "transparent" }]} accessible={false}>|</Text>;
-}
 
 /** Full-width tap-to-add button: the value and the action, nothing that looks like a slider. */
-export function ConfirmBar({ amount, label, onPress, disabled, color }: { amount: string; label: string; onPress: () => void; disabled?: boolean; color?: string }) {
+/**
+ * `saved` turns the bar into a tick in place of the amount, for the moment between the save and
+ * the sheet closing: the button that was pressed is what answers. It stays drawn (not faded) while
+ * it is inert, so the tick reads as done rather than unavailable.
+ */
+export function ConfirmBar({ amount, label, onPress, disabled, color, saved }: { amount: string; label: string; onPress: () => void; disabled?: boolean; color?: string; saved?: boolean }) {
+  if (saved) return (
+    <Raised disabled={false} accessibilityRole="button" accessibilityLabel={t("keypad.saved")} accessibilityState={{ disabled: true }}
+      size="hero" tone="accent" face={color} under={color ? C.edge : undefined} radius={R.lg} style={styles.confirm}>
+      <Reanimated.View entering={ZoomIn.duration(180)}><SymbolView name="checkmark" size={30} weight="bold" tintColor={C.onTint} /></Reanimated.View>
+    </Raised>
+  );
   return (
     <Raised onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label}, ${amount}`}
       size="hero" tone="accent" face={color} under={color ? C.edge : undefined} radius={R.lg} style={styles.confirm}>
@@ -231,7 +228,6 @@ const styles = themed(() => StyleSheet.create({
   fillKey: { flex: 1, minHeight: 36 },
   // A row never shrinks below its keys, or on a short screen they are drawn over each other.
   fillRow: { flex: 1, minHeight: 36 },
-  caret: { fontWeight: "200" },
   keyText: { fontSize: 27, fontWeight: "700", fontFamily: Fonts.rounded, color: C.label, fontVariant: ["tabular-nums"] },
   fnText: { fontSize: 22 },
   clear: { fontFamily: Fonts.rounded, color: C.orange, fontWeight: "600" },

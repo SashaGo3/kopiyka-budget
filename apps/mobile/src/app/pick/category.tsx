@@ -7,7 +7,7 @@ import { archivedCategoryIds, categorySearchNames, debtChoices, folderIds, forma
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { CategoryIcon, Tap, ButtonText } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
 import { catName, orderedCategories } from "@/lib/names";
 import { t } from "@/i18n";
 
@@ -210,7 +210,7 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52, paddingVertical: 6 },
   indent: { paddingLeft: S.xl + S.lg },
   headerRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.xs },
-  header: { fontFamily: Fonts.rounded, flexShrink: 1, fontSize: 13, fontWeight: "600", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
+  header: { ...Type.section, color: C.secondary, flexShrink: 1 },
   noIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   name: { fontSize: 17, color: C.label },
   folderRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 },

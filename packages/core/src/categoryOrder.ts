@@ -18,7 +18,7 @@
  */
 import type { SqlDriver } from "./db";
 import { getMeta } from "./schema";
-import { getRow, save } from "./repo";
+import { archivedCategoryIds, folderIds, getRow, save } from "./repo";
 
 export type CategoryOrder = "custom" | "usage";
 export const CATEGORY_ORDERS: readonly CategoryOrder[] = ["custom", "usage"];
@@ -85,4 +85,22 @@ export function keepOrder(db: SqlDriver, ordered: { id: string }[]): number {
     });
   });
   return n;
+}
+
+/**
+ * The `n` categories most often filed into one direction over the last `days` — what the Pending
+ * queue offers as one-tap answers. Only what may be filed into: no folder (DATA.md rule 5), nothing
+ * archived (rule 14), no transfer, nothing a friend owes (rule 23).
+ */
+export function quickCategories(db: SqlDriver, income: boolean, n = 6, days = USAGE_DAYS, now = new Date()): string[] {
+  const since = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+  const cats = db.all<{ id: string; parent_id: string | null; archived: 0 | 1 }>("SELECT id, parent_id, archived FROM categories WHERE deleted = 0");
+  const out = new Set([...folderIds(cats), ...archivedCategoryIds(cats)]);
+  const rows = db.all<{ id: string; n: number }>(
+    `SELECT category_id AS id, COUNT(*) AS n FROM transactions
+     WHERE deleted = 0 AND category_id IS NOT NULL AND transfer_id IS NULL AND person_id IS NULL AND pending = 0
+       AND date >= ? AND amount_minor ${income ? ">" : "<"} 0
+     GROUP BY category_id ORDER BY n DESC`, [since]);
+  const live = new Set(cats.map((c) => c.id));
+  return rows.filter((r) => live.has(r.id) && !out.has(r.id)).slice(0, n).map((r) => r.id);
 }

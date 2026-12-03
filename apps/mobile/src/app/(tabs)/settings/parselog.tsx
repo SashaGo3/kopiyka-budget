@@ -87,7 +87,7 @@ export default function ParseLogScreen() {
           <Empty title={t("automation.log.noneTitle")} hint={t("automation.log.noneHint")} />
         ) : null}
 
-        <Card style={{ marginTop: S.lg }}>
+        <Card raised style={{ marginTop: S.lg }}>
           <Row icon="square.and.arrow.up" iconColor="#0A84FF" title={t("automation.log.export")} subtitle={entries.length ? t("automation.log.exportSubCount", { count: entries.length }) : t("automation.log.exportSub")} onPress={exportCsv} />
           <Row icon="trash" iconColor="#FF453A" title={t("automation.log.clear")} subtitle={t("automation.log.clearSub")} onPress={clear} style={styles.divider} destructive />
         </Card>

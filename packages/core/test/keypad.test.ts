@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { applyDigitWhole, applyKey, applyKeySigned, applyRateKey, evalExpr, evalPartial, exprSign, formatExpr, hasOperator, negateExpr } from "../src/keypad";
+import { applyDigitWhole, applyKey, applyKeySigned, applyRateKey, evalExpr, evalPartial, evalSigned, exprSign, formatExpr, formatSigned, hasOperator, negateExpr } from "../src/keypad";
 
 function type(keys: string, start = ""): string { return [...keys].reduce((e, k) => applyKey(e, k), start); }
 function typeSigned(keys: string, negativeDefault: boolean): string {
@@ -135,4 +135,15 @@ describe("typing a rate", () => {
     expect(applyRateKey("4.06", "⌫")).toBe("4.0");
     expect(applyRateKey("4.06", "C")).toBe("");
   });
+});
+
+test("on the Log sheet the sign covers the whole sum: an expense of 20, + 10, is an expense of 30", () => {
+  expect(evalSigned("−20+10")).toBe(-30);
+  expect(evalSigned("−20+")).toBe(-20);
+  expect(evalSigned("20+10")).toBe(30);
+  expect(evalSigned("−")).toBeNull();
+  expect(formatSigned("−20+10")).toBe("−(20 + 10)");
+  expect(formatSigned("−20+")).toBe("−(20 +)");
+  expect(formatSigned("20×3")).toBe("20 × 3");
+  expect(formatSigned("−20")).toBe("");
 });

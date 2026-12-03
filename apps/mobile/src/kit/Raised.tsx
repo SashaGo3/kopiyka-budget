@@ -1,5 +1,5 @@
 import { memo, useCallback, type ReactNode } from "react";
-import { Pressable, StyleSheet, View, type ColorValue, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, type ColorValue, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Reanimated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { C, R } from "@/constants/theme";
@@ -32,6 +32,8 @@ export type RaisedProps = Omit<PressableProps, "style" | "children"> & {
    * cheap path: a plain Pressable, with no animation state per instance.
    */
   flat?: boolean;
+  /** An animated style for the extrusion alone (kit/tilt.ts leans it as the phone tilts). */
+  underMotion?: ReturnType<typeof useAnimatedStyle<ViewStyle>>;
 };
 
 /**
@@ -52,20 +54,33 @@ function haptics(haptic: Haptic) {
   else if (haptic === "selection") void Haptics.selectionAsync();
 }
 
-/** The flat face: dims to `FLAT_PRESSED_OPACITY` while pressed, nothing travels. */
-function FlatPress({ children, style, tone = "plain", face, radius = R.md, haptic = "none", disabled, onPressIn, flat: _flat, size: _size, under: _under, ...rest }: RaisedProps) {
+/**
+ * The flat face: pressed, it eases to `FLAT_PRESSED_OPACITY` and gives a little (0.97), on the UI
+ * thread; let go, it eases back. Under Reduce Motion it only dims.
+ */
+const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
+function FlatPress({ children, style, tone = "plain", face, radius = R.md, haptic = "none", disabled, onPressIn, onPressOut, flat: _flat, size: _size, under: _under, underMotion: _underMotion, ...rest }: RaisedProps) {
   const roles = raisedRoles(tone);
+  const reduced = useReducedMotion();
+  const down = useSharedValue(0);
+  // The animated opacity wins over a plain one, so disabled's 0.4 is part of it.
+  const off = !!disabled;
+  const motion = useAnimatedStyle(() => ({
+    opacity: off ? 0.4 : 1 - (1 - FLAT_PRESSED_OPACITY) * down.value,
+    transform: reduced ? [] : [{ scale: 1 - 0.03 * down.value }],
+  }), [reduced, off]);
   return (
-    <Pressable {...rest} disabled={disabled}
-      onPressIn={(e) => { haptics(haptic); onPressIn?.(e); }}
+    <AnimatedPressable {...rest} disabled={disabled}
+      onPressIn={(e) => { down.set(withTiming(1, { duration: PRESS_IN_MS, easing: ease })); haptics(haptic); onPressIn?.(e); }}
+      onPressOut={(e) => { down.set(withTiming(0, { duration: PRESS_OUT_MS, easing: ease })); onPressOut?.(e); }}
       accessibilityState={{ disabled: !!disabled, ...rest.accessibilityState }}
-      style={({ pressed }) => [{ borderRadius: radius, backgroundColor: face ?? colour(roles.face) }, style, pressed && styles.pressed, disabled && styles.disabled]}>
+      style={[{ borderRadius: radius, backgroundColor: face ?? colour(roles.face) }, style, motion]}>
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
-const Extruded = memo(function Extruded({ children, style, size = "control", tone = "plain", face, under, radius = R.md, haptic = "none", disabled, onPressIn, onPressOut, flat: _flat, ...rest }: RaisedProps) {
+const Extruded = memo(function Extruded({ children, style, size = "control", tone = "plain", face, under, underMotion, radius = R.md, haptic = "none", disabled, onPressIn, onPressOut, flat: _flat, ...rest }: RaisedProps) {
   const reduced = useReducedMotion();
   const travel = pressTravel(size, reduced);
   const down = useSharedValue(0);
@@ -90,7 +105,7 @@ const Extruded = memo(function Extruded({ children, style, size = "control", ton
     <Pressable {...rest} disabled={disabled} onPressIn={pressIn} onPressOut={pressOut}
       accessibilityState={{ disabled: !!disabled, ...rest.accessibilityState }}
       style={[outer, disabled && styles.disabled]}>
-      <View pointerEvents="none" style={[styles.under, { left: off.x, top: off.y, right: -off.x, bottom: -off.y, borderRadius: radius, backgroundColor: under ?? colour(roles.under) }]} />
+      <Reanimated.View pointerEvents="none" style={[styles.under, { left: off.x, top: off.y, right: -off.x, bottom: -off.y, borderRadius: radius, backgroundColor: under ?? colour(roles.under) }, underMotion]} />
       <Reanimated.View style={[{ borderRadius: radius, backgroundColor: face ?? colour(roles.face) }, faceStyle, faceMotion]}>
         {children}
       </Reanimated.View>
@@ -105,5 +120,4 @@ const styles = StyleSheet.create({
   under: { position: "absolute" },
   // DESIGN.md rule 6: disabled keeps its place, drawn at 0.4, never moves.
   disabled: { opacity: 0.4 },
-  pressed: { opacity: FLAT_PRESSED_OPACITY },
 });

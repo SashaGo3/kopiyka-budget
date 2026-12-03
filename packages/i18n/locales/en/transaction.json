@@ -26,7 +26,6 @@
     "photo": "Photo",
     "photoUnsaved": { "message": "Photo · not saved yet", "note": "A photo was just taken and is kept only when the entry is saved." },
     "accountA11y": { "message": "Account: {name}", "note": "VoiceOver label of the account pill." },
-    "kindA11y": { "message": "Type: {kind}", "note": "VoiceOver label of the pill that switches between expense, income and transfer; kind is one of transaction.entry.kind.*." },
     "accountNone": { "message": "none", "note": "Fills {name} in \"Account: {name}\" when there is no account." },
     "chooseAccount": "Choose account",
     "showBalance": "Show balance",
@@ -108,17 +107,19 @@
       "body": { "message": "{summary} opens as a new entry. Nothing is added until you confirm it.", "note": "summary is the amount with its currency and, if any, the category: \"−4.50 EUR · Coffee\"." },
       "action": "Duplicate"
     },
-    "deleteTitle": "Delete transaction?",
-    "makeTransfer": {
-      "title": "Make this a transfer?",
-      "moved": "{amount} {currency} will be moved to the transfer.",
-      "empty": "Move money between two accounts.",
-      "convert": {
-        "message": "This entry becomes one side of the transfer and keeps its note, place and photo. Choose the other account next.",
-        "note": "Turning a saved expense or income into a transfer."
-      },
-      "action": "Make transfer"
-    }
+    "deleteTitle": "Delete transaction?"
+  },
+  "receipt": {
+    "total": "Total",
+    "category": "Category",
+    "account": "Account",
+    "tags": "Tags",
+    "note": "Note",
+    "bank": "From the bank",
+    "charged": "Charged",
+    "pending": "Waiting for approval",
+    "recurring": "Regular payment",
+    "photo": "Show photo"
   },
   "bulk": {
     "title": { "message": "Review changes", "note": "Header of the preview shown before several transactions are changed at once." },

@@ -31,7 +31,7 @@ export function OwedCard() {
       return (
         <Row key={`${b.person_id}|${b.currency}`} title={p.name} left={<PersonAvatar person={p} />}
           subtitle={b.owed_minor > 0 ? t("people.list.owes", { amount }) : t("people.list.owed", { amount })}
-          right={<Money minor={Math.abs(b.owed_minor)} currency={b.currency} style={b.owed_minor < 0 ? { color: C.red } : undefined} />}
+          right={<Money secret minor={Math.abs(b.owed_minor)} currency={b.currency} style={b.owed_minor < 0 ? { color: C.red } : undefined} />}
           onPress={() => router.push({ pathname: "/person/[id]", params: { id: b.person_id } })} style={divider()} />
       );
     }),

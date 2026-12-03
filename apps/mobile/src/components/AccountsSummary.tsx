@@ -15,10 +15,10 @@ export function NetWorth({ totals }: { totals: { currency: string; minor: number
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{t("period.netWorth.title")}</Text>
-      <Money minor={sum.minor} currency={base} style={styles.big} />
+      <Money secret minor={sum.minor} currency={base} style={styles.big} />
       {sum.missing.length ? <Text style={styles.warn}>{loading ? t("period.netWorth.fetching", { currencies: sum.missing.join(", ") }) : t("period.netWorth.noRate", { currencies: sum.missing.join(", ") })}</Text> : null}
       <View style={styles.lines}>
-        {totals.map((x) => <Money key={x.currency} minor={x.minor} currency={x.currency} style={styles.line} />)}
+        {totals.map((x) => <Money secret key={x.currency} minor={x.minor} currency={x.currency} style={styles.line} />)}
       </View>
       {currencies.length > 1 ? (
         <ChipRow>

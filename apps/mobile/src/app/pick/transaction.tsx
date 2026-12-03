@@ -9,8 +9,8 @@ import { rowCategory, useTransactions } from "@/components/TransactionList";
 import { useQuery } from "@/store";
 import { acctName } from "@/lib/names";
 import { t } from "@/i18n";
-import { AmountPill, CategoryIcon, Tap } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { AmountPill, CategoryIcon, Tap, cardCell } from "@/components/ui";
+import { C, R, S, themed, Fonts, Type, textDepth } from "@/constants/theme";
 import { humanDayTime } from "@/lib/dates";
 
 /**
@@ -53,13 +53,13 @@ export default function PickTransaction() {
           <Field icon="magnifyingglass" wrapStyle={styles.search} value={q} onChangeText={setQ} placeholder={t("pick.transaction.search")} style={styles.input} autoCorrect={false} clearButtonMode="while-editing" accessibilityLabel={t("pick.transaction.searchA11y")} />
         </View>
       }
-      renderItem={({ item: tx }) => {
+      renderItem={({ item: tx, index }) => {
         const shown = rowCategory(tx);
         const name = tx.payee || tx.notes?.split("\n")[0] || tx.bank_note?.split("\n")[0] || shown.name || shown.parent || t("pick.transaction.uncategorized");
         // Towards zero, whichever way the row points, exactly as the entry sheet books it.
         const after = forReturn ? tx.amount_minor + (tx.amount_minor < 0 ? back : -back) : null;
         return (
-          <Tap onPress={() => { resolvePick(key, tx.id); router.back(); }} style={styles.row} accessibilityRole="button"
+          <View style={cardCell(index, rows.length)}><Tap onPress={() => { resolvePick(key, tx.id); router.back(); }} style={styles.row} accessibilityRole="button"
             accessibilityLabel={after !== null
               ? t("pick.transaction.returnA11y", { name, amount: `${formatMinor(tx.amount_minor, tx.currency)} ${tx.currency}`, after: `${formatMinor(after, tx.currency)} ${tx.currency}`, date: humanDayTime(tx.date.slice(0, 10)) })
               : `${name}, ${formatMinor(tx.amount_minor, tx.currency)} ${tx.currency}, ${humanDayTime(tx.date.slice(0, 10))}`}>
@@ -75,7 +75,7 @@ export default function PickTransaction() {
                 <Text style={styles.after}>{formatMinor(after, tx.currency)}</Text>
               </View>
             ) : <AmountPill minor={tx.amount_minor} currency={tx.currency} />}
-          </Tap>
+          </Tap></View>
         );
       }}
       ListEmptyComponent={<Text style={styles.empty}>{forReturn ? t("pick.transaction.noneReturn") : t("pick.transaction.none")}</Text>} />
@@ -83,11 +83,11 @@ export default function PickTransaction() {
 }
 
 const styles = themed(() => StyleSheet.create({
-  title: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingTop: S.md },
+  title: { ...Type.title3, color: C.label, textAlign: "center", ...textDepth(), paddingTop: S.md },
   desc: { fontSize: 15, color: C.secondary, textAlign: "center", paddingHorizontal: S.xl, paddingTop: S.xs, lineHeight: 19 },
   search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
   input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
-  row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 56, paddingVertical: 6 },
+  row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.lg, minHeight: 56, paddingVertical: 6 },
   name: { fontSize: 17, color: C.label },
   sub: { fontSize: 12, color: C.secondary },
   change: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },

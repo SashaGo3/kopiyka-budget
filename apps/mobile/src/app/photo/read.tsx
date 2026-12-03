@@ -356,7 +356,7 @@ const styles = themed(() => StyleSheet.create({
   segText: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "600" },
   empty: { color: C.secondary, fontSize: 15, paddingVertical: S.xl, textAlign: "center" },
   group: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: S.lg, paddingBottom: 4, paddingHorizontal: S.lg },
-  groupText: { fontFamily: Fonts.rounded, flex: 1, color: C.secondary, fontSize: 13, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4 },
+  groupText: { ...Type.section, color: C.secondary, flex: 1 },
   groupSum: { color: C.secondary, fontSize: 13, fontVariant: ["tabular-nums"] },
   dot: { width: 8, height: 8, borderRadius: 4 },
   item: { flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: 11, paddingHorizontal: S.lg },

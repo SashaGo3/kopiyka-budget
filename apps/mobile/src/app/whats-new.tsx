@@ -6,7 +6,7 @@ import { noteText } from "@kopiyka/core";
 import { BigButton, Card, ModalHeader } from "@/components/ui";
 import { markWhatsNewSeen, releasesToRead } from "@/lib/whatsNew";
 import { APP_MARKETING_VERSION } from "@/constants/app";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
 import { t, type MessageKey } from "@/i18n";
 
 /**
@@ -99,7 +99,7 @@ const styles = themed(() => StyleSheet.create({
   card: { marginHorizontal: S.lg, borderRadius: R.card, padding: S.lg, gap: S.lg },
   section: { gap: 10 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  sectionTitle: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "700", color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4 },
+  sectionTitle: { ...Type.section, color: C.secondary },
   item: { flexDirection: "row", gap: S.sm },
   bullet: { fontSize: 15, color: C.tertiary, lineHeight: 21, width: 24, textAlign: "center" },
   icon: { width: 24, height: 21, alignItems: "center", justifyContent: "center" },

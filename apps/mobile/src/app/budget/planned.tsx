@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { activeBudgets, budgetRows, formatMinor, getRow, listRows, save, sumInBase, type Budget } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { Card, ModalHeader, StatPair, ToggleRow } from "@/components/ui";
-import { C, S, themed, Fonts } from "@/constants/theme";
+import { C, S, themed, Type } from "@/constants/theme";
 import { budgetTitle, nameMaps } from "@/lib/budgetName";
 import { getBudgetScope } from "@/lib/settings";
 import { scopeAccount, scopeAccountIds } from "@/lib/scope";
@@ -77,6 +77,6 @@ export default function BudgetPlanned() {
 
 const styles = themed(() => StyleSheet.create({
   intro: { color: C.secondary, fontSize: 15, lineHeight: 20, paddingHorizontal: S.xl, paddingTop: S.sm, paddingBottom: S.md },
-  sh: { fontFamily: Fonts.rounded, color: C.secondary, fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.xs },
+  sh: { ...Type.section, color: C.secondary, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.xs },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
 }));

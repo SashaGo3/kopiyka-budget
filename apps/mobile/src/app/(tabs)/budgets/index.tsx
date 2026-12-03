@@ -1,14 +1,18 @@
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from "react";
+import { HIDDEN, isPrivate, secretMinor, usePrivate } from "@/lib/privacy";
+import { IconButton, ownHeaderItems } from "@/kit/IconButton";
+import { useTabBarScroll } from "@/kit/tabBarMotion";
 import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Collapsible } from "@/components/Collapsible";
+import Reanimated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { Stack, router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { budgetRows, categorySpend, convertMinor, formatMinor, listRows, listTrips, oneCurrency, sumInBase, tagSpend, tripTagIds } from "@kopiyka/core";
+import { budgetRows, categorySpend, convertMinor, listRows, listTrips, oneCurrency, sumInBase, tagSpend, tripTagIds } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { OwedCard } from "@/components/OwedCard";
-import { AmountPill, Card, CategoryIcon, CategoryIconStack, Empty, Money, PressCard, ProgressBar, SectionHeader, StatPair, Tap, ButtonText, useLargeText } from "@/components/ui";
+import { AmountPill, Card, CategoryIcon, CategoryIconStack, Empty, Money, PressCard, ProgressBar, SectionHeader, StatPair, Tap, ButtonText, useLargeText, AppearList } from "@/components/ui";
 import { PeriodPill } from "@/components/PeriodPill";
 import { TripCard } from "@/components/TripCard";
 import { ScopePill } from "@/components/ScopePill";
@@ -65,6 +69,8 @@ function mergeCurrencies(groups: Group[], base: string, rateFor: (from: string, 
  * Transactions with just that filter.
  */
 export default function BudgetsScreen() {
+  usePrivate(); // amounts below are drawn as dots in private mode (lib/privacy.ts)
+  const onTabScroll = useTabBarScroll();
   usePerfScreen("budgets"); usePerfJank("budgets");
   const [period, setPeriod] = usePeriod();   // the same month Transactions is showing
   const { start, end } = period;
@@ -177,11 +183,10 @@ export default function BudgetsScreen() {
     owed: <OwedCard />,
     budgets: (
       <>
-          {/* The section's header comes first, over Planned and Available: without it the two
-              blocks sat right under whatever section was above, and read as part of it. */}
-          {data.rows.length ? (
-            <SectionHeader>{scope ? t("budgets.monthlyScoped", { period: period.subtitle ?? period.title, scope: scopeName }) : t("budgets.monthly", { period: period.subtitle ?? period.title })}</SectionHeader>
-          ) : null}
+          {/* A header only when another section stands above, or Planned and Available read as part
+              of it. First on the screen, it only repeated the month and account pills right above
+              it (2026-12-03), so then there is none; and it never names them again. */}
+          {data.rows.length && sections[0] !== "budgets" ? <SectionHeader>{t("budgets.monthlyTitle")}</SectionHeader> : null}
           {data.rows.length ? (
             <StatPair stats={[
               { label: data.rows.length > counted.length ? t("budgets.plannedOf", { counted: counted.length, total: data.rows.length }) : t("budgets.planned.title"), minor: planned.minor, currency: base, color: C.green, onPress: () => router.push("/budget/planned") },
@@ -208,18 +213,19 @@ export default function BudgetsScreen() {
             const saved = b.limit - b.spent;
             // Only what is worth saying: the period is in the section's header, and "Available" is what
             // the badge beside it already means (2026-12-02: a line repeated on every card was clutter).
-            const status = [over ? t("budgets.status.exceeded") : exact ? t("budgets.status.exact") : kept ? t("budgets.status.saved", { amount: `${formatMinor(saved, b.currency)} ${b.currency}` }) : null,
+            const status = [over ? t("budgets.status.exceeded") : exact ? t("budgets.status.exact") : kept ? t("budgets.status.saved", { amount: `${secretMinor(saved, b.currency)} ${b.currency}` }) : null,
               b.counted ? null : t("budgets.notInPlanned")].filter(Boolean).join(" · ");
             const badge = exact || kept ? (
-              <View style={styles.celebrate} accessibilityLabel={exact ? t("budgets.status.metLabel") : t("budgets.status.keptLabel", { amount: `${formatMinor(saved, b.currency)} ${b.currency}` })}>
+              <View style={styles.celebrate} accessibilityLabel={exact ? t("budgets.status.metLabel") : t("budgets.status.keptLabel", { amount: `${secretMinor(saved, b.currency)} ${b.currency}` })}>
                 <SymbolView name="party.popper.fill" size={18} tintColor={C.green} />
-                {saved > 0 ? <Money minor={saved} currency={b.currency} sign style={styles.celebrateText} /> : null}
+                {saved > 0 ? <Money secret minor={saved} currency={b.currency} sign style={styles.celebrateText} /> : null}
               </View>
-            ) : <AmountPill minor={b.limit - b.spent} currency={b.currency} warn />;
+            ) : <AmountPill secret minor={b.limit - b.spent} currency={b.currency} warn />;
             // The whole card is the way in to the budget's details; changing it is Edit there, and
             // moving it is Reorder above the list.
             return (
-              <PressCard key={b.id} style={styles.budget} onPress={() => router.push({ pathname: "/budgets/[id]", params: { id: b.id } })}
+              <Reanimated.View key={b.id} entering={ROW_IN} exiting={ROW_OUT} layout={LinearTransition.duration(220)}>
+              <PressCard style={styles.budget} onPress={() => router.push({ pathname: "/budgets/[id]", params: { id: b.id } })}
                 accessibilityLabel={t("budgets.openLabel", { name: b.name })}>
                 <View style={styles.budgetHead}>
                   {b.icons.length > 1 && !stacked
@@ -236,6 +242,7 @@ export default function BudgetsScreen() {
                 {exact ? null : <ProgressBar ratio={ratio} color={over || ratio > 0.85 ? C.orange : C.green} />}
                 <Text style={styles.budgetSub}>{t("budgets.spentOf", { spent: fmt(b.spent), limit: fmt(b.limit), currency: b.currency })}</Text>
               </PressCard>
+              </Reanimated.View>
             );
           })}
           <Tap onPress={() => router.push({ pathname: "/budget/edit", params: { id: "new", ...(budgetAccount ? { account: budgetAccount } : {}) } })} style={styles.addRow} accessibilityRole="button" accessibilityLabel={budgetAccount ? t("budgets.addFor", { account: scopeName }) : t("budgets.add")}>
@@ -261,7 +268,7 @@ export default function BudgetsScreen() {
                     <Tap onPress={() => (expandable ? toggle(key) : g.trip ? openCategory(g.children[0]?.id ?? null, g.name, g.trip) : openCategory(g.id, g.name))} style={[styles.spendRow, i > 0 && styles.divider]} accessibilityRole="button" accessibilityLabel={`${g.name}, ${g.spent / 100} ${g.currency}`} accessibilityState={{ expanded: open }}>
                       <CategoryIcon name={g.name} icon={g.icon} color={g.color} size={28} />
                       <Text style={styles.spendName}>{g.name}</Text>
-                      <Money minor={-g.spent} currency={g.currency} approx={g.approx} />
+                      <Money secret minor={-g.spent} currency={g.currency} approx={g.approx} />
                       <SymbolView name={expandable ? (open ? "chevron.down" : "chevron.right") : "chevron.right"} size={12} tintColor={C.tertiary} />
                     </Tap>
                     {expandable ? (
@@ -278,7 +285,7 @@ export default function BudgetsScreen() {
                           <Tap key={ch.id ?? "none"} onPress={() => (g.debts ? openDebt(ch.id) : openCategory(ch.id, ch.name, g.trip))} style={styles.childRow} accessibilityRole="button" accessibilityLabel={t("budgets.childLabel", { name: ch.name })}>
                             <CategoryIcon name={ch.name} icon={ch.icon} color={ch.color} size={20} />
                             <Text style={styles.childText}>{ch.name}</Text>
-                            <Money minor={-ch.spent} currency={g.currency} approx={g.approx} style={styles.childAmt} />
+                            <Money secret minor={-ch.spent} currency={g.currency} approx={g.approx} style={styles.childAmt} />
                             <SymbolView name="chevron.right" size={11} tintColor={C.tertiary} />
                           </Tap>
                         ))}
@@ -290,9 +297,9 @@ export default function BudgetsScreen() {
               })}
               {/* Only worth a line when there is more than one thing to add up. */}
               {spending.length > 1 ? (
-                <View accessible style={[styles.spendRow, styles.divider]} accessibilityLabel={t("budgets.spending.totalLabel", { amount: `${formatMinor(spendingTotal.totals[0]!.minor, spendingTotal.currency)} ${spendingTotal.currency}` })}>
+                <View accessible style={[styles.spendRow, styles.divider]} accessibilityLabel={t("budgets.spending.totalLabel", { amount: `${secretMinor(spendingTotal.totals[0]!.minor, spendingTotal.currency)} ${spendingTotal.currency}` })}>
                   <Text style={[styles.spendName, styles.totalName]}>{t("budgets.spending.total")}</Text>
-                  <Money minor={spendingTotal.totals[0]!.minor} currency={spendingTotal.currency} approx={spendingTotal.totals[0]!.approx} style={styles.totalAmt} />
+                  <Money secret minor={spendingTotal.totals[0]!.minor} currency={spendingTotal.currency} approx={spendingTotal.totals[0]!.approx} style={styles.totalAmt} />
                 </View>
               ) : null}
             </Card>
@@ -318,11 +325,11 @@ export default function BudgetsScreen() {
       {/* Reorder moves the sections as well as the budgets, so it belongs to the whole screen: at the
           top, in the header, not inside one of the sections it moves. */}
       <Stack.Screen options={{ title: t("budgets.screenTitle"), headerLargeTitle: true,
-        unstable_headerRightItems: () => canReorder
-          ? [{ type: "button", label: t("budgets.reorder.title"), icon: { type: "sfSymbol", name: "line.3.horizontal" }, onPress: () => router.push("/budget/reorder"), sharesBackground: false, accessibilityLabel: t("budgets.reorder.title") }]
-          : [] }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 120 }}
+        // The app's own round button, not the system's glass bubble.
+        unstable_headerRightItems: ownHeaderItems(canReorder ? <IconButton icon="line.3.horizontal" label={t("budgets.reorder.title")} size={36} flat onPress={() => router.push("/budget/reorder")} /> : null) }} />
+      <ScrollView onScroll={onTabScroll} scrollEventThrottle={16} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 120 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+        <AppearList>
         {/* Period and scope live in the content, not the native header: once scrolled they leave with the large title instead of crowding the compact "Budgets" bar. */}
         <View style={styles.pills}>
           <PeriodPill period={period} onPrev={() => setPeriod(shiftPeriod(period, -1))} onNext={() => setPeriod(shiftPeriod(period, 1))} onReset={() => setPeriod(currentPeriod())}
@@ -330,12 +337,18 @@ export default function BudgetsScreen() {
           <ScopePill label={scopeName} active={!!scope} onPress={pickScope} />
         </View>
         {sections.map((sec) => <Fragment key={sec}>{blocks[sec]}</Fragment>)}
+      </AppearList>
       </ScrollView>
     </>
   );
 }
 
-function fmt(minor: number) { return (minor / 100).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+/** Whole units for the line under a budget ("36 of 60 EUR"); dots in private mode, like every total. */
+function fmt(minor: number) { return isPrivate() ? HIDDEN : (minor / 100).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+
+/** A budget added or removed fades, and the ones below it slide into place. */
+const ROW_IN = FadeIn.duration(200);
+const ROW_OUT = FadeOut.duration(150);
 
 const styles = themed(() => StyleSheet.create({
   // A quiet link under the list rather than an outlined box: one more thing drawn around nothing.

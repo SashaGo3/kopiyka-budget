@@ -238,7 +238,12 @@ so the way in stays hidden after a Save until a new category named in another la
 2026-11-14: the evening reminder about the Pending queue — `HH:MM`, or `off`; absent is on at
 22:00. Scheduled only while something is pending (`schedulePendingEvenings`,
 `apps/mobile/src/lib/notifications.ts`, and the automation's `KPNotify.pendingEvenings` with the app
-closed); recurring payments are never pending and never counted. `backup.test.ts` pins the list so the
+closed); recurring payments are never pending and never counted. `hide_income` widened on 2026-12-03 into **private mode** (`apps/mobile/src/lib/privacy.ts`): the
+same key and values, so a phone that hid income is private now, but `1` also draws every total,
+balance, budget amount and forecast as dots and drops the entry sheet's balance line. Single entries
+stay readable. Nothing is written for it but the key. `log_spot` joined the same day: where the
+round Log button stands, one of six spots (`left|center|right` × `low|high`, `apps/mobile/src/lib/logSpot.ts`),
+anything else reading as `right-low`. `backup.test.ts` pins the list so the
 next drift shows up in a diff.
 
 Keys are deliberately excluded when they describe *this install* rather than your data:
@@ -260,7 +265,11 @@ your part of a bill — rule 23), `"shortcut"` (a notification automation), `"sh
 from the shop's name rather than filed before — the Pending queue shows it in the tint colour with
 "· guess"), `"shortcut-transfer"` (the other leg of a transfer the app wrote itself, because the
 bank only ever notified one side — rule 18), `"receipt"`, `"watch"`, `"siri"`, or `null` for
-hand-entered. A guess never skips the Pending queue; only history does. A shop history knows but
+hand-entered. A guess never skips the Pending queue; only history does. History is this very name, or
+since 2026-12-03 another branch of the same **chain** (`chainOf`, `packages/core/src/shops.ts`, and
+`KPShops.chain`): "Sklep Lidl 161941, Wroclaw" is the Lidl filed before under another branch number.
+Only a brand counts — a term that names a kind of place (`GENERIC_TERMS`: a bakery, a pharmacy, a
+car park) never makes two businesses one. A name that shares only its first word is still a guess. A shop history knows but
 has filed more than one way (fuel one week, a hot dog the next) is a guess too: the newest way is
 filled in, the row waits in Pending, and the category picker ("Filed here before", at its top)
 offers every way it was filed — counted without the row asking (`payeeOptions`'s `exceptId`). Picked
@@ -269,11 +278,13 @@ there from the entry sheet, a new or pending row takes that way's tags along wit
 The amount can settle which way it is (`pickByAmount`, `packages/core/src/payee.ts`, and its Swift
 copy `KPStore.pickByAmount`): one landlord takes the rent (4 323.99 every month) and the service
 charges (500–670). Past payments to the name in the same direction and currency are compared. The
-same amount filed one way only, or an amount inside one way's range (two payments or more behind
-it) and within 10 % of no other, is **sure**: that way is filled in, and the payment counts as filed
-one way (`variants` 1), so an exact name skips Pending as history does. Within 10 % of one way's range
-only is a **lead**: that way is filled in, and the row still waits as a guess. Anything else changes
-nothing. Nothing is stored for it. It is worked out from the rows each time, so there is nothing to
+same amount, to the minor unit, paid **twice or more** and filed one way only is **sure**: that way is
+filled in, and the payment counts as filed one way (`variants` 1), so an exact name skips Pending as
+history does. Anything else that points to one way only — within 10 % of its range, or its exact
+amount seen once — is a **lead**: that way is filled in, and the row still waits as a guess. A range
+never settles it (2026-12-03): a marketplace filed several ways, Allegro a lamp one week and groceries
+the next, has ranges wide enough to take almost any amount, and the choice is the person's. Anything
+else changes nothing. Nothing is stored for it. It is worked out from the rows each time, so there is nothing to
 back up or keep in step. The payee-history harness (`scripts/payee-history`) checks that the two copies agree.
 
 ## 10. Never write the database file from outside the running app
@@ -717,6 +728,16 @@ a stored value is only ever something a person chose.
 
 A savings goal's optional `params.deadline` (YYYY-MM-DD) is the same kind of thing. A build from
 before it ignores both keys, and shows a `forecast` card as one it does not know.
+
+The habit Siriusia prices is `params.future.habit_tag_id` or `habit_category_id` — one at a time,
+choosing one clears the other; a trip tag is never offered (rule 5).
+
+A card built on Insights → Build your own is kind `custom`, and what it shows lives in
+`params.block` (`BlockSpec`, `packages/core/src/blocks.ts`: what is measured, over what, when, how
+it is drawn, and an optional limit to warn over). It is read through `blockOf`, which turns anything
+it does not understand back into the default rather than breaking the card, and it reads the same
+rows the other insights do: transfers and friends' shares left out (rule 23), one currency per
+answer (rule 6). Nothing is written but the card; a warning is drawn on the card and sent nowhere.
 
 ## 23. A friend's share is theirs, and what they owe is what their rows add up to
 

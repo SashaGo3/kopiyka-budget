@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { secretMinor, usePrivate } from "@/lib/privacy";
 import { StyleSheet, Text, View } from "react-native";
 import { Collapsible } from "@/components/Collapsible";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { formatMinor, getRow, tripKind, tripStats, type Budget } from "@kopiyka/core";
+import { getRow, tripKind, tripStats, type Budget } from "@kopiyka/core";
 import { db } from "@/db";
 import { useQuery } from "@/store";
 import { AmountPill, CategoryIcon, Money, ProgressBar, Tap } from "@/components/ui";
@@ -34,6 +35,7 @@ import { freshNonce } from "@/lib/nav";
  * "left" and no verdict: the number is what was spent, and the pace is what the days cost.
  */
 export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget; compact?: boolean; onPress?: () => void; onShow?: (category?: string | null) => void }) {
+  usePrivate(); // amounts below are drawn as dots in private mode (lib/privacy.ts)
   const currencies = useQuery((d) => d.all<{ c: string }>(`SELECT DISTINCT currency AS c FROM accounts WHERE deleted=0`).map((r) => r.c));
   const { rateFor } = useRates(currencies, budget.currency);
   const today = useQuery(() => todayLocal());
@@ -51,7 +53,7 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
     : s.active
     ? (s.days_left ? t("travel.card.dayOf", { day: s.day, days: s.days }) : t("travel.card.dayPlanned", { day: s.day, date: humanDayTime(budget.ends ?? budget.starts) }))
     : t("travel.card.span", { from: humanDayTime(budget.starts, null, undefined, true), to: humanDayTime(budget.ended ?? budget.ends ?? budget.starts, null, undefined, true), count: s.days });
-  const fmt = (m: number) => formatMinor(m, s.currency);
+  const fmt = (m: number) => secretMinor(m, s.currency);
   const over = s.remaining_minor < 0;
   // The one number worth a glance while away: what each day may still cost, or that it is gone.
   const hero = !s.active || compact ? null
@@ -69,7 +71,7 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
           <Text style={styles.name}>{tripTitle}</Text>
           <Text style={styles.sub}>{when}</Text>
         </View>
-        {hero ? null : s.limited ? <AmountPill minor={s.remaining_minor} currency={s.currency} warn /> : <AmountPill minor={s.spent_minor} currency={s.currency} neutral />}
+        {hero ? null : s.limited ? <AmountPill secret minor={s.remaining_minor} currency={s.currency} warn /> : <AmountPill secret minor={s.spent_minor} currency={s.currency} neutral />}
       </Tap>
       {hero ? (
         <View style={styles.hero} accessible accessibilityLabel={`${hero.value} ${hero.label}`}>
@@ -91,7 +93,7 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
           </View>
         </View>
       ) : null}
-      {s.unconverted.length ? <Text style={styles.warn}>{t("travel.card.unconverted", { amounts: s.unconverted.map((u) => `${formatMinor(u.minor, u.currency)} ${u.currency}`).join(", ") })}</Text> : null}
+      {s.unconverted.length ? <Text style={styles.warn}>{t("travel.card.unconverted", { amounts: s.unconverted.map((u) => `${secretMinor(u.minor, u.currency)} ${u.currency}`).join(", ") })}</Text> : null}
       {!compact && s.by_category.length ? (
         <Tap onPress={() => setOpen((v) => !v)} style={styles.fold}
           accessibilityRole="button" accessibilityLabel={open ? t("travel.card.hideSpent") : t("travel.card.showSpent")} accessibilityState={{ expanded: open }}>
@@ -107,7 +109,7 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
             <CategoryIcon name={name} icon={c?.icon} color={c?.color} size={24} />
             <Text style={styles.childName}>{name}</Text>
             {s.spent_minor > 0 ? <Text style={styles.share}>{Math.round((ch.spent_minor / s.spent_minor) * 100)}%</Text> : null}
-            <Money minor={-ch.spent_minor} currency={s.currency} style={styles.childAmt} />
+            <Money secret minor={-ch.spent_minor} currency={s.currency} style={styles.childAmt} />
             <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
           </Tap>
         );

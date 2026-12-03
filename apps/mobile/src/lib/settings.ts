@@ -144,3 +144,7 @@ export function reminderLabel(days: number): string { return t("data.reminder.be
 export function reminderOptions(): { value: string; label: string }[] {
   return [0, 1, 2, 3, 7].map((d) => ({ value: String(d), label: reminderLabel(d) }));
 }
+
+/** Where the round Log button stands (lib/logSpot.ts): "right-low" and the like. */
+export function getLogSpot(): string | null { return read("log_spot"); }
+export function setLogSpot(v: string): void { write("log_spot", v); }

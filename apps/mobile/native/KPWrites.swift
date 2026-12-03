@@ -140,9 +140,11 @@ extension KPWrites {
 
   /// Approve a pending entry, both legs of a transfer at once, filed under `categoryId` first when given
   /// (op "approve"). Through the app, approving also teaches the accounts the numbers their bank prints.
-  static func approve(id: String, categoryId: String?) async -> Result {
+  static func approve(id: String, categoryId: String?, tagIds: [String] = []) async -> Result {
     var op: [String: Any] = ["op": "approve", "id": id]
     if let c = categoryId, !c.isEmpty { op["category_id"] = c }
+    // Only through the app: with it closed the entry is filed and approved, and its tags left as they were.
+    if !tagIds.isEmpty { op["tag_ids"] = tagIds }
     return await perform(op) { KPStore.approve(id: id, categoryId: categoryId) ? .ok : .fail(L10n.Writes.notFound) }
   }
 

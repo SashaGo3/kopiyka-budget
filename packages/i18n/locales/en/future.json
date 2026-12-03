@@ -1,5 +1,17 @@
 {
   "card": {
+    "in": {
+      "message": "{count, plural, one {In # year} other {In # years}}",
+      "note": "Forecast card: a small label above the big sum, 'In 5 years'."
+    },
+    "keep": {
+      "message": "You keep {pct} of what comes in: about {amount} a month",
+      "note": "Forecast card, under the sum: the person's real savings rate."
+    },
+    "behind": {
+      "message": "{amount} more goes out than comes in, a month",
+      "note": "Forecast card, under the sum, when spending is above income."
+    },
     "teaser": {
       "message": "What your money becomes in years",
       "note": "Forecast card on the Insights tab, first line."
@@ -43,6 +55,10 @@
     }
   },
   "tab": {
+    "goals": {
+      "message": "Goals",
+      "note": "Forecast tab with a home and freedom (financial independence) calculators."
+    },
     "you": {
       "message": "You",
       "note": "Forecast tab chip: your own forecast.",
@@ -288,6 +304,22 @@
     "etaIn": "{count, plural, one {{when}, in # month} other {{when}, in # months}}"
   },
   "soon": {
+    "whatIf": {
+      "message": "What if I put away",
+      "note": "Slider label: a monthly amount to try out."
+    },
+    "milestones": {
+      "message": "Milestones on the way",
+      "note": "Section above round sums and when each is reached."
+    },
+    "later": {
+      "message": "Later",
+      "note": "A milestone not reached within the years shown."
+    },
+    "reached": {
+      "message": "Already there",
+      "note": "A milestone already reached."
+    },
     "says": {
       "message": "{count, plural, one {In a year you will have about {amount}.} other {In # years you will have about {amount}.}}",
       "note": "Siriusia's sentence."
@@ -355,6 +387,20 @@
     "addDepositSub": {
       "message": "Its rate is counted here, and you are reminded before it ends.",
       "note": "Under the row."
+    }
+  },
+  "goals": {
+    "home": {
+      "message": "A home",
+      "note": "Segment."
+    },
+    "freedom": {
+      "message": "Freedom",
+      "note": "Segment."
+    },
+    "inflation": {
+      "message": "Inflation",
+      "note": "Section header on the growth tab."
     }
   }
 }

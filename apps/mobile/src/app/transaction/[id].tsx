@@ -1,10 +1,12 @@
 import { offerUndo } from "@/lib/undo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
-import { ActionSheetIOS, Alert } from "@/kit/Dialog";
-import Animated, { LinearTransition } from "react-native-reanimated";
+import { Alert } from "@/kit/Dialog";
+import { useDirty } from "@/lib/discard";
+import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
+import { newlyOver, overBudgetIds } from "@/lib/budgetAlert";
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/build/react-navigation/core/usePreventRemove";
 import { SymbolView, type SFSymbol } from "expo-symbols";
@@ -13,8 +15,8 @@ import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { shopParams } from "@/lib/shopPick";
-import { Keypad, CalcLine, Caret, ConfirmBar, applyKeySigned, evalPartial, negateExpr } from "@/components/Keypad";
-import { ButtonText, Chip, ChipGrid, SheetFrame, TagPill, accountIcon, Tap } from "@/components/ui";
+import { Keypad, CalcLine, ConfirmBar, applyKeySigned, evalSigned, negateExpr } from "@/components/Keypad";
+import { ButtonText, Chip, ChipGrid, SheetFrame, TagPill, accountIcon, Tap, Segmented } from "@/components/ui";
 import { copyToClipboard } from "@/lib/device";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { useSheetFit } from "@/lib/sheetFit";
@@ -34,9 +36,11 @@ import { deletePhoto, keepPhoto, photoUri } from "@/lib/photos";
 import type { ReceiptParse } from "@/lib/bridge";
 import type { SplitResult } from "./split";
 import { t } from "@/i18n";
+import { usePrivate } from "@/lib/privacy";
 import { catName, acctName } from "@/lib/names";
 
 type Kind = "expense" | "income" | "transfer";
+const KIND_ICON: Record<Kind, SFSymbol> = { expense: "arrow.up.right", income: "arrow.down.left", transfer: "arrow.left.arrow.right" };
 type Params = { id: string; account?: string; category?: string; amount?: string; kind?: Kind; note?: string; tags?: string;
   // Carried by Duplicate below, so a copy opens as the same entry whether or not the sheet remounts.
   date?: string; payee?: string; place?: string; lat?: string; lon?: string; pending?: string;
@@ -98,6 +102,9 @@ export default function TransactionSheet() {
   // first letter pinned the caret at 0, so each new letter landed before the last and the note came
   // out backwards.
   const noteOpened = useRef(false);
+  // The note takes the keypad's place and the sheet shrinks to it, so the field sits right under what
+  // is above it instead of under a band of empty room (2026-12-03: kept at the keypad's height, the
+  // sheet's top held still but left a hole between the account and the note).
   const openNote = () => setNoteOpen(true);
   const noteFocused = () => {
     if (noteOpened.current) return;
@@ -193,7 +200,8 @@ export default function TransactionSheet() {
   // while it is empty. `evalPartial` rather than `evalExpr`, because with no "=" key the field has to
   // mean something the moment an operator is typed: "90−" is 90 until the next digit lands, and what
   // the field shows is what the bar adds.
-  const raw = evalPartial(expr);
+  // The sign covers the whole sum: an expense of 20, + 10, is an expense of 30 (core `evalSigned`).
+  const raw = evalSigned(expr);
   const value = raw !== null ? Math.abs(raw) : null;
   // With a split, the parts have to leave the entry itself something. `splitAmounts` says whether
   // they do, and a total typed down under them is what makes an otherwise fine entry invalid.
@@ -205,7 +213,7 @@ export default function TransactionSheet() {
   const signed = value !== null ? toMinor(value, currency) * (kind === "expense" ? -1 : 1) : 0;
   const after = balance + signed - (existing && existing.account_id === account?.id ? existing.amount_minor : 0);
 
-  const keys = useMemo(() => ({ orig: newPickKey("orig"), cat: newPickKey("cat"), acc: newPickKey("acc"), tags: newPickKey("tags"), date: newPickKey("date"), time: newPickKey("time"), loc: newPickKey("loc"), shot: newPickKey("shot"), photo: newPickKey("photo"), photoSplit: newPickKey("photoSplit"), ret: newPickKey("ret"), split: newPickKey("split") }), []);
+  const keys = useMemo(() => ({ orig: newPickKey("orig"), cat: newPickKey("cat"), acc: newPickKey("acc"), tags: newPickKey("tags"), date: newPickKey("date"), time: newPickKey("time"), loc: newPickKey("loc"), shot: newPickKey("shot"), photo: newPickKey("photo"), photoSplit: newPickKey("photoSplit"), ret: newPickKey("ret"), split: newPickKey("split"), pair: newPickKey("pair") }), []);
   usePickResult<number>(keys.orig, useCallback((minor: number) => setOrigMinor(Math.abs(minor) || null), []));
   const openOriginal = () => origCurrency && router.push({ pathname: "/pick/amount", params: { key: keys.orig, title: t("transaction.entry.originalTitle", { currency: origCurrency }), currency: origCurrency, ...(origMinor ? { value: String(fromMinor(origMinor, origCurrency)) } : {}) } });
   usePickResult<string>(keys.shot, useCallback((uri: string) => { setShot(uri); }, []));
@@ -329,6 +337,12 @@ export default function TransactionSheet() {
       ]);
   });
   usePickResult<string[]>(keys.tags, useCallback((v: string[]) => setTagIds(v), []));
+  // Transfer: the accounts picked, the transfer sheet opens over this one with both already chosen.
+  const transferParams = useRef<Record<string, string>>({});
+  // Opened once the picker has gone and this sheet has focus again (the focus effect below): pushed
+  // from inside the picker's answer, the picker's own Back would close it at once.
+  const transferPair = useRef<{ from: string; to: string } | null>(null);
+  usePickResult<{ from: string; to: string }>(keys.pair, useCallback((pair: { from: string; to: string }) => { transferPair.current = pair; }, []));
   // Splitting needs a total to share out, so the amount comes first — and the editor is given the
   // entry's own category and tags as the first part, because that part is this entry.
   const openSplit = (with_?: { category_id: string | null; parts: SplitPart[]; note?: string; tag_ids?: string[] }) => {
@@ -449,7 +463,12 @@ export default function TransactionSheet() {
     const id = requestAnimationFrame(markSheetPainted);
     return () => cancelAnimationFrame(id);
   }, []);
-  useFocusEffect(useCallback(() => { setStacked(false); }, []));
+  useFocusEffect(useCallback(() => {
+    const pair = transferPair.current;
+    transferPair.current = null;
+    setStacked(!!pair);
+    if (pair) router.push({ pathname: "/transfer/[id]", params: { id: "new", ...transferParams.current, from: pair.from, to: pair.to, stacked: "1" } });
+  }, []));
   // The amount is the keypad's and every other field is a sheet of its own, so the only keyboard this
   // sheet ever shows is the note's. One left up by a sheet closed while it was typing (the place
   // search) is put away the moment this sheet is back in front.
@@ -592,7 +611,18 @@ export default function TransactionSheet() {
     setDone(true);
     return true;
   };
-  const commit = () => { if (persist()) router.back(); };
+  // Saved: the button itself turns into a tick, the phone taps once (a warning tap instead when this
+  // entry is the one that took a budget over), and the sheet closes a beat later — the button that
+  // was pressed answers, rather than anything popping up.
+  const [saved, setSaved] = useState(false);
+  const commit = () => {
+    const before = overBudgetIds();
+    if (!persist()) return;
+    const over = newlyOver(before, overBudgetIds());
+    void Haptics.notificationAsync(over ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success);
+    setSaved(true);
+    setTimeout(() => router.back(), SAVED_HOLD_MS);
+  };
   // Split held: the split screen's "Later" without opening it — the dinner paid in a hurry is saved
   // as it stands, marked for the To split queue, and the sheet closes.
   const splitLater = () => {
@@ -643,7 +673,11 @@ export default function TransactionSheet() {
     closePhotoViewer();
   }, [saveSoon]); // eslint-disable-line react-hooks/exhaustive-deps
   // Closing with an amount typed (swipe, tap outside, back) asks first; the sheet stays until answered.
-  usePreventRemove(isNew && !done && !stacked && !!expr, ({ data }) => {
+  // Only once something was actually changed here (2026-12-03): a sheet opened already filled in — a
+  // duplicate, a receipt, a Shortcut — and closed untouched just closes. A category the app offered
+  // from the location, or a place it found, is not a change of yours.
+  const touched = useDirty([expr, suggested ? null : categoryId, tagIds, date, note, accountId, debtId, parts]);
+  usePreventRemove(isNew && !done && !stacked && !!expr && touched, ({ data }) => {
     Alert.alert(t("transaction.entry.unsaved.title"), valid ? `${formatMinor(toMinor(value!, currency), currency)} ${currency}${category ? ` · ${catName(category)}` : ""}` : t("transaction.entry.unsaved.incomplete"), [
       { text: t("transaction.entry.unsaved.discard"), style: "destructive", onPress: () => { setDone(true); navigation.dispatch(data.action); } },
       { text: t("transaction.entry.unsaved.keep"), style: "cancel" },
@@ -724,11 +758,11 @@ export default function TransactionSheet() {
         // A new entry names no side: the account it was being typed on is a default, not a choice
         // about where the money left, so the transfer sheet asks for both accounts.
         : { date, ...(note.trim() ? { note: note.trim() } : {}) };
-      const go = () => { setStacked(true); router.push({ pathname: "/transfer/[id]", params: { id: "new", ...params, amount: value !== null ? String(value) : "", stacked: "1" } }); };
-      Alert.alert(t("transaction.entry.makeTransfer.title"), existing ? t("transaction.entry.makeTransfer.convert") : value !== null ? t("transaction.entry.makeTransfer.moved", { amount: formatMinor(toMinor(value, currency), currency), currency }) : t("transaction.entry.makeTransfer.empty"), [
-        { text: t("common.cancel"), style: "cancel" },
-        { text: t("transaction.entry.makeTransfer.action"), onPress: go },
-      ]);
+      // One sheet at a time (2026-12-03): the accounts are chosen first, on their own, and only then
+      // does the transfer sheet open with both in place. Cancelling the picker leaves this sheet as it was.
+      transferParams.current = { ...params, amount: value !== null ? String(value) : "" };
+      const side = (params as { from?: string; to?: string });
+      router.push({ pathname: "/pick/transfer", params: { key: keys.pair, ...(side.from ? { from: side.from } : {}), ...(side.to ? { to: side.to } : {}), focus: side.from ? "to" : "from" } });
       return;
     }
     if (!expr) { setDefaultMode(k); return; }
@@ -748,14 +782,16 @@ export default function TransactionSheet() {
     void ensureLocationPermission().then((ok) => { if (ok) setLocationEnabled(true); pickLocation(); });
   };
 
+  const priv = usePrivate();
   const signColor = kind === "expense" ? C.label : C.green;
   // The field is the answer, never the keystrokes: the sum itself goes on the line below (CalcLine).
   const shown = value !== null ? formatMinor(toMinor(value, currency), currency) : "0";
   // The field always prints the decimals, so a number typed without a point ("20", shown 20,00) is
-  // still being typed in its whole units: the next digit makes it 200,00, and the caret says so.
+  // still being typed in its whole units: the next digit makes it 200,00. The decimals are drawn faint
+  // until then, so the number reads as unfinished without a caret wedged into it (a blinking bar
+  // between "17" and ",00" left a gap that read as "17 ,00", 2026-12-03).
   const typingWhole = caret.whole || !(expr.split(/[+−×÷]/).pop() ?? "").includes(".");
   const decimalAt = typingWhole ? shown.lastIndexOf(numberFormat().decimal) : -1;
-  const caretMark = <Caret pulse={caret.pulse} color={C.tint as unknown as string} />;
   // A split is several entries with a category each, so Debt is only offered for a single one.
   const openCategory = () => router.push({ pathname: "/pick/category", params: { key: keys.cat, kind: kind === "income" ? "income" : "expense", selected: debtId ? `debt:${debtId}` : categoryId ?? "", ...(parts.length ? {} : { debts: "1" }), ...shopParams(payee, note.trim() || bankNote, existing?.id) } });
   const catIcon = category ? iconFor(category.name, { icon: category.icon, color: category.color }) : null;
@@ -765,14 +801,23 @@ export default function TransactionSheet() {
   // parts are carved off, since a split is several entries and a transfer is one movement.
   const kinds: Kind[] = ["expense", "income", ...(accounts.length > 1 && !existing?.transfer_id && !parts.length ? ["transfer" as const] : [])];
   const kindLabel = (k: Kind) => t(`transaction.entry.kind.${k}`);
-  const openKind = () => ActionSheetIOS.showActionSheetWithOptions(
-    { options: [...kinds.map(kindLabel), t("common.cancel")], cancelButtonIndex: kinds.length },
-    (i) => { if (i < kinds.length && kinds[i] !== kind) changeKind(kinds[i]!); });
+  // Expense, income, transfer: always in view, one tap each, over the chips at the foot of the sheet
+  // where the thumb already is (2026-12-03: at the top it was a reach).
+  const kindSwitch = kinds.length > 1 ? (
+    <View style={styles.kindSwitch}>
+      <Segmented value={kind} onChange={(k) => { if (k !== kind) changeKind(k); }}
+        options={kinds.map((k) => ({ value: k, label: kindLabel(k), icon: KIND_ICON[k], iconColor: k === "income" ? C.green : k === "expense" ? C.red : C.secondary }))} />
+    </View>
+  ) : null;
   // Save stays on screen however short the screen (lib/sheetFit.ts): the chip grid lies flat first
   // (icons beside the labels, 28 pt), then the keypad's rows shrink.
   const { onLayout: fitSheet, tight: flatChips, keyHeight } = useSheetFit(FLAT_SAVES, noteOpen);
-  const balanceToggle = (start?: boolean) => (
-    <BalanceToggle start={start} balance={balance} after={valid && after !== balance ? after : null} currency={currency}
+  // Only a change is shown: the balance before → after, once there is an amount that moves it. A
+  // saved entry opened again, untouched, shows no balance at all — today's balance says nothing about
+  // a payment from last week, and it was the number people read as this entry's.
+  // Private mode never shows a balance, not even behind a tap (lib/privacy.ts).
+  const balanceToggle = () => !valid || after === balance || priv ? null : (
+    <BalanceToggle balance={balance} after={after} currency={currency}
       afterColor={(after < 0 ? C.red : kind === "income" ? C.green : C.label) as unknown as string} />
   );
   return (
@@ -785,11 +830,19 @@ export default function TransactionSheet() {
           {existing ? <Tap onPress={del} hitSlop={10} style={styles.trash} accessibilityRole="button" accessibilityLabel={t("transaction.entry.deleteA11y")}><SymbolView name="trash" size={16} tintColor={C.red} /></Tap> : null}
           <Tap onPress={copyAmount} disabled={value === null} style={styles.amountRow} accessibilityRole="button"
             accessibilityLabel={t("transaction.entry.amountA11y", { amount: `${expr ? signChar : ""}${shown}`, currency })}>
-            <Text style={[styles.amount, { color: expr ? signColor : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{expr ? signChar : ""}{decimalAt > 0 ? <>{shown.slice(0, decimalAt)}{caretMark}{shown.slice(decimalAt)}</> : <>{shown}{caretMark}</>}</Text>
+            <Text style={[styles.amount, { color: expr ? signColor : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{expr ? signChar : ""}{decimalAt > 0 && expr ? <>{shown.slice(0, decimalAt)}<Text style={{ color: C.tertiary }}>{shown.slice(decimalAt)}</Text></> : shown}</Text>
             <Text style={styles.currency}>{currency}</Text>
           </Tap>
           {/* Only while there is a sum to show: kept as an empty line, it pushed the amount off the middle. */}
-          {copied ? <Text style={[styles.result, { color: C.tint }]}>{t("transaction.entry.copied")}</Text> : /[+−×÷]/.test(expr.replace(/^−/, "")) ? <CalcLine expr={expr} style={styles.result} /> : null}
+          {/* Its line is always kept, so a sum or "Copied" appearing fades in where it is rather than
+              pushing everything under it down (2026-12-03: the sheet jumped as you typed). */}
+          <View style={styles.resultSlot}>
+            {copied ? <Animated.Text entering={FadeIn.duration(150)} style={[styles.result, { color: C.tint }]}>{t("transaction.entry.copied")}</Animated.Text>
+              : /[+−×÷]/.test(expr.replace(/^−/, "")) ? <Animated.View entering={FadeIn.duration(150)}><CalcLine signed expr={expr} style={styles.result} /></Animated.View>
+              // Otherwise the account's balance before → after, right under the amount that moves it
+              // (2026-12-03: under the account pill it left an empty line below the place).
+              : balanceToggle()}
+          </View>
           <View style={styles.details}>
             {/* The note is the entry's title, so the line shows it whole where it fits and ends in an
                 ellipsis where it does not — four lines is as much as the sheet can spare. With no note
@@ -886,31 +939,25 @@ export default function TransactionSheet() {
               </View>
             ) : null}
           </View>
-          {/* The balance first, a size up, so it reads apart from the place and the note above it; then
-              one row of pills: the account (gone with one account, there is nothing to choose) and what
-              kind of entry this is, which used to take a row of its own over the keypad. */}
+          {/* The account, gone with one account: there is nothing to choose. */}
+          {!oneAccount ? (
           <View style={styles.accountRow}>
-            {balanceToggle(true)}
             <View style={styles.pillRow}>
-              {!oneAccount ? (
+              {(
                 <Tap onPress={() => router.push({ pathname: "/pick/account", params: { key: keys.acc, selected: accountId } })} style={[styles.accountPill, { flexShrink: 1 }]} accessibilityRole="button" accessibilityLabel={t("transaction.entry.accountA11y", { name: acctName(account) ?? t("transaction.entry.accountNone") })}>
                 <View style={[styles.accountIcon, { backgroundColor: account?.color ?? (C.tint as unknown as string) }]}><SymbolView name={accountIcon(account?.type ?? "bank")} size={14} tintColor={account?.color ? "white" : C.onTint} /></View>
                 {/* One line that shrinks to fit: unclipped, a long name ran under the balance. */}
                 <ButtonText fit={1} style={styles.accountText} maxFontSizeMultiplier={1.3}>{acctName(account) ?? t("transaction.entry.chooseAccount")}</ButtonText>
                 <SymbolView name="chevron.down" size={12} tintColor={C.tertiary} />
               </Tap>
-              ) : null}
-              <Tap onPress={openKind} disabled={kinds.length < 2} style={styles.accountPill} accessibilityRole="button" accessibilityLabel={t("transaction.entry.kindA11y", { kind: kindLabel(kind) })}>
-                <SymbolView name={kind === "income" ? "arrow.down.left" : "arrow.up.right"} size={14}
-                  tintColor={(kind === "income" ? C.green : C.red) as unknown as string} />
-                <ButtonText fit={1} style={[styles.accountText, kind === "income" && { color: C.green }]} maxFontSizeMultiplier={1.3}>{kindLabel(kind)}</ButtonText>
-                {kinds.length > 1 ? <SymbolView name="chevron.down" size={12} tintColor={C.tertiary} /> : null}
-              </Tap>
+              )}
             </View>
           </View>
+          ) : null}
         </View>
       }
       bottom={noteOpen ? (
+        <View>
         <View style={styles.noteBox}>
           {/* Multiline, so Return writes a line instead of closing the field: Done closes it. The box
               grows with the note up to eight lines or so and scrolls beyond that, with the line that
@@ -920,13 +967,15 @@ export default function TransactionSheet() {
             onBlur={() => setNoteOpen(false)} accessibilityLabel={t("transaction.entry.notePlaceholder")} />
           <Tap onPress={() => setNoteOpen(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("common.done")}><ButtonText style={styles.noteDone} maxFontSizeMultiplier={1.3}>{t("common.done")}</ButtonText></Tap>
         </View>
+        </View>
       ) : (
-        <>
+        <View style={styles.pad}>
           {/* Two rows, always, and every chip in its own fixed place (ChipGrid): the third row a long
               language or a big text size used to wrap onto pushed the keypad down, and a chip that moved
               with every label could not be found by feel. The last cell is the one action on the amount
               rather than an attribute of it: Return on a new entry (the amount came back on an earlier
               expense, packages/core/returns.ts), Duplicate on a saved one. */}
+          {kindSwitch}
           <ChipGrid flat={flatChips}>
             <Chip cell icon="calendar" label={dayChipLabel(date)} active={date.slice(0, 10) !== todayLocal()} onPress={() => router.push({ pathname: "/pick/date", params: { key: keys.date, selected: date.slice(0, 10) } })} />
             <Chip cell icon="clock" label={timeLabel(date)} onPress={() => router.push({ pathname: "/pick/time", params: { key: keys.time, selected: timeLabel(date) } })} />
@@ -946,12 +995,15 @@ export default function TransactionSheet() {
               : { label: category ? catName(category) : t("keypad.category"), a11y: category ? t("keypad.categoryA11y", { name: catName(category) }) : t("keypad.categoryNone"), icon: catIcon ? (catIcon.icon as SFSymbol) : "folder.badge.plus", color: catIcon?.color, active: !!category, onPress: openCategory }}
             extra2={{ a11y: tags.length ? t("keypad.tagsA11y", { names: tags.map((tag) => tag.name).join(", ") }) : t("keypad.tags"), icon: "number", badge: tags.length || undefined, active: tags.length > 0, onPress: () => router.push({ pathname: "/pick/tags", params: { key: keys.tags, selected: tagIds.join(","), category: categoryId ?? "" } }) }} />
           <ConfirmBar amount={`${value !== null ? signChar + formatMinor(toMinor(value, currency), currency) : formatMinor(0, currency)} ${currency}`}
-            label={valid ? (existing ? t("transaction.entry.tapToSave") : t("transaction.entry.tapToAdd")) : t("transaction.entry.enterAmount")} onPress={commit} disabled={!valid} color={pending ? (C.orange as unknown as string) : kind === "income" ? (C.green as unknown as string) : undefined} />
-        </>
+            label={valid ? (existing ? t("transaction.entry.tapToSave") : t("transaction.entry.tapToAdd")) : t("transaction.entry.enterAmount")} onPress={commit} disabled={!valid || saved} saved={saved} color={pending ? (C.orange as unknown as string) : kind === "income" ? (C.green as unknown as string) : undefined} />
+        </View>
       )}
     />
   );
 }
+
+/** How long the tick shows on the Save button before the sheet closes. */
+const SAVED_HOLD_MS = 280;
 
 /**
  * The balance as plain text, on the right of the account pill (or of the place line, with one
@@ -962,10 +1014,11 @@ export default function TransactionSheet() {
  * The switch keeps its own state, so showing it re-renders this row and not the whole sheet. The
  * numbers shrink to fit the line rather than wrap. `start` lines them up on the left, under the account pill.
  */
-function BalanceToggle({ start, balance, after, afterColor, currency }: { start?: boolean; balance: number; after: number | null; afterColor: string; currency: string }) {
+function BalanceToggle({ balance, after, afterColor, currency }: { balance: number; after: number | null; afterColor: string; currency: string }) {
   const [shown, setShown] = useState(getShowBalance);
   return (
-      <Tap onPress={() => setShown((v) => !v)} hitSlop={10} style={[styles.balance, start && styles.balanceStart]} accessibilityRole="button"
+    <Animated.View entering={FadeIn.duration(180)} style={styles.balanceCenter}>
+      <Tap onPress={() => setShown((v) => !v)} hitSlop={10} style={styles.balance} accessibilityRole="button"
         accessibilityHint={shown ? t("transaction.entry.hideBalance") : t("transaction.entry.showBalance")}
         accessibilityLabel={!shown ? t("transaction.entry.balance") : after !== null ? t("transaction.entry.balanceAfterA11y", { balance: formatMinor(balance, currency), after: formatMinor(after, currency), currency }) : t("transaction.entry.balanceA11y", { balance: formatMinor(balance, currency), currency })}>
         <SymbolView name={shown ? "eye" : "eye.slash"} size={14} tintColor={C.tertiary} />
@@ -976,12 +1029,17 @@ function BalanceToggle({ start, balance, after, afterColor, currency }: { start?
           {` ${currency}`}
         </ButtonText>
       </Tap>
+    </Animated.View>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  top: { paddingHorizontal: S.md, paddingTop: S.lg, paddingBottom: S.xs, gap: 4 },
-  amountRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 8, maxWidth: "100%" },
+  kindSwitch: { alignSelf: "stretch", paddingHorizontal: S.lg },
+  pad: { gap: S.md },
+  // Room under the grabber, and between the amount and the lines under it: the hero reads on its own.
+  top: { paddingHorizontal: S.md, paddingTop: S.xl, paddingBottom: S.xs, gap: S.xs },
+  amountRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: S.sm, maxWidth: "100%" },
+  resultSlot: { minHeight: 24, justifyContent: "center" },
   amount: { fontFamily: Fonts.rounded, fontSize: 54, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
   currency: { fontFamily: Fonts.rounded, fontSize: 22, color: C.secondary, fontWeight: "600" },
   result: { fontSize: 15, color: C.secondary, fontVariant: ["tabular-nums"], minHeight: 20, textAlign: "center" },
@@ -1002,8 +1060,8 @@ const styles = themed(() => StyleSheet.create({
   accountIcon: { width: 26, height: 26, borderRadius: R.sm, alignItems: "center", justifyContent: "center" },
   accountText: { fontSize: 15, color: C.label, flexShrink: 1 },
   accountBal: { ...Type.body, color: C.secondary, fontVariant: ["tabular-nums"], flexShrink: 1 },
-  balance: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6, minHeight: 24, minWidth: 90 },
-  balanceStart: { flex: 0, alignSelf: "stretch", justifyContent: "flex-start" },
+  balance: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 24 },
+  balanceCenter: { alignSelf: "center", maxWidth: "100%" },
   trash: { position: "absolute", top: 8, right: S.md, width: 34, height: 34, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center", zIndex: 1 },
   noteBox: { flexDirection: "row", alignItems: "flex-end", gap: S.md, marginHorizontal: S.md, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: S.md, paddingVertical: 8, minHeight: 50 },
   noteInput: { flex: 1, fontSize: 17, color: C.label, minHeight: 34, maxHeight: 176, paddingTop: 7, paddingBottom: 7 },

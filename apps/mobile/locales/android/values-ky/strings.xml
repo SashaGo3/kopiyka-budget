@@ -148,6 +148,7 @@
   <string name="native_watch_category_title">Категория</string>
   <string name="native_watch_decimalPoint">Ондук чекит</string>
   <string name="native_watch_deleteDigit">Акыркы цифраны өчүр</string>
+  <string name="native_watch_expense">Чыгаша</string>
   <string name="native_watch_hintNext">Кийинки: категорияны танда</string>
   <string name="native_watch_hintType">Төмөндөгү клавиатурадан сумманы жаз</string>
   <string name="native_watch_history_a11yAt">%1$s саатта</string>
@@ -165,8 +166,22 @@
   <string name="native_watch_history_place">Жайы</string>
   <string name="native_watch_history_transferOnPhone">Которууларды iPhone-дон өзгөрт.</string>
   <string name="native_watch_history_waiting">iPhone күтүлүүдө</string>
+  <string name="native_watch_income">Киреше</string>
   <string name="native_watch_intent_description">Сааттагы Копийканы ачып, сумманы киргизүүгө даярдайт.</string>
   <string name="native_watch_intent_title">Чыгаша кошуу</string>
+  <string name="native_watch_kindHint">Чыгаша менен кирешенин ортосунда которот</string>
+  <string name="native_watch_pending_asIs">Категориясыз</string>
+  <string name="native_watch_pending_before">Мурун бул жерде</string>
+  <plurals name="native_watch_pending_count">
+    <item quantity="one">%1$d текшерүүгө</item>
+    <item quantity="other">%1$d текшерүүгө</item>
+  </plurals>
+  <string name="native_watch_pending_empty">Баары текшерилди</string>
+  <string name="native_watch_pending_keep">Ырастатуу</string>
+  <string name="native_watch_pending_later">Кийин</string>
+  <string name="native_watch_pending_other">Башка категория</string>
+  <string name="native_watch_pending_progress">%1$s / %2$s</string>
+  <string name="native_watch_pending_start">Текшерүү</string>
   <string name="native_watch_status_connected">iPhone туташтырылды</string>
   <string name="native_watch_status_connectedDetail">Жазуулар дароо iPhone-го сакталат</string>
   <string name="native_watch_status_data">iPhone маалыматтары</string>

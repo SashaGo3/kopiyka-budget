@@ -3,6 +3,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { StyleSheet, Text, View } from "react-native";
 import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import { SymbolView } from "expo-symbols";
+import Reanimated, { FadeIn } from "react-native-reanimated";
 import { router, useLocalSearchParams } from "expo-router";
 import { DEFAULT_ACCOUNT_GROUP, accountBalanceMinor, accountNumbers, createAccount, depositOf, numberFormat, depositToStore, formatMinor, getRow, remove, save, toMinor, fromMinor, type Account, type AccountType } from "@kopiyka/core";
 import { humanDayTime } from "@/lib/dates";
@@ -13,6 +14,7 @@ import { Chip, SheetFrame, Subtle, Tap, Title, ChipRow, DeleteRow, accountIcon }
 import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { currencyName } from "@/lib/currencies";
 import { getCurrentAccount, setCurrentAccount } from "@/lib/settings";
+import { getBaseCurrency } from "@/lib/rates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
@@ -38,7 +40,8 @@ export default function AccountEdit() {
   // back as stored, so it keeps following the language (DATA.md rule 17).
   const shownName = existing ? acctName(existing) : null;
   const [name, setName] = useState(shownName ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "PLN");
+  // A new account starts in the currency everything else is counted in, not a fixed one.
+  const [currency, setCurrency] = useState(existing?.currency ?? getBaseCurrency());
   const [type, setType] = useState<AccountType>(existing?.type ?? ((TYPES as string[]).includes(typeParam ?? "") ? typeParam as AccountType : "bank"));
   const terms = depositOf(existing);
   const [rate, setRate] = useState<number | null>(terms?.rate_pct ?? null);
@@ -64,6 +67,10 @@ export default function AccountEdit() {
   usePickResult<string>(keys.group, useCallback((v: string) => setGroup(v), []));
   const [inNet, setInNet] = useState(existing ? existing.include_in_net_worth === 1 : true);
   const [current, setCurrent] = useState(!!existing && getCurrentAccount() === existing.id);
+  // Adding an account asks three things: its name (the title), its currency and its type, and the
+  // balance on the keypad. Everything else is rarely needed on day one and waits under More
+  // (2026-12-03, progressive disclosure); it opens by itself on an account where any of it was set.
+  const [more, setMore] = useState(() => !!existing && (accountNumbers(existing).length > 0 || existing.include_in_net_worth !== 1 || getCurrentAccount() === existing.id || (!!existing.group_name && existing.group_name !== DEFAULT_ACCOUNT_GROUP)));
   // Closing with changes asks first (lib/discard.ts); saving, deleting and converting leave through `leave`.
   const exit = useDiscardGuard(useDirty([name, currency, type, group, amount, inNet, current, numbers, rate, ends]));
   const leave = useCallback(() => exit(() => router.back()), [exit]);
@@ -135,7 +142,11 @@ export default function AccountEdit() {
           {/* Tight (a short screen): Archive and Delete leave the foot of the sheet for this corner, as
               the entry sheet keeps Delete, so Save is never pushed off screen. */}
           {existing && sheetFit.tight ? <Tap onPress={moreActions} hitSlop={10} style={styles.corner} accessibilityRole="button" accessibilityLabel={t("account.moreA11y")}><SymbolView name="archivebox" size={16} tintColor={C.red} /></Tap> : null}
-          <Title>{name || (existing ? t("account.editTitle") : t("account.newTitle"))}</Title>
+          {/* The name is the title, and tapping it names the account: one place, not a chip below. */}
+          <Tap onPress={pickName} style={styles.nameRow} accessibilityRole="button" accessibilityLabel={name ? t("account.renameA11y", { name }) : t("account.namePlaceholder")}>
+            {name ? <Title>{name}</Title> : <Title style={{ color: C.tertiary }}>{t("account.namePlaceholder")}</Title>}
+            <SymbolView name="pencil" size={15} tintColor={C.tertiary} />
+          </Tap>
           <Text style={styles.balanceLabel}>{existing ? t("account.balanceNow") : t("account.openingBalance")}</Text>
           <Text style={[styles.balance, untouched && { color: C.tint }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={existing ? t("account.balanceA11y", { amount: shown }) : t("account.openingA11y", { amount: shown })}>{shown}</Text>
           <CalcLine expr={amount} style={{ textAlign: "left" }} />
@@ -149,19 +160,11 @@ export default function AccountEdit() {
       bottom={
         <>
           <ChipRow>
-            <Chip icon="coloncurrencysign.circle" label={`${currency} · ${currencyName(currency)}`} active onPress={() => router.push({ pathname: "/pick/currency", params: { key: keys.currency, selected: currency } })} />
+            <Chip compact icon="coloncurrencysign.circle" label={`${currency} · ${currencyName(currency)}`} active onPress={() => router.push({ pathname: "/pick/currency", params: { key: keys.currency, selected: currency } })} />
             {/* One chip for the type, opening a picker, rather than six side by side: one answer, one place. */}
-            <Chip icon={accountIcon(type)} label={typeLabel(type)} active onPress={() => router.push({ pathname: "/pick/option", params: { key: keys.type, title: t("account.typeTitle"), selected: type,
+            <Chip compact icon={accountIcon(type)} label={typeLabel(type)} active onPress={() => router.push({ pathname: "/pick/option", params: { key: keys.type, title: t("account.typeTitle"), selected: type,
               options: JSON.stringify(TYPES.map((v) => ({ value: v, label: typeLabel(v), icon: accountIcon(v), color: null }))) } })} />
-            <Chip label={inNet ? t("account.inNetWorth") : t("account.excluded")} icon={inNet ? "checkmark.circle" : "circle"} onPress={() => setInNet((v) => !v)} />
-            <Chip label={t("account.current")} icon={current ? "star.fill" : "star"} active={current} onPress={() => setCurrent((v) => !v)} />
-          </ChipRow>
-          {current && !sheetFit.tight ? <Subtle style={{ paddingHorizontal: S.xl }}>{t("account.currentHint")}</Subtle> : null}
-          <ChipRow>
-            <Chip icon="textformat" label={name || t("account.name")} active={!!name} onPress={pickName} />
-            <Chip icon="folder" label={groupName(group)} active onPress={() => router.push({ pathname: "/pick/group", params: { key: keys.group, selected: group } })} />
-            <Chip icon="number" label={numbers.length ? numbers.map((n) => `••${n}`).join(" ") : t("account.numbers.chip")} active={numbers.length > 0}
-              onPress={() => router.push({ pathname: "/pick/text", params: { key: keys.numbers, title: t("account.numbers.title"), value: numbers.join(", ") } })} />
+            {more ? null : <Chip compact icon="ellipsis" label={t("account.more")} onPress={() => setMore(true)} a11yLabel={t("account.moreOptionsA11y")} />}
           </ChipRow>
           {type === "deposit" ? (
             <ChipRow>
@@ -171,6 +174,18 @@ export default function AccountEdit() {
                 onPress={() => router.push({ pathname: "/pick/date", params: { key: keys.ends, ...(ends ? { selected: ends } : {}) } })} />
             </ChipRow>
           ) : null}
+          {more ? (
+          <Reanimated.View entering={FadeIn.duration(200)}>
+          <ChipRow>
+            <Chip label={inNet ? t("account.inNetWorth") : t("account.excluded")} icon={inNet ? "checkmark.circle" : "circle"} onPress={() => setInNet((v) => !v)} />
+            <Chip label={t("account.current")} icon={current ? "star.fill" : "star"} active={current} onPress={() => setCurrent((v) => !v)} />
+            <Chip icon="folder" label={groupName(group)} active onPress={() => router.push({ pathname: "/pick/group", params: { key: keys.group, selected: group } })} />
+            <Chip icon="number" label={numbers.length ? numbers.map((n) => `••${n}`).join(" ") : t("account.numbers.chip")} active={numbers.length > 0}
+              onPress={() => router.push({ pathname: "/pick/text", params: { key: keys.numbers, title: t("account.numbers.title"), value: numbers.join(", ") } })} />
+          </ChipRow>
+          </Reanimated.View>
+          ) : null}
+          {more && current && !sheetFit.tight ? <Subtle style={{ paddingHorizontal: S.xl }}>{t("account.currentHint")}</Subtle> : null}
           <Keypad keyHeight={sheetFit.keyHeight} value={amount} onChange={onKeypad} onToggleSign={toggleSign} />
           {/* Nameless is not a dead end: the bar opens the name field instead of sitting there greyed out. */}
           <ConfirmBar amount={shown} label={valid ? (existing ? (changed ? t("account.confirm.setBalance") : t("account.confirm.save")) : t("account.confirm.add")) : t("account.confirm.name")} onPress={valid ? commit : pickName} />
@@ -198,6 +213,7 @@ const ACCOUNT_SPARE = 140;
 const styles = themed(() => StyleSheet.create({
   corner: { position: "absolute", top: S.md, right: S.md, width: 34, height: 34, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center", zIndex: 1 },
   top: { paddingHorizontal: S.xl, paddingTop: S.xl, paddingBottom: S.md, gap: 4 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: S.sm, alignSelf: "flex-start", minHeight: 44, paddingRight: S.xxl },
   balanceLabel: { fontSize: 13, color: C.secondary, marginTop: S.sm },
   balance: { fontFamily: Fonts.rounded, fontSize: 34, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
 }));

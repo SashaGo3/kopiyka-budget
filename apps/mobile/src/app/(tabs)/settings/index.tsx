@@ -1,37 +1,40 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTabBarScroll } from "@/kit/tabBarMotion";
 import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { Linking, ScrollView, StyleSheet, Text } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { Stack, router, useFocusEffect } from "expo-router";
-import { HOME_RADIUS_M, debtTotals, formatMinor, listDebts, listRows } from "@kopiyka/core";
+import { debtTotals, formatMinor, listDebts, listRows } from "@kopiyka/core";
 import { useQuery , notifyChange } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { Card, Row, SectionHeader, ToggleRow } from "@/components/ui";
 import { getPeriodStartDay, setPeriodStartDay } from "@/lib/period";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, Type, themed } from "@/constants/theme";
 import { APP_MARKETING_VERSION, APP_VERSION, privacyPolicyUrl, termsUrl } from "@/constants/app";
 import { releasesToRead } from "@/lib/whatsNew";
 import { AUTOMATION_MIN_IOS, AUTOMATION_SUPPORTED } from "@/constants/features";
 import { lastBackupLine, useBackupState } from "@/lib/backup";
-import { getHideIncome, getHomeLocation, getLocationEnabled, getLocationIgnoreIds, getShowBalance, setHideIncome, setHomeLocation, setLocationEnabled, setLocationIgnoreIds, setShowBalance } from "@/lib/settings";
-import { catNameById } from "@/lib/names";
-import { ensureLocationPermission, locationStatus, placeName, preciseLocation } from "@/lib/location";
+import { getLocationEnabled, getShowBalance, setShowBalance } from "@/lib/settings";
+import { locationStatus } from "@/lib/location";
 import { tripLine, tripLook, useActiveTrip, useTripStats } from "@/lib/travel";
 import { dayMonth, humanDayTime } from "@/lib/dates";
 import { appearanceName, themeName } from "@/components/ThemePicker";
 import { useAppearance, useTheme } from "@/lib/theme";
+import { setPrivate, usePrivate } from "@/lib/privacy";
 import { LANGUAGES, deviceLanguage, getLanguage, isFollowingDevice, setLanguage, t, type LanguageCode } from "@/i18n";
 
 /** "22nd" / "22-го": a day of the month, as in "starts on the …". */
 const ordinal = (day: number) => t("settings.startDay.ordinal", { day });
 
 export default function SettingsScreen() {
+  const onTabScroll = useTabBarScroll();
   usePerfScreen("settings"); usePerfJank("settings");
   const appearance = useAppearance();
+  const priv = usePrivate();
   // Only the name: the screen's colours follow a switch natively (src/lib/theme.ts), its words do not.
   const theme = useTheme();
   const backup = useBackupState();
-  const prefs = useQuery(() => ({ startDay: getPeriodStartDay(), location: getLocationEnabled(), home: getHomeLocation(), ignore: getLocationIgnoreIds(), hideIncome: getHideIncome(), showBalance: getShowBalance() }));
+  const prefs = useQuery(() => ({ startDay: getPeriodStartDay(), location: getLocationEnabled(), showBalance: getShowBalance() }));
   const counts = useQuery((db) => {
     const openDebts = listDebts(db, { settled: false });
     const debtCurrencies = new Set(openDebts.map((d) => d.currency));
@@ -77,8 +80,8 @@ export default function SettingsScreen() {
   const pickLanguage = () => router.push({ pathname: "/pick/option", params: {
     key: langKey, title: t("common.language.title"), selected: isFollowingDevice() ? "system" : getLanguage(),
     options: JSON.stringify([
-      { value: "system", label: t("common.language.system"), subtitle: ownName(deviceLanguage()) },
-      ...LANGUAGES.map((l) => ({ value: l.code, label: l.name, subtitle: l.code === getLanguage() ? undefined : l.english })),
+      { value: "system", label: t("common.language.system"), subtitle: ownName(deviceLanguage()), emoji: "📱" },
+      ...LANGUAGES.map((l) => ({ value: l.code, label: l.name, subtitle: l.code === getLanguage() ? undefined : l.english, emoji: l.flag })),
     ]) } });
   const languageLine = isFollowingDevice() ? t("common.language.systemNow", { name: ownName(getLanguage()) }) : ownName(getLanguage());
   const trip = useActiveTrip();
@@ -89,35 +92,6 @@ export default function SettingsScreen() {
   const refreshPerm = useCallback(() => { void locationStatus().then((loc) => setPerm({ loc })); }, []);
   useEffect(refreshPerm, [refreshPerm]);
   useFocusEffect(refreshPerm);
-  const toggleLocation = async (on: boolean) => {
-    if (on && perm.loc === "denied") { void Linking.openSettings(); return; }
-    if (on && !(await ensureLocationPermission())) { refreshPerm(); return; }
-    setLocationEnabled(on);
-    refreshPerm();
-  };
-  // Never suggest: categories paid beside other places (parking, fuel) that must not become "what is here".
-  const ignoreKey = useMemo(() => newPickKey("locignore"), []);
-  usePickResult<string[]>(ignoreKey, useCallback((ids: string[]) => setLocationIgnoreIds(ids.filter((id) => id !== "none")), []));
-  const pickIgnore = () => router.push({ pathname: "/pick/categories", params: { key: ignoreKey, title: t("settings.locationIgnore.title"), selected: prefs.ignore.join(",") } });
-  const ignoreNames = prefs.ignore.map((id) => catNameById(id)).filter((n): n is string => !!n);
-  // Home: where no category should be suggested (everything gets bought at home).
-  const [settingHome, setSettingHome] = useState(false);
-  const setHomeHere = async () => {
-    setSettingHome(true);
-    try {
-      const c = await preciseLocation();
-      if (!c) { Alert.alert(t("settings.home.noFixTitle"), t("settings.home.noFixMessage")); return; }
-      setHomeLocation({ ...c, place: await placeName(c) });
-    } finally { setSettingHome(false); }
-  };
-  const pickHome = () => {
-    const buttons = [
-      { text: prefs.home ? t("settings.home.useCurrentInstead") : t("settings.home.useCurrent"), onPress: () => void setHomeHere() },
-      ...(prefs.home ? [{ text: t("settings.home.forget"), style: "destructive" as const, onPress: () => setHomeLocation(null) }] : []),
-      { text: t("common.cancel"), style: "cancel" as const },
-    ];
-    Alert.alert(t("settings.home.title"), t("settings.home.explain", { radius: HOME_RADIUS_M }), buttons);
-  };
   // Development builds only: the screenshot dataset, built for today, replacing everything (lib/demo.ts).
   // Required here rather than imported, so a release build never bundles the dataset.
   const [loadingDemo, setLoadingDemo] = useState(false);
@@ -151,9 +125,9 @@ export default function SettingsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("settings.title"), headerLargeTitle: true }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 180 }}>
+      <ScrollView onScroll={onTabScroll} scrollEventThrottle={16} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 180 }}>
         <SectionHeader>{t("settings.section.tracking")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="creditcard" title={t("settings.accounts.title")} subtitle={t("settings.accounts.subtitle", { count: counts.accounts })} onPress={() => router.push("/settings/accounts")} />
           <Row icon="folder" iconColor="#FF9F0A" title={t("settings.categories.title")} subtitle={t("settings.categories.subtitle", { count: counts.categories })} onPress={() => router.push("/settings/categories")} style={styles.divider} />
           <Row icon="number" iconColor="#5E5CE6" title={t("settings.tags.title")} subtitle={t("settings.tags.subtitle", { count: counts.tags })} onPress={() => router.push("/settings/tags")} style={styles.divider} />
@@ -164,42 +138,28 @@ export default function SettingsScreen() {
             subtitle={tripSubtitle} />
         </Card>
         <SectionHeader>{t("settings.section.preferences")}</SectionHeader>
-        <Card>
-          <Row icon="globe" iconColor="#0A84FF" title={t("common.language.title")} subtitle={languageLine} onPress={pickLanguage} />
-          <Row icon="paintpalette" iconColor="#AF52DE" title={t("theme.title")} subtitle={appearance ? `${themeName(theme)} · ${appearanceName(appearance)}` : themeName(theme)} onPress={() => router.push("/settings/theme")} style={styles.divider} />
+        <Card raised>
+          <Row icon="paintpalette" iconColor="#AF52DE" title={t("theme.title")} subtitle={appearance ? `${themeName(theme)} · ${appearanceName(appearance)}` : themeName(theme)} onPress={() => router.push("/settings/theme")} />
+          <Row icon="globe" iconColor="#0A84FF" title={t("common.language.title")} subtitle={languageLine} onPress={pickLanguage} style={styles.divider} />
           <Row icon="calendar" iconColor="#FF9F0A" title={t("settings.startDay.title")} subtitle={startDaySubtitle} onPress={pickDay} style={styles.divider} />
-          <ToggleRow icon="eye.slash" iconColor="#8E8E93" title={t("settings.hideIncome.title")} subtitle={prefs.hideIncome ? t("settings.hideIncome.on") : t("settings.hideIncome.off")} value={prefs.hideIncome} onChange={setHideIncome} style={styles.divider} />
+          {/* Location has a screen of its own (settings/location): the switch, home, and what is never suggested. */}
+          <Row icon="location" iconColor="#34C759" title={t("settings.section.location")} onPress={() => router.push("/settings/location")} style={styles.divider}
+            subtitle={perm.loc === "denied" ? t("settings.location.denied") : prefs.location && perm.loc === "granted" ? t("settings.location.on") : t("settings.location.off")} />
           <ToggleRow icon="eye" iconColor="#0A84FF" title={t("settings.showBalance.title")} subtitle={prefs.showBalance ? t("settings.showBalance.on") : t("settings.showBalance.off")} value={prefs.showBalance} onChange={setShowBalance} style={styles.divider} />
+          {/* Private mode, for showing the app to someone: totals, balances and income become dots (lib/privacy.ts). */}
+          <ToggleRow icon="eye.slash" iconColor="#8E8E93" title={t("settings.private.title")} subtitle={priv ? t("settings.private.on") : t("settings.private.off")} value={priv} onChange={setPrivate} style={styles.divider} />
         </Card>
-        {/* Location on its own: the switch, and the one place it never suggests anything. */}
-        <SectionHeader>{t("settings.section.location")}</SectionHeader>
-        <Card>
-          <ToggleRow icon="location" iconColor="#34C759" title={t("settings.location.title")} subtitle={perm.loc === "denied" ? t("settings.location.denied") : t("settings.location.on")} value={prefs.location && perm.loc === "granted"} onChange={(v) => void toggleLocation(v)} />
-          {prefs.location && perm.loc === "granted" ? (
-            <Row icon="house" iconColor="#34C759" title={t("settings.home.title")} style={styles.divider} onPress={settingHome ? undefined : pickHome}
-              subtitle={settingHome ? t("settings.home.reading") : prefs.home ? t("settings.home.set", { place: prefs.home.place ?? `${prefs.home.lat.toFixed(4)}, ${prefs.home.lon.toFixed(4)}` }) : t("settings.home.unset")} />
-          ) : null}
-          {prefs.location && perm.loc === "granted" ? (
-            <Row icon="mappin.slash" iconColor="#34C759" title={t("settings.locationIgnore.title")} style={styles.divider} onPress={pickIgnore}
-              subtitle={ignoreNames.length ? ignoreNames.join(", ") : t("settings.locationIgnore.unset")} />
-          ) : null}
-        </Card>
-        <SectionHeader>{t("settings.section.backup")}</SectionHeader>
-        <Card>
+        {/* Backups and the bank automation: where the data goes and where it comes from. The automation's
+            own settings are one tap further, on its screen (settings/shortcut links to settings/automation). */}
+        <SectionHeader>{t("settings.section.dataAutomation")}</SectionHeader>
+        <Card raised>
           <Row icon="externaldrive" iconColor="#8E8E93" title={t("settings.data.title")} subtitle={backupLine} onPress={() => router.push("/settings/data")} />
-        </Card>
-        <SectionHeader>{t("settings.section.shortcuts")}</SectionHeader>
-        <Card>
-          <Row icon="bell.badge" iconColor="#FF9F0A" title={t("settings.shortcut.title")} badge={t("settings.shortcut.beta")}
+          <Row icon="bell.badge" iconColor="#FF9F0A" title={t("settings.shortcut.title")} badge={t("settings.shortcut.beta")} style={styles.divider}
             subtitle={AUTOMATION_SUPPORTED ? t("settings.shortcut.subtitle") : t("settings.shortcut.subtitleOld", { version: AUTOMATION_MIN_IOS })} onPress={() => router.push("/settings/shortcut")} />
-          {/* No count of unread notifications here: the log is one tap away for whoever wants to look,
-              and a warning on the settings screen for every odd bank message was nagging. */}
-          <Row icon="slider.horizontal.3" iconColor="#5E5CE6" title={t("settings.shortcut.settings")} subtitle={t("settings.shortcut.settingsSubtitle")}
-            onPress={() => router.push("/settings/automation")} style={styles.divider} />
         </Card>
         {/* Not a shortcut, so not in their card: the notes show themselves once after an update, and this is how you find them again. */}
         <SectionHeader>{t("settings.section.about")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="hand.raised" iconColor="#8E8E93" title={t("settings.about.privacy")} subtitle={t("settings.about.privacySubtitle")}
             onPress={() => { void Linking.openURL(privacyPolicyUrl()); }} />
           <Row icon="doc.text" iconColor="#8E8E93" title={t("settings.about.terms")} subtitle={t("settings.about.termsSubtitle")}
@@ -219,6 +179,6 @@ export default function SettingsScreen() {
 
 const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  foot: { color: C.tertiary, fontSize: 13, textAlign: "center", marginTop: S.xxl, paddingHorizontal: S.xl },
-  version: { color: C.tertiary, fontSize: 12, textAlign: "center", marginTop: S.sm, fontVariant: ["tabular-nums"] },
+  foot: { ...Type.footnote, color: C.tertiary, textAlign: "center", marginTop: S.xxl, paddingHorizontal: S.xl },
+  version: { ...Type.footnote, color: C.tertiary, textAlign: "center", marginTop: S.sm, fontVariant: ["tabular-nums"] },
 }));

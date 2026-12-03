@@ -4,7 +4,7 @@
  * corrupt the WAL — native/KPWrites.swift), so it sends the write here and waits for the answer.
  */
 import { AppState } from "react-native";
-import { approvePending, claimRecurring, convertWaitingCharges, createTransaction, endFinishedTrips, fillPending, getRow, listRows, pairTransferLeg, pairTransferLegs, payeeHistory, payeeOptions, photoInUse, remove, samePaymentSince, save, suggestCategoryAt, withTripTag, writeBankRef, type PairOutcome } from "@kopiyka/core";
+import { approvePending, claimRecurring, convertWaitingCharges, createTransaction, endFinishedTrips, fillPending, getRow, jsonIds, listRows, pairTransferLeg, pairTransferLegs, payeeHistory, payeeOptions, photoInUse, remove, samePaymentSince, save, suggestCategoryAt, withTripTag, writeBankRef, type PairOutcome } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, notifyChange } from "@/store";
 import { KPBridge, type NativeWrite } from "./bridge";
@@ -88,7 +88,10 @@ async function apply(w: NativeWrite): Promise<Record<string, unknown>> {
         const row = getRow(d, "transactions", String(w.id));
         if (!row || row.deleted) return;
         const cat = str(w.category_id);
-        if (cat && !row.transfer_id) save(d, "transactions", { ...row, category_id: cat, debt_id: null });
+        // A way it was filed before carries its tags too; whatever the row already has stays.
+        const add = Array.isArray(w.tag_ids) ? w.tag_ids.map(String) : [];
+        const tags = [...new Set([...jsonIds(row.tag_ids), ...add])];
+        if (cat && !row.transfer_id) save(d, "transactions", { ...row, category_id: cat, debt_id: null, ...(add.length ? { tag_ids: JSON.stringify(tags) } : {}) });
         approvePending(d, [row.id]);
       });
       return { pending: pendingCount() };

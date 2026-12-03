@@ -12,6 +12,7 @@
  * "Merging what other devices wrote" at the bottom of this file, and rule 12 in DATA.md.
  */
 import { useCallback, useState, useSyncExternalStore } from "react";
+import * as Haptics from "expo-haptics";
 import { AppState, InteractionManager } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import {
@@ -471,6 +472,7 @@ export function useCloudRefresh(): { refreshing: boolean; onRefresh: () => void 
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(() => {
     setRefreshing(true);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     refreshQueries();
     const started = Date.now();
     void pullFromCloud("pull to refresh").finally(() => {

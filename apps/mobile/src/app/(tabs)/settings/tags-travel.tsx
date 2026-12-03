@@ -19,7 +19,7 @@ export default function TravelTagsScreen() {
         <ScreenNote>{tr("settingsLists.tags.travelNote")}</ScreenNote>
         {travel.length === 0 ? <Empty title={tr("settingsLists.tags.emptyTitle")} hint={tr("settingsLists.tags.emptyHint")} /> : null}
         {travel.length ? (
-          <Card style={{ marginTop: S.lg }}>
+          <Card raised style={{ marginTop: S.lg }}>
             {travel.map((t, i) => (
               <Row key={t.id} icon={tripLook(t.trip).icon} iconColor={tripLook(t.trip).color} title={t.name}
                 subtitle={tr("settingsLists.tags.usesKind", { count: t.uses, kind: t.trip ?? "trip" })}

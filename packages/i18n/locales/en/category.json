@@ -137,5 +137,6 @@
       "title": "No categories to mark",
       "hint": "Importance is asked about expense categories that are not archived. Add some first."
     }
-  }
+  },
+  "section": {"matching": {"message": "Recognising payments", "note": "Section on the category sheet: shop type, location and description, what the app reads to file a payment here."}, "manage": {"message": "Manage", "note": "Section on the category and tag sheets: transactions, convert, archive."}}
 }

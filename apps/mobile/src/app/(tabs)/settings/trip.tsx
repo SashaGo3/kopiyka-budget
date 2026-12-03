@@ -82,7 +82,7 @@ export default function TripSettings() {
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingTop: S.md, paddingBottom: 120 }}>
         <TripCard budget={trip} />
         <SectionHeader>{t("travel.trip.budget")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="pencil" iconColor="#8E8E93" title={t("travel.trip.name")} subtitle={tripTitle}
             onPress={() => router.push({ pathname: "/pick/text", params: { key: keys.name, title: t("travel.trip.name"), value: s.name ?? "",
               suffix: nameDay(trip.starts), suffixLabel: t("travel.start.addDateLabel", { day: nameDay(trip.starts) }) } })} />
@@ -95,7 +95,7 @@ export default function TripSettings() {
             onPress={() => router.push({ pathname: "/pick/people", params: { key: keys.people, selected: budgetPeople(trip.people).join(",") } })} />
         </Card>
         <SectionHeader>{t("travel.trip.transactions")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="plus.circle" iconColor="#0A84FF" title={t("travel.trip.addPurchases")} subtitle={active ? t("travel.trip.addPurchasesHint", { kind }) : t("travel.trip.addPurchasesPast")} onPress={addPurchases} />
           <Row icon="rectangle.portrait.and.arrow.right" iconColor="#5E5CE6" title={t("travel.outside.title")} style={styles.divider}
             subtitle={outsideCount ? t("travel.trip.outsideCount", { count: outsideCount, amount: fmt(s.outside_minor) }) : t("travel.outside.everything")}
@@ -103,7 +103,7 @@ export default function TripSettings() {
         </Card>
         <Text style={styles.hint}>{t("travel.trip.outsideHint", { kind })}</Text>
         {active ? (
-          <Card style={{ marginTop: S.xl }}>
+          <Card raised style={{ marginTop: S.xl }}>
             <Row icon="stop.circle" iconColor="#FF3B30" title={t("travel.trip.end", { kind })} subtitle={t("travel.trip.endHint")} destructive onPress={end} />
           </Card>
         ) : (

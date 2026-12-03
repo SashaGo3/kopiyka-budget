@@ -32,15 +32,25 @@ export const RELEASES: Release[] = [
     added: [
       note("whatsNew.notes.v1_1_4.ownRate", "arrow.left.arrow.right"),
       note("whatsNew.notes.v1_1_4.original", "dollarsign.arrow.circlepath"),
+      note("whatsNew.notes.v1_1_4.privateMode", "eye.slash"),
+      note("whatsNew.notes.v1_1_4.blocks", "square.stack.3d.up"),
+      note("whatsNew.notes.v1_1_4.sorting", "arrow.up.arrow.down"),
     ],
     improved: [
       note("whatsNew.notes.v1_1_4.transferSheet", "rectangle.stack"),
       note("whatsNew.notes.v1_1_4.exchange", "bell.badge"),
       note("whatsNew.notes.v1_1_4.largeText", "textformat.size"),
+      note("whatsNew.notes.v1_1_4.settings", "gearshape"),
+      note("whatsNew.notes.v1_1_4.tabDrag", "hand.draw"),
+      note("whatsNew.notes.v1_1_4.siriusia", "sparkles"),
+      note("whatsNew.notes.v1_1_4.entrySheet", "arrow.up.right"),
+      note("whatsNew.notes.v1_1_4.logButton", "plus.circle"),
+      note("whatsNew.notes.v1_1_4.steady", "rectangle.and.pencil.and.ellipsis"),
     ],
     fixed: [
       note("whatsNew.notes.v1_1_4.dealNumber", "number"),
       note("whatsNew.notes.v1_1_4.editAmount", "pencil"),
+      note("whatsNew.notes.v1_1_4.tabs", "rectangle.on.rectangle"),
     ],
   },
   {

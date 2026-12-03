@@ -52,7 +52,7 @@ export default function BackupsScreen() {
         )).flatMap((header, i) => {
           const [day, list] = [...days][i]!;
           return [header, (
-            <Card key={`${day}-card`}>
+            <Card raised key={`${day}-card`}>
               {list.map((f, j) => (
                 <Row key={f.name} icon={f.downloaded ? "doc.text" : "icloud.and.arrow.down"} iconColor={f.downloaded ? "#30D158" : "#0A84FF"} title={timeOf(f.time)} subtitle={fmtSize(f.size)} onPress={busy ? undefined : () => restore(f)} style={j ? styles.divider : undefined} />
               ))}
