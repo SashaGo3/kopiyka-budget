@@ -7,7 +7,7 @@ import { archivedCategoryIds, categorySearchNames, debtChoices, folderIds, forma
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { CategoryIcon, Tap, ButtonText } from "@/components/ui";
-import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
+import { C, S, themed, Fonts, Type } from "@/constants/theme";
 import { catName, orderedCategories } from "@/lib/names";
 import { t } from "@/i18n";
 
@@ -162,8 +162,8 @@ export default function PickCategory() {
 function Check() { return <SymbolView name="checkmark" size={16} tintColor={C.tint} />; }
 
 const styles = themed(() => StyleSheet.create({
-  search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.lg, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
-  input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
+  search: { marginHorizontal: S.lg, marginTop: S.lg, marginBottom: S.xs },
+  input: {},
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52, paddingVertical: 6 },
   indent: { paddingLeft: S.xl + S.lg },
   headerRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.xs },

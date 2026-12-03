@@ -162,8 +162,6 @@ writeFileSync(out("targets/watch-widget/Assets.xcassets/Kay.imageset/kay.svg"), 
   };
   for (const [side, { bg, text }] of Object.entries(SPLASH))
     write(crop(body(blend(text, bg, SPLASH_SIDE_OPACITY)) + face(text)), out(`assets/splash/kay-${side}.png`));
-  write(crop(body("#FFFFFF")), out("assets/splash/kay-body.png"));
-  write(crop(face("#FFFFFF")), out("assets/splash/kay-face.png"));
 }
 
 function blend(fg, bg, alpha) {

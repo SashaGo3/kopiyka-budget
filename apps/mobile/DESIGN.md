@@ -221,8 +221,9 @@ cast one read as clutter (2026-12-02). So almost everything is flat, and only a 
 - **A title may carry the icon's depth** (`textDepth()` in `theme.ts`, `"hero"` for a big total): a
   hard text shadow in `C.edge`, no blur. Sheet titles (`HeaderBar`), `Title`, onboarding and the
   receipt's total have it; reading text never does.
-- **SF Rounded for titles, numbers and the words on buttons** (`Fonts.rounded`, the `Type` roles
-  from `callout` up, screen titles through `headerTitleFonts`); reading text stays in SF Pro.
+- **SF Rounded for titles, numbers, the words on buttons and a row's name** (`Fonts.rounded`, the
+  `Type` roles from `callout` up, screen titles through `headerTitleFonts`, `Row`'s title since
+  2026-12-03); longer reading text (subtitles, notes, footnotes) stays in SF Pro.
 - **UIKit's own controls are not used where the kit has one.** `test/kit/dialog.test.ts` fails on
   a React Native `Alert`, `ActionSheetIOS` or `Switch` imported outside `src/kit`. What iOS does
   better underneath stays native: sheet presentation, text input and the keyboard, SF Symbols,

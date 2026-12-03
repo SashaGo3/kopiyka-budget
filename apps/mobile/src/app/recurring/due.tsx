@@ -6,7 +6,7 @@ import { Stack, router, useIsFocused } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { advanceRule, dueManualRules, listRows, postOccurrence, ruleWaitDays, waitingRules, type DueRule } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
-import { BarButton, BottomBar } from "@/components/BottomBar";
+import { FloatingAction } from "@/components/BottomBar";
 import { AmountPill, CategoryIcon, Empty, Money, Tap, CardAction } from "@/components/ui";
 import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
@@ -84,9 +84,7 @@ export default function RecurringDueScreen() {
         ) : null}
       </ScrollView>
       {rows.length > 1 ? (
-        <BottomBar>
-          <BarButton primary icon="checkmark.circle" label={t("recurring.postAll", { count: rows.length })} active onPress={() => post(rows)} a11y={t("recurring.due.postAllA11y", { count: rows.length })} />
-        </BottomBar>
+        <FloatingAction icon="checkmark.circle" label={t("recurring.postAll", { count: rows.length })} onPress={() => post(rows)} a11y={t("recurring.due.postAllA11y", { count: rows.length })} />
       ) : null}
     </>
   );

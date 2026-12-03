@@ -1,20 +1,20 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ColorValue } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import {
   accountBalanceMinor, accountHistory, budgetRows, categoryChecklist, categoryImportance, checklistTotals, commitments, formatMinor, getRow, incomeSeries, incomeSources, listRows, parseInsightParams, regularSeries,
   retiredKind, safetyBuffer, shownPaymentIcon, spendSeries, spendingPlaces, subscriptionsPerYear, toSeries, type Category, type Insight, type Series, blockOf } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { ButtonText, Card, Empty, Money, ProgressBar, Row, SectionHeader, Tap } from "@/components/ui";
+import { Card, Empty, Money, ProgressBar, Row, SectionHeader } from "@/components/ui";
 import { InsightCard } from "@/components/InsightCard";
 import { blockTitle, useBlockNames } from "@/components/BlockCard";
 import { HistoryChart } from "@/components/HistoryChart";
 import { PeriodPill } from "@/components/PeriodPill";
 import { PaymentIcon } from "@/components/PaymentIcon";
 import { SpendMap } from "@/components/SpendMap";
-import { C, S, themed, themeHue, Fonts } from "@/constants/theme";
+import { C, S, Type, themed, themeHue, Fonts } from "@/constants/theme";
+import { IconButton, ownHeaderItems } from "@/kit/IconButton";
 import { humanDayTime, monthLong, todayLocal } from "@/lib/dates";
 import { anchorDay, currentPeriod, getPeriodStartDay, periodContaining, shiftPeriod, usePeriod } from "@/lib/period";
 import { getBudgetScope } from "@/lib/settings";
@@ -48,10 +48,8 @@ export default function InsightDetail() {
   return (
     <>
       <Stack.Screen options={{ title, headerLargeTitle: false,
-        headerRight: () => (
-          <Tap onPress={() => router.push({ pathname: custom ? "/insight/build" : "/insight/edit", params: { id: insight.id } })} hitSlop={10} style={styles.headerText} accessibilityRole="button" accessibilityLabel={t("insights.detail.edit")}>
-            <ButtonText style={styles.headerLink} maxFontSizeMultiplier={1.3}>{t("insights.detail.edit")}</ButtonText>
-          </Tap>
+        unstable_headerRightItems: ownHeaderItems(
+          <IconButton icon="slider.horizontal.3" label={t("insights.detail.edit")} size={36} flat onPress={() => router.push({ pathname: custom ? "/insight/build" : "/insight/edit", params: { id: insight.id } })} />
         ) }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 120, paddingTop: S.sm, gap: S.md }}>
         {kind === "forecast" ? (() => { const { PurrphecyDetails } = future(); return <PurrphecyDetails insight={insight} />; })()
@@ -83,12 +81,8 @@ function Histories({ series, title, hue, weekly, kind, empty }: { series: Series
   const i = Math.min(at, series.length - 1), s = series[i]!;
   const arrow = (dir: -1 | 1) => {
     const to = series[i + dir];
-    return (
-      <Tap onPress={() => { if (to) setAt(i + dir); }} disabled={!to} hitSlop={10} style={[styles.arrow, !to && { opacity: 0.3 }]}
-        accessibilityRole="button" accessibilityLabel={to ? t("insights.detail.showCurrency", { currency: to.currency }) : undefined} accessibilityElementsHidden={!to}>
-        <SymbolView name={dir < 0 ? "chevron.left" : "chevron.right"} size={15} weight="semibold" tintColor={C.tint} />
-      </Tap>
-    );
+    return <IconButton icon={dir < 0 ? "chevron.left" : "chevron.right"} size={32} disabled={!to} onPress={() => { if (to) setAt(i + dir); }}
+      label={to ? t("insights.detail.showCurrency", { currency: to.currency }) : s.currency} />;
   };
   return (
     <View>
@@ -347,14 +341,11 @@ const styles = themed(() => StyleSheet.create({
   amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   hint: { color: C.secondary, fontSize: 13, paddingHorizontal: S.xl, marginTop: S.sm },
-  headerText: { paddingHorizontal: 12, paddingVertical: 6 },
-  headerLink: { color: C.tint, fontSize: 17 },
   budgetRow: { paddingHorizontal: S.lg, paddingVertical: S.md, gap: 6 },
   budgetTop: { flexDirection: "row", alignItems: "center", gap: S.sm },
   rowName: { flex: 1, fontSize: 17, color: C.label },
   rowSub: { fontSize: 13, color: C.secondary },
-  arrows: { flexDirection: "row", alignItems: "center", gap: S.md },
-  arrow: { paddingHorizontal: 4 },
-  arrowCount: { fontSize: 13, color: C.secondary, fontVariant: ["tabular-nums"] },
+  arrows: { flexDirection: "row", alignItems: "center", gap: S.sm },
+  arrowCount: { ...Type.footnote, color: C.secondary, fontVariant: ["tabular-nums"] },
   monthRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingVertical: 10 },
 }));

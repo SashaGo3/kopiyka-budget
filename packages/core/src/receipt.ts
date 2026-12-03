@@ -1,4 +1,6 @@
 import { formatMinor, toMinor } from "./money";
+import type { ShareItem } from "./models";
+import { divideShares, itemsToStore } from "./people";
 
 export interface ReceiptLike {
   merchant?: string | null;
@@ -14,6 +16,18 @@ export function receiptPlace(r: Pick<ReceiptLike, "merchant" | "address">): stri
 
 export function itemLines(items: { name: string; price: number }[], currency: string): string {
   return items.map((i) => `${i.name} — ${formatMinor(toMinor(i.price, currency), currency)}`).join("\n");
+}
+
+export function receiptItems(r: ReceiptLike, accountCurrency: string, rowMinor: number): ShareItem[] {
+  const lines = r.items.filter((i) => i.name.trim() && i.price > 0);
+  const cur = r.currency ?? accountCurrency;
+  if (cur === accountCurrency) return lines.map((i) => ({ name: i.name.trim(), amount_minor: toMinor(i.price, cur) }));
+  const parts = divideShares(rowMinor, lines.map((i) => i.price));
+  return lines.map((i, k) => ({ name: i.name.trim(), amount_minor: parts[k]! })).filter((i) => i.amount_minor > 0);
+}
+
+export function receiptItemsJson(r: ReceiptLike, accountCurrency: string, rowMinor: number): string | null {
+  return itemsToStore(receiptItems(r, accountCurrency, rowMinor));
 }
 
 export function receiptBlock(r: ReceiptLike, fallbackCurrency: string, totalLine: (amount: string) => string): string {

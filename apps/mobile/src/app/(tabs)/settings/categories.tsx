@@ -1,12 +1,13 @@
+import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { Stack, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { archivedCategoryIds, getCategoryOrder, keepOrder, type CategoryOrder, categoryImportance, categoryTypes, folderIds, listRows, markableCategories, markableLeaves, missingPresets, unmarkedCount, categoryName, categoryNames, getCategoryNamesSeen, wantsTranslation } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
-import { Card, CategoryIcon, Empty, Row, ScreenNote, SectionHeader, Segmented, AppearList } from "@/components/ui";
+import { Card, CategoryIcon, Empty, Footnote, Row, ScreenNote, SectionHeader, Segmented, AppearList } from "@/components/ui";
 import { setCategoryOrderSetting } from "@/lib/settings";
-import { BarButton, BottomBar, useScrollHide } from "@/components/BottomBar";
+import { FloatingAction, useScrollHide } from "@/components/BottomBar";
 import { C, S, themed } from "@/constants/theme";
 import { catName, orderedCategories } from "@/lib/names";
 import { getLanguage, LANGUAGES, t } from "@/i18n";
@@ -47,7 +48,7 @@ export default function CategoriesScreen() {
   const mattersDue = matters.marked && matters.unmarked ? matters.unmarked : 0;
   const toSort = mattersDue + untyped;
   const mattersRow = (divider: boolean) => (
-    <Row title={t("settingsLists.categories.matters")} icon="heart.text.square" style={divider ? styles.divider : undefined}
+    <Row key="matters" title={t("settingsLists.categories.matters")} icon="heart.text.square" style={divider ? styles.divider : undefined}
       subtitle={matters.marked === 0 ? t("settingsLists.categories.mattersNone")
         : matters.unmarked ? t("settingsLists.categories.mattersPartial", { marked: matters.marked, unmarked: matters.unmarked })
         : t("settingsLists.categories.mattersAll", { count: matters.marked })}
@@ -55,11 +56,20 @@ export default function CategoriesScreen() {
       onPress={() => router.push("/category/importance")} />
   );
   const typesRow = (divider: boolean) => (
-    <Row title={t("settingsLists.categories.types")} icon="storefront" style={divider ? styles.divider : undefined}
+    <Row key="types" title={t("settingsLists.categories.types")} icon="storefront" style={divider ? styles.divider : undefined}
       subtitle={untyped ? t("settingsLists.categories.typesMissing", { count: untyped }) : t("settingsLists.categories.typesAll")}
       subtitleColor={untyped ? C.orange : undefined}
       onPress={() => router.push("/category/types")} />
   );
+  const tools: ((divider: boolean) => ReactNode)[] = [
+    ...(matters.total && !mattersDue ? [mattersRow] : []),
+    ...(matters.total && !untyped ? [typesRow] : []),
+    ...(missing ? [(divider: boolean) => <Row key="presets" title={t("settingsLists.categories.presets.title")} icon="plus.square.on.square" style={divider ? styles.divider : undefined}
+      subtitle={t("settingsLists.categories.presets.count", { count: missing })} onPress={() => router.push("/category/presets")} />] : []),
+    ...(foreign.length ? [(divider: boolean) => <Row key="names" icon="character.bubble" iconColor="#5E5CE6" style={divider ? styles.divider : undefined}
+      title={t("category.names.row", { language: LANGUAGES.find((l) => l.code === lang)?.name ?? lang })}
+      subtitle={untranslated ? t("category.names.rowCount", { count: untranslated }) : t("category.names.rowNew", { count: foreign.length })} onPress={() => router.push("/category/names")} />] : []),
+  ];
   const changeOrder = (v: CategoryOrder) => {
     if (v === order) return;
     if (order !== "usage" || v !== "custom") { setCategoryOrderSetting(v); return; }
@@ -87,21 +97,8 @@ export default function CategoriesScreen() {
             {untyped ? typesRow(!!mattersDue) : null}
           </Card>
         ) : null}
-        {matters.total && (!mattersDue || !untyped || missing) ? (
-          <Card raised style={toSort ? { marginTop: S.lg } : undefined}>
-            {!mattersDue ? mattersRow(false) : null}
-            {!untyped ? typesRow(!mattersDue) : null}
-            {missing ? <Row title={t("settingsLists.categories.presets.title")} icon="plus.square.on.square" style={!mattersDue || !untyped ? styles.divider : undefined}
-              subtitle={t("settingsLists.categories.presets.count", { count: missing })}
-              onPress={() => router.push("/category/presets")} /> : null}
-          </Card>
-        ) : null}
-        {foreign.length ? (
-          <Card raised style={{ marginTop: S.lg }}>
-            <Row icon="character.bubble" iconColor="#5E5CE6" title={t("category.names.row", { language: LANGUAGES.find((l) => l.code === lang)?.name ?? lang })}
-              subtitle={untranslated ? t("category.names.rowCount", { count: untranslated }) : t("category.names.rowNew", { count: foreign.length })} onPress={() => router.push("/category/names")} />
-          </Card>
-        ) : null}
+        {tools.length ? <SectionHeader>{t("settingsLists.categories.setUp")}</SectionHeader> : null}
+        {tools.length ? <Card raised>{tools.map((row, i) => row(i > 0))}</Card> : null}
         {groups.list.reduce((n, g) => n + 1 + g.children.length, 0) > 1 ? (
           <>
             <SectionHeader>{t("settingsLists.categories.order.title")}</SectionHeader>
@@ -115,25 +112,28 @@ export default function CategoriesScreen() {
               <Row icon="line.3.horizontal" iconColor="#8E8E93" title={t("settingsLists.categories.order.reorder")} onPress={() => router.push("/category/reorder")}
                 subtitle={order === "usage" ? t("settingsLists.categories.order.reorderFromUsage") : undefined} />
             </Card>
-            {order === "usage" ? <ScreenNote>{t("settingsLists.categories.order.usageNote")}</ScreenNote> : null}
+            {order === "usage" ? <Footnote>{t("settingsLists.categories.order.usageNote")}</Footnote> : null}
           </>
         ) : null}
         {groups.list.length === 0 ? <Empty title={t("settingsLists.categories.emptyTitle")} hint={t("settingsLists.categories.emptyHint")} /> : null}
+        {groups.list.length || groups.orphans.length ? <SectionHeader>{t("settingsLists.categories.yours")}</SectionHeader> : null}
+        <View style={styles.folders}>
         {groups.list.map(({ parent, children }) => (
-          <Card raised key={parent.id} style={{ marginTop: S.lg }}>
+          <Card raised key={parent.id}>
             <Row title={catName(parent)} subtitle={parent.kind === "income" ? t("settingsLists.categories.folderIncome", { count: children.length }) : t("settingsLists.categories.folder", { count: children.length })}
               onPress={() => router.push({ pathname: "/category/edit", params: { id: parent.id } })}
               right={<View style={styles.right}><CategoryIcon name={catName(parent)} icon={parent.icon} color={parent.color} size={30} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />
             {children.map((c) => <Row appear key={c.id} title={catName(c)} onPress={() => router.push({ pathname: "/category/edit", params: { id: c.id } })} style={[styles.divider, styles.child]}
               right={<View style={styles.right}><CategoryIcon name={catName(c)} icon={c.icon} color={c.color} size={26} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />)}
-            <Row title={t("settingsLists.categories.addHere")} onPress={() => router.push({ pathname: "/category/edit", params: { id: "new", parent: parent.id } })} style={[styles.divider, styles.child, { opacity: 0.7 }]} />
+            <Row icon="plus" iconColor="#8E8E93" title={t("settingsLists.categories.addHere")} onPress={() => router.push({ pathname: "/category/edit", params: { id: "new", parent: parent.id } })} style={[styles.divider, styles.child]} />
           </Card>
         ))}
         {groups.orphans.length ? (
-          <Card raised style={{ marginTop: S.lg }}>
+          <Card raised>
             {groups.orphans.map((c, i) => <Row appear key={c.id} title={catName(c)} subtitle={t("settingsLists.categories.noFolder")} onPress={() => router.push({ pathname: "/category/edit", params: { id: c.id } })} style={i > 0 ? styles.divider : undefined} />)}
           </Card>
         ) : null}
+        </View>
         {groups.archived.length ? <SectionHeader>{t("settingsLists.categories.archived")}</SectionHeader> : null}
         {groups.archived.length ? (
           <Card raised>
@@ -143,17 +143,18 @@ export default function CategoriesScreen() {
             ))}
           </Card>
         ) : null}
-        {groups.archived.length ? <ScreenNote>{t("settingsLists.categories.archivedNote")}</ScreenNote> : null}
+        {groups.archived.length ? <Footnote>{t("settingsLists.categories.archivedNote")}</Footnote> : null}
       </AppearList>
       </ScrollView>
-      <BottomBar visible={visible}><BarButton primary icon="plus" label={t("settingsLists.categories.add")} onPress={add} a11y={t("settingsLists.categories.add")} /></BottomBar>
+      <FloatingAction visible={visible} icon="plus" label={t("settingsLists.categories.add")} onPress={add} a11y={t("settingsLists.categories.add")} />
     </>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  child: { paddingLeft: S.xl + 8 },
-  right: { flexDirection: "row", alignItems: "center", gap: 8 },
-  order: { paddingHorizontal: S.lg, paddingBottom: S.sm },
+  child: { paddingLeft: S.xxl },
+  right: { flexDirection: "row", alignItems: "center", gap: S.sm },
+  order: { paddingHorizontal: S.lg, paddingBottom: S.md },
+  folders: { gap: S.xl },
 }));

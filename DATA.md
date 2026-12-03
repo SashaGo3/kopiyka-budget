@@ -73,6 +73,14 @@ which case the photo is simply read again. Sorting a receipt's items in the phot
 nothing either; it hands the entry sheet a split, which becomes rows only when that split is kept
 (rule 11).
 
+What *was bought* is kept, though: an entry saved with a receipt read from its photo stores the
+receipt's lines in `transactions.items` (the same `[{name, amount_minor}]` a friend's share uses,
+rule 23), so the saved entry lists them without the photo (`receiptItems`,
+`packages/core/src/receipt.ts`). Amounts are the receipt's own prices in the account's currency, or,
+for a receipt in another currency, the charged amount shared out in proportion to them. A split's
+parts carry their lines in their notes instead. The entry's note takes only the shop's name; before
+2026-12-03 it took every line and the total, and those notes are left as they are.
+
 One name can be held by **more than one row**: the parts of a split share the receipt that was
 photographed once (rule 11). So deleting a row is not a reason to delete its photo — `photoInUse`
 (`packages/core/src/repo.ts`) asks whether any live row still points at the file, and only the last
@@ -607,25 +615,41 @@ What is load-bearing:
   in another currency, which can only have learned it from a payment filed on the wrong account. A
   payment the automation converted teaches nothing. Neither column is in `ROW_DEFAULTS`: a backup from before v19 keeps what the phone knows.
 
-## 19. A payment can be pointed at a debt, and the debt counts what it was paid
+## 19. Who owes whom is one ledger, and a debt counts what it was paid
 
-A debt is not a transaction (`packages/core/src/debts.ts`): lending someone cash has already moved the
-money. But paying a loan back in parts, or a friend handing back what they borrowed, *is* money moving,
-and it is logged like any other entry — with **Debt** picked in place of a category. The category
-picker offers it under "No category" only while a debt is open, and choosing it asks which one
-(`pick/category.tsx`). The row then carries `transactions.debt_id` (v22) and, as a rule, no category.
+A debt is not a transaction (`packages/core/src/debts.ts`): it says "X owes Y an amount", where X and
+Y are you or a person. Since v29 every debt names its person (`debts.person_id`); `person` still
+holds the name, so an older build reads it. A debt between two friends carries the second one in
+`other_id` (then `direction` reads as if `other_id` were you — `debtSides`). Read the sides through
+`debtSides`, never off the columns. `listDebts` is your debts only; `listBetween` is everyone else's.
 
-- **What a debt has been paid is what its rows add up to** (`debtPaid`): money going out for one you
-  owe, money coming in for one owed to you, in the debt's currency — a row on an account in another
-  currency counts by its entered original when that is in the debt's currency, and not at all
-  otherwise. There is no running balance stored on the debt to keep in step.
-- **The payment that covers it settles it** (`settleIfPaid`, called by the entry sheet on save). Marking
-  a debt paid by hand writes a transaction only for what the linked rows left, and links that too.
-- **Budgets show it as its own line.** Debt payments are a "Debts" line in Spending, one row per debt,
-  not "Uncategorized" (`categorySpend(…, { exceptDebts: true })` leaves them out of the folders). They
-  still count against an overall budget: it is money spent this month.
-- **Not in `ROW_DEFAULTS`**: a backup from before v22 leaves the phone's link alone, and an older build
-  ignores the column.
+- **A person's balance is one number** (`personBalances`, `packages/core/src/people.ts`): their
+  shares and repayments on your accounts (rule 23) plus what is left of every open debt with them.
+  There is no second list of debts beside the people; a person's page shows both in one history.
+- **What a debt has been paid is what its rows add up to** (`debtPaid`, `debtLeft`): rows carrying
+  `transactions.debt_id` (v22), money going out for one you owe, coming in for one owed to you, in the
+  debt's currency. Nothing is stored on the debt to keep in step; `settled_date` closes it, set when
+  the rows cover it (`settleIfPaid`) or by hand ("Let it go", "Mark as paid back").
+- **Paying back covers the oldest debt first** (`payDebts`, `allocate`), one row per debt it touches;
+  whatever is left over is a repayment against the shares (rule 23).
+- **A friend who paid the whole bill is a debt, not a transaction.** Nothing left your account, so
+  nothing is written on one: your part is a debt you owe the payer, with the category it is for
+  (`debts.category_id`) and the receipt lines that were yours (`items`), and every other friend's part
+  is a debt they owe the payer. Your part counts as spending the day you pay it back: that row takes
+  the debt's category, so it sits under that category in the budgets, not on the "Debts" line
+  (`categorySpend(…, { exceptDebts: true })` keeps a debt row with a category). Only a new entry
+  offers "who paid"; a saved one is money that already left your account.
+- **Friends owing each other** net per pair (`pairBalances`) and settle in the fewest payments
+  (`settleUpPlan`). A payment between them is a debt the other way round (`recordOwe`).
+- **The v29 fold matches by name, once per arrival**, like rule 16's backfill: a debt without a
+  person finds the live person of that name, or a person is made with the id `debt:<name>` and
+  `updated_at` 1, so two phones that fold the same debt make the same person and any real edit wins
+  a merge. It runs in the migration and after every import (`debtPeopleSql`), and moves no
+  `updated_at` on the debts.
+- **Friend groups are gone** (1.1.4): a couple is one person named "Ola & Max". `people.group_id`
+  stays in the table and in backups, and nothing reads it.
+- **None of the v29 columns is in `ROW_DEFAULTS`**: a backup from before leaves the phone's alone,
+  and an older build ignores them (and shows a debt between friends as one of yours).
 
 ## 20. The bank's words and yours are two fields
 
@@ -768,13 +792,6 @@ still add up to what left the account.
   from before v25 — leaves the phone's people alone *even when replacing*; otherwise restoring one
   would wipe every friend while their rows still name them. A debt can name a person too
   (`debts.person_id`), so their page shows it beside their shares.
-- **Friends can be kept together** (v26): `people.group_id` is shared by the members of a group — a
-  couple, flatmates — and is a fresh id with no table behind it, because a group is named after
-  whoever is in it ("Ola & Max", `groupName`) and so has nothing else to store. Read through
-  `peopleGroups`, which ignores a group of one; `groupPeople` makes a group exactly the friends
-  given and clears any group a friend left alone (`packages/core/src/people.ts`). A group adds up its
-  members' balances for display only: shares and repayments still name one person each. Not in
-  `ROW_DEFAULTS`, so a backup from before v26 leaves the phone's groups alone.
 - **`to_split = 1`** marks a payment to be split later (`toSplitQueue`); writing a split clears it.
   What was worked out before "Later" — who was there, who paid, whose each receipt line was — waits
   in `transactions.split_draft` (v28, JSON `SplitDraft`, read through `splitDraft`, `bill.ts`) and is
@@ -783,10 +800,10 @@ still add up to what left the account.
   everyone's. Everyone's, and whatever the receipt does not account for, is divided equally between
   you and every friend whose amount was not typed. Only the totals are written; a friend's lines go
   into their share's `items`.
-- **A friend may have paid.** Then nothing left your account: the entry becomes your part (your
-  spending, filed as usual), and beside it a row of theirs going in, `source = "paid-by"`, `share_of`
-  the entry — they lent you your part, so you owe them. The others' parts are theirs to settle with
-  the payer and are written nowhere (the screen shows them, and shares them as text).
+- **A friend may have paid.** Then nothing left your account and nothing is written on one: your
+  part and every other friend's are debts owed to the payer (rule 19). Rows with
+  `source = "paid-by"` are what builds before 1.1.4 wrote instead (your part as an expense, and a row
+  of theirs going in); they are still read and counted as before.
 - **A repayment belongs to a purchase.** Money back from a friend (`source = "repay"`, positive) and
   you paying one back (`"repay"`, negative) carry `share_of` = the oldest purchase still open that way
   (`repayTarget`), so they are listed with it (`purchaseLinks`, the `shares/[id]` screen). Coverage is
@@ -858,7 +875,7 @@ back. What to tell it:
 3. Do not touch `rates`, `settings`, or any `photo` field (rules 3, 4, 7). Leave `preset` as it is: a
    renamed category stops being translated on its own (rule 16), so there is never a reason to edit it.
    Leave `bank_ref` and an account's `numbers` alone too: they are how bank notifications find
-   accounts and pair transfers (rule 18). And `debt_id`: it is what a debt counts as paid (rule 19).
+   accounts and pair transfers (rule 18). And `debt_id`, and a debt's `person_id` and `other_id`: they are what a debt counts as paid and who owes whom (rule 19).
    And `bank_note`: it is what the bank said, which nothing else records (rule 20). And `person_id`,
    `share_of`, `items` and `split_draft`: they are what a friend owes you (rule 23). And an account's
    `deposit`: its rate and end (rule 24). `type` may be

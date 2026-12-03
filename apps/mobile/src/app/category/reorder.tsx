@@ -74,7 +74,7 @@ export default function CategoryReorder() {
       (i) => { if (i < targets.length) go(targets[i]!.id); });
   };
 
-  return <ReorderList title={t("category.reorder.title")} items={items} onDone={commit} onLongPress={moveTo}
+  return <ReorderList title={t("category.reorder.title")} items={items} onDone={commit} onMove={moveTo} moveLabel={t("category.reorder.moveA11y")}
     hint={t("category.reorder.hint")}
     empty={{ title: t("category.reorder.emptyTitle"), hint: t("category.reorder.emptyHint") }} />;
 }

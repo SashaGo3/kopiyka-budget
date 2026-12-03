@@ -1,5 +1,6 @@
 import type { SqlDriver } from "./db";
 import { presetBackfillSql } from "./presetData";
+import { debtPeopleSql } from "./debtPeople";
 
 const SYNC_COLS = `id TEXT PRIMARY KEY, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0`;
 
@@ -152,6 +153,13 @@ export const MIGRATIONS: string[][] = [
   [
     `ALTER TABLE transactions ADD COLUMN split_draft TEXT`,
     `ALTER TABLE accounts ADD COLUMN deposit TEXT`,
+  ],
+  [
+    `ALTER TABLE debts ADD COLUMN other_id TEXT`,
+    `ALTER TABLE debts ADD COLUMN items TEXT`,
+    `ALTER TABLE debts ADD COLUMN share_of TEXT`,
+    `ALTER TABLE debts ADD COLUMN category_id TEXT`,
+    ...debtPeopleSql(),
   ],
 ];
 

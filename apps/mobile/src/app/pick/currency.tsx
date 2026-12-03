@@ -7,7 +7,7 @@ import { listRows } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { Row, cardCell } from "@/components/ui";
-import { C, R, S, themed, Type, textDepth } from "@/constants/theme";
+import { C, S, themed, Type, textDepth } from "@/constants/theme";
 import { CURRENCY_LIST, currencyName, type CurrencyInfo } from "@/lib/currencies";
 import { t } from "@/i18n";
 
@@ -46,8 +46,8 @@ export default function PickCurrency() {
 
 const styles = themed(() => StyleSheet.create({
   title: { ...Type.title3, color: C.label, textAlign: "center", ...textDepth(), paddingVertical: S.md },
-  search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginBottom: S.sm, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
-  input: { flex: 1, fontSize: 17, color: C.label },
+  search: { marginHorizontal: S.lg, marginBottom: S.sm },
+  input: {},
   section: { ...Type.section, color: C.secondary, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.xs },
   empty: { color: C.secondary, textAlign: "center", padding: S.xl },
 }));

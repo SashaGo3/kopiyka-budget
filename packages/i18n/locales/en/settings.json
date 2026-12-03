@@ -29,7 +29,7 @@
   "debts": {
     "title": "Debts",
     "none": "Nothing owed either way",
-    "open": { "message": "{count, plural, one {# open} other {# open}}", "note": "How many debts are not paid back yet." },
+    "open": { "message": "{count, plural, one {# person} other {# people}}", "note": "How many people you and others still owe." },
     "owedToYou": { "message": "{open} · {amount} owed to you", "note": "open is the \"3 open\" message; amount is money with its currency code (\"1 200.00 UAH\")." },
     "youOwe": { "message": "{open} · you owe {amount}", "note": "open is the \"3 open\" message; amount is money with its currency code." }
   },

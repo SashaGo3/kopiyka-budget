@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { formatMinor, getRow, jsonIds, shopName } from "@kopiyka/core";
+import { formatMinor, getRow, jsonIds, shareItems, shopName } from "@kopiyka/core";
 import { BigButton, CategoryIcon, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
 import { C, Fonts, R, S, Type, textDepth, themed } from "@/constants/theme";
@@ -38,6 +38,7 @@ export default function ReceiptScreen() {
   const income = tx.amount_minor > 0;
   const original = tx.entered_currency && tx.entered_currency !== currency && tx.entered_amount_minor
     ? `${formatMinor(Math.abs(tx.entered_amount_minor), tx.entered_currency)} ${tx.entered_currency}${tx.exchange_rate ? ` · 1 ${tx.entered_currency} = ${trimRate(1 / tx.exchange_rate)} ${currency}` : ""}` : null;
+  const items = shareItems(tx.items);
   const edit = () => router.push({ pathname: "/transaction/[id]", params: { id: tx.id } });
 
   return (
@@ -53,6 +54,18 @@ export default function ReceiptScreen() {
               {tx.place ? <Text style={styles.when}>{tx.place}</Text> : null}
             </View>
             <Perforation />
+            {items.length ? (
+              <>
+                <Text style={styles.label}>{t("transaction.receipt.items", { count: items.length })}</Text>
+                {items.map((it, i) => (
+                  <View key={`${i}:${it.name}`} style={styles.item} accessible accessibilityLabel={`${it.name}, ${formatMinor(it.amount_minor, currency)} ${currency}`}>
+                    <Text style={styles.itemName}>{it.name}</Text>
+                    <Text style={styles.itemAmount}>{formatMinor(it.amount_minor, currency)}</Text>
+                  </View>
+                ))}
+                <Perforation />
+              </>
+            ) : null}
             <Line label={t("transaction.receipt.category")}>{catLine}</Line>
             <Line label={t("transaction.receipt.account")}>{acctName(account) ?? ""}</Line>
             {original ? <Line label={t("transaction.receipt.charged")}>{original}</Line> : null}
@@ -154,6 +167,9 @@ const styles = themed(() => StyleSheet.create({
   value: { ...Type.body, color: C.label, flex: 1, textAlign: "right" },
   tags: { flex: 1, flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: S.xs },
   block: { paddingVertical: 6, gap: 2 },
+  item: { flexDirection: "row", alignItems: "baseline", gap: S.md, paddingVertical: S.xs },
+  itemName: { ...Type.body, color: C.label, flex: 1 },
+  itemAmount: { ...Type.body, fontFamily: Fonts.mono, color: C.label, fontVariant: ["tabular-nums"] },
   blockText: { ...Type.footnote, color: C.label },
   mono: { fontFamily: Fonts.mono, color: C.secondary },
   totalRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: S.md, minHeight: 44 },

@@ -1,65 +1,50 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SymbolView } from "expo-symbols";
-import { BarButton, BottomBar, useScrollHide } from "@/components/BottomBar";
+import { ActionSheetIOS } from "@/kit/Dialog";
+import { FloatingAction, useScrollHide } from "@/components/BottomBar";
 import { Stack, router } from "expo-router";
-import { debtPaid, debtTotals, formatMinor, groupName, groupPeople, isOverdue, listDebts, listPeople, listRows, peopleGroups, personBalances, owingCounts, type Debt, type DebtTotal, type Person, type PersonBalance } from "@kopiyka/core";
+import { formatMinor, listBetween, listPeople, owingCounts, pairBalances, personBalances, recordOwe, settleUpPlan, type PairBalance, type Person, type PersonBalance } from "@kopiyka/core";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { Collapsible } from "@/components/Collapsible";
-import { Card, Empty, Money, Row, ScreenNote, SectionHeader, Tap, ButtonText, AppearList } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
-import { humanDayTime, todayLocal } from "@/lib/dates";
+import { Card, Empty, Money, Row, ScreenNote, SectionHeader, AppearList, Footnote } from "@/components/ui";
+import { C, S, themed, Fonts } from "@/constants/theme";
+import { todayLocal } from "@/lib/dates";
 import { t } from "@/i18n";
-import { acctName } from "@/lib/names";
 
-type DebtWithAccount = Debt & { accountName?: string; paid: number };
 type Friend = Person & { balances: PersonBalance[] };
-type Entry = { kind: "one"; friend: Friend } | { kind: "group"; id: string; members: Friend[]; balances: { currency: string; owed_minor: number }[] };
 
 export default function DebtsSettings() {
   const { visible, onScroll } = useScrollHide();
   const data = useQuery((db) => {
-    const accounts = new Map(listRows(db, "accounts", "1=1").map((a) => [a.id, acctName(a)]));
-    const debts = listDebts(db).map((d): DebtWithAccount => ({ ...d, accountName: d.account_id ? accounts.get(d.account_id) : undefined, paid: debtPaid(db, d) }));
     const balances = personBalances(db);
-    const friends = listPeople(db).map((p) => ({ ...p, balances: balances.filter((b) => b.person_id === p.id) }))
+    const people = listPeople(db, { archived: true });
+    const friends: Friend[] = people.filter((p) => !p.archived || balances.some((b) => b.person_id === p.id))
+      .map((p) => ({ ...p, balances: balances.filter((b) => b.person_id === p.id) }))
       .sort((a, b) => Number(b.balances.length > 0) - Number(a.balances.length > 0));
-    return { debts, totals: debtTotals(debts), friends, counts: owingCounts(balances) };
+    const pairs = pairBalances(listBetween(db));
+    return { friends, pairs, plan: settleUpPlan(pairs), totals: totalsOf(balances), counts: owingCounts(balances), names: new Map(people.map((p) => [p.id, p.name])) };
   });
-  const entries = useMemo((): Entry[] => {
-    const groups = peopleGroups(data.friends);
-    const seen = new Set<string>();
-    const out: Entry[] = [];
-    for (const f of data.friends) {
-      const members = f.group_id ? groups.get(f.group_id) as Friend[] | undefined : undefined;
-      if (!members) { out.push({ kind: "one", friend: f }); continue; }
-      if (seen.has(f.group_id!)) continue;
-      seen.add(f.group_id!);
-      const per = new Map<string, number>();
-      for (const m of members) for (const b of m.balances) per.set(b.currency, (per.get(b.currency) ?? 0) + b.owed_minor);
-      out.push({ kind: "group", id: f.group_id!, members, balances: [...per].filter(([, v]) => v).map(([currency, owed_minor]) => ({ currency, owed_minor })) });
-    }
-    return out;
-  }, [data.friends]);
-  const [open, setOpen] = useState<Set<string>>(() => new Set());
-  const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const pickKey = useMemo(() => newPickKey("group"), []);
-  const editing = useRef<string | undefined>(undefined);
-  usePickResult<string[]>(pickKey, useCallback((ids: string[]) => {
-    const g = editing.current;
-    const id = mutate((db) => groupPeople(db, ids, g));
-    if (id) setOpen((s) => new Set(s).add(id));
-  }, []));
-  const pickGroup = (group?: { id: string; members: Friend[] }) => {
-    editing.current = group?.id;
-    router.push({ pathname: "/pick/people", params: { key: pickKey, selected: group ? group.members.map((m) => m.id).join(",") : "" } });
+  const name = useCallback((id: string) => data.names.get(id) ?? "?", [data.names]);
+  const payKey = useMemo(() => newPickKey("pairpay"), []);
+  const paying = useRef<PairBalance | null>(null);
+  usePickResult<number>(payKey, useCallback((minor: number) => {
+    const p = paying.current;
+    if (!p || !minor) return;
+    mutate((db) => recordOwe(db, { debtor: p.creditor, creditor: p.debtor, amount_minor: Math.min(Math.abs(minor), p.owed_minor), currency: p.currency, day: todayLocal(), names: data.names }));
+  }, [data.names]));
+  const openPair = (p: PairBalance) => {
+    paying.current = p;
+    router.push({ pathname: "/pick/amount", params: { key: payKey, title: t("people.between.paidTitle", { debtor: name(p.debtor), creditor: name(p.creditor) }), currency: p.currency, value: String(p.owed_minor) } });
   };
-  const today = todayLocal();
-  const owedToMe = data.debts.filter((d) => !d.settled_date && d.direction === "owed_to_me");
-  const iOwe = data.debts.filter((d) => !d.settled_date && d.direction === "i_owe");
-  const settled = data.debts.filter((d) => d.settled_date);
+  const add = () => {
+    const modes = ["owes", "owe", "between"] as const;
+    ActionSheetIOS.showActionSheetWithOptions({ options: [t("people.add.owesMe"), t("people.add.iOwe"), t("people.add.between"), t("common.cancel")], cancelButtonIndex: 3 }, (i) => {
+      const mode = modes[i];
+      if (mode) router.push({ pathname: "/debt/edit", params: { id: "new", mode } });
+    });
+  };
+  const fewer = data.plan.length < data.pairs.length;
 
   return (
     <>
@@ -67,79 +52,63 @@ export default function DebtsSettings() {
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 180 }} onScroll={onScroll} scrollEventThrottle={16}>
         <AppearList>
         <ScreenNote more={t("settingsLists.debts.introMore")}>{t("settingsLists.debts.introShort")}</ScreenNote>
-        {data.friends.length ? (
-          <SectionHeader right={data.friends.length > 1
-            ? <Tap onPress={() => pickGroup()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("people.group.makeA11y")}><ButtonText style={styles.link}>{t("people.group.make")}</ButtonText></Tap>
-            : undefined}>{t("people.list.title")}</SectionHeader>
-        ) : null}
+        {data.totals.length ? <Summary totals={data.totals} /> : null}
         {data.counts.owe_you || data.counts.you_owe ? (
           <Text style={styles.counts}>{[
             data.counts.owe_you ? t("people.list.oweYouCount", { count: data.counts.owe_you }) : null,
             data.counts.you_owe ? t("people.list.youOweCount", { count: data.counts.you_owe }) : null,
           ].filter(Boolean).join(" · ")}</Text>
         ) : null}
-        {entries.length ? (
+        {data.friends.length ? <SectionHeader>{t("people.list.title")}</SectionHeader> : null}
+        {data.friends.length ? (
           <Card raised>
-            {entries.map((e, i) => e.kind === "one" ? (
-              <FriendRow key={e.friend.id} p={e.friend} style={i ? styles.divider : undefined} />
-            ) : (
-              <View key={e.id} style={i ? styles.divider : undefined}>
-                <Row title={groupName(e.members.map((m) => m.name), t("people.group.and"))} left={<Avatars people={e.members} />}
-                  subtitle={balanceLine(e.balances, true)}
-                  right={<SymbolView name={open.has(e.id) ? "chevron.down" : "chevron.right"} size={12} tintColor={C.tertiary} />}
-                  onPress={() => toggle(e.id)} />
-                <Collapsible open={open.has(e.id)} lazy>
-                  <View style={styles.members}>
-                    {e.members.map((m) => <FriendRow key={m.id} p={m} style={styles.divider} />)}
-                    <Tap onPress={() => pickGroup(e)} style={[styles.editGroup, styles.divider]} accessibilityRole="button" accessibilityLabel={t("people.group.edit")}>
-                      <SymbolView name="person.2.badge.gearshape" size={16} tintColor={C.tint} />
-                      <ButtonText style={styles.link}>{t("people.group.edit")}</ButtonText>
-                    </Tap>
-                  </View>
-                </Collapsible>
-              </View>
+            {data.friends.map((p, i) => (
+              <Row appear key={p.id} title={p.name} left={<PersonAvatar person={p} />} style={i ? styles.divider : undefined} subtitle={balanceLine(p.balances)}
+                onPress={() => router.push({ pathname: "/person/[id]", params: { id: p.id } })} />
+            ))}
+          </Card>
+        ) : <Empty title={t("settingsLists.debts.emptyTitle")} hint={t("settingsLists.debts.emptyHint")} />}
+        {data.pairs.length ? <SectionHeader>{t("people.between.title")}</SectionHeader> : null}
+        {data.pairs.length ? (
+          <Card raised>
+            {data.pairs.map((p, i) => (
+              <Row key={`${p.debtor}|${p.creditor}|${p.currency}`} title={t("people.between.owes", { debtor: name(p.debtor), creditor: name(p.creditor) })}
+                subtitle={t("people.between.tapToPay")} style={i ? styles.divider : undefined}
+                right={<Money minor={p.owed_minor} currency={p.currency} style={styles.money} />} onPress={() => openPair(p)} />
             ))}
           </Card>
         ) : null}
-        {data.totals.length ? <Summary totals={data.totals} /> : <Empty title={t("settingsLists.debts.emptyTitle")} hint={t("settingsLists.debts.emptyHint")} />}
-        {owedToMe.length ? <SectionHeader>{t("settingsLists.debts.owedToYou")}</SectionHeader> : null}
-        {owedToMe.length ? <Card raised>{owedToMe.map((d, i) => <DebtRow key={d.id} d={d} first={i === 0} today={today} />)}</Card> : null}
-        {iOwe.length ? <SectionHeader>{t("settingsLists.debts.youOwe")}</SectionHeader> : null}
-        {iOwe.length ? <Card raised>{iOwe.map((d, i) => <DebtRow key={d.id} d={d} first={i === 0} today={today} />)}</Card> : null}
-        {settled.length ? <SectionHeader>{t("settingsLists.debts.settled")}</SectionHeader> : null}
-        {settled.length ? <Card raised>{settled.map((d, i) => <DebtRow key={d.id} d={d} first={i === 0} today={today} settled />)}</Card> : null}
+        {fewer ? (
+          <Footnote>{t("people.between.fewer", { list: data.plan.map((p) => t("people.between.pays", { debtor: name(p.debtor), creditor: name(p.creditor), amount: `${formatMinor(p.owed_minor, p.currency)} ${p.currency}` })).join(", ") })}</Footnote>
+        ) : null}
       </AppearList>
       </ScrollView>
-      <BottomBar visible={visible}><BarButton primary icon="plus" label={t("settingsLists.debts.add")} onPress={() => router.push({ pathname: "/debt/edit", params: { id: "new" } })} a11y={t("settingsLists.debts.addA11y")} /></BottomBar>
+      <FloatingAction visible={visible} icon="plus" label={t("settingsLists.debts.add")} onPress={add} a11y={t("settingsLists.debts.addA11y")} />
     </>
   );
 }
 
-function balanceLine(balances: { currency: string; owed_minor: number }[], group?: boolean): string {
+type Total = { currency: string; owed_to_me_minor: number; i_owe_minor: number };
+
+function totalsOf(balances: PersonBalance[]): Total[] {
+  const by = new Map<string, Total>();
+  for (const b of balances) {
+    const e = by.get(b.currency) ?? { currency: b.currency, owed_to_me_minor: 0, i_owe_minor: 0 };
+    if (b.owed_minor > 0) e.owed_to_me_minor += b.owed_minor; else e.i_owe_minor -= b.owed_minor;
+    by.set(b.currency, e);
+  }
+  return [...by.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
+function balanceLine(balances: PersonBalance[]): string {
   if (!balances.length) return t("people.list.even");
   return balances.map((b) => {
     const amount = `${formatMinor(Math.abs(b.owed_minor), b.currency)} ${b.currency}`;
-    return group ? t(b.owed_minor > 0 ? "people.group.owe" : "people.group.owed", { amount }) : t(b.owed_minor > 0 ? "people.list.owes" : "people.list.owed", { amount });
+    return t(b.owed_minor > 0 ? "people.list.owes" : "people.list.owed", { amount });
   }).join(" · ");
 }
 
-function FriendRow({ p, style }: { p: Friend; style?: object }) {
-  return (
-    <Row appear title={p.name} left={<PersonAvatar person={p} />} style={style} subtitle={balanceLine(p.balances)}
-      onPress={() => router.push({ pathname: "/person/[id]", params: { id: p.id } })} />
-  );
-}
-
-function Avatars({ people }: { people: Person[] }) {
-  const shown = people.slice(0, 2);
-  return (
-    <View style={styles.stack}>
-      {shown.map((p, i) => <View key={p.id} style={[styles.stackItem, i ? styles.stackBack : styles.stackFront]}><PersonAvatar person={p} size={22} /></View>)}
-    </View>
-  );
-}
-
-function Summary({ totals }: { totals: DebtTotal[] }) {
+function Summary({ totals }: { totals: Total[] }) {
   return (
     <View style={styles.summary}>
       {totals.map((tot) => (
@@ -162,33 +131,13 @@ function Summary({ totals }: { totals: DebtTotal[] }) {
   );
 }
 
-function DebtRow({ d, first, today, settled }: { d: DebtWithAccount; first: boolean; today: string; settled?: boolean }) {
-  const overdue = !settled && isOverdue(d, today);
-  const due = d.due_date ? humanDayTime(d.due_date) : t("settingsLists.debts.noDue");
-  const when = settled && d.settled_date ? t("settingsLists.debts.paidBack", { date: humanDayTime(d.settled_date) }) : overdue ? t("settingsLists.debts.overdue", { date: due }) : due;
-  const subtitle = [when, !settled && d.paid > 0 ? t("settingsLists.debts.paidPart", { amount: formatMinor(d.paid, d.currency) }) : null, d.accountName].filter(Boolean).join(" · ");
-  return (
-    <Row title={d.person} subtitle={subtitle} subtitleColor={overdue ? (C.red as unknown as string) : undefined}
-      right={<Money minor={d.amount_minor} currency={d.currency} />}
-      onPress={() => router.push({ pathname: "/debt/edit", params: { id: d.id } })}
-      style={[!first && styles.divider, settled && styles.disabled]} />
-  );
-}
-
 const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  disabled: { opacity: 0.45 },
   counts: { fontSize: 13, color: C.secondary, paddingHorizontal: S.xl, marginBottom: S.sm },
-  link: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600" },
-  members: { backgroundColor: C.bgGrouped, paddingLeft: S.lg },
-  editGroup: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 44, paddingHorizontal: S.lg },
-  stack: { width: 30, height: 30 },
-  stackItem: { position: "absolute", borderRadius: R.md, borderWidth: 1.5, borderColor: C.card },
-  stackFront: { left: -2, top: -2, zIndex: 1 },
-  stackBack: { right: -2, bottom: -2 },
+  money: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600" },
   summary: { paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.sm, gap: S.sm },
   summaryRow: { flexDirection: "row", gap: S.xl },
   summaryItem: { gap: 1 },
   summaryMoney: { fontFamily: Fonts.rounded, fontSize: 20, fontWeight: "700" },
-  summaryLabel: { fontSize: 12, color: C.tertiary },
+  summaryLabel: { fontSize: 12, color: C.secondary },
 }));

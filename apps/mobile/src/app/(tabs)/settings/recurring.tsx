@@ -7,7 +7,7 @@ import { listRows, dueOccurrences, detectRecurring, adoptCandidate, dismissSugge
 import { mutate, useQuery } from "@/store";
 import { ensureNotificationPermission, notificationStatus } from "@/lib/notifications";
 import { AmountPill, Card, Chip, Empty, Footnote, Row, ScreenNote, SectionHeader, Segmented, StatPair, ToggleRow, Tap, ButtonText, AppearList } from "@/components/ui";
-import { BarButton, BottomBar, useScrollHide } from "@/components/BottomBar";
+import { FloatingAction, useScrollHide } from "@/components/BottomBar";
 import { PaymentIcon } from "@/components/PaymentIcon";
 import { PaymentsCalendar } from "@/components/PaymentsCalendar";
 import { SymbolView } from "expo-symbols";
@@ -179,7 +179,7 @@ export default function RecurringList() {
         </>}
       </AppearList>
       </ScrollView>
-      <BottomBar visible={visible}><BarButton primary icon="plus" label={t("settingsLists.recurring.add")} onPress={addRule} a11y={t("settingsLists.recurring.addA11y")} /></BottomBar>
+      <FloatingAction visible={visible} icon="plus" label={t("settingsLists.recurring.add")} onPress={addRule} a11y={t("settingsLists.recurring.addA11y")} />
     </>
   );
 }

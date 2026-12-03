@@ -155,6 +155,19 @@ export interface FutureInputs {
   habit_tag_id?: string;
   habit_cut_pct?: number;
   withdraw_pct?: number;
+  question?: FutureQuestion;
+  keep?: FutureKeep;
+  target_minor?: number;
+  loan_minor?: number;
+}
+
+export const FUTURE_QUESTIONS = ["have", "when", "habit", "loan"] as const;
+export type FutureQuestion = (typeof FUTURE_QUESTIONS)[number];
+export const FUTURE_KEEPS = ["cash", "deposit", "market"] as const;
+export type FutureKeep = (typeof FUTURE_KEEPS)[number];
+
+export function keepRate(f: { keep: FutureKeep; deposit_pct: number; rate_pct: number }): number {
+  return f.keep === "cash" ? 0 : f.keep === "deposit" ? f.deposit_pct : f.rate_pct;
 }
 
 export const FUTURE_DEFAULTS = {
@@ -256,6 +269,10 @@ export function futureInputs(f: FutureInputs | undefined, pace: MoneyPace | null
     account_ids: x.account_ids ?? [],
     habit_cut_pct: x.habit_cut_pct ?? FUTURE_DEFAULTS.habit_cut_pct,
     withdraw_pct: x.withdraw_pct ?? FUTURE_DEFAULTS.withdraw_pct,
+    question: (FUTURE_QUESTIONS as readonly string[]).includes(x.question ?? "") ? x.question! : "have",
+    keep: (FUTURE_KEEPS as readonly string[]).includes(x.keep ?? "") ? x.keep! : "deposit",
+    target_minor: x.target_minor ?? Math.max(1_000_00, roundNice(Math.max(0, pace?.balance_minor ?? 0) * 2 + monthly * 24)),
+    loan_minor: x.loan_minor ?? Math.max(10_000_00, roundNice((pace?.income_minor ?? 0) * 12 * 5)),
   };
 }
 

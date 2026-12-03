@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
-import { categorySpend, createAccount, createDebt, createTransaction, getRow, listRows } from "../src/repo";
-import { debtChoices, debtPaid, debtTotals, isOverdue, listDebts, plannedDebtNotifications, settleDebt, settleIfPaid } from "../src/debts";
+import { categorySpend, createAccount, createCategory, createDebt, createPerson, createTransaction, getRow, listRows } from "../src/repo";
+import { letItGo, personBalances, personHistory } from "../src/people";
+import { debtPeopleSql } from "../src/debtPeople";
+import { SELF, allocate, debtChoices, debtLeft, debtPaid, debtTotals, isOverdue, listBetween, listDebts, pairBalances, payDebts, plannedDebtNotifications, recordOwe, settleDebt, settleIfPaid, settleUpPlan } from "../src/debts";
 import { DEFAULT_DEBT_NOTIFY_TIME } from "../src/models";
 
 function seed() {
@@ -141,5 +143,75 @@ describe("debts", () => {
     createTransaction(db, { account_id: acc.id, date: "2026-09-05T11:00:00Z", amount_minor: -1000 });
     expect(categorySpend(db, "2026-09-01", "2026-10-01").reduce((a, s) => a + s.spent_minor, 0)).toBe(-5000);
     expect(categorySpend(db, "2026-09-01", "2026-10-01", undefined, { exceptDebts: true }).reduce((a, s) => a + s.spent_minor, 0)).toBe(-1000);
+  });
+});
+
+describe("one ledger of people (v29)", () => {
+  const ppl = (db: ReturnType<typeof openBunDb>) => {
+    const ola = createPerson(db, { name: "Ola" }), max = createPerson(db, { name: "Max" });
+    return { ola, max, names: new Map([[ola.id, "Ola"], [max.id, "Max"]]) };
+  };
+
+  test("a debt typed by name finds its person, or one is made with the same id on every phone", () => {
+    const { db } = seed();
+    const ola = createPerson(db, { name: "Ola" });
+    const a = createDebt(db, { person: " ola ", amount_minor: 100, currency: "PLN", opened_date: "2026-01-01" });
+    const b = createDebt(db, { person: "Bo", amount_minor: 100, currency: "PLN", opened_date: "2026-01-01" });
+    for (const stmt of debtPeopleSql()) db.run(stmt);
+    expect(getRow(db, "debts", a.id)!.person_id).toBe(ola.id);
+    expect(getRow(db, "debts", b.id)!.person_id).toBe("debt:bo");
+    expect(getRow(db, "people", "debt:bo")!.updated_at).toBe(1);
+  });
+
+  test("a person's balance is their shares and their open debts together", () => {
+    const { db, acc } = seed();
+    const { ola, names } = ppl(db);
+    createTransaction(db, { account_id: acc.id, date: "2026-01-02T12:00:00Z", amount_minor: -4000, person_id: ola.id });
+    recordOwe(db, { debtor: SELF, creditor: ola.id, amount_minor: 1500, currency: "PLN", day: "2026-01-03", names });
+    expect(personBalances(db, ola.id)).toEqual([{ person_id: ola.id, currency: "PLN", owed_minor: 2500 }]);
+    expect(personHistory(db, ola.id).map((l) => [l.kind, l.balance_minor])).toEqual([["share", 4000], ["iOwe", 2500]]);
+  });
+
+  test("paying back covers the oldest debt first, counts under its category, and settles it", () => {
+    const { db, acc } = seed();
+    const { ola, names } = ppl(db);
+    const food = createCategory(db, { name: "Food" });
+    const first = recordOwe(db, { debtor: SELF, creditor: ola.id, amount_minor: 1000, currency: "PLN", day: "2026-01-01", category_id: food.id, names })!;
+    const second = recordOwe(db, { debtor: SELF, creditor: ola.id, amount_minor: 3000, currency: "PLN", day: "2026-01-05", names })!;
+    let rest = 0;
+    payDebts(db, { personId: ola.id, name: "Ola", currency: "PLN", amount_minor: 2000, theyPaid: false, accountId: acc.id, date: "2026-02-01T12:00:00Z", day: "2026-02-01", repayRest: (r) => { rest = r; } });
+    expect(rest).toBe(0);
+    expect(getRow(db, "debts", first.id)!.settled_date).toBe("2026-02-01");
+    expect(debtLeft(db, getRow(db, "debts", second.id)!)).toBe(2000);
+    expect(categorySpend(db, "2026-02-01", "2026-03-01", undefined, { exceptDebts: true }).find((c) => c.category_id === food.id)?.spent_minor).toBe(-1000);
+    expect(personBalances(db, ola.id)[0]!.owed_minor).toBe(-2000);
+  });
+
+  test("what others owe each other nets per pair and settles in the fewest payments", () => {
+    const { db } = seed();
+    const { ola, max, names } = ppl(db);
+    const ira = createPerson(db, { name: "Ira" });
+    recordOwe(db, { debtor: ola.id, creditor: max.id, amount_minor: 5000, currency: "EUR", day: "2026-01-01", names });
+    recordOwe(db, { debtor: max.id, creditor: ola.id, amount_minor: 2000, currency: "EUR", day: "2026-01-02", names });
+    recordOwe(db, { debtor: max.id, creditor: ira.id, amount_minor: 3000, currency: "EUR", day: "2026-01-02", names });
+    expect(listDebts(db)).toEqual([]);
+    const pairs = pairBalances(listBetween(db));
+    expect(pairs.map((p) => [p.debtor, p.creditor, p.owed_minor]).sort()).toEqual([[max.id, ira.id, 3000], [ola.id, max.id, 3000]].sort());
+    expect(settleUpPlan(pairs)).toEqual([{ debtor: ola.id, creditor: ira.id, currency: "EUR", owed_minor: 3000 }]);
+  });
+
+  test("letting go closes what they owe in debts too", () => {
+    const { db } = seed();
+    const { ola, names } = ppl(db);
+    const d = recordOwe(db, { debtor: ola.id, creditor: SELF, amount_minor: 700, currency: "PLN", day: "2026-01-01", names })!;
+    expect(letItGo(db, ola.id, "PLN", { day: "2026-02-02" })).toBe(700);
+    expect(getRow(db, "debts", d.id)!.settled_date).toBe("2026-02-02");
+    expect(personBalances(db, ola.id)).toEqual([]);
+    expect(personHistory(db, ola.id).map((l) => l.kind)).toEqual(["owesMe", "closed"]);
+  });
+
+  test("allocate fills the oldest first and hands back the rest", () => {
+    expect(allocate([{ id: "a", left: 100 }, { id: "b", left: 50 }], 120)).toEqual({ parts: [{ id: "a", amount_minor: 100 }, { id: "b", amount_minor: 20 }], rest: 0 });
+    expect(allocate([{ id: "a", left: 10 }], 30)).toEqual({ parts: [{ id: "a", amount_minor: 10 }], rest: 20 });
   });
 });

@@ -1,34 +1,35 @@
 import { useMemo, useState } from "react";
 import { Field } from "@/kit/Field";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { createPerson, groupName, listPeople, peopleGroups, save, type Person } from "@kopiyka/core";
+import { createPerson, listPeople, save, type Person } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { PickerHeader, PickerList, Tap } from "@/components/ui";
 import { PersonAvatar } from "@/components/PersonAvatar";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, S, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 
 export default function PickPeople() {
-  const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
+  const { key, selected, single, title, except } = useLocalSearchParams<{ key: string; selected?: string; single?: string; title?: string; except?: string }>();
+  const one = single === "1";
   const initial = useMemo(() => new Set(selected ? selected.split(",").filter(Boolean) : []), [selected]);
   const [chosen, setChosen] = useState<string[]>(() => [...initial]);
   const [q, setQ] = useState("");
   const people = useQuery((db) => {
     const uses = new Map(db.all<{ person_id: string; n: number }>(
       `SELECT person_id, COUNT(*) AS n FROM transactions WHERE deleted=0 AND person_id IS NOT NULL GROUP BY person_id`).map((r) => [r.person_id, r.n]));
-    return listPeople(db).map((p) => ({ ...p, uses: uses.get(p.id) ?? 0 }))
+    return listPeople(db).filter((p) => p.id !== except).map((p) => ({ ...p, uses: uses.get(p.id) ?? 0 }))
       .sort((a, b) => Number(initial.has(b.id)) - Number(initial.has(a.id)) || b.uses - a.uses || a.sort - b.sort);
-  }, [initial]);
-  const groups = useQuery((db) => [...peopleGroups(listPeople(db)).entries()].map(([id, members]) => ({ id, members })), []);
+  }, [initial, except]);
   const name = q.trim();
   const filtered = name ? people.filter((p) => p.name.toLowerCase().includes(name.toLowerCase())) : people;
   const canCreate = !!name && !people.some((p) => p.name.toLowerCase() === name.toLowerCase());
-  const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
-  const pickNew = (p: Person) => { setChosen((c) => (c.includes(p.id) ? c : [...c, p.id])); setQ(""); };
+  const finish = (ids: string[]) => { resolvePick(key, ids); router.back(); };
+  const toggle = (id: string) => (one ? finish([id]) : setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])));
+  const pickNew = (p: Person) => { if (one) { finish([p.id]); return; } setChosen((c) => (c.includes(p.id) ? c : [...c, p.id])); setQ(""); };
   const create = () => { if (canCreate) pickNew(mutate((db) => createPerson(db, { name }))); };
 
   const fromContacts = async () => {
@@ -50,16 +51,12 @@ export default function PickPeople() {
     }
   };
 
-  const done = () => {
-    const ids = canCreate ? [...chosen, mutate((db) => createPerson(db, { name })).id] : chosen;
-    resolvePick(key, ids);
-    router.back();
-  };
+  const done = () => finish(canCreate ? (one ? [mutate((db) => createPerson(db, { name })).id] : [...chosen, mutate((db) => createPerson(db, { name })).id]) : chosen);
 
   return (
     <PickerList data={filtered} keyExtractor={(p) => p.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
       header={
-        <PickerHeader title={t("people.pick.title")} done={{ onPress: done, count: chosen.length + (canCreate ? 1 : 0) }}>
+        <PickerHeader title={title || t("people.pick.title")} done={one ? { onPress: canCreate ? done : () => router.back() } : { onPress: done, count: chosen.length + (canCreate ? 1 : 0) }}>
           <Field icon="person.badge.plus" wrapStyle={styles.search} value={q} onChangeText={setQ} placeholder={t("people.pick.search")} style={styles.input}
             autoCorrect={false} autoCapitalize="words" textContentType="name" onSubmitEditing={canCreate ? create : done} returnKeyType={canCreate ? "default" : "done"}
             accessibilityLabel={t("people.pick.searchA11y")} />
@@ -73,19 +70,6 @@ export default function PickPeople() {
             <SymbolView name="person.crop.circle.badge.plus" size={22} tintColor={C.tint} />
             <Text style={[styles.name, { color: C.tint }]}>{t("people.pick.contacts")}</Text>
           </Tap>
-          {!name ? groups.map((g) => {
-            const ids = g.members.map((m) => m.id);
-            const all = ids.every((x) => chosen.includes(x));
-            const label = groupName(g.members.map((m) => m.name), t("people.group.and"));
-            return (
-              <Tap key={g.id} onPress={() => setChosen((c) => (all ? c.filter((x) => !ids.includes(x)) : [...c, ...ids.filter((x) => !c.includes(x))]))} style={styles.row}
-                accessibilityRole="button" accessibilityLabel={t("people.group.a11y", { name: label, count: ids.length })} accessibilityState={{ selected: all }}>
-                <View style={styles.stack}>{g.members.slice(0, 2).map((m, i) => <View key={m.id} style={i ? styles.second : null}><PersonAvatar person={m} size={28} /></View>)}</View>
-                <Text style={styles.name}>{label}</Text>
-                <SymbolView name={all ? "checkmark.circle.fill" : "circle"} size={22} tintColor={all ? C.tint : C.tertiary} />
-              </Tap>
-            );
-          }) : null}
         </PickerHeader>
       }
       renderItem={({ item: p }) => {
@@ -94,7 +78,7 @@ export default function PickPeople() {
           <Tap onPress={() => toggle(p.id)} style={styles.row} accessibilityRole="button" accessibilityLabel={p.name} accessibilityState={{ selected: on }}>
             <PersonAvatar person={p} />
             <Text style={styles.name}>{p.name}</Text>
-            <SymbolView name={on ? "checkmark.circle.fill" : "circle"} size={22} tintColor={on ? C.tint : C.tertiary} />
+            {one ? (on ? <SymbolView name="checkmark" size={17} tintColor={C.tint} weight="semibold" /> : null) : <SymbolView name={on ? "checkmark.circle.fill" : "circle"} size={22} tintColor={on ? C.tint : C.tertiary} />}
           </Tap>
         );
       }}
@@ -104,11 +88,9 @@ export default function PickPeople() {
 }
 
 const styles = themed(() => StyleSheet.create({
-  search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
-  input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
+  search: { marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs },
+  input: {},
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52 },
   name: { flex: 1, fontSize: 17, color: C.label },
-  stack: { flexDirection: "row", width: 40 },
-  second: { marginLeft: -16 },
   empty: { fontSize: 15, color: C.secondary, textAlign: "center", padding: S.xl },
 }));

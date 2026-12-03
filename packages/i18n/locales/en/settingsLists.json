@@ -130,6 +130,8 @@
       "message": "Folder · income · {count, plural, one {# category} other {# categories}}",
       "note": "Subtitle of a folder that holds income."
     },
+    "setUp": "Set up",
+    "yours": "Your categories",
     "addHere": "Add category here",
     "noFolder": "No folder",
     "archived": "Archived",
@@ -192,11 +194,11 @@
     },
     "title": "Debts",
     "introShort": {
-      "message": "Money lent or borrowed. It touches no balance until it is paid.",
+      "message": "Who owes whom: friends to you, you to them, and friends to each other.",
       "note": "Note above the debts list; the ⓘ unfolds introMore."
     },
     "introMore": {
-      "message": "Settling a debt here writes the transaction for you. With a due date, a reminder comes the day before and on the day, at the time you choose.",
+      "message": "A debt changes no balance until money moves. When a friend paid for you, your part counts as spending the day you pay them back. Paying back covers the oldest debt first.",
       "note": "Unfolds under introShort."
     },
     "emptyTitle": "Nothing owed either way",

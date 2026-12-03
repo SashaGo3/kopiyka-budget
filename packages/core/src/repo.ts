@@ -17,7 +17,7 @@ export const TABLE_COLUMNS: Record<SyncedTable, string[]> = {
     "start_date", "end_date", "next_date", "notify", "notify_days_before", "auto_post", "active", "time_of_day", "wait_days", "match_payee", "icon"],
   budgets: ["category_id", "category_ids", "currency", "amount_minor", "period", "starts", "start_day", "account_id", "tag_id", "ends", "ended", "name", "sort", "in_planned", "outside_ids", "kind", "people"],
   insights: ["kind", "params", "sort"],
-  debts: ["person", "direction", "amount_minor", "currency", "account_id", "opened_date", "due_date", "notes", "settled_date", "notify", "notify_time", "transaction_id", "person_id"],
+  debts: ["person", "direction", "amount_minor", "currency", "account_id", "opened_date", "due_date", "notes", "settled_date", "notify", "notify_time", "transaction_id", "person_id", "other_id", "items", "share_of", "category_id"],
   people: ["name", "contact_id", "color", "sort", "archived", "group_id"],
 };
 
@@ -206,7 +206,7 @@ export function pickableCategories<T extends { id: string; parent_id: string | n
 export interface CategorySpend { category_id: string | null; currency: string; spent_minor: number }
 
 export function categorySpend(db: SqlDriver, fromIso: string, toIso: string, accountIds?: string[], o: { exceptTags?: string[]; exceptDebts?: boolean } = {}): CategorySpend[] {
-  const scope = (accountIds?.length ? ` AND t.account_id IN (${accountIds.map(() => "?").join(",")})` : "") + (o.exceptDebts ? " AND t.debt_id IS NULL" : "");
+  const scope = (accountIds?.length ? ` AND t.account_id IN (${accountIds.map(() => "?").join(",")})` : "") + (o.exceptDebts ? " AND (t.debt_id IS NULL OR t.category_id IS NOT NULL)" : "");
   const except = (o.exceptTags ?? []).map(() => " AND (t.recurring_id IS NOT NULL OR t.tag_ids NOT LIKE ?)").join("");
   return db.all<Row>(
     `SELECT t.category_id, a.currency, SUM(t.amount_minor) AS spent_minor

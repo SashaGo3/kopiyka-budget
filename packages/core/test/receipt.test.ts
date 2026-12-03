@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { appendBlock, compactDayLabel, itemLines, receiptBlock, receiptPlace, snapIndex } from "../src/receipt";
+import { appendBlock, compactDayLabel, itemLines, receiptBlock, receiptPlace, receiptItems, snapIndex } from "../src/receipt";
 
 describe("receiptPlace", () => {
   it("is the printed address, not the shop's name", () => {
@@ -48,5 +48,17 @@ describe("snapIndex", () => {
   it("never leaves the range", () => {
     expect(snapIndex(points, 900, 2)).toBe(2);
     expect(snapIndex(points, 50, -2)).toBe(0);
+  });
+});
+
+describe("receipt lines on the entry", () => {
+  const r = { total: 30, currency: "PLN", items: [{ name: "Bread", price: 10 }, { name: "Milk", price: 20 }, { name: "Rabat", price: -2 }] };
+  it("kept at the receipt's prices in the account's currency", () => {
+    expect(receiptItems(r, "PLN", -2800)).toEqual([{ name: "Bread", amount_minor: 1000 }, { name: "Milk", amount_minor: 2000 }]);
+  });
+  it("converted in proportion to what the account was charged", () => {
+    const got = receiptItems(r, "USD", -750);
+    expect(got.reduce((a, b) => a + b.amount_minor, 0)).toBe(750);
+    expect(got[1]!.amount_minor).toBe(500);
   });
 });

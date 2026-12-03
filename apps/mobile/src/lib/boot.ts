@@ -2,27 +2,13 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 import * as SplashScreen from "expo-splash-screen";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-SplashScreen.setOptions({ fade: true, duration: 200 });
-let splashUp = true;
-export function coverPainted() {
-  if (!splashUp) return;
-  splashUp = false;
-  requestAnimationFrame(() => SplashScreen.hide());
-}
+SplashScreen.setOptions({ fade: true, duration: 120 });
 
 let revealed = false;
-const revealListeners = new Set<() => void>();
 function reveal() {
-  coverPainted();
   if (revealed) return;
   revealed = true;
-  for (const l of revealListeners) l();
-  revealListeners.clear();
-}
-export function onReveal(l: () => void): () => void {
-  if (revealed) { l(); return () => {}; }
-  revealListeners.add(l);
-  return () => { revealListeners.delete(l); };
+  requestAnimationFrame(() => SplashScreen.hide());
 }
 
 let booted = false;

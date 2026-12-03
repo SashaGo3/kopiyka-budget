@@ -11,7 +11,7 @@ import { approvePending, getRow, listRows, quickCategories, remove, save, shopNa
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { groupByDay, rowCategory, useTransactions, type TxRow } from "@/components/TransactionList";
-import { BarButton, BottomBar } from "@/components/BottomBar";
+import { FloatingAction } from "@/components/BottomBar";
 import { AmountPill, ButtonText, CategoryIcon, Empty, Money, Tap, CardAction } from "@/components/ui";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { timeLabel } from "@/lib/dates";
@@ -113,9 +113,7 @@ export default function PendingScreen() {
         )}
       />
       {rows.length ? (
-        <BottomBar>
-          <BarButton primary icon="checkmark.circle" label={t("pending.approveAll", { count: rows.length })} active wide onPress={approveAll} a11y={t("pending.approveAllA11y", { count: rows.length })} />
-        </BottomBar>
+        <FloatingAction icon="checkmark.circle" label={t("pending.approveAll", { count: rows.length })} onPress={approveAll} a11y={t("pending.approveAllA11y", { count: rows.length })} />
       ) : null}
     </GestureHandlerRootView>
   );

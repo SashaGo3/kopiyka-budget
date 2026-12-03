@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
-import { BarButton, BottomBar, useScrollHide } from "@/components/BottomBar";
+import { FloatingAction, useScrollHide } from "@/components/BottomBar";
 import { accountBalanceMinor, depositOf, listRows, numberFormat, type Account } from "@kopiyka/core";
 import { humanDayTime } from "@/lib/dates";
 import { useQuery } from "@/store";
@@ -42,7 +42,7 @@ export default function AccountsSettings() {
         {archived.length ? <SectionGroup title={t("settingsLists.accounts.archived")} accounts={archived} disabled /> : null}
       </AppearList>
       </ScrollView>
-      <BottomBar visible={visible}><BarButton primary icon="plus" label={t("settingsLists.accounts.add")} a11y={t("settingsLists.accounts.add")} onPress={() => router.push({ pathname: "/account/edit", params: { id: "new" } })} /></BottomBar>
+      <FloatingAction visible={visible} icon="plus" label={t("settingsLists.accounts.add")} a11y={t("settingsLists.accounts.add")} onPress={() => router.push({ pathname: "/account/edit", params: { id: "new" } })} />
     </>
   );
 }

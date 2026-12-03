@@ -35,11 +35,13 @@ export interface SplitResult {
   paidBy?: string;
   mine?: number;
   mineItems?: ShareItem[];
+  owes?: { person_id: string; amount_minor: number; items: ShareItem[] }[];
 }
 
 export default function SplitEditor() {
   const insets = useSafeAreaInsets();
-  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string }>();
+  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string; payer?: string }>();
+  const canPayer = p.payer === "1";
   const [draft] = useState(() => splitDraft(p.draft));
   const focused = useIsFocused();
   const { height } = useWindowDimensions();
@@ -69,7 +71,7 @@ export default function SplitEditor() {
     } catch { return []; }
   });
   const [bill, setBill] = useState<BillItem[]>(() => draft?.bill ?? []);
-  const [payer, setPayer] = useState<string | null>(() => draft?.payer ?? null);
+  const [payer, setPayer] = useState<string | null>(() => (p.payer === "1" ? draft?.payer ?? null : null));
   const reading = usePhotoReading(draft?.bill.length ? null : p.photo);
   const seeded = useRef(!!draft?.bill.length);
   useEffect(() => {
@@ -153,7 +155,8 @@ export default function SplitEditor() {
     : null;
   const draftNow: SplitDraft = { friends: friends.map(({ key: _k, ...f }) => f), bill, payer };
   const done = () => exit(() => resolvePick(p.key, payer && shares
-    ? { main, parts: [], noteLine, paidBy: payer, mine: shares.me, mineItems: itemsOf(lines, ME), ...(tip ? { total } : {}) } satisfies SplitResult
+    ? { main, parts: [], noteLine, paidBy: payer, mine: shares.me, mineItems: itemsOf(lines, ME), ...(tip ? { total } : {}),
+      owes: friends.map((f, i) => ({ person_id: f.person_id, amount_minor: owed?.[i] ?? 0, items: friendItems(f) })).filter((o) => o.person_id !== payer && o.amount_minor > 0) } satisfies SplitResult
     : { main, parts: allParts, noteLine, ...(tip ? { total } : {}) } satisfies SplitResult));
   const shareBillText = () => {
     if (!shares) return;
@@ -257,7 +260,7 @@ export default function SplitEditor() {
           ) : null}
         </View>
 
-        {friends.length ? (
+        {friends.length && canPayer ? (
           <View>
             <View style={styles.header} accessibilityRole="header"><Text style={styles.headerText}>{t("people.split.whoPaid")}</Text></View>
             <ChipRow>

@@ -149,6 +149,10 @@ export interface Debt extends Synced {
   notify_time: string;
   transaction_id: string | null;
   person_id?: string | null;
+  other_id?: string | null;
+  items?: string | null;
+  share_of?: string | null;
+  category_id?: string | null;
 }
 
 export interface Person extends Synced {

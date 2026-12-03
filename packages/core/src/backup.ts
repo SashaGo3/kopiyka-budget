@@ -4,6 +4,7 @@ import type { RowByTable, Synced, SyncedTable } from "./models";
 import { DEFAULT_DEBT_NOTIFY_TIME, SYNCED_TABLES } from "./models";
 import { getMeta, setMeta } from "./schema";
 import { presetBackfillSql } from "./presetData";
+import { debtPeopleSql } from "./debtPeople";
 import { KopiykaError } from "./errors";
 import { getRow, listRows, upsertRaw } from "./repo";
 
@@ -128,6 +129,7 @@ export function importBackup(db: SqlDriver, input: string | Backup, opts: { appl
       }
     }
     if (fileSchema < PRESET_SINCE_SCHEMA && report.imported.categories) for (const stmt of presetBackfillSql()) db.run(stmt);
+    if (report.imported.debts || report.imported.people) for (const stmt of debtPeopleSql()) db.run(stmt);
     if (replace) { db.run(`DELETE FROM sync_outbox`); db.run(`DELETE FROM change_log`); db.run(`DELETE FROM meta WHERE key='last_pulled_seq'`); }
     for (const r of b.rates ?? []) {
       if (!r?.base || !r.quote || !r.day || typeof r.rate !== "number") { report.skipped++; continue; }

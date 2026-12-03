@@ -110,6 +110,7 @@
     "deleteTitle": "Операцияны өчүрөсүңбү?"
   },
   "receipt": {
+    "items": "{count, plural, one {Эмне сатып алынды · # нерсе} other {Эмне сатып алынды · # нерсе}}",
     "total": "Жалпы",
     "category": "Категория",
     "account": "Эсеп",

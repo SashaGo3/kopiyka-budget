@@ -28,7 +28,7 @@
   "debts": {
     "title": "Борги",
     "none": "Ніхто нікому не винен",
-    "open": "{count, plural, one {# відкритий} few {# відкриті} many {# відкритих} other {# відкритого}}",
+    "open": "{count, plural, one {# людина} few {# людини} many {# людей} other {# людини}}",
     "owedToYou": "{open} · тобі винні {amount}",
     "youOwe": "{open} · ти маєш віддати {amount}"
   },

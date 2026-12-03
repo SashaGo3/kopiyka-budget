@@ -4,7 +4,7 @@ import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { Linking, ScrollView, StyleSheet, Text } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { Stack, router, useFocusEffect } from "expo-router";
-import { debtTotals, formatMinor, listDebts, listRows } from "@kopiyka/core";
+import { formatMinor, listRows, personBalances } from "@kopiyka/core";
 import { useQuery , notifyChange } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { Card, Row, SectionHeader, ToggleRow } from "@/components/ui";
@@ -34,16 +34,16 @@ export default function SettingsScreen() {
   const backup = useBackupState();
   const prefs = useQuery(() => ({ startDay: getPeriodStartDay(), location: getLocationEnabled(), showBalance: getShowBalance() }));
   const counts = useQuery((db) => {
-    const openDebts = listDebts(db, { settled: false });
-    const debtCurrencies = new Set(openDebts.map((d) => d.currency));
-    const debtNet = debtCurrencies.size === 1 ? debtTotals(openDebts)[0] : null;
+    const balances = personBalances(db);
+    const debtCurrencies = new Set(balances.map((b) => b.currency));
+    const debtNet = debtCurrencies.size === 1 ? { currency: balances[0]!.currency, net: balances.reduce((a, b) => a + b.owed_minor, 0) } : null;
     return {
       accounts: listRows(db, "accounts").length,
       categories: listRows(db, "categories").length,
       tags: listRows(db, "tags").length,
       recurring: listRows(db, "recurring_rules", "deleted=0 AND active=1").length,
       tx: db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM transactions WHERE deleted=0`)?.n ?? 0,
-      debts: openDebts.length,
+      debts: new Set(balances.map((b) => b.person_id)).size,
       debtNet,
     };
   });
@@ -51,7 +51,7 @@ export default function SettingsScreen() {
     if (!counts.debts) return t("settings.debts.none");
     const open = t("settings.debts.open", { count: counts.debts });
     if (!counts.debtNet) return open;
-    const diff = counts.debtNet.owed_to_me_minor - counts.debtNet.i_owe_minor;
+    const diff = counts.debtNet.net;
     if (!diff) return open;
     const amount = `${formatMinor(Math.abs(diff), counts.debtNet.currency)} ${counts.debtNet.currency}`;
     return diff > 0 ? t("settings.debts.owedToYou", { open, amount }) : t("settings.debts.youOwe", { open, amount });

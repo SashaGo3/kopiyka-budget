@@ -189,6 +189,23 @@
     "remindText5": {
       "message": "{name}, the cats have counted twice: {amount}.\n{lines}\nNo rush. They are watching, though.",
       "note": "Joking reminder message."
+    },
+    "addDebt": {
+      "message": "Add debt",
+      "note": "Action on a friend's page.",
+      "max": 16
+    },
+    "closed": {
+      "message": "Settled",
+      "note": "History line: a debt closed without the money moving."
+    },
+    "owesMeLine": {
+      "message": "Owes you",
+      "note": "History line: a debt they owe you."
+    },
+    "iOweLine": {
+      "message": "You owe",
+      "note": "History line: a debt you owe them."
     }
   },
   "row": {
@@ -412,5 +429,36 @@
       "message": "{count, plural, one {# entry with friends} other {# entries with friends}}. Open",
       "note": "VoiceOver."
     }
+  },
+  "between": {
+    "title": {
+      "message": "Between others",
+      "note": "Section header: what friends owe each other."
+    },
+    "owes": {
+      "message": "{debtor} owes {creditor}",
+      "note": "Row title."
+    },
+    "tapToPay": {
+      "message": "Tap when paid back",
+      "note": "Row subtitle."
+    },
+    "paidTitle": {
+      "message": "{debtor} paid {creditor}",
+      "note": "Title over the calculator."
+    },
+    "fewer": {
+      "message": "Fewest payments: {list}",
+      "note": "Footnote; list is the \"pays\" message joined with commas."
+    },
+    "pays": {
+      "message": "{debtor} → {creditor} {amount}",
+      "note": "One payment in the fewest-payments plan; amount is \"30.00 EUR\"."
+    }
+  },
+  "add": {
+    "owesMe": "Someone owes me",
+    "iOwe": "I owe someone",
+    "between": "Someone owes someone"
   }
 }

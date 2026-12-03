@@ -113,7 +113,7 @@ export default function BudgetsScreen() {
     const debtSpend = db.all<{ debt_id: string; person: string | null; currency: string; spent: number }>(
       `SELECT t.debt_id, d.person, a.currency, -SUM(t.amount_minor) AS spent
        FROM transactions t JOIN accounts a ON a.id=t.account_id LEFT JOIN debts d ON d.id=t.debt_id
-       WHERE t.deleted=0 AND t.transfer_id IS NULL AND t.debt_id IS NOT NULL AND t.amount_minor<0 AND t.date>=? AND t.date<?${scopeIds.length ? ` AND t.account_id IN (${scopeIds.map(() => "?").join(",")})` : ""}
+       WHERE t.deleted=0 AND t.transfer_id IS NULL AND t.debt_id IS NOT NULL AND t.category_id IS NULL AND t.amount_minor<0 AND t.date>=? AND t.date<?${scopeIds.length ? ` AND t.account_id IN (${scopeIds.map(() => "?").join(",")})` : ""}
        GROUP BY t.debt_id, a.currency`, [start, end, ...scopeIds]);
     for (const s of debtSpend) {
       const key = `debts|${s.currency}`;

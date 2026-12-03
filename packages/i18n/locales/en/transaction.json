@@ -110,6 +110,7 @@
     "deleteTitle": "Delete transaction?"
   },
   "receipt": {
+    "items": "{count, plural, one {What was bought · # item} other {What was bought · # items}}",
     "total": "Total",
     "category": "Category",
     "account": "Account",

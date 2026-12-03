@@ -22,28 +22,36 @@ export const TimeWheel = memo(function TimeWheel({ value, onChange, minuteStep =
   );
 });
 
+const COPIES = 5;
+const MID = Math.floor(COPIES / 2);
+
 function Wheel({ values, value, label, onChange }: { values: number[]; value: number; label: string; onChange: (v: number) => void }) {
   const ref = useRef<ScrollView>(null);
+  const n = values.length;
   const index = nearestIndex(values, value);
   const passing = useRef(index);
-  useEffect(() => { ref.current?.scrollTo({ y: index * ROW, animated: false }); }, [index]);
+  const centre = (i: number) => (MID * n + i) * ROW;
+  useEffect(() => { ref.current?.scrollTo({ y: centre(index), animated: false }); }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => values.map((v) => String(v).padStart(2, "0")), [values]);
+  const loop = useMemo(() => Array.from({ length: n * COPIES }, (_, k) => rows[k % n]!), [rows, n]);
+  const at = (y: number) => wheelIndex(y, ROW, n * COPIES);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const i = wheelIndex(e.nativeEvent.contentOffset.y, ROW, values.length);
+    const i = at(e.nativeEvent.contentOffset.y) % n;
     if (i !== passing.current) { passing.current = i; void Haptics.selectionAsync(); }
   };
   const rest = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const i = wheelIndex(e.nativeEvent.contentOffset.y, ROW, values.length);
+    const raw = at(e.nativeEvent.contentOffset.y), i = raw % n;
+    if (Math.floor(raw / n) !== MID) ref.current?.scrollTo({ y: centre(i), animated: false });
     if (values[i] !== value) onChange(values[i]!);
   };
-  const step = (dir: 1 | -1) => { const i = Math.min(values.length - 1, Math.max(0, index + dir)); if (i !== index) onChange(values[i]!); };
+  const step = (dir: 1 | -1) => onChange(values[(index + dir + n) % n]!);
   return (
     <View style={styles.wheel} accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: rows[index] }}
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]} onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 1 : -1)}>
       <ScrollView ref={ref} showsVerticalScrollIndicator={false} snapToInterval={ROW} decelerationRate="fast"
-        contentContainerStyle={{ paddingVertical: ROW * ((VISIBLE - 1) / 2) }} contentOffset={{ x: 0, y: index * ROW }}
+        contentContainerStyle={{ paddingVertical: ROW * ((VISIBLE - 1) / 2) }} contentOffset={{ x: 0, y: centre(index) }}
         onScroll={onScroll} scrollEventThrottle={16} onMomentumScrollEnd={rest} onScrollEndDrag={(e) => { if (!e.nativeEvent.velocity?.y) rest(e); }}>
-        {rows.map((r, i) => <Text key={r} style={[styles.row, i === index && styles.rowOn]}>{r}</Text>)}
+        {loop.map((r, k) => <Text key={k} style={[styles.row, k % n === index && styles.rowOn]}>{r}</Text>)}
       </ScrollView>
     </View>
   );

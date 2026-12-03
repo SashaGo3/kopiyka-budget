@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import Animated, { measure, scrollTo, useAnimatedRef, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
@@ -26,6 +26,7 @@ type Drag = {
   min: number; max: number;
   ty: number; absY: number;
   blocks: Record<string, string[]>;
+  by: string;
 };
 
 function layout(order: string[], heights: Record<string, number>, hidden: Record<string, boolean>): { tops: Record<string, number>; total: number } {
@@ -47,14 +48,15 @@ function speedAt(top: number, height: number, absY: number): number {
   return 0;
 }
 
-export function ReorderList({ title, items, hint, empty, onDone, onLongPress, keepInSection }: {
+export function ReorderList({ title, items, hint, empty, onDone, onMove, moveLabel, keepInSection }: {
   title: string;
   keepInSection?: boolean;
   items: ReorderItem[];
   hint: string;
   empty: { title: string; hint: string };
   onDone: (ids: string[], removed: string[]) => void;
-  onLongPress?: (id: string, order: string[], setOrder: (next: string[]) => void) => void;
+  onMove?: (id: string, order: string[], setOrder: (next: string[]) => void) => void;
+  moveLabel?: string;
 }) {
   const sections = useMemo(() => Object.fromEntries(items.filter((x) => x.section).map((x) => [x.id, true])) as Record<string, boolean>, [items]);
   const sectioned = items.some((x) => x.section);
@@ -65,7 +67,7 @@ export function ReorderList({ title, items, hint, empty, onDone, onLongPress, ke
   const heights = useSharedValue<Record<string, number>>({});
   const hidden = useSharedValue<Record<string, boolean>>({});
   const placed = useDerivedValue(() => layout(order.value, heights.value, hidden.value));
-  const drag = useSharedValue<Drag>({ id: "", top: 0, scroll: 0, min: 0, max: 0, ty: 0, absY: 0, blocks: {} });
+  const drag = useSharedValue<Drag>({ id: "", top: 0, scroll: 0, min: 0, max: 0, ty: 0, absY: 0, blocks: {}, by: "" });
   const dragTop = useSharedValue(0);
   const scrollY = useSharedValue(0);
   const content = useSharedValue(0);
@@ -108,8 +110,9 @@ export function ReorderList({ title, items, hint, empty, onDone, onLongPress, ke
     scheduleOnRN(tick);
   }, [drag, dragTop, scrollY, order, hidden, heights, tick]);
 
-  const grab = useCallback((id: string) => {
+  const grab = useCallback((id: string, by: string) => {
     "worklet";
+    if (drag.value.id) return;
     let o = order.value;
     let blocks: Record<string, string[]> = {};
     if (sections[id]) {
@@ -133,15 +136,15 @@ export function ReorderList({ title, items, hint, empty, onDone, onLongPress, ke
     }
     const top = placed.value.tops[id] ?? 0;
     moving.set(true);
-    drag.set({ id, top, scroll: scrollY.value, min, max, ty: 0, absY: 0, blocks });
+    drag.set({ id, top, scroll: scrollY.value, min, max, ty: 0, absY: 0, blocks, by });
     dragTop.set(top);
     scheduleOnRN(lift);
   }, [order, hidden, placed, drag, dragTop, scrollY, moving, sections, sectioned, keepInSection, lift]);
 
-  const release = useCallback(() => {
+  const release = useCallback((by: string) => {
     "worklet";
-    if (!drag.value.id) return;
-    drag.set({ ...drag.value, id: "", blocks: {} });
+    if (!drag.value.id || drag.value.by !== by) return;
+    drag.set({ ...drag.value, id: "", blocks: {}, by: "" });
     hidden.set({});
     scheduleOnRN(dropped, order.value);
   }, [drag, hidden, order, dropped]);
@@ -161,12 +164,16 @@ export function ReorderList({ title, items, hint, empty, onDone, onLongPress, ke
   });
 
   // eslint-disable-next-line react-hooks/refs
-  const gestures = useMemo(() => new Map(items.map(({ id }) => [id, Gesture.Pan()
-    .activeOffsetY([-4, 4])
-    .failOffsetX([-12, 12])
-    .onStart(() => { grab(id); })
-    .onUpdate((e) => { drag.set({ ...drag.value, ty: e.translationY, absY: e.absoluteY }); follow(); })
-    .onFinalize(() => { release(); })])), [items, grab, follow, release, drag]);
+  const gestures = useMemo(() => new Map(items.map(({ id }) => {
+    const move = (by: string) => Gesture.Pan()
+      .onStart(() => { grab(id, by); })
+      .onUpdate((e) => { if (drag.value.by !== by) return; drag.set({ ...drag.value, ty: e.translationY, absY: e.absoluteY }); follow(); })
+      .onFinalize(() => { release(by); });
+    return [id, {
+      grip: move(`g:${id}`).activeOffsetY([-4, 4]).failOffsetX([-12, 12]),
+      hold: move(`h:${id}`).activateAfterLongPress(280),
+    }];
+  })), [items, grab, follow, release, drag]);
 
   const listStyle = useAnimatedStyle(() => ({ height: Math.max(0, placed.value.total - GAP) }));
   const count = items.length - removed.length;
@@ -180,10 +187,11 @@ export function ReorderList({ title, items, hint, empty, onDone, onLongPress, ke
         {count === 0 ? <Empty title={empty.title} hint={empty.hint} /> : <Text style={styles.hint}>{hint}</Text>}
         <Animated.View style={listStyle}>
           {items.map((row) => removed.includes(row.id) ? null : (
-            <SortRow key={row.id} row={row} sectioned={sectioned} grip={gestures.get(row.id)!} placed={placed} hidden={hidden} drag={drag} dragTop={dragTop} moving={moving}
+            <SortRow key={row.id} row={row} sectioned={sectioned} grip={gestures.get(row.id)!.grip} hold={gestures.get(row.id)!.hold} placed={placed} hidden={hidden} drag={drag} dragTop={dragTop} moving={moving}
               onHeight={(h) => { heights.modify((v) => { "worklet"; v[row.id] = h; return v; }); }}
               holding={holding} onDelete={row.deletable ? () => del(row.id) : undefined}
-              onLongPress={onLongPress && !row.section ? () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onLongPress(row.id, orderRef.current, setOrder); } : undefined}
+              moveLabel={moveLabel && !row.section ? moveLabel : undefined}
+              onMove={onMove && !row.section ? () => onMove(row.id, orderRef.current, setOrder) : undefined}
               swipeRef={(m) => { if (m) rowRefs.current.set(row.id, m); else rowRefs.current.delete(row.id); }}
               onSwipeOpen={() => { void Haptics.selectionAsync(); rowRefs.current.forEach((m, k) => { if (k !== row.id) m.close(); }); }} />
           ))}
@@ -193,12 +201,12 @@ export function ReorderList({ title, items, hint, empty, onDone, onLongPress, ke
   );
 }
 
-function SortRow({ row, sectioned, grip, placed, hidden, drag, dragTop, moving, onHeight, holding, onDelete, onLongPress, swipeRef, onSwipeOpen }: {
-  row: ReorderItem; sectioned: boolean; grip: ReturnType<typeof Gesture.Pan>;
+function SortRow({ row, sectioned, grip, hold, placed, hidden, drag, dragTop, moving, onHeight, holding, onDelete, onMove, moveLabel, swipeRef, onSwipeOpen }: {
+  row: ReorderItem; sectioned: boolean; grip: ReturnType<typeof Gesture.Pan>; hold: ReturnType<typeof Gesture.Pan>;
   placed: SharedValue<{ tops: Record<string, number>; total: number }>; hidden: SharedValue<Record<string, boolean>>;
   drag: SharedValue<Drag>; dragTop: SharedValue<number>; moving: SharedValue<boolean>;
   onHeight: (h: number) => void; holding: boolean;
-  onDelete?: () => void; onLongPress?: () => void;
+  onDelete?: () => void; onMove?: () => void; moveLabel?: string;
   swipeRef: (m: SwipeableMethods | null) => void; onSwipeOpen: () => void;
 }) {
   const { id } = row;
@@ -216,7 +224,8 @@ function SortRow({ row, sectioned, grip, placed, hidden, drag, dragTop, moving, 
   const lifted = useAnimatedStyle(() => ({ transform: [{ translateX: -Extrude.card.x * lift.value }, { translateY: -Extrude.card.y * lift.value }] }));
   const under = useAnimatedStyle(() => ({ opacity: lift.value }));
   const content = (
-    <Pressable style={[styles.rowInner, row.section && styles.sectionInner]} disabled={!onLongPress || holding} delayLongPress={350} onLongPress={onLongPress}>
+    <GestureDetector gesture={hold}>
+    <View style={[styles.rowInner, row.section && styles.sectionInner]}>
       {row.icon}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.name, row.section && styles.sectionName]}>{row.title}</Text>
@@ -227,13 +236,14 @@ function SortRow({ row, sectioned, grip, placed, hidden, drag, dragTop, moving, 
           <View style={styles.gripWell}><SymbolView name="line.3.horizontal" size={16} tintColor={C.secondary} /></View>
         </View>
       </GestureDetector>
-    </Pressable>
+    </View>
+    </GestureDetector>
   );
   return (
     <Animated.View onLayout={(e: LayoutChangeEvent) => onHeight(Math.round(e.nativeEvent.layout.height))}
       style={[styles.row, sectioned && !row.section && styles.inSection, style]}
-      accessibilityActions={onDelete ? [{ name: "delete", label: t("common.delete") }] : undefined}
-      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "delete") onDelete?.(); }}>
+      accessibilityActions={[...(onMove && moveLabel ? [{ name: "move", label: moveLabel }] : []), ...(onDelete ? [{ name: "delete", label: t("common.delete") }] : [])]}
+      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "delete") onDelete?.(); if (e.nativeEvent.actionName === "move") onMove?.(); }}>
       <Animated.View pointerEvents="none" style={[styles.under, under]} />
       <Animated.View style={[styles.face, row.section && styles.sectionFace, lifted]}>
       {onDelete ? (

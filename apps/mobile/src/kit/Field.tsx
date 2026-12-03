@@ -2,12 +2,10 @@ import { forwardRef, type ReactNode } from "react";
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { C, R, S, Type, themed } from "@/constants/theme";
-import { splitPlacement } from "./press";
 
 export const Field = forwardRef<TextInput, TextInputProps & { icon?: SFSymbol; wrapStyle?: StyleProp<ViewStyle>; trailing?: ReactNode }>(function Field({ icon, wrapStyle, trailing, style, ...rest }, ref) {
-  const { outer, face } = splitPlacement(StyleSheet.flatten(wrapStyle));
   return (
-    <View style={[styles.well, outer, face]}>
+    <View style={[styles.well, wrapStyle]}>
       <View pointerEvents="none" style={styles.inner} />
       {icon ? <SymbolView name={icon} size={16} tintColor={C.tertiary} /> : null}
       <TextInput ref={ref} placeholderTextColor={C.tertiary} selectionColor={C.tint} cursorColor={C.tint} {...rest} style={[styles.input, style]} />

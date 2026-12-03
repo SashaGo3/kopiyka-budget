@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { activeBudgets, budgetCategoryIds, debtTotals, formatMinor, getRow, listDebts, listTrips, personBalances, remove, save, type Budget } from "@kopiyka/core";
+import { activeBudgets, budgetCategoryIds, formatMinor, getRow, listTrips, personBalances, remove, save, type Budget } from "@kopiyka/core";
 import { SymbolView } from "expo-symbols";
 import { View } from "react-native";
 import { mutate, useQuery } from "@/store";
@@ -18,7 +18,7 @@ export default function BudgetReorder() {
     return activeBudgets(d, todayLocal(), scopeAccount(getBudgetScope())).map((b) => ({ b, title: budgetTitle(b, names), icon: iconOf(b, d) }));
   });
   const hasTravel = useQuery((d) => listTrips(d).some((t) => t.ended));
-  const hasOwed = useQuery((d) => personBalances(d).length > 0 || debtTotals(listDebts(d, { settled: false })).length > 0);
+  const hasOwed = useQuery((d) => personBalances(d).length > 0);
   const items = useMemo(() => getBudgetsSections().flatMap((sec): ReorderItem[] => {
     if (sec === "budgets") return budgets.length ? [sectionRow("budgets"), ...budgets.map(({ b, title, icon }) => ({
       id: b.id, title, deletable: true,

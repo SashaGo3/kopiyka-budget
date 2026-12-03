@@ -10,7 +10,7 @@ import { newlyOver, overBudgetIds } from "@/lib/budgetAlert";
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/build/react-navigation/core/usePreventRemove";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { rowIsIncome, rateBetween, accountBalanceMinor, applyReturn, itemsToStore, sharesOf, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, draftToStore, PAID_BY_SOURCE, purchaseLinks, type EntryNow, type ShareItem, type SplitPart, type Transaction } from "@kopiyka/core";
+import { receiptItemsJson, rowIsIncome, rateBetween, accountBalanceMinor, applyReturn, itemsToStore, sharesOf, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, draftToStore, purchaseLinks, recordOwe, listPeople, SELF, type EntryNow, type ShareItem, type SplitPart, type Transaction } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
@@ -232,7 +232,7 @@ export default function TransactionSheet() {
   const openSplit = (with_?: { category_id: string | null; parts: SplitPart[]; note?: string; tag_ids?: string[] }) => {
     if (value === null || value <= 0) { Alert.alert(t("transaction.entry.splitNeedsTotal.title"), t("transaction.entry.splitNeedsTotal.body")); return; }
     router.push({ pathname: "/transaction/split", params: {
-      key: keys.split, currency, kind, total: String(toMinor(value, currency)),
+      key: keys.split, currency, kind, total: String(toMinor(value, currency)), ...(isNew && kind === "expense" ? { payer: "1" } : {}),
       main: JSON.stringify({ category_id: with_ ? with_.category_id : categoryId, tag_ids: with_?.tag_ids ?? tagIds, note: with_?.note ?? note }), parts: JSON.stringify(with_ ? with_.parts : parts),
       ...(photoSrc ? { photo: photoSrc } : {}),
       ...(!with_ && !parts.length && splitDraftJson ? { draft: splitDraftJson } : {}),
@@ -359,7 +359,7 @@ export default function TransactionSheet() {
     return () => { alive = false; };
   }, [isNew]);
 
-  const persist = (split?: { categoryId: string | null; tagIds: string[]; parts: SplitPart[]; note?: string; toSplit?: boolean; total?: number; draft?: string | null; paidBy?: string; mine?: number; mineItems?: ShareItem[] }) => {
+  const persist = (split?: { categoryId: string | null; tagIds: string[]; parts: SplitPart[]; note?: string; toSplit?: boolean; total?: number; draft?: string | null; paidBy?: string; mine?: number; mineItems?: ShareItem[]; owes?: SplitResult["owes"] }) => {
     const cat = split ? split.categoryId : categoryId;
     const tagList = split ? split.tagIds : tagIds;
     const partList = split ? split.parts : parts;
@@ -376,19 +376,25 @@ export default function TransactionSheet() {
       entered_amount_minor: origMinor * (kind === "expense" ? -1 : 1), entered_currency: origCurrency,
       exchange_rate: Math.round((fromMinor(whole, currency) / fromMinor(origMinor, origCurrency)) * 1e6) / 1e6,
     } : { entered_amount_minor: null, entered_currency: null, exchange_rate: null }) : null;
+    if (split?.paidBy && split.mine) {
+      const paidBy = split.paidBy, mine = split.mine;
+      mutate((d) => {
+        const names = new Map(listPeople(d, { archived: true }).map((x) => [x.id, x.name]));
+        const day = date.slice(0, 10);
+        const what = [payee, (split.note ?? note).trim()].filter(Boolean).join(" · ") || null;
+        recordOwe(d, { debtor: SELF, creditor: paidBy, amount_minor: mine, currency, day, note: what, items: split.mineItems, category_id: cat, names });
+        for (const o of split.owes ?? []) recordOwe(d, { debtor: o.person_id, creditor: paidBy, amount_minor: o.amount_minor, currency, day, note: what, items: o.items, names });
+      });
+      setDone(true);
+      return true;
+    }
     let photoName = photo;
     if (shot) { try { photoName = keepPhoto(shot); if (existing?.photo) releasePhoto(existing.photo, existing.id); } catch { photoName = photo; } }
     else if (existing?.photo && !photo) releasePhoto(existing.photo, existing.id);
     mutate((d) => {
       const marked = split?.toSplit ?? toSplit;
       const draft = marked ? (split?.draft !== undefined ? split.draft : splitDraftJson) : null;
-      const base = { account_id: account.id, date, amount_minor: minor, category_id: cat, debt_id: debtId, payee, notes: (split?.note ?? note).trim() || null, tag_ids: JSON.stringify(tagList), pending: pending ? 1 : 0, lat: coords?.lat ?? null, lon: coords?.lon ?? null, place, photo: photoName, to_split: marked ? 1 as const : 0 as const, split_draft: draft, ...(kept ?? own ?? {}) } as const;
-      if (split?.paidBy && split.mine) {
-        const scaled = existing?.entered_amount_minor && bill ? { entered_amount_minor: Math.round((existing.entered_amount_minor * split.mine) / bill) } : {};
-        const row = existing ? save(d, "transactions", { ...existing, ...base, ...scaled } as Transaction) : createTransaction(d, base);
-        createTransaction(d, { account_id: base.account_id, date, amount_minor: split.mine, payee, person_id: split.paidBy, share_of: row.id, items: itemsToStore(split.mineItems), source: PAID_BY_SOURCE, place, lat: base.lat, lon: base.lon });
-        return;
-      }
+      const base = { account_id: account.id, date, amount_minor: minor, category_id: cat, debt_id: debtId, payee, notes: (split?.note ?? note).trim() || null, tag_ids: JSON.stringify(tagList), pending: pending ? 1 : 0, lat: coords?.lat ?? null, lon: coords?.lon ?? null, place, photo: photoName, to_split: marked ? 1 as const : 0 as const, split_draft: draft, ...(receipt && !existing?.person_id ? { items: receiptItemsJson(receipt, currency, minor) } : {}), ...(kept ?? own ?? {}) } as const;
       if (!partList.length || !minors) {
         if (existing) {
           const saved = save(d, "transactions", { ...existing, ...base } as Transaction);
@@ -457,7 +463,7 @@ export default function TransactionSheet() {
     setParts(r.parts);
     setNote(nextNote);
     if (r.total) { const v = trimNumber(fromMinor(r.total, currency)); setExpr(kind === "expense" ? `−${v}` : String(v)); }
-    if (persist({ categoryId: r.main.category_id, tagIds: r.main.tag_ids, parts: r.parts, note: nextNote, toSplit: false, total: r.total, paidBy: r.paidBy, mine: r.mine, mineItems: r.mineItems })) setLeave(true);
+    if (persist({ categoryId: r.main.category_id, tagIds: r.main.tag_ids, parts: r.parts, note: nextNote, toSplit: false, total: r.total, paidBy: r.paidBy, mine: r.mine, mineItems: r.mineItems, owes: r.owes })) setLeave(true);
     else router.back();
   });
   useEffect(() => { if (leave) dismissTo({ pathname: "/transactions" }); }, [leave]);

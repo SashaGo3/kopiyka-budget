@@ -7,7 +7,7 @@ import { DEFAULT_ACCOUNT_GROUP, listRows } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { Row, Tap, cardCell } from "@/components/ui";
-import { C, R, S, themed, Type, textDepth } from "@/constants/theme";
+import { C, S, themed, Type, textDepth } from "@/constants/theme";
 import { t } from "@/i18n";
 import { groupName } from "@/lib/names";
 
@@ -49,8 +49,8 @@ export default function PickGroup() {
 
 const styles = themed(() => StyleSheet.create({
   title: { ...Type.title3, color: C.label, textAlign: "center", ...textDepth(), paddingVertical: S.md },
-  search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
-  input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
+  search: { marginHorizontal: S.lg, marginBottom: S.xs },
+  input: {},
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 48 },
   rowText: { flex: 1, fontSize: 17, color: C.label },
   transparent: { backgroundColor: "transparent" },

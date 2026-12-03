@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { Stack, router } from "expo-router";
 import { Card, Empty, Row, ScreenNote, TagPill, AppearList } from "@/components/ui";
-import { BarButton, BottomBar, useScrollHide } from "@/components/BottomBar";
+import { FloatingAction, useScrollHide } from "@/components/BottomBar";
 import { C, S, themed } from "@/constants/theme";
 import { usedWithLine, useTagList } from "@/lib/tagList";
 import { t as tr } from "@/i18n";
@@ -52,7 +52,7 @@ export default function TagsScreen() {
         ) : null}
       </AppearList>
       </ScrollView>
-      <BottomBar visible={visible}><BarButton primary icon="plus" label={tr("settingsLists.tags.add")} onPress={() => router.push({ pathname: "/tag/edit", params: { id: "new" } })} a11y={tr("settingsLists.tags.add")} /></BottomBar>
+      <FloatingAction visible={visible} icon="plus" label={tr("settingsLists.tags.add")} onPress={() => router.push({ pathname: "/tag/edit", params: { id: "new" } })} a11y={tr("settingsLists.tags.add")} />
     </>
   );
 }

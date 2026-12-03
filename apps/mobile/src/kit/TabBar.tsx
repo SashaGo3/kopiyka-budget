@@ -78,8 +78,12 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
     void Haptics.selectionAsync();
     navigation.navigate(route.name, route.params);
   }, [navigation]);
-  const hoverTo = useCallback((i: number) => { setOver(i); void Haptics.selectionAsync(); }, [setOver]);
-  const land = useCallback((i: number) => { select(i); setOver(null); }, [select, setOver]);
+  const hoverTo = useCallback((i: number) => {
+    setOver(i);
+    if (navigation.getState().index === i) { void Haptics.selectionAsync(); return; }
+    select(i);
+  }, [navigation, select, setOver]);
+  const land = useCallback((i: number) => { if (navigation.getState().index !== i) select(i); setOver(null); }, [navigation, select, setOver]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -93,7 +97,7 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
     .onStart((e) => {
       dragging.set(true);
       const o = offs.get();
-      if (o.length) { const i = tabAt(e.x, o); if (i !== hover.get()) { hover.set(i); w.set(withTiming(sls.get()[i] ?? w.get(), { duration: 120 })); } scheduleOnRN(setOver, i); }
+      if (o.length) { const i = tabAt(e.x, o); if (i !== hover.get()) { hover.set(i); w.set(withTiming(sls.get()[i] ?? w.get(), { duration: 120 })); } scheduleOnRN(hoverTo, i); }
       lift.set(reduced ? 0 : withTiming(1, { duration: 120 }));
     })
     .onUpdate((e) => {

@@ -155,15 +155,16 @@ export function Appear({ children, style }: { children: ReactNode; style?: Style
   return <Reanimated.View entering={ROW_IN} exiting={ROW_OUT} layout={ROW_MOVE} style={style}>{children}</Reanimated.View>;
 }
 
-export function Row({ title, titleNode, subtitle, subtitleColor, left, right, onPress, icon, iconColor, iconFill, destructive, badge, style, toggled, appear }: {
+export function Row({ title, titleNode, subtitle, subtitleColor, left, right, onPress, icon, iconColor, iconFill, destructive, badge, style, toggled, selected, appear }: {
   title: string; titleNode?: ReactNode; subtitle?: string; subtitleColor?: ColorValue; left?: ReactNode; right?: ReactNode; onPress?: () => void; icon?: SFSymbol; iconColor?: string; iconFill?: string | null; destructive?: boolean;
   badge?: string; style?: StyleProp<ViewStyle>;
   toggled?: boolean;
+  selected?: boolean;
   appear?: boolean;
 }) {
   const tone = iconFill ? { fill: iconFill, glyph: "white" } : iconColor ? themeTone(iconColor) : { fill: C.tint, glyph: C.onTint };
   const row = (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={toggled != null ? "switch" : onPress ? "button" : undefined} accessibilityState={toggled != null ? { checked: toggled } : undefined} accessibilityLabel={[title, badge, subtitle].filter(Boolean).join(", ")} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.fill }, style]}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={toggled != null ? "switch" : onPress ? "button" : undefined} accessibilityState={toggled != null ? { checked: toggled } : selected != null ? { selected } : undefined} accessibilityLabel={[title, badge, subtitle].filter(Boolean).join(", ")} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.fill }, style]}>
       {left ?? (icon ? <View style={[styles.iconBox, { backgroundColor: tone.fill }]}><SymbolView name={icon} size={16} tintColor={tone.glyph} /></View> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         {titleNode ? <View style={{ flexDirection: "row" }}>{titleNode}</View> : badge ? (
@@ -520,11 +521,11 @@ const styles = themed(() => StyleSheet.create({
   chipGridRow: { flexDirection: "row", gap: S.sm },
   chipGridCell: { flex: 1, minWidth: 0, flexDirection: "row" },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.lg, paddingVertical: 8, minHeight: 50, backgroundColor: C.card },
-  rowTitle: { fontSize: 17, color: C.label },
+  rowTitle: { ...Type.body, fontFamily: Fonts.rounded, color: C.label },
   rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   badge: { flexShrink: 0, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: C.tint },
   badgeText: { fontFamily: Fonts.rounded, fontSize: 11, fontWeight: "700", color: C.onTint, textTransform: "uppercase", letterSpacing: 0.4 },
-  rowSub: { fontSize: 13, color: C.secondary, marginTop: 1 },
+  rowSub: { ...Type.footnote, color: C.secondary, marginTop: 1 },
   iconBox: { width: 30, height: 30, borderRadius: R.sm, alignItems: "center", justifyContent: "center" },
   card: { overflow: "hidden", marginHorizontal: S.lg },
   cardRaised: { borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },

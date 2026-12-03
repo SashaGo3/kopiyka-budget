@@ -28,7 +28,7 @@
   "debts": {
     "title": "Карыздар",
     "none": "Эч кимге карыз жок",
-    "open": "{count, plural, one {# ачык} other {# ачык}}",
+    "open": "{count, plural, one {# адам} other {# адам}}",
     "owedToYou": "{open} · сага {amount} карыз",
     "youOwe": "{open} · сенин {amount} карызың бар"
   },

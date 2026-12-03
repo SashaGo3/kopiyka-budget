@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 import { router } from "expo-router";
-import { debtTotals, formatMinor, listDebts, listPeople, personBalances } from "@kopiyka/core";
+import { formatMinor, listPeople, personBalances } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { Card, Money, Row, SectionHeader } from "@/components/ui";
 import { PersonAvatar } from "@/components/PersonAvatar";
@@ -12,10 +12,9 @@ export function OwedCard() {
     const people = new Map(listPeople(db, { archived: true }).map((p) => [p.id, p]));
     const balances = personBalances(db).filter((b) => people.has(b.person_id))
       .sort((a, b) => b.owed_minor - a.owed_minor);
-    const debts = debtTotals(listDebts(db, { settled: false })).filter((d) => d.owed_to_me_minor || d.i_owe_minor);
-    return { people, balances, debts };
+    return { people, balances };
   });
-  if (!data.balances.length && !data.debts.length) return null;
+  if (!data.balances.length) return null;
   let n = 0;
   const divider = () => (n++ ? styles.divider : undefined);
   const rows = [
@@ -29,11 +28,6 @@ export function OwedCard() {
           onPress={() => router.push({ pathname: "/person/[id]", params: { id: b.person_id } })} style={divider()} />
       );
     }),
-    ...(data.debts.length ? [
-      <Row key="debts" icon="arrow.left.arrow.right.circle" iconColor="#FF9500" title={t("people.card.debts")}
-        subtitle={data.debts.map((d) => [d.owed_to_me_minor ? `+${formatMinor(d.owed_to_me_minor, d.currency)} ${d.currency}` : null, d.i_owe_minor ? `−${formatMinor(d.i_owe_minor, d.currency)} ${d.currency}` : null].filter(Boolean).join(" · ")).join(", ")}
-        onPress={() => router.push("/settings/debts")} style={divider()} />,
-    ] : []),
   ];
   return (
     <>

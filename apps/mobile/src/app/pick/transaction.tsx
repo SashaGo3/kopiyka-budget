@@ -10,7 +10,7 @@ import { useQuery } from "@/store";
 import { acctName } from "@/lib/names";
 import { t } from "@/i18n";
 import { AmountPill, CategoryIcon, Tap, cardCell } from "@/components/ui";
-import { C, R, S, themed, Fonts, Type, textDepth } from "@/constants/theme";
+import { C, S, themed, Fonts, Type, textDepth } from "@/constants/theme";
 import { humanDayTime } from "@/lib/dates";
 
 export default function PickTransaction() {
@@ -70,8 +70,8 @@ export default function PickTransaction() {
 const styles = themed(() => StyleSheet.create({
   title: { ...Type.title3, color: C.label, textAlign: "center", ...textDepth(), paddingTop: S.md },
   desc: { fontSize: 15, color: C.secondary, textAlign: "center", paddingHorizontal: S.xl, paddingTop: S.xs, lineHeight: 19 },
-  search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
-  input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
+  search: { marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs },
+  input: {},
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.lg, minHeight: 56, paddingVertical: 6 },
   name: { fontSize: 17, color: C.label },
   sub: { fontSize: 12, color: C.secondary },

@@ -7,7 +7,7 @@ import { SymbolView } from "expo-symbols";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { Card, DeleteRow, ModalHeader, Row, SectionHeader, Segmented, Tap, ToggleRow } from "@/components/ui";
+import { Card, DeleteRow, ModalHeader, Row, SectionHeader, Segmented, Tap, ToggleRow, PickCheck } from "@/components/ui";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { InsightCard } from "@/components/InsightCard";
 import { C, S, themed, themeTone, Fonts } from "@/constants/theme";
@@ -190,7 +190,7 @@ export default function InsightEdit() {
                 <Card>
                   {subs.map((l, i) => (
                     <Row key={l.rule.id} title={ruleTitle(l.rule)} subtitle={t("insights.edit.ruleLine", { amount: `${formatMinor(Math.abs(l.rule.amount_minor), l.currency)} ${l.currency}`, per: perPeriod(l.rule.frequency, l.rule.interval), yearly: `${formatMinor(l.yearly_minor, l.currency)} ${l.currency}` })} onPress={() => toggleRule(l.rule.id)} style={i > 0 ? styles.divider : undefined}
-                      right={<SymbolView name={excluded.has(l.rule.id) ? "circle" : "checkmark.circle.fill"} size={22} tintColor={excluded.has(l.rule.id) ? C.tertiary : C.tint} />} />
+                      right={<PickCheck state={!excluded.has(l.rule.id)} />} />
                   ))}
                   {subs.length === 0 ? <Row title={t("insights.edit.noRules")} subtitle={t("insights.edit.noRulesHint")} /> : null}
                 </Card>
