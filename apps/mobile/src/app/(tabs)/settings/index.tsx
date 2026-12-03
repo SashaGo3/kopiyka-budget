@@ -23,7 +23,6 @@ import { useAppearance, useTheme } from "@/lib/theme";
 import { setPrivate, usePrivate } from "@/lib/privacy";
 import { LANGUAGES, deviceLanguage, getLanguage, isFollowingDevice, setLanguage, t, type LanguageCode } from "@/i18n";
 
-/** "22nd" / "22-го": a day of the month, as in "starts on the …". */
 const ordinal = (day: number) => t("settings.startDay.ordinal", { day });
 
 export default function SettingsScreen() {
@@ -31,14 +30,12 @@ export default function SettingsScreen() {
   usePerfScreen("settings"); usePerfJank("settings");
   const appearance = useAppearance();
   const priv = usePrivate();
-  // Only the name: the screen's colours follow a switch natively (src/lib/theme.ts), its words do not.
   const theme = useTheme();
   const backup = useBackupState();
   const prefs = useQuery(() => ({ startDay: getPeriodStartDay(), location: getLocationEnabled(), showBalance: getShowBalance() }));
   const counts = useQuery((db) => {
     const openDebts = listDebts(db, { settled: false });
     const debtCurrencies = new Set(openDebts.map((d) => d.currency));
-    // Only worth a net figure when every open debt is in the same currency; otherwise just the count (see debtTotals).
     const debtNet = debtCurrencies.size === 1 ? debtTotals(openDebts)[0] : null;
     return {
       accounts: listRows(db, "accounts").length,
@@ -64,14 +61,11 @@ export default function SettingsScreen() {
   usePickResult<string>(keys.custom, setDay);
   usePickResult<string>(keys.day, useCallback((v: string) => {
     if (v !== "custom") { setDay(v); return; }
-    // The first sheet is still dismissing when this runs; push the next one once it is gone.
     setTimeout(() => router.push({ pathname: "/pick/option", params: { key: keys.custom, title: t("settings.startDay.pickDay"), selected: String(getPeriodStartDay()),
       options: JSON.stringify(Array.from({ length: 28 }, (_, i) => ({ value: String(i + 1), label: ordinal(i + 1) }))) } }), 450);
   }, [keys.custom, setDay]));
   const pickDay = () => router.push({ pathname: "/pick/option", params: { key: keys.day, title: t("settings.startDay.title"), selected: prefs.startDay === 1 || prefs.startDay === 15 ? String(prefs.startDay) : "custom",
     options: JSON.stringify([{ value: "1", label: ordinal(1), subtitle: t("settings.startDay.calendarMonth") }, { value: "15", label: ordinal(15), subtitle: t("settings.startDay.midMonth") }, { value: "custom", label: t("settings.startDay.customLabel"), subtitle: prefs.startDay !== 1 && prefs.startDay !== 15 ? t("settings.startDay.currently", { ordinal: ordinal(prefs.startDay) }) : t("settings.startDay.anyDay") }]) } });
-  // Language: the phone's, or one picked here. The choice re-mounts the app in the new language
-  // (src/i18n), so it is applied once this sheet has finished closing, not while it is on screen.
   const langKey = useMemo(() => newPickKey("language"), []);
   usePickResult<string>(langKey, useCallback((v: string) => {
     setTimeout(() => setLanguage(v === "system" ? null : (v as LanguageCode)), 450);
@@ -86,14 +80,10 @@ export default function SettingsScreen() {
   const languageLine = isFollowingDevice() ? t("common.language.systemNow", { name: ownName(getLanguage()) }) : ownName(getLanguage());
   const trip = useActiveTrip();
   const tripStats = useTripStats(trip);
-  // Permission: iOS state is read on every focus (the user may come back from the Settings app).
-  // Notifications are switched on in Settings → Recurring, beside the reminders they are for.
   const [perm, setPerm] = useState<{ loc: "granted" | "denied" | "undetermined" }>({ loc: "undetermined" });
   const refreshPerm = useCallback(() => { void locationStatus().then((loc) => setPerm({ loc })); }, []);
   useEffect(refreshPerm, [refreshPerm]);
   useFocusEffect(refreshPerm);
-  // Development builds only: the screenshot dataset, built for today, replacing everything (lib/demo.ts).
-  // Required here rather than imported, so a release build never bundles the dataset.
   const [loadingDemo, setLoadingDemo] = useState(false);
   const askDemo = () => Alert.alert(t("settings.about.testDataTitle"), t("settings.about.testDataBody"), [
     { text: t("common.cancel"), style: "cancel" },
@@ -107,8 +97,6 @@ export default function SettingsScreen() {
         .finally(() => setLoadingDemo(false));
     } },
   ]);
-  // One row leads to /settings/data, so its subtitle answers the question that screen is usually
-  // opened for — when the last backup ran — and falls back to what else lives there.
   const inventory = t("settings.data.inventory", { count: counts.tx });
   const backupLine = !backup.supported ? inventory
     : backup.busy ? t("settings.data.backingUp")
@@ -133,7 +121,6 @@ export default function SettingsScreen() {
           <Row icon="number" iconColor="#5E5CE6" title={t("settings.tags.title")} subtitle={t("settings.tags.subtitle", { count: counts.tags })} onPress={() => router.push("/settings/tags")} style={styles.divider} />
           <Row icon="repeat" iconColor="#30D158" title={t("settings.recurring.title")} subtitle={t("settings.recurring.subtitle", { count: counts.recurring })} onPress={() => router.push("/settings/recurring")} style={styles.divider} />
           <Row icon="arrow.left.arrow.right.circle" iconColor="#FF9500" title={t("settings.debts.title")} subtitle={debtSubtitle} onPress={() => router.push("/settings/debts")} style={styles.divider} />
-          {/* Its own screen: starting, changing, ending and looking back at trips all live there. */}
           <Row icon={tripLook(trip).icon} iconColor={tripLook(trip).color} title={t("settings.travel.title")} style={styles.divider} onPress={() => router.push("/settings/travel")}
             subtitle={tripSubtitle} />
         </Card>
@@ -142,31 +129,24 @@ export default function SettingsScreen() {
           <Row icon="paintpalette" iconColor="#AF52DE" title={t("theme.title")} subtitle={appearance ? `${themeName(theme)} · ${appearanceName(appearance)}` : themeName(theme)} onPress={() => router.push("/settings/theme")} />
           <Row icon="globe" iconColor="#0A84FF" title={t("common.language.title")} subtitle={languageLine} onPress={pickLanguage} style={styles.divider} />
           <Row icon="calendar" iconColor="#FF9F0A" title={t("settings.startDay.title")} subtitle={startDaySubtitle} onPress={pickDay} style={styles.divider} />
-          {/* Location has a screen of its own (settings/location): the switch, home, and what is never suggested. */}
           <Row icon="location" iconColor="#34C759" title={t("settings.section.location")} onPress={() => router.push("/settings/location")} style={styles.divider}
             subtitle={perm.loc === "denied" ? t("settings.location.denied") : prefs.location && perm.loc === "granted" ? t("settings.location.on") : t("settings.location.off")} />
           <ToggleRow icon="eye" iconColor="#0A84FF" title={t("settings.showBalance.title")} subtitle={prefs.showBalance ? t("settings.showBalance.on") : t("settings.showBalance.off")} value={prefs.showBalance} onChange={setShowBalance} style={styles.divider} />
-          {/* Private mode, for showing the app to someone: totals, balances and income become dots (lib/privacy.ts). */}
           <ToggleRow icon="eye.slash" iconColor="#8E8E93" title={t("settings.private.title")} subtitle={priv ? t("settings.private.on") : t("settings.private.off")} value={priv} onChange={setPrivate} style={styles.divider} />
         </Card>
-        {/* Backups and the bank automation: where the data goes and where it comes from. The automation's
-            own settings are one tap further, on its screen (settings/shortcut links to settings/automation). */}
         <SectionHeader>{t("settings.section.dataAutomation")}</SectionHeader>
         <Card raised>
           <Row icon="externaldrive" iconColor="#8E8E93" title={t("settings.data.title")} subtitle={backupLine} onPress={() => router.push("/settings/data")} />
           <Row icon="bell.badge" iconColor="#FF9F0A" title={t("settings.shortcut.title")} badge={t("settings.shortcut.beta")} style={styles.divider}
             subtitle={AUTOMATION_SUPPORTED ? t("settings.shortcut.subtitle") : t("settings.shortcut.subtitleOld", { version: AUTOMATION_MIN_IOS })} onPress={() => router.push("/settings/shortcut")} />
         </Card>
-        {/* Not a shortcut, so not in their card: the notes show themselves once after an update, and this is how you find them again. */}
         <SectionHeader>{t("settings.section.about")}</SectionHeader>
         <Card raised>
           <Row icon="hand.raised" iconColor="#8E8E93" title={t("settings.about.privacy")} subtitle={t("settings.about.privacySubtitle")}
             onPress={() => { void Linking.openURL(privacyPolicyUrl()); }} />
           <Row icon="doc.text" iconColor="#8E8E93" title={t("settings.about.terms")} subtitle={t("settings.about.termsSubtitle")}
             onPress={() => { void Linking.openURL(termsUrl()); }} style={styles.divider} />
-          {/* No notes (a first release has nothing to be new against) means no row: the sheet would open empty. */}
           {releasesToRead().length ? <Row icon="sparkles" iconColor="#8E8E93" title={t("settings.about.whatsNew")} subtitle={t("settings.about.whatsNewSubtitle", { version: APP_MARKETING_VERSION })} onPress={() => router.push("/whats-new")} style={styles.divider} /> : null}
-          {/* Boot trace and the last JS crash: useful while developing, noise in a shipped build. The version lives in the footer instead. */}
           {__DEV__ ? <Row icon="stethoscope" iconColor="#8E8E93" title={t("settings.about.diagnostics")} subtitle={t("settings.about.diagnosticsSubtitle")} onPress={() => router.push("/settings/diagnostics")} style={styles.divider} /> : null}
           {__DEV__ ? <Row icon="tray.and.arrow.down" iconColor="#8E8E93" title={t("settings.about.testData")} subtitle={loadingDemo ? t("settings.about.testDataLoading") : t("settings.about.testDataSubtitle")} onPress={loadingDemo ? undefined : askDemo} style={styles.divider} /> : null}
         </Card>

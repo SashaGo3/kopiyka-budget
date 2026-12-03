@@ -13,13 +13,6 @@ import { dayLabel, timeLabel } from "@/lib/dates";
 import { photoUri } from "@/lib/photos";
 import { t } from "@/i18n";
 
-/**
- * A saved entry, read like the receipt it stands for: what, where and when on top, the details in
- * lines, the total at the foot, on a slip of paper with a torn edge. Nothing on it can be changed by
- * accident; Edit opens the entry sheet over it, and coming back shows what was saved.
- *
- * Pending entries skip this and open the entry sheet straight away: they are there to be dealt with.
- */
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useQuery((db) => {
@@ -31,7 +24,6 @@ export default function ReceiptScreen() {
     const tags = jsonIds(tx.tag_ids).map((tid) => getRow(db, "tags", tid)).filter((x): x is NonNullable<typeof x> => !!x && !x.deleted);
     return { tx, account, cat, parent, tags };
   }, [id]);
-  // Deleted from the entry sheet opened over it: nothing left to show.
   useEffect(() => { if (data === null) router.back(); }, [data]);
   if (!data) return null;
   const { tx, account, cat, parent, tags } = data;
@@ -39,11 +31,8 @@ export default function ReceiptScreen() {
   const text = rowText(tx);
   const title = text.title ? shopName(text.title) : cat ? catName(cat) : t("common.noCategory");
   const note = tx.notes?.trim() && text.title !== tx.notes.trim().split("\n")[0] ? tx.notes.trim() : null;
-  // Your note took the title: the shop it was bought at goes right under it, so a note never hides
-  // where the money went (2026-12-03). The bank's full words stay in their own block below.
   const titledByNote = !!tx.notes?.trim() && text.title === tx.notes.trim().split("\n")[0];
   const shop = titledByNote && tx.payee?.trim() ? shopName(tx.payee.trim()) : null;
-  // A category named like its folder ("Shopping" in "Shopping") is said once.
   const catLine = !cat ? t("common.noCategory")
     : parent && catName(parent).toLocaleLowerCase() !== catName(cat).toLocaleLowerCase() ? `${catName(parent)} · ${catName(cat)}` : catName(cat);
   const income = tx.amount_minor > 0;
@@ -104,7 +93,6 @@ export default function ReceiptScreen() {
   );
 }
 
-/** A rate as people write it: four decimals at most, no trailing zeros. */
 function trimRate(r: number): string { return String(Number(r.toFixed(4))); }
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
@@ -135,7 +123,6 @@ function Mark({ icon, color, children }: { icon: SFSymbol; color?: unknown; chil
   );
 }
 
-/** The dashed line a till prints between parts of a receipt. */
 function Perforation() {
   return (
     <View style={styles.perf} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -144,7 +131,6 @@ function Perforation() {
   );
 }
 
-/** The torn foot of the slip: the paper's own colour in teeth pointing down. */
 function Teeth() {
   return (
     <View style={styles.teeth} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

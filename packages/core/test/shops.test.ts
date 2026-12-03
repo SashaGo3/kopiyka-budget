@@ -48,10 +48,10 @@ describe("category types", () => {
   test("a ready-made category answers with its preset; a stated list wins; [] and none are none", () => {
     expect(categoryTypes({ type: null, preset: "food.groceries" })).toEqual(["food.groceries"]);
     expect(categoryTypes({ type: '["transport.fuel","transport.parking"]', preset: "transport.car" })).toEqual(["transport.fuel", "transport.parking"]);
-    expect(categoryTypes({ type: "transport.parking", preset: null })).toEqual(["transport.parking"]); // the first 1.1.2 build wrote a bare key
+    expect(categoryTypes({ type: "transport.parking", preset: null })).toEqual(["transport.parking"]);
     expect(categoryTypes({ type: "[]", preset: "food.groceries" })).toEqual([]);
     expect(categoryTypes({ type: "none", preset: "food.groceries" })).toEqual([]);
-    expect(categoryTypes({ type: null, preset: "food" })).toEqual([]); // a folder's key is not a type
+    expect(categoryTypes({ type: null, preset: "food" })).toEqual([]);
     expect(categoryTypes({ type: '["made.up","food.coffee"]', preset: null })).toEqual(["food.coffee"]);
   });
   test("what is stored: nothing while the preset says it, the list otherwise", () => {
@@ -59,7 +59,7 @@ describe("category types", () => {
     expect(typesToStore(["food.groceries", "food.coffee"], "food.groceries")).toBe('["food.groceries","food.coffee"]');
     expect(typesToStore([], "food.groceries")).toBe("[]");
     expect(typesToStore([], null)).toBeNull();
-    expect(typesToStore([], null, true)).toBe("[]"); // None chosen for a category of your own: decided
+    expect(typesToStore([], null, true)).toBe("[]");
   });
   test("a name suggests one or more types, in any language", () => {
     expect(suggestCategoryTypes("Паркування")).toEqual(["transport.parking"]);

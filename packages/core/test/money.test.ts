@@ -62,7 +62,6 @@ describe("oneCurrency", () => {
   });
 
   test("a group already in the base currency is exact, whatever the other groups needed", () => {
-    // Dollar income beside zloty expenses: the pair shares one currency, but only income was converted.
     const r = oneCurrency([[{ currency: "USD", minor: 300000 }], [{ currency: "PLN", minor: -50000 }]], "PLN", rateFor);
     expect(r.currency).toBe("PLN");
     expect(minors(r)).toEqual([1200000, -50000]);

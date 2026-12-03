@@ -1,8 +1,3 @@
-/**
- * Calculator for the numeric keypad. Supports + - * / with left-to-right
- * precedence rules (* and / bind tighter), parentheses, decimal comma or dot.
- * Pure and dependency free so the keypad and the server share it.
- */
 export type CalcResult = { ok: true; value: number } | { ok: false; error: string };
 
 type Tok = { t: "num"; v: number } | { t: "op"; v: "+" | "-" | "*" | "/" } | { t: "("; v: "(" } | { t: ")"; v: ")" };
@@ -87,7 +82,6 @@ export function evaluate(expr: string): CalcResult {
   }
 }
 
-/** True if the expression is a bare number, i.e. no operator pending. */
 export function isPlainNumber(expr: string): boolean {
   return /^\s*-?[0-9]*[.,]?[0-9]*\s*$/.test(expr) && expr.trim() !== "" && expr.trim() !== "-";
 }

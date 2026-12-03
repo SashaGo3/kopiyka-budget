@@ -6,10 +6,6 @@ import { useTagList } from "@/lib/tagList";
 import { tripLook } from "@/lib/travel";
 import { t as tr } from "@/i18n";
 
-/**
- * The tags travel mode made, one per trip or event, each drawn with its kind's icon (`tripLook`:
- * a plane for a trip, a party popper for an event). Opened from the foot of Settings → Tags.
- */
 export default function TravelTagsScreen() {
   const { travel } = useTagList();
   return (

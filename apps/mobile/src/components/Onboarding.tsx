@@ -9,32 +9,21 @@ import { C, R, S, themed, Fonts, textDepth } from "@/constants/theme";
 import { t } from "@/i18n";
 import { useKeptScroll } from "@/lib/keptScroll";
 
-/** Welcome, theme, location, account, categories. */
 const STEPS = [1, 2, 3, 4, 5] as const;
 
-/**
- * Shared chrome for the welcome flow: step dots, a big title, a line of context, the body, and the
- * actions pinned at the bottom. Every step after the first has Back to the one before it (and the
- * edge swipe does the same, onboarding/_layout.tsx); the first has nothing behind it.
- */
 export function OnboardingFrame({ step, title, subtitle, children, primary, secondary, scroll = true, compact = false }: {
   step: 1 | 2 | 3 | 4 | 5; title: string; subtitle: string; children?: ReactNode;
   primary: { label: string; onPress: () => void; disabled?: boolean };
   secondary?: { label: string; onPress: () => void };
   scroll?: boolean;
-  /** A short screen (the folded iPhone Duo): smaller title and buttons, tighter gaps, so a step that
-   *  must not scroll (the keypad) still fits whole. */
   compact?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  // A step reached by `replace` (the welcome screen skipping ahead) has nothing to go back to.
   const canBack = step > 1 && navigation.canGoBack();
-  // If picking a theme ever re-mounts the step, the list stays where it was (lib/keptScroll.ts).
   const kept = useKeptScroll(`onboarding.${step}`);
   const body = (
     <>
-      {/* The title block only: the folded iPhone Duo's camera and clock are beside it, nothing below. */}
       <ClearOfSides style={{ gap: S.md }}>
       <View style={styles.head}>
         {canBack ? (
@@ -84,7 +73,6 @@ const styles = themed(() => StyleSheet.create({
   title: { fontFamily: Fonts.rounded, fontSize: 34, fontWeight: "800", letterSpacing: -0.5, color: C.label, ...textDepth("hero") },
   subtitle: { fontSize: 17, lineHeight: 24, color: C.secondary },
   footer: { paddingHorizontal: S.xl, paddingTop: S.md, gap: S.sm, backgroundColor: C.bg },
-  // Compact (a short screen): every point that is not a key goes, and the keys keep theirs.
   contentCompact: { gap: S.sm, paddingBottom: S.sm },
   titleCompact: { fontSize: 28 },
   subtitleCompact: { fontSize: 15, lineHeight: 20 },

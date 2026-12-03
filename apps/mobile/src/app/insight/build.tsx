@@ -23,12 +23,6 @@ const TIMES = ["period", "week", "months", "weeks", "weekdays", "year"] as const
 const VIEWS = ["number", "bars", "split", "streak"] as const;
 const WD = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
-/**
- * A card built like a sentence: "Show me [how much I spent] on [McDonald's] [each month] as [bars],
- * warn me over [200 PLN]". Every bracket is a chip that opens its picker, and the card underneath
- * redraws as each one changes, so building one is playing with it. The dice deal a whole block
- * worth having from the person's own spending (core `suggestBlocks`), one roll at a time.
- */
 export default function BuildBlock() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const existing = id && id !== "new" ? (getRow(db, "insights", id) as Insight | undefined) ?? null : null;
@@ -40,7 +34,6 @@ export default function BuildBlock() {
   const names = useBlockNames();
   const set = (patch: Partial<BlockSpec>) => { void Haptics.selectionAsync(); setHint(null); setSpec((s) => ({ ...s, ...patch })); };
 
-  // The dice: suggestions from this person's own rows, dealt in turn.
   const hints = useQuery((d) => {
     const today = todayLocal();
     const hidden = uncarriedTagIds(d);
@@ -68,7 +61,6 @@ export default function BuildBlock() {
   usePickResult<number>(keys.under, useCallback((v: number) => set({ scope: { under_minor: v || undefined } }), []));
   usePickResult<number>(keys.limit, useCallback((v: number) => set({ limit: v || undefined }), []));
   usePickResult<string>(keys.title, useCallback((v: string) => setParams((p) => ({ ...p, title: v.trim() || undefined })), []));
-  /** "On what": a short menu, then the picker for it, opened straight from here rather than from another picker. */
   const pickScope = () => {
     const ways = ["all", "categories", "tags", "under"] as const;
     ActionSheetIOS.showActionSheetWithOptions({ title: t("insights.block.scope.pickTitle"), options: [...ways.map((w) => t(`insights.block.scope.${w === "all" ? "everything" : w}`)), t("common.cancel")], cancelButtonIndex: ways.length }, (i) => {
@@ -83,7 +75,6 @@ export default function BuildBlock() {
   const count = spec.measure === "count";
   const limitLabel = spec.limit == null ? t("insights.block.s.noLimit") : count ? t("insights.block.count", { count: spec.limit }) : `${secretMinor(spec.limit, currency)} ${currency}`;
   const word = (w: string) => <Text style={styles.word}>{w}</Text>;
-  // Each chip hugs its words (`compact`): a chip that grows to fill its row reads as a gap in a sentence.
   const chip = (label: string, onPress: () => void, a11y: string) => <Chip compact label={label} active onPress={onPress} a11yLabel={`${label}, ${a11y}`} />;
 
   const preview: Insight = { ...(existing ?? { id: "preview", sort: 0, deleted: 0, updated_at: "", created_at: "" } as unknown as Insight), kind: "custom", params: JSON.stringify({ ...params, block: spec }) };
@@ -100,7 +91,6 @@ export default function BuildBlock() {
     <View style={{ flex: 1, backgroundColor: C.bgGrouped }}>
       <ModalHeader title={existing ? t("insights.block.build.editTitle") : t("insights.block.build.newTitle")} left={{ label: t("common.cancel"), onPress: () => exit(() => router.back()) }} right={{ label: t("common.save"), onPress: commit }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-        {/* The sentence: words and chips flow together and wrap like text. */}
         <View style={styles.sentence}>
           {word(t("insights.block.s.show"))}
           {chip(t(`insights.block.measure.${spec.measure}`), () => option(keys.measure, t("insights.block.s.show"), MEASURES, (v) => t(`insights.block.measure.${v as BlockSpec["measure"]}`), spec.measure), t("insights.block.s.show"))}
@@ -136,7 +126,6 @@ export default function BuildBlock() {
   );
 }
 
-/** The dice's one line about what it dealt and why. */
 function hintLine(h: BlockHint, names: ReturnType<typeof useBlockNames>): string {
   const name = h.about ? names.tag(h.about) : "";
   switch (h.kind) {

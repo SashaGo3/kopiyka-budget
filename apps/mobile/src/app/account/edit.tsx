@@ -23,36 +23,20 @@ import { useSheetFit } from "@/lib/sheetFit";
 const TYPES: AccountType[] = ["bank", "cash", "card", "savings", "deposit", "investment", "other"];
 const typeLabel = (v: AccountType) => t(`account.type.${v}`);
 
-/**
- * New account: the keypad sets the opening balance. Existing account: the keypad shows the
- * balance as it is now and edits *that*; saving moves the opening balance by the difference,
- * so every transaction stays as it was. The prefilled number behaves like a selected value:
- * typing a digit replaces it, ⌫ and the operators work on it. Accounts are archived rather
- * than deleted (see `archive`).
- *
- * A deposit (core deposits.ts) is an account with terms: its rate and the day it ends, two more
- * chips while the type is Deposit. The end is what the reminder to renew it is set by.
- */
 export default function AccountEdit() {
   const { id, type: typeParam } = useLocalSearchParams<{ id: string; type?: string }>();
   const existing = id === "new" ? null : getRow(db, "accounts", id) ?? null;
-  // A default name ("Main") is edited as it is shown, in the app's language; left alone, it goes
-  // back as stored, so it keeps following the language (DATA.md rule 17).
   const shownName = existing ? acctName(existing) : null;
   const [name, setName] = useState(shownName ?? "");
-  // A new account starts in the currency everything else is counted in, not a fixed one.
   const [currency, setCurrency] = useState(existing?.currency ?? getBaseCurrency());
   const [type, setType] = useState<AccountType>(existing?.type ?? ((TYPES as string[]).includes(typeParam ?? "") ? typeParam as AccountType : "bank"));
   const terms = depositOf(existing);
   const [rate, setRate] = useState<number | null>(terms?.rate_pct ?? null);
   const [ends, setEnds] = useState<string | null>(terms?.ends ?? null);
-  const [group, setGroup] = useState(existing?.group_name || DEFAULT_ACCOUNT_GROUP);   // an account always belongs to one
+  const [group, setGroup] = useState(existing?.group_name || DEFAULT_ACCOUNT_GROUP);
   const balanceNow = useMemo(() => (existing ? accountBalanceMinor(db, existing.id) : 0), [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [amount, setAmount] = useState(existing ? String(fromMinor(balanceNow, existing.currency)).replace("-", "−") : "");
   const [untouched, setUntouched] = useState(!!existing);
-  // The last four digits the bank prints for this account ("Na koncie: 27..5837"), so a payment
-  // notification lands on it and a transfer between two of your accounts is recognised as one
-  // (DATA.md rule 18). Usually learned by approving such a payment; typed here for the first time.
   const [numbers, setNumbers] = useState<string[]>(existing ? accountNumbers(existing) : []);
   const keys = useMemo(() => ({ name: newPickKey("aname"), group: newPickKey("agroup"), currency: newPickKey("acur"), numbers: newPickKey("anum"), type: newPickKey("atype"), rate: newPickKey("arate"), ends: newPickKey("aends") }), []);
   usePickResult<string>(keys.rate, useCallback((v: string) => {
@@ -67,20 +51,14 @@ export default function AccountEdit() {
   usePickResult<string>(keys.group, useCallback((v: string) => setGroup(v), []));
   const [inNet, setInNet] = useState(existing ? existing.include_in_net_worth === 1 : true);
   const [current, setCurrent] = useState(!!existing && getCurrentAccount() === existing.id);
-  // Adding an account asks three things: its name (the title), its currency and its type, and the
-  // balance on the keypad. Everything else is rarely needed on day one and waits under More
-  // (2026-12-03, progressive disclosure); it opens by itself on an account where any of it was set.
   const [more, setMore] = useState(() => !!existing && (accountNumbers(existing).length > 0 || existing.include_in_net_worth !== 1 || getCurrentAccount() === existing.id || (!!existing.group_name && existing.group_name !== DEFAULT_ACCOUNT_GROUP)));
-  // Closing with changes asks first (lib/discard.ts); saving, deleting and converting leave through `leave`.
   const exit = useDiscardGuard(useDirty([name, currency, type, group, amount, inNet, current, numbers, rate, ends]));
   const leave = useCallback(() => exit(() => router.back()), [exit]);
-  // `evalPartial`, as on the entry sheet: the big number is where the sum stands, the sum is spelled out under it.
   const partial = evalPartial(amount);
   const value = partial ?? 0;
   const valid = name.trim().length > 0;
   const nameToSave = () => (existing && name.trim() === shownName?.trim() ? existing.name : name.trim());
 
-  // First digit typed into the prefilled balance replaces it; anything else (⌫, C, an operator) edits it.
   const onKeypad = (next: string) => {
     if (untouched) {
       setUntouched(false);
@@ -102,8 +80,6 @@ export default function AccountEdit() {
     if (current) setCurrentAccount(saved.id); else if (getCurrentAccount() === saved.id) setCurrentAccount("");
     leave();
   };
-  // Accounts are archived, not deleted: the transactions stay, the account drops out of pickers,
-  // Budgets and net worth and is listed as disabled under Accounts. Deleting is only offered while empty.
   const txCount = useMemo(() => (existing ? db.get<{ n: number }>("SELECT COUNT(*) AS n FROM transactions WHERE deleted=0 AND account_id=?", [existing.id])?.n ?? 0 : 0), [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const setArchived = (on: boolean) => {
     if (!existing) return;
@@ -123,8 +99,6 @@ export default function AccountEdit() {
   const shown = `${partial !== null ? formatMinor(toMinor(partial, currency), currency) : amount.startsWith("−") ? "−0" : "0"} ${currency}`;
   const changed = existing ? toMinor(value, currency) !== balanceNow : false;
 
-  // Save stays on screen however short the screen (lib/sheetFit.ts): first the hints go and Archive
-  // and Delete move to the top corner, then the keypad's rows shrink.
   const sheetFit = useSheetFit(ACCOUNT_SPARE);
   const moreActions = () => {
     if (!existing) return;
@@ -139,10 +113,7 @@ export default function AccountEdit() {
     <SheetFrame onLayout={sheetFit.onLayout}
       top={
         <View style={styles.top}>
-          {/* Tight (a short screen): Archive and Delete leave the foot of the sheet for this corner, as
-              the entry sheet keeps Delete, so Save is never pushed off screen. */}
           {existing && sheetFit.tight ? <Tap onPress={moreActions} hitSlop={10} style={styles.corner} accessibilityRole="button" accessibilityLabel={t("account.moreA11y")}><SymbolView name="archivebox" size={16} tintColor={C.red} /></Tap> : null}
-          {/* The name is the title, and tapping it names the account: one place, not a chip below. */}
           <Tap onPress={pickName} style={styles.nameRow} accessibilityRole="button" accessibilityLabel={name ? t("account.renameA11y", { name }) : t("account.namePlaceholder")}>
             {name ? <Title>{name}</Title> : <Title style={{ color: C.tertiary }}>{t("account.namePlaceholder")}</Title>}
             <SymbolView name="pencil" size={15} tintColor={C.tertiary} />
@@ -161,7 +132,6 @@ export default function AccountEdit() {
         <>
           <ChipRow>
             <Chip compact icon="coloncurrencysign.circle" label={`${currency} · ${currencyName(currency)}`} active onPress={() => router.push({ pathname: "/pick/currency", params: { key: keys.currency, selected: currency } })} />
-            {/* One chip for the type, opening a picker, rather than six side by side: one answer, one place. */}
             <Chip compact icon={accountIcon(type)} label={typeLabel(type)} active onPress={() => router.push({ pathname: "/pick/option", params: { key: keys.type, title: t("account.typeTitle"), selected: type,
               options: JSON.stringify(TYPES.map((v) => ({ value: v, label: typeLabel(v), icon: accountIcon(v), color: null }))) } })} />
             {more ? null : <Chip compact icon="ellipsis" label={t("account.more")} onPress={() => setMore(true)} a11yLabel={t("account.moreOptionsA11y")} />}
@@ -187,7 +157,6 @@ export default function AccountEdit() {
           ) : null}
           {more && current && !sheetFit.tight ? <Subtle style={{ paddingHorizontal: S.xl }}>{t("account.currentHint")}</Subtle> : null}
           <Keypad keyHeight={sheetFit.keyHeight} value={amount} onChange={onKeypad} onToggleSign={toggleSign} />
-          {/* Nameless is not a dead end: the bar opens the name field instead of sitting there greyed out. */}
           <ConfirmBar amount={shown} label={valid ? (existing ? (changed ? t("account.confirm.setBalance") : t("account.confirm.save")) : t("account.confirm.add")) : t("account.confirm.name")} onPress={valid ? commit : pickName} />
           {existing && !sheetFit.tight ? (existing.archived ? <DeleteRow icon="tray.and.arrow.up" label={t("account.unarchive")} onPress={() => setArchived(false)} /> : <DeleteRow icon="archivebox" label={t("account.archive.row")} onPress={archive} />) : null}
           {existing && txCount === 0 && !sheetFit.tight ? <DeleteRow label={t("account.delete.row")} onPress={del} /> : null}
@@ -197,7 +166,6 @@ export default function AccountEdit() {
   );
 }
 
-/** "27..5837, ••1234" → ["5837", "1234"]: the last four digits of each number typed, once each. */
 function parseNumbers(text: string): string[] {
   const out: string[] = [];
   for (const part of text.split(/[,;\n]+/)) {
@@ -207,7 +175,6 @@ function parseNumbers(text: string): string[] {
   return out;
 }
 
-/** What the account sheet can give up before its keys shrink: the two hints and the Archive/Delete rows. */
 const ACCOUNT_SPARE = 140;
 
 const styles = themed(() => StyleSheet.create({

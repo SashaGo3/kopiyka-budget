@@ -10,11 +10,6 @@ import { C, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
-/**
- * Multi-select accounts (filters), one section per group. The section header has its own
- * check that selects or clears the whole group; with a single group (or none) there is just
- * one "All accounts" section. Resolves an array of ids; empty = any account.
- */
 export default function PickAccounts() {
   const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
   const [chosen, setChosen] = useState<string[]>(() => (selected ? selected.split(",").filter(Boolean) : []));

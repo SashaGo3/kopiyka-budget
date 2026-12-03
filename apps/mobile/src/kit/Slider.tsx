@@ -10,17 +10,9 @@ import { offsetOf, snapValue, valueAt } from "./controlsModel";
 const THUMB = 28;
 const TRACK = 8;
 
-/**
- * The kit's slider, in place of SwiftUI's: a recessed track filling with the accent, and a raised
- * round thumb like every other control. The thumb follows the finger on the UI thread (a pan gesture
- * and a transform); only a value that changed crosses to JS, with a tick. A tap on the track jumps
- * there. VoiceOver adjusts it a step at a time (`adjustable`, swipe up and down).
- */
 export const Slider = memo(function Slider({ value, min, max, step, onChange, onCommit, accessibilityLabel, accessibilityValueText }: {
   value: number; min: number; max: number; step: number;
-  /** Every step the thumb lands on while moving. */
   onChange: (v: number) => void;
-  /** Once, when the finger lifts on a value different from where it started. */
   onCommit?: (v: number) => void;
   accessibilityLabel: string; accessibilityValueText?: string;
 }) {
@@ -36,7 +28,6 @@ export const Slider = memo(function Slider({ value, min, max, step, onChange, on
   const begin = () => { start.current = last.current; };
   const end = () => { if (last.current !== start.current) onCommit?.(last.current); };
 
-  // Horizontal drags only: a vertical one is the screen scrolling past, and is let go to it.
   const pan = Gesture.Pan().activeOffsetX([-4, 4]).failOffsetY([-10, 10])
     .onStart((e) => {
       dragging.value = true; x.value = Math.min(w.value, Math.max(0, e.x - THUMB / 2));
@@ -49,11 +40,10 @@ export const Slider = memo(function Slider({ value, min, max, step, onChange, on
     })
     .onFinalize((_e, ok) => {
       if (!ok) return;
-      x.value = offsetOf(valueAt(x.value, w.value, min, max, step), w.value, min, max);   // settle on the step
+      x.value = offsetOf(valueAt(x.value, w.value, min, max, step), w.value, min, max);
       dragging.value = false;
       scheduleOnRN(end);
     });
-  // A tap on the track jumps there.
   const tap = Gesture.Tap().onEnd((e) => {
     const v = valueAt(Math.min(w.value, Math.max(0, e.x - THUMB / 2)), w.value, min, max, step);
     x.value = offsetOf(v, w.value, min, max);
@@ -64,7 +54,6 @@ export const Slider = memo(function Slider({ value, min, max, step, onChange, on
   const gesture = Gesture.Race(pan, tap);
 
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
-  // A full-length fill slid in from the left (a transform), never a width that re-lays out the track every frame.
   const fill = useAnimatedStyle(() => ({ width: w.value + TRACK, transform: [{ translateX: x.value - w.value }] }));
   const adjust = (dir: 1 | -1) => { const v = snapValue(value + dir * step, min, max, step); if (v !== value) { onChange(v); onCommit?.(v); } };
 

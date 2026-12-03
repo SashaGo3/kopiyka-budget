@@ -1,8 +1,4 @@
 /// <reference types="bun" />
-/**
- * The kit's raised look (src/kit/press.ts, DESIGN.md rule 11): where a pressed face goes, which
- * colours it is drawn in, and which style keys place it rather than draw it.
- */
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

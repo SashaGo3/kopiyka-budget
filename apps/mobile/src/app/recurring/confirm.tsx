@@ -9,7 +9,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { catName, acctName } from "@/lib/names";
 import { t } from "@/i18n";
 
-/** Opened from a notification or the recurring list: post the due occurrence(s). */
 export default function RecurringConfirm() {
   const { id, occurrence } = useLocalSearchParams<{ id: string; occurrence?: string }>();
   const insets = useSafeAreaInsets();
@@ -50,7 +49,6 @@ export default function RecurringConfirm() {
     </View>
   );
 }
-
 
 const styles = themed(() => StyleSheet.create({
   top: { paddingHorizontal: S.xl, paddingBottom: S.xl, gap: 6 },

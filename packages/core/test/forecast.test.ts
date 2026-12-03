@@ -25,7 +25,6 @@ describe("forecast maths", () => {
     const g = growth({ start_minor: 0, monthly_minor: 500_00, rate_pct: 7, years: 30 });
     const last = g[30]!;
     expect(last.contributed_minor).toBe(180_000_00);
-    // ≈ 590 k: the textbook figure for 500 a month at 7% a year.
     expect(last.total_minor).toBeGreaterThan(580_000_00);
     expect(last.total_minor).toBeLessThan(600_000_00);
     const x = crossoverYear(g)!;
@@ -62,7 +61,6 @@ describe("forecast maths", () => {
   test("what has to go in each month to make it in time", () => {
     expect(requiredMonthly({ have_minor: 0, target_minor: 1200_00, months: 12, rate_pct: 0 })).toBe(100_00);
     expect(requiredMonthly({ have_minor: 2000_00, target_minor: 1200_00, months: 12, rate_pct: 0 })).toBe(0);
-    // With growth less has to go in, and paying that much does get there.
     const m = requiredMonthly({ have_minor: 0, target_minor: 100_000_00, months: 120, rate_pct: 7 });
     expect(m).toBeLessThan(100_000_00 / 120);
     expect(monthsToTarget({ have_minor: 0, monthly_minor: m, rate_pct: 7, target_minor: 100_000_00 })).toBe(120);
@@ -70,7 +68,6 @@ describe("forecast maths", () => {
 
   test("a mortgage: the bank's instalment, its interest, and what overpaying saves", () => {
     const m = mortgage({ principal_minor: 300_000_00, rate_pct: 6, years: 30 });
-    // The standard annuity: 300 000 at 6% over 30 years is 1 798.65 a month.
     expect(m.monthly_minor).toBe(1798_65);
     expect(m.months).toBe(360);
     expect(m.interest_minor).toBeGreaterThan(347_000_00);
@@ -104,7 +101,6 @@ function seed() {
   const usd = createAccount(db, { name: "Dollars", currency: "USD", opening_balance_minor: 500_00 });
   const food = createCategory(db, { name: "Food" });
   const salary = createCategory(db, { name: "Salary", kind: "income" });
-  // Three full months of salary and spending, and a running one; saving 1 000 a month into Savings.
   for (const m of ["08", "09", "10"]) {
     createTransaction(db, { account_id: main.id, date: `2026-${m}-02T10:00:00+02:00`, amount_minor: 8000_00, category_id: salary.id });
     createTransaction(db, { account_id: main.id, date: `2026-${m}-05T10:00:00+02:00`, amount_minor: -5000_00, category_id: food.id });
@@ -187,7 +183,6 @@ describe("moneyPace reads what was earned, not what moved", () => {
     const usd = createAccount(db, { name: "USD", currency: "USD" });
     const salary = createCategory(db, { name: "Salary", kind: "income" });
     const savings = createCategory(db, { name: "Savings", kind: "expense" });
-    // Paid in złoty for the first three months, in dollars for the last three.
     for (const [d, acc, m] of [["2026-05-20", pln, 600000], ["2026-06-20", pln, 600000], ["2026-07-20", pln, 600000],
       ["2026-08-20", usd, 150000], ["2026-09-20", usd, 150000], ["2026-10-20", usd, 150000]] as const)
       createTransaction(db, { account_id: acc.id, date: d, amount_minor: m, category_id: salary.id });

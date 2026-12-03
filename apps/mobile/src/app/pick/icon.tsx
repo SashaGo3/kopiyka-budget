@@ -11,7 +11,6 @@ import { t } from "@/i18n";
 
 const COLS = 6;
 
-/** Core's group names are English ids; each has a message under pick.icon.group. */
 function groupLabel(group: IconGroup): string {
   const keys = {
     "Food & drink": "food", "Shopping": "shopping", "Home & bills": "home", "Transport": "transport", "Travel": "travel", "Health": "health",
@@ -20,27 +19,14 @@ function groupLabel(group: IconGroup): string {
   return t(`pick.icon.group.${keys[group]}`);
 }
 
-/** A heading, or one row of up to six symbols. The list is built out of these so a grid can have headings. */
 type Line = { kind: "head"; title: string } | { kind: "row"; icons: CatalogIcon[] };
 
-/** Chop a group's icons into rows of `COLS`. */
 function rows(icons: CatalogIcon[]): Line[] {
   const out: Line[] = [];
   for (let i = 0; i < icons.length; i += COLS) out.push({ kind: "row", icons: icons.slice(i, i + COLS) });
   return out;
 }
 
-/**
- * Icon picker as a half sheet: a search field over a 6-per-row grid of the ~240-symbol catalogue.
- * "Automatic" is a full-width row above it and resolves `null` (back to the name-matched icon).
- * Tapping a symbol resolves it and closes.
- *
- * Browsing and searching want different shapes, so the list is built from `Line`s rather than
- * handed to `numColumns` (which cannot put a heading between rows). Idle, the catalogue is shown
- * under its group headings — 240 icons in one undifferentiated wall is not something anyone reads.
- * Searching drops the headings: the results are ranked across every group, and a heading would
- * imply an order the ranking does not have.
- */
 export default function PickIcon() {
   const { key, selected, color } = useLocalSearchParams<{ key: string; selected?: string; color?: string }>();
   const [q, setQ] = useState("");
@@ -93,7 +79,6 @@ export default function PickIcon() {
                 </Tap>
               );
             })}
-            {/* Keeps the last row of a group left-aligned instead of spreading four icons across six slots. */}
             {Array.from({ length: COLS - item.icons.length }, (_, i) => <View key={`pad${i}`} style={[styles.cell, styles.pad]} pointerEvents="none" />)}
           </View>
         );

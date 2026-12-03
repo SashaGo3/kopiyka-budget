@@ -13,10 +13,6 @@ import { alertLayout, createQueue, scrimAction, sheetRows, type DialogButton, ty
 
 const queue = createQueue();
 
-/**
- * The kit's alert, with React Native's own signature: `Alert.alert(title, message?, buttons?)`. Drawn
- * by `DialogHost` (mounted once in app/_layout.tsx) in the app's look rather than UIKit's.
- */
 export const Alert = {
   alert(title: string, message?: string, buttons?: DialogButton[], _options?: unknown): void {
     const list = buttons?.length ? buttons : [{ text: t("common.close"), style: "cancel" as const }];
@@ -25,7 +21,6 @@ export const Alert = {
   },
 };
 
-/** The kit's action sheet, with `ActionSheetIOS`'s signature, drawn by `DialogHost`. */
 export const ActionSheetIOS = {
   showActionSheetWithOptions(options: ActionSheetIOSOptions, onPick: (index: number) => void): void {
     const d = options.destructiveButtonIndex;
@@ -42,10 +37,6 @@ export const ActionSheetIOS = {
 const subscribe = (fn: () => void) => queue.subscribe(fn);
 const top = () => queue.top();
 
-/**
- * Where every dialog is drawn: above the whole window, sheets included (FullWindowOverlay on iOS),
- * so an alert raised from a form sheet is not hidden behind it.
- */
 export function DialogHost() {
   const req = useSyncExternalStore(subscribe, top, top);
   if (!req) return null;
@@ -60,12 +51,9 @@ const pop = new Keyframe({
 
 function DialogLayer({ req }: { req: DialogRequest }) {
   const insets = useSafeAreaInsets();
-  // Close first, act after: the action may raise the next dialog, which must not land on this one.
   const finish = (act?: () => void) => { queue.close(req.id); if (act) setTimeout(act, 0); };
   const outside = scrimAction(req);
   return (
-    // The backdrop is a touch target only: VoiceOver gets the escape gesture (two-finger scrub) instead
-    // of a second "Cancel" that would sit, unseen, under the dialog's own.
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={outside ? () => finish(outside) : undefined}>
       <Reanimated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, styles.scrim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={outside ? () => finish(outside) : undefined} accessible={false} importantForAccessibility="no" />
@@ -87,7 +75,6 @@ function DialogLayer({ req }: { req: DialogRequest }) {
   );
 }
 
-/** VoiceOver starts on the title, as it does on a system alert. */
 function useFocusTitle() {
   const ref = useRef<Text>(null);
   useEffect(() => {

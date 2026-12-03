@@ -9,12 +9,6 @@ import { hhmm, nearestIndex, wheelIndex, wheelValues } from "./controlsModel";
 const ROW = 44;
 const VISIBLE = 5;
 
-/**
- * Hours and minutes as two wheels that snap a row at a time, in place of SwiftUI's time picker: the
- * row in the middle sits on a raised band, and every row that passes under it ticks. Scrolling is a
- * native ScrollView (momentum, rubber-banding, snapping); only the row it rests on crosses to JS.
- * Each wheel is also adjustable with VoiceOver, one row per swipe.
- */
 export const TimeWheel = memo(function TimeWheel({ value, onChange, minuteStep = 1 }: { value: string; onChange: (v: string) => void; minuteStep?: number }) {
   const h = Number(value.slice(0, 2)), m = Number(value.slice(3, 5));
   return (

@@ -15,21 +15,6 @@ import { repeatLabel } from "@/lib/repeat";
 import { catName, acctName } from "@/lib/names";
 import { Trans, t } from "@/i18n";
 
-/**
- * The queue behind the "Recurring due" row on Transactions: manual rules whose date has passed.
- * Automatic rules never reach here — they are already real transactions by the time you look.
- *
- * A rule that waits for the bank only reaches this queue once its window has closed with no charge
- * to claim the occurrence — inside the window there is nothing to decide yet.
- *
- * Two taps decide an occurrence: Post writes the transaction, Skip moves the rule on without one
- * (the month you paid in cash, or the subscription you cancelled). Both act on *every* occurrence
- * the rule owes, which for the normal once-a-month case is exactly one. A rule that has fallen
- * several periods behind says so, and tapping the row opens the existing confirm sheet, where
- * "Post only the latest" can settle the backlog without inventing months of history.
- *
- * Emptying the queue closes the screen, like Pending: the row that led here is gone too.
- */
 export default function RecurringDueScreen() {
   const today = useQuery(() => todayLocal());
   const { rows, waiting } = useQuery((db) => {
@@ -67,8 +52,6 @@ export default function RecurringDueScreen() {
     ]);
   };
 
-  // Only meaningful when everything owed is in one currency; mixing them into one number would be a lie.
-  // Shown unsigned: "waiting on you — −100.00 PLN" reads like a typo mid-sentence.
   const currencies = new Set([...rows, ...waiting].map((r) => r.account?.currency).filter(Boolean));
   const base = currencies.size === 1 ? [...currencies][0]! : "";
   const total = base ? rows.reduce((a, r) => a + r.rule.amount_minor * r.days.length, 0) : 0;
@@ -111,12 +94,6 @@ export default function RecurringDueScreen() {
 
 type Row = DueRule & { account?: { name: string; currency: string }; category?: { name: string; preset?: string | null; icon: string | null; color: string | null }; wait: number };
 
-/**
- * A payment whose day has come while the rule waits for the bank. Deliberately without buttons:
- * there is nothing to decide, and nothing has been written — the row is here so the money you are
- * about to be charged is not invisible until it happens. Tapping opens the usual sheet for the rare
- * case where you know the charge is not coming (paid in cash, cancelled) and want to settle it now.
- */
 function WaitingItem({ d, first, last }: { d: Row; first: boolean; last: boolean }) {
   const { rule, days, account, category, wait } = d;
   const title = rule.payee || (category ? catName(category) : null) || t("recurring.due.fallbackTitle");
@@ -165,7 +142,6 @@ function DueItem({ d, first, last, onPost, onSkip }: { d: Row; first: boolean; l
     </View>
   );
 }
-
 
 const styles = themed(() => StyleSheet.create({
   intro: { color: C.secondary, fontSize: 15, lineHeight: 20, paddingHorizontal: S.xl, paddingTop: S.sm, paddingBottom: S.md },

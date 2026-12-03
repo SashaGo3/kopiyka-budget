@@ -7,7 +7,6 @@ import {
   SYNTH_SOURCE, updateTransfer, writeBankRef,
 } from "../src/transferPair";
 
-/** The user's own two PKO accounts: USD ••3203 and PLN ••5837. */
 function seed() {
   const db = openBunDb(); migrate(db);
   const usd = createAccount(db, { name: "PKO USD", currency: "USD" });
@@ -15,7 +14,6 @@ function seed() {
   return { db, usd, pln };
 }
 
-/** A row the notification automation wrote: pending, with the numbers the bank printed. */
 function leg(db: ReturnType<typeof openBunDb>, account_id: string, amount_minor: number, ref: { own?: string; other?: string; balance?: number; fx?: { minor: number; currency: string } }, date = "2026-10-05T10:00:00+02:00", payee = "OLEKSANDR K") {
   return createTransaction(db, { account_id, date, amount_minor, payee, pending: 1, source: "shortcut", bank_ref: writeBankRef(ref), notes: "PRZELEW IKO NA NUMER RACHUNKU", tag_ids: '["trip"]', category_id: null });
 }
@@ -32,11 +30,8 @@ describe("bank refs", () => {
 
   test("two notifications pair only when every number both print agrees", () => {
     expect(refsPair({ own: "3203", other: "5837" }, { own: "5837", other: "3203" })).toBe(true);
-    // One side printed no counterparty: still one agreeing number.
     expect(refsPair({ own: "3203", other: "5837" }, { own: "5837" })).toBe(true);
-    // A disagreement anywhere vetoes it.
     expect(refsPair({ own: "3203", other: "5837" }, { own: "5837", other: "9999" })).toBe(false);
-    // Nothing to compare is not evidence.
     expect(refsPair({ own: "3203" }, { own: "5837" })).toBe(false);
     expect(refsPair({ other: "5837" }, { other: "3203" })).toBe(false);
   });
@@ -46,7 +41,7 @@ describe("pairing the two notifications of one transfer", () => {
   test("debit first, credit later, across currencies: one pending transfer, both ids kept", () => {
     const { db, usd, pln } = seed();
     const out = leg(db, usd.id, -50000, { own: "3203", other: "5837", balance: 300000 });
-    expect(pairTransferLeg(db, out.id)).toBeNull(); // nothing to pair with yet, and no number known
+    expect(pairTransferLeg(db, out.id)).toBeNull();
     const inn = leg(db, pln.id, 188275, { own: "5837", other: "3203", balance: 206391 }, "2026-10-05T10:03:00+02:00");
     const r = pairTransferLeg(db, inn.id);
     expect(r?.kind).toBe("paired");
@@ -56,13 +51,11 @@ describe("pairing the two notifications of one transfer", () => {
     expect([a.pending, b.pending]).toEqual([1, 1]);
     expect(a.amount_minor).toBe(-50000);
     expect(b.amount_minor).toBe(188275);
-    // Cross-currency columns: each leg shows the other's figure, and the rate between them.
     expect(a.entered_amount_minor).toBe(188275);
     expect(a.entered_currency).toBe("PLN");
     expect(a.exchange_rate).toBeCloseTo(3.7655, 4);
     expect(b.entered_currency).toBe("USD");
     expect(b.exchange_rate).toBeCloseTo(1 / 3.7655, 6);
-    // A transfer is not spending: no category, no tags (the trip tag the automation added goes too).
     expect(a.tag_ids).toBe("[]");
     expect(a.category_id).toBeNull();
     expect(a.payee).toBe("OLEKSANDR K");
@@ -144,7 +137,6 @@ describe("pairing the two notifications of one transfer", () => {
     const inn = leg(db, pln.id, 188275, { own: "5837", other: "3203" });
     expect(pairTransferLeg(db, inn.id)?.kind).toBe("paired");
     expect(getRow(db, "transactions", out.id)!.pending).toBe(1);
-    // An approved row is never what starts a pairing, only what is found by one.
     expect(pairTransferLeg(db, out.id)).toBeNull();
   });
 
@@ -215,7 +207,6 @@ describe("one leg only", () => {
 });
 
 describe("a currency exchange", () => {
-  // "Uznanie konta +2436,06 PLN Wymiana w kantorze … FX103609077 USD/PLN 4.0601 2 436,06 PLN -600,00 USD"
   const fx = { minor: 60000, currency: "USD" };
 
   test("the bank's figure for the other side is used, not a cached rate", () => {
@@ -244,7 +235,6 @@ describe("a currency exchange", () => {
     createAccount(db, { name: "Revolut USD", currency: "USD" });
     const inn = leg(db, pln.id, 243606, { own: "5837", other: "0010", fx });
     expect(pairTransferLeg(db, inn.id)).toBeNull();
-    // Without an exchange, the currency proves nothing.
     const { db: db2, pln: pln2 } = seed();
     const plain = leg(db2, pln2.id, 243606, { own: "5837", other: "0010" });
     expect(pairTransferLeg(db2, plain.id)).toBeNull();
@@ -306,13 +296,11 @@ describe("a leg on the wrong account", () => {
     const { db, usd, pln } = seed();
     learnAccountNumber(db, usd.id, "3203");
     learnAccountNumber(db, pln.id, "5837");
-    // The USD debit, converted onto the PLN account by the automation.
     const out = createTransaction(db, { account_id: pln.id, date: "2026-10-15T14:31:00+02:00", amount_minor: -2121908, pending: 1, source: "shortcut",
       bank_ref: writeBankRef({ own: "3203", other: "5837" }), entered_amount_minor: -548155, entered_currency: "USD", exchange_rate: 3.871, category_id: null });
     expect(pairTransferLeg(db, out.id)?.kind).toBe("inferred");
     const moved = getRow(db, "transactions", out.id)!;
     expect([moved.account_id, moved.amount_minor, moved.entered_currency]).toEqual([usd.id, -548155, null]);
-    // The real credit then replaces the leg the app wrote.
     const inn = leg(db, pln.id, 2050703, { own: "5837", other: "3203" }, "2026-10-15T14:31:30+02:00");
     expect(pairTransferLeg(db, inn.id)?.kind).toBe("replaced");
     const live = listRows(db, "transactions", "deleted=0");
@@ -341,7 +329,7 @@ describe("a number learned from the wrong account", () => {
 
   test("a payment in the account's own currency takes the number back from an account in another one", () => {
     const { db, usd, pln } = seed();
-    learnAccountNumber(db, pln.id, "3203"); // learned wrongly, by an older build
+    learnAccountNumber(db, pln.id, "3203");
     learnAccountNumber(db, pln.id, "5837");
     const row = leg(db, usd.id, 748155, { own: "3203", other: "3010" });
     approvePending(db, [row.id]);

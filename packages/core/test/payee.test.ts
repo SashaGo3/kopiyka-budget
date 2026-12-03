@@ -40,7 +40,6 @@ describe("payeeHistory", () => {
     createTransaction(db, { account_id: acc.id, date: "2026-09-01T10:00:00+02:00", amount_minor: -1000, payee: "PIEKARNIA U ZOSI 12", category_id: food.id, tag_ids: JSON.stringify(["snack"]) });
     const h = payeeHistory(db, "PIEKARNIA NA ROGU 3");
     expect(h).toEqual({ ...nothing, category_id: food.id, tag_ids: ["snack"], match: "similar" });
-    // Good enough to fill the category in, not good enough to skip the queue.
     expect(isFiledBefore(h)).toBe(true);
     expect(isTrustedFiling(h)).toBe(false);
   });
@@ -48,7 +47,6 @@ describe("payeeHistory", () => {
   test("another branch of a well-known chain is the same shop, and trusted", () => {
     const { db, acc, food } = seed();
     createTransaction(db, { account_id: acc.id, date: "2026-09-01T10:00:00+02:00", amount_minor: -2448, payee: "Sklep Lidl 160211, Wroclaw", category_id: food.id });
-    // A new branch number, and "Sklep" in front: the first word alone would match every shop.
     const h = payeeHistory(db, "Sklep Lidl 161941, Wroclaw");
     expect(h).toEqual({ ...nothing, category_id: food.id, match: "chain" });
     expect(isTrustedFiling(h)).toBe(true);
@@ -57,13 +55,9 @@ describe("payeeHistory", () => {
 
   test("how you paid is not who you paid: a method word never widens the search", () => {
     const { db, acc, food } = seed();
-    // An earlier online BLIK payment, filed by hand.
     createTransaction(db, { account_id: acc.id, date: "2026-09-01T10:00:00+02:00", amount_minor: -1000, payee: "BLIK INTERNET: ALLEGRO.PL", category_id: food.id, tag_ids: JSON.stringify(["snack"]) });
-    // A different shop entirely, paid the same way. It used to inherit the category above, silently
-    // and without stopping in the queue, because both names begin with "BLIK".
     expect(payeeHistory(db, "BLIK INTERNET: FLYSTORE.PL")).toEqual(nothing);
     expect(payeeOptions(db, "BLIK INTERNET: FLYSTORE.PL")).toEqual([]);
-    // The same shop again still matches exactly, and is still trusted.
     expect(isTrustedFiling(payeeHistory(db, "BLIK INTERNET: ALLEGRO.PL"))).toBe(true);
   });
 
@@ -82,7 +76,6 @@ describe("payeeHistory", () => {
   test("the place and coordinates come from the newest located entry for the name", () => {
     const { db, acc, food } = seed();
     createTransaction(db, { account_id: acc.id, date: "2026-09-01T10:00:00+02:00", amount_minor: -1000, payee: "Costa", category_id: food.id, place: "Costa, Gdansk", lat: 51.11, lon: 17.03 });
-    // Newer, filed, but with no location: the category comes from here, the place from the row above.
     createTransaction(db, { account_id: acc.id, date: "2026-09-06T10:00:00+02:00", amount_minor: -1400, payee: "Costa", category_id: food.id, tag_ids: JSON.stringify(["coffee"]) });
     expect(payeeHistory(db, "Costa")).toEqual({ category_id: food.id, tag_ids: ["coffee"], place: "Costa, Gdansk", lat: 51.11, lon: 17.03, match: "exact", by_amount: null });
   });
@@ -217,12 +210,6 @@ describe("fillPending", () => {
   });
 });
 
-/**
- * A payment logged from a bank notification can now carry a location, but only because the Shortcuts
- * automation passed one in (native/KopiykaIntents.swift `location`): the intent runs in the
- * background and never takes a fix itself. This pins what the write is expected to do with it —
- * the same columns a hand-logged entry fills, and the same "category used near here" question.
- */
 describe("a notification payment that came with a location", () => {
   const spot = { lat: 52.2298, lon: 21.0123 };
 
@@ -243,7 +230,6 @@ describe("a notification payment that came with a location", () => {
       createTransaction(db, { account_id: acc.id, date: `2026-09-${day}T10:00:00+02:00`, amount_minor: -1200, category_id: food.id, place: "Zabka", ...spot });
     }
     expect(suggestCategoryNear(db, spot.lat, spot.lon)).toEqual({ category_id: food.id, count: 3, place: "Zabka" });
-    // Far enough away and there is nothing to say — the guess is never a blanket one.
     expect(suggestCategoryNear(db, 50, 20)).toBeNull();
   });
 
@@ -292,7 +278,6 @@ describe("payeeOptions", () => {
     createTransaction(db, { account_id: acc.id, date: "2026-09-03T10:00:00+02:00", amount_minor: -1000, payee: "Zabka", category_id: food.id, tag_ids: JSON.stringify(["snack"]) });
     const opts = payeeOptions(db, "Zabka");
     expect(opts.length).toBe(2);
-    // The newest of the two rows sets the order the tags come back in.
     expect(opts[0]).toEqual({ category_id: food.id, tag_ids: ["work", "snack"], count: 2 });
     expect(opts[1]).toEqual({ category_id: food.id, tag_ids: ["snack"], count: 1 });
   });
@@ -302,7 +287,6 @@ describe("payeeOptions", () => {
     const fuel = createCategory(db, { name: "Fuel" });
     createTransaction(db, { account_id: acc.id, date: "2026-09-01T10:00:00+02:00", amount_minor: -1000, notes: "gym membership", category_id: food.id });
     expect(payeeOptions(db, null, "gym membership")).toEqual([{ category_id: food.id, tag_ids: [], count: 1 }]);
-    // "ORLEN 4021" is filed; "ORLEN 9" is not, so it falls back to the chain's first word.
     createTransaction(db, { account_id: acc.id, date: "2026-09-02T10:00:00+02:00", amount_minor: -20000, payee: "ORLEN 4021", category_id: fuel.id });
     expect(payeeOptions(db, "ORLEN 9")).toEqual([{ category_id: fuel.id, tag_ids: [], count: 1 }]);
   });
@@ -312,7 +296,6 @@ describe("payeeOptions", () => {
     const fuel = createCategory(db, { name: "Fuel" });
     createTransaction(db, { account_id: acc.id, date: "2026-09-01T10:00:00+02:00", amount_minor: -20000, payee: "ORLEN 4021", category_id: fuel.id });
     createTransaction(db, { account_id: acc.id, date: "2026-09-02T10:00:00+02:00", amount_minor: -1200, payee: "ORLEN 4021", category_id: food.id });
-    // The automation pre-filled the newest way and left the row pending.
     const asking = createTransaction(db, { account_id: acc.id, date: "2026-09-03T10:00:00+02:00", amount_minor: -1500, payee: "ORLEN 4021", category_id: food.id, pending: 1 });
     expect(payeeOptions(db, "ORLEN 4021")[0]).toEqual({ category_id: food.id, tag_ids: [], count: 2 });
     expect(payeeOptions(db, "ORLEN 4021", null, 6, asking.id)).toEqual([
@@ -330,7 +313,6 @@ describe("payeeOptions", () => {
 });
 
 describe("one name, told apart by the amount", () => {
-  /** One landlord: the rent is 4 323.99 every month, the service charges 500–670. */
   function landlord() {
     const { db, acc } = seed();
     const rent = createCategory(db, { name: "Rent" });
@@ -359,7 +341,6 @@ describe("one name, told apart by the amount", () => {
 
   test("an amount inside the service charges' range points to them, but only as a lead: Pending decides", () => {
     const { db, acc, fees, rent } = landlord();
-    // Make the rent the newest row, so the amount is what decides and not the order.
     createTransaction(db, { account_id: acc.id, date: "2026-10-01T10:00:00+02:00", amount_minor: -432399, payee: NAME, category_id: rent.id });
     expect(payeeHistory(db, NAME, null, { amount_minor: -61234, account_id: acc.id })).toMatchObject({ category_id: fees.id, by_amount: "near" });
   });
@@ -389,21 +370,14 @@ describe("one name, told apart by the amount", () => {
     const row = (key: string, amount_minor: number, same_currency = true) => ({ key, amount_minor, same_currency });
     const rows = [row("rent", -432399), row("rent", -432399), row("fees", -50000), row("fees", -67000)];
     expect(pickByAmount(rows, -432399)).toEqual({ key: "rent", sure: true });
-    // Inside a range is a lead, not a decision: a marketplace's ranges take almost any amount.
     expect(pickByAmount(rows, -60000)).toEqual({ key: "fees", sure: false });
-    // The exact amount paid once only is a lead too; twice, it is the rent.
     expect(pickByAmount([row("rent", -432399), row("fees", -60000)], -432399)).toEqual({ key: "rent", sure: false });
     expect(pickByAmount(rows, -46000)).toEqual({ key: "fees", sure: false });
     expect(pickByAmount(rows, -200000)).toBeNull();
-    // Money coming in is not compared with money going out.
     expect(pickByAmount(rows, 432399)).toBeNull();
-    // One way of filing is nothing to choose between.
     expect(pickByAmount([row("rent", -432399)], -432399)).toBeNull();
-    // A single past payment is a point, not a range: near it is a lead, never sure.
     expect(pickByAmount([row("rent", -432399), row("fees", -60000)], -61000)).toEqual({ key: "fees", sure: false });
-    // Overlapping ranges say nothing.
     expect(pickByAmount([row("a", -1000), row("a", -3000), row("b", -2000), row("b", -4000)], -2500)).toBeNull();
-    // The same amount filed both ways says nothing.
     expect(pickByAmount([row("a", -1000), row("b", -1000)], -1000)).toBeNull();
   });
 });

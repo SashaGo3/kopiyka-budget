@@ -1,7 +1,3 @@
-/**
- * The React Native (and core) output: one catalogue module per language plus `messages.ts`, the type
- * that makes `t("budget.left")` without `{ count }` a compile error.
- */
 import { config, outputsOf } from "../../i18n.config";
 import { compile } from "../compile";
 import type { Locale } from "../load";

@@ -12,28 +12,14 @@ import { getHomeLocation } from "@/lib/settings";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "@/i18n";
 
-/** Long enough that typing a shop name is one search and not eight. */
 const SEARCH_DEBOUNCE_MS = 350;
 
-/**
- * Native Apple Maps: search for a place by name, or tap anywhere to move the pin.
- * Resolves { lat, lon, place } or null to remove the location.
- *
- * The search is MapKit's own `MKLocalSearch` (native/KPDevice.swift) — the index Apple Maps uses.
- * It costs nothing, needs no key and no account, and the query goes to Apple rather than to a
- * geocoding service that would learn where this phone looks things up. Results are biased towards
- * the pin, so "pharmacy" finds the one down the road. On a build made before the search existed the
- * field is simply not drawn and the map behaves as it always did.
- */
 export default function PickLocation() {
-  // expo-maps is a heavy import (MapKit bridging) other routes never need; deferred until this screen actually mounts.
   const { AppleMaps } = require("expo-maps") as typeof import("expo-maps"); // eslint-disable-line @typescript-eslint/no-require-imports
   const { key, lat, lon } = useLocalSearchParams<{ key: string; lat?: string; lon?: string }>();
   const initial = lat && lon ? { lat: Number(lat), lon: Number(lon) } : null;
   const [coords, setCoords] = useState<Coords | null>(initial);
   const [place, setPlace] = useState<string | null>(null);
-  // Before a fix arrives the map opens on the entry's own pin, else on the user's home, else zoomed
-  // out on the whole world — never on a place the app has no reason to know about.
   const home = getHomeLocation();
   const [camera, setCameraState] = useState<Coords>(initial ?? (home ? { lat: home.lat, lon: home.lon } : { lat: 20, lon: 0 }));
   const [zoom, setZoom] = useState(initial || home ? 15 : 1);
@@ -43,8 +29,6 @@ export default function PickLocation() {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<PlaceHit[]>([]);
   const [searching, setSearching] = useState(false);
-  // The pin the user last chose from the search: shown as the place name instead of the reverse
-  // geocode, because the name they picked is the one they meant.
   const [chosen, setChosen] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,8 +43,6 @@ export default function PickLocation() {
     return () => { alive = false; };
   }, [coords?.lat, coords?.lon, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Debounced search. `seq` drops the answer to a query the user has already typed past; clearing
-  // happens where the typing does, so the effect only ever schedules and never resets state itself.
   const seq = useRef(0);
   const long = PLACE_SEARCH_AVAILABLE && query.trim().length >= 2;
   const type = (next: string) => {
@@ -115,7 +97,6 @@ export default function PickLocation() {
           properties={{ isMyLocationEnabled: true }}
           onMapClick={(e) => { if (e.coordinates.latitude != null && e.coordinates.longitude != null) tapMap({ lat: e.coordinates.latitude, lon: e.coordinates.longitude }); }}
         />
-        {/* Results sit over the map rather than pushing it: the pin stays visible while choosing. */}
         {hits.length ? (
           <View style={styles.results}>
             <FlatList data={hits} keyExtractor={(h, i) => `${h.lat},${h.lon},${i}`} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"

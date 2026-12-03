@@ -13,29 +13,20 @@ import { INSIGHT_LOOK, kindTitle } from "@/lib/insights";
 import { acctName, catName } from "@/lib/names";
 import { t } from "@/i18n";
 
-/** The suggestions waved away (DATA.md rule 7): keys from `suggestInsights`. */
 const KEY = "insight_hints_dismissed";
 
 function dismissedHints(db: SqlDriver): string[] {
   let list: string[] = [];
-  try { list = JSON.parse(getMeta(db, KEY) ?? "[]") as string[]; } catch { /* a broken value is no answer */ }
-  // One TestFlight build kept the forecast's invitation under a key of its own.
+  try { list = JSON.parse(getMeta(db, KEY) ?? "[]") as string[]; } catch { }
   if (getMeta(db, "forecast_promo") === "dismissed" && !list.includes("forecast")) list.push("forecast");
   return list;
 }
 
-/**
- * Cards worth adding, from how you use the app (core `suggestInsights`), each with the reason in one
- * line and one tap to add it — or, for a card that needs one more answer (a goal's target), to the
- * editor with everything else filled in. The cross puts a suggestion away for good. A new person
- * sees a few more, as the way in; someone with cards already sees at most three.
- */
 export function InsightHints({ insights }: { insights: Insight[] }) {
   const startDay = useQuery(() => getPeriodStartDay());
   const shape = insights.map((i) => `${i.kind}${i.params}`).join("|");
   const { hints, names } = useQuery((db) => {
     const list = suggestInsights(db, { today: todayLocal(), startDay, existing: insights, dismissed: dismissedHints(db) });
-    // The account or category a reason names, as the app shows it.
     const named: Record<string, string> = {};
     for (const h of list) {
       if (!h.ref_id) continue;
@@ -53,7 +44,6 @@ export function InsightHints({ insights }: { insights: Insight[] }) {
       router.push({ pathname: "/insight/edit", params: { id: "new", kind: h.kind, params: JSON.stringify(h.params) } });
       return;
     }
-    // First in the list, where the eye already is.
     mutate((d) => {
       const first = d.get<{ s: number | null }>("SELECT MIN(sort) AS s FROM insights WHERE deleted=0")?.s ?? 0;
       createInsight(d, { kind: h.kind, params: JSON.stringify(h.params), sort: first - 1 });
@@ -61,8 +51,6 @@ export function InsightHints({ insights }: { insights: Insight[] }) {
   };
   const dismiss = (h: InsightHint) => mutate((d) => setMeta(d, KEY, JSON.stringify([...new Set([...dismissedHints(d), h.key])])));
 
-  // A card that needs nothing set up is shown as it would look, faded, with Add under it: what it
-  // would say is the best argument for adding it. One that needs setting up first stays a row.
   const ready = shown.filter((h) => !h.setup), setup = shown.filter((h) => h.setup);
   return (
     <View>
@@ -116,7 +104,6 @@ export function InsightHints({ insights }: { insights: Insight[] }) {
 const styles = themed(() => StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: S.sm },
   ghosts: { gap: S.lg },
-  // Faded: a card that is not yours yet. Its words stay readable; only the colour says "suggested".
   ghost: { opacity: 0.7 },
   ghostBar: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl, paddingTop: S.sm },
   why: { ...Type.footnote, color: C.secondary, flex: 1 },

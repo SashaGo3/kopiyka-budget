@@ -9,13 +9,6 @@ import { PickCheck, PickerHeader, PickerSections, Tap } from "@/components/ui";
 import { C, R, S, themed, Type } from "@/constants/theme";
 import { getLanguage, t } from "@/i18n";
 
-/**
- * The ready-made categories this phone has nothing for (`missingPresets`) — added in later versions,
- * or skipped at onboarding — to add one by one. Nothing is ticked to start with: each is a category
- * someone asked for, not a gap the app fills. A pick goes into the folder of that name if there is
- * one ("Bills"), or a new ready-made folder; each is named in the app's language and follows it
- * until renamed (DATA.md rule 16).
- */
 export default function AddPresets() {
   const lang = getLanguage();
   const [missing] = useState(() => new Set(missingPresets(db)));

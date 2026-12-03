@@ -16,23 +16,18 @@ import { acctName } from "@/lib/names";
 
 type DebtWithAccount = Debt & { accountName?: string; paid: number };
 type Friend = Person & { balances: PersonBalance[] };
-/** A line in Friends: one friend, or friends kept together (a couple, flatmates) under one name. */
 type Entry = { kind: "one"; friend: Friend } | { kind: "group"; id: string; members: Friend[]; balances: { currency: string; owed_minor: number }[] };
 
 export default function DebtsSettings() {
-  // Add sits at the bottom like on Categories, and slides away while scrolling down.
   const { visible, onScroll } = useScrollHide();
   const data = useQuery((db) => {
     const accounts = new Map(listRows(db, "accounts", "1=1").map((a) => [a.id, acctName(a)]));
     const debts = listDebts(db).map((d): DebtWithAccount => ({ ...d, accountName: d.account_id ? accounts.get(d.account_id) : undefined, paid: debtPaid(db, d) }));
-    // Friends you split with, the ones with something open first (core/people.ts).
     const balances = personBalances(db);
     const friends = listPeople(db).map((p) => ({ ...p, balances: balances.filter((b) => b.person_id === p.id) }))
       .sort((a, b) => Number(b.balances.length > 0) - Number(a.balances.length > 0));
     return { debts, totals: debtTotals(debts), friends, counts: owingCounts(balances) };
   });
-  // Groups first-class in the list: each sits where its first member would, and owes what its
-  // members owe added up, per currency (core/people.ts peopleGroups — a group of one is no group).
   const entries = useMemo((): Entry[] => {
     const groups = peopleGroups(data.friends);
     const seen = new Set<string>();
@@ -50,8 +45,6 @@ export default function DebtsSettings() {
   }, [data.friends]);
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  // One picker answers both: a new group (no id), or the group being changed (its id is kept, and
-  // whoever is no longer ticked leaves it; fewer than two dissolves it).
   const pickKey = useMemo(() => newPickKey("group"), []);
   const editing = useRef<string | undefined>(undefined);
   usePickResult<string[]>(pickKey, useCallback((ids: string[]) => {
@@ -79,7 +72,6 @@ export default function DebtsSettings() {
             ? <Tap onPress={() => pickGroup()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("people.group.makeA11y")}><ButtonText style={styles.link}>{t("people.group.make")}</ButtonText></Tap>
             : undefined}>{t("people.list.title")}</SectionHeader>
         ) : null}
-        {/* How many are on each side, before the names: "2 people owe you · you owe 1". */}
         {data.counts.owe_you || data.counts.you_owe ? (
           <Text style={styles.counts}>{[
             data.counts.owe_you ? t("people.list.oweYouCount", { count: data.counts.owe_you }) : null,
@@ -123,7 +115,6 @@ export default function DebtsSettings() {
   );
 }
 
-/** What a friend (or a group) owes, per currency, never added across them. */
 function balanceLine(balances: { currency: string; owed_minor: number }[], group?: boolean): string {
   if (!balances.length) return t("people.list.even");
   return balances.map((b) => {
@@ -139,7 +130,6 @@ function FriendRow({ p, style }: { p: Friend; style?: object }) {
   );
 }
 
-/** A group's members as overlapping tiles, in the space one avatar takes, so names line up with single friends'. */
 function Avatars({ people }: { people: Person[] }) {
   const shown = people.slice(0, 2);
   return (
@@ -149,7 +139,6 @@ function Avatars({ people }: { people: Person[] }) {
   );
 }
 
-/** Per-currency, never added together: what is owed to the user and what the user owes. */
 function Summary({ totals }: { totals: DebtTotal[] }) {
   return (
     <View style={styles.summary}>

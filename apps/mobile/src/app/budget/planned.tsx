@@ -12,16 +12,6 @@ import { todayLocal } from "@/lib/dates";
 import { currentPeriod } from "@/lib/period";
 import { t } from "@/i18n";
 
-/**
- * What the Planned number is made of, and a switch per budget.
- *
- * Reached by tapping Planned, because that is where the question is asked — "why is this bigger
- * than I expected?" — and the answer and the fix belong in the same place. Switching a budget off
- * leaves it on the Budgets screen with its own bar and its own spending; it only stops counting
- * towards Planned and Available (and towards free money, which is the same number spread over the
- * days to salary). Each toggle writes immediately: there is nothing here to get wrong and no
- * reason to make it a two-step.
- */
 export default function BudgetPlanned() {
   const period = currentPeriod();
   const base = useQuery(() => getBaseCurrency());

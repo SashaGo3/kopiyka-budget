@@ -8,7 +8,6 @@ import { TimeWheel } from "@/kit/TimeWheel";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "@/i18n";
 
-/** Time of day picker (HH:MM) for recurring rules, debt reminders and the evening Pending reminder. */
 export default function PickTime() {
   const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
   const [time, setTime] = useState(selected && /^\d{2}:\d{2}$/.test(selected) ? selected : "09:00");

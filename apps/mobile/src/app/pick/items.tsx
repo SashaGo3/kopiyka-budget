@@ -11,19 +11,11 @@ import { t } from "@/i18n";
 
 type Line = { key: number; name: string; amount: string };
 
-/** "12,50" and "12.50" are the same number; anything that is not a positive amount is none. */
 function parseAmount(text: string, currency: string): number {
   const v = Number(text.replace(/\s/g, "").replace(",", "."));
   return Number.isFinite(v) && v > 0 ? toMinor(v, currency) : 0;
 }
 
-/**
- * What one friend had, line by line: the lamp, the beer. Resolves `ShareItem[]`.
- *
- * These are the things that were only theirs; the split screen adds them to the friend's equal share
- * of everything else, and their page and the reminder message quote them. A line without a name or
- * an amount is left out, so a half-typed row never becomes a debt.
- */
 export default function PickItems() {
   const p = useLocalSearchParams<{ key: string; name: string; currency: string; items?: string }>();
   const currency = p.currency ?? "EUR";

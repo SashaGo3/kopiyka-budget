@@ -8,11 +8,6 @@ import { detectRecurring } from "../src/detect";
 import { dueManualRules, nextOccurrenceAfter, waitingRules } from "../src/recurring";
 import { startTrip } from "../src/trips";
 
-/**
- * A rule made from a payment (Recurring → Add → from a past payment). The TestFlight report of
- * 2026-10-28: a tyre change paid today, repeated every 6 months, was shown as due today, waited
- * for a charge today, and left today's payment outside the rule.
- */
 const TODAY = "2026-10-28";
 function fresh() { const db = openBunDb(); migrate(db); return db; }
 
@@ -40,7 +35,6 @@ describe("candidateFromTransaction", () => {
     const tx = createTransaction(db, { account_id: acc.id, date: `${TODAY}T09:56:00+01:00`, amount_minor: -36000, payee: "ZWOLAK SERWIS" });
     const c = candidateFromTransaction(db, tx.id, TODAY)!;
     expect(c).toMatchObject({ frequency: "monthly", interval: 1, last_date: TODAY, next_date: "2026-11-28", time_of_day: "09:56", match_payee: "ZWOLAK SERWIS" });
-    // What the sheet does when Repeat is changed to every 6 months.
     expect(nextOccurrenceAfter(c.last_date!, "monthly", 6, TODAY)).toBe("2027-04-28");
   });
 
@@ -55,7 +49,6 @@ describe("candidateFromTransaction", () => {
     const db = fresh();
     const acc = createAccount(db, { name: "A", currency: "PLN" });
     for (const d of ["2026-07-28", "2026-08-28", "2026-09-28"]) createTransaction(db, { account_id: acc.id, date: `${d}T10:00:00+02:00`, amount_minor: -4999, payee: "Netflix" });
-    // Today's, logged by the automation and not yet approved: the series is summarised without it.
     const tx = createTransaction(db, { account_id: acc.id, date: `${TODAY}T10:00:00+01:00`, amount_minor: -4999, payee: "Netflix", pending: 1, source: "shortcut" });
     const c = candidateFromTransaction(db, tx.id, TODAY)!;
     expect(c).toMatchObject({ frequency: "monthly", interval: 1, source: "history", last_date: TODAY, next_date: "2026-11-28" });
@@ -94,7 +87,6 @@ describe("a rule made from a payment owns that payment", () => {
       expect(waitingRules(db, TODAY, wait)).toEqual([]);
       expect(dueManualRules(db, TODAY, wait)).toEqual([]);
     }
-    // Inside its window six months on, the rule does wait.
     expect(waitingRules(db, "2027-04-28", 30).map((r) => r.days)).toEqual([["2027-04-28"]]);
   });
 

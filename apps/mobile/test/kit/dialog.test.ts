@@ -1,9 +1,4 @@
 /// <reference types="bun" />
-/**
- * The kit's dialogs (src/kit/dialogModel.ts): which way the buttons go, which one is filled, what a
- * tap outside does, and that they come one at a time. Plus the guard that keeps UIKit's alert, action
- * sheet and switch out of the app now that the kit draws its own.
- */
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";

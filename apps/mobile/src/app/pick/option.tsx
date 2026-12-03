@@ -8,18 +8,11 @@ import { t } from "@/i18n";
 
 export interface Option {
   value: string; label: string; subtitle?: string;
-  /** Nested under the row above (e.g. an account inside its group). */ indent?: boolean;
-  /** Drawn as a category tile on the left, so a list of folders looks like the folders do elsewhere. */
+  indent?: boolean;
   icon?: string | null; color?: string | null;
-  /** An emoji drawn on the left instead (a language's flag). */
   emoji?: string;
 }
 
-/**
- * Generic single-choice sheet: `options` is a JSON array of { value, label, subtitle? }. The rows sit
- * on one card like every other group of rows, each ending in the picker's tick, so the choice reads
- * at a glance; a tap ticks, knocks once and closes.
- */
 export default function PickOption() {
   const { key, title, options, selected } = useLocalSearchParams<{ key: string; title?: string; options: string; selected?: string }>();
   let list: Option[] = [];

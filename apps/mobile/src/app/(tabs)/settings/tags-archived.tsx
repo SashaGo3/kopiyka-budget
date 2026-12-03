@@ -6,10 +6,6 @@ import { useTagList } from "@/lib/tagList";
 import { tripLook } from "@/lib/travel";
 import { t as tr } from "@/i18n";
 
-/**
- * Archived tags (DATA.md rule 14): no longer offered, still counted. Opened from the foot of
- * Settings → Tags; a tag is restored from its own sheet. A trip's tag keeps its kind's icon here.
- */
 export default function ArchivedTagsScreen() {
   const { archived } = useTagList();
   return (

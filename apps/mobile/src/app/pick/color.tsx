@@ -13,17 +13,11 @@ const COLOR_KEYS = ["red", "orange", "amber", "yellow", "lime", "green", "teal",
   "tealDark", "redDark", "limePastel", "indigoDark", "yellowPastel", "violetDark", "orangePastel", "blueDark", "pinkPastel", "greenDark", "grey", "brown"] as const;
 type ColorKey = (typeof COLOR_KEYS)[number];
 
-/** A palette colour's name (core COLORS: "teal dark") in the app's language; anything unknown as it is. */
 export function colorLabel(name: string): string {
   const key = name.replace(/ (\w)/g, (_, c: string) => c.toUpperCase());
   return (COLOR_KEYS as readonly string[]).includes(key) ? t(`pick.color.names.${key as ColorKey}`) : name;
 }
 
-/**
- * Colour picker as a half sheet: the 24-swatch palette in a 6-per-row grid of 44 pt
- * circles with a checkmark on the selected one. "Automatic" is a full-width row above
- * the grid and resolves `null` (back to the name-matched colour).
- */
 export default function PickColor() {
   const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
   const choose = (hex: string | null) => { resolvePick(key, hex); router.back(); };

@@ -1,21 +1,4 @@
 #!/usr/bin/env bun
-/**
- * bun run i18n            check every message, then regenerate every output
- * bun run i18n --check    check, and fail if any generated file is out of date (what `bun test` runs)
- * bun run i18n --partial  as above, but a message that fails is left out instead of stopping everything
- *                         (and reported) — while one screen is translated, the rest keep compiling
- * bun run i18n --watch    regenerate on every save — with Metro running, the app picks the change up
- *                         through Fast Refresh, so a translation can be tuned on a live screen
- *
- * Outputs (all committed, so a build never depends on running this first):
- *   ts       packages/i18n/generated/                         the app and core
- *   swift    apps/mobile/native/Localizable.xcstrings, KPStrings.swift
- *   android  apps/mobile/locales/android/values*\/strings.xml
- *   expo     apps/mobile/locales/<lang>.json                  Info.plist via `locales` in app config
- *   site     site/i18n/<lang>.json
- *   store    apps/mobile/screenshots/i18n/<lang>.json, screenshots/metadata/<store lang>/*.txt
- *   demo     apps/mobile/scripts/screenshots/i18n/<lang>.json
- */
 import { existsSync, mkdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { config } from "../i18n.config";
@@ -29,13 +12,7 @@ import { loadAll, LOCALES, ROOT } from "./load";
 const REPO = join(ROOT, "..", "..");
 const MOBILE = join(REPO, "apps", "mobile");
 
-/**
- * Every generated file, path → contents. Throws when the messages do not pass the checker — unless
- * `partial`, which leaves the failing keys out of every output and reports them instead: for working
- * on one screen while another is half-translated, never for a build.
- */
 export function build(opts: { partial?: boolean } = {}): Map<string, string> {
-  // --partial: a file that does not even load is skipped (its keys then show as missing elsewhere).
   const locales = loadAll(undefined, opts.partial ? (e) => console.error(`skipped — ${e.message}`) : undefined);
   const problems = check(locales);
   const errors = problems.filter((p) => p.level === "error");
@@ -59,7 +36,6 @@ export function build(opts: { partial?: boolean } = {}): Map<string, string> {
   for (const [lang, m] of Object.entries(emitFlat(locales, "demo"))) files.set(join(MOBILE, "scripts", "screenshots", "i18n", `${lang}.json`), json(m));
   for (const [lang, m] of Object.entries(emitFlat(locales, "store"))) {
     files.set(join(MOBILE, "screenshots", "i18n", `${lang}.json`), json(m));
-    // The App Store listing as App Store Connect wants it: one text file per field, per store language.
     const store = config.languages.find((l) => l.code === lang)!.appStore;
     if (!store) continue;
     for (const [key, text] of Object.entries(m)) {

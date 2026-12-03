@@ -9,17 +9,6 @@ import { formatMinor, type BillItem, type Holder } from "@kopiyka/core";
 import { C, Elevation, R, S, Type, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 
-/**
- * Sorting a receipt's lines between the people at the table, by dragging them.
- *
- * Every place a line can go — everyone's, yours, each friend's — is a drop zone (`useDropZone`), and
- * every line is a chip (`BillChip`). Holding a chip lifts it; it follows the finger over the screen
- * and lands on the zone it is let go over. A tap does the same through a menu, which is also what
- * VoiceOver offers (DESIGN.md rule 6: a drag always has a button that does the same thing).
- *
- * Zones are measured in the window when a drag starts, since the list may have scrolled since.
- */
-
 interface Zone { holder: Holder; label: string; view: View | null }
 interface Ctx {
   register: (holder: Holder, label: string) => (v: View | null) => void;
@@ -40,13 +29,7 @@ export function BillDrag({ currency, onMove, children }: { currency: string; onM
   const zones = useRef(new Map<Holder, Zone>());
   const rects = useRef(new Map<Holder, { x: number; y: number; w: number; h: number }>());
   const root = useRef<View>(null);
-  // Where this screen sits in the window: a sheet starts below the status bar. The finger's absolute
-  // position is in window terms, which is what the zones are measured in; only the floating copy,
-  // drawn inside this view, is shifted back by it.
   const ox = useSharedValue(0), oy = useSharedValue(0);
-  // The finger's position and the views' measured frames do not share an origin inside an iOS sheet
-  // (the sheet is its own container), so the difference is measured on every lift: the chip under
-  // the finger is where both agree. Zones are hit, and the copy drawn, in the measured frames.
   const delta = useRef({ x: 0, y: 0 });
   const [lifted, setLifted] = useState<BillItem | null>(null);
   const [over, setOver] = useState<Holder | null>(null);
@@ -63,7 +46,6 @@ export function BillDrag({ currency, onMove, children }: { currency: string; onM
   const lift = useCallback((item: BillItem, px: number, py: number, relX: number, relY: number, chip: View | null) => {
     chip?.measureInWindow((cx, cy) => {
       delta.current = { x: px - relX - cx, y: py - relY - cy };
-      // The floating copy follows the finger in this view's own frame.
       root.current?.measureInWindow((wx, wy) => { ox.set(wx + delta.current.x); oy.set(wy + delta.current.y); });
     });
     rects.current.clear();
@@ -104,22 +86,17 @@ export function BillDrag({ currency, onMove, children }: { currency: string; onM
   );
 }
 
-/** A place lines can be dropped: `attach` is the ref of the view that marks it out, which lights up while a line is held over it. */
 export function useDropZone(holder: Holder, label: string): { attach: (v: View | null) => void; active: boolean } {
   const ctx = useContext(DragCtx);
   const attach = useMemo(() => ctx?.register(holder, label) ?? (() => {}), [ctx?.register, holder, label]); // eslint-disable-line react-hooks/exhaustive-deps
   return { attach, active: !!ctx && ctx.over === holder && !!ctx.lifted };
 }
 
-/** One receipt line: hold and drag it to someone, or tap it for the list of where it can go. */
 export function BillChip({ item }: { item: BillItem }) {
   const ctx = useContext(DragCtx)!;
   const { lift, hover, drop, cancel, choose, x, y } = ctx;
-  // The chip's view, kept in state (a callback ref) so the gesture never closes over a ref object.
   const [self, setSelf] = useState<View | null>(null);
   const liftHere = useCallback((it: BillItem, ax: number, ay: number, rx: number, ry: number) => lift(it, ax, ay, rx, ry, self), [lift, self]);
-  // The floating copy is drawn by BillDrag, so it can travel over every zone on the screen; the
-  // finger moves it on the UI thread, and which zone it is over is asked on the JS one.
   const pan = Gesture.Pan().activateAfterLongPress(220)
     .onStart((e) => { x.set(e.absoluteX); y.set(e.absoluteY); scheduleOnRN(liftHere, item, e.absoluteX, e.absoluteY, e.x, e.y); })
     .onUpdate((e) => { x.set(e.absoluteX); y.set(e.absoluteY); scheduleOnRN(hover, e.absoluteX, e.absoluteY); })
@@ -146,7 +123,6 @@ function ChipFace({ item, currency, raised }: { item: BillItem; currency: string
   );
 }
 
-/** The chips of one zone, wrapping. */
 export function BillChips({ items }: { items: BillItem[] }) {
   if (!items.length) return null;
   return <View style={styles.wrap}>{items.map((it) => <BillChip key={it.key} item={it} />)}</View>;

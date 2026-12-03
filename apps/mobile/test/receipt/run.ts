@@ -1,13 +1,3 @@
-/**
- * The receipt text parser (native/KPReceiptParse.swift), compiled and run on OCR rows as Vision
- * returned them (ParseTests.swift beside this). `bun run test:receipt` — a script rather than a
- * `bun test` file because `bun test` (1.2.19) cannot start a child process here: even /bin/echo
- * exits 1 with no output under it, while a plain `bun` script runs swiftc fine.
- *
- * What went wrong, 2026-11-16: on a receipt shot a little askew the tax letter after each line total
- * ("5.95B") was read as a digit, so the unit price ("0.500kg*11.90") was taken for the price; and
- * the address printed under the shop's name was never picked up.
- */
 import { copyFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

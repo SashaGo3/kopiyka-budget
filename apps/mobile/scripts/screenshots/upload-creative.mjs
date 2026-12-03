@@ -1,25 +1,4 @@
 #!/usr/bin/env node
-/**
- * Uploads the product page header and search results art (screenshots/Finals/<store lang>/creative/)
- * to the App Store version open for editing, through the App Store Connect API's asset library —
- * which fastlane deliver does not speak yet, so upload.sh runs this after it.
- *
- *   node scripts/screenshots/upload-creative.mjs                # the version open for editing
- *   node scripts/screenshots/upload-creative.mjs 1.1.0          # that version
- *   node scripts/screenshots/upload-creative.mjs --lang uk      # one language
- *   node scripts/screenshots/upload-creative.mjs --dry-run      # read everything, change nothing
- *
- * Per language: reserve each image in the app's asset library (category CREATIVE_ASSETS), PUT the
- * bytes to the URLs App Store Connect hands back, commit, and place it on the version's localization
- * as PRODUCT_PAGE_HEADER_ASSET or APP_STORE_SEARCH_RESULTS_ASSET — replacing a placement of that type
- * already there. The placement group is read from the reference data (`appAssetLibraryRefData`), never
- * written down here: Apple adds groups as devices ship. Nothing is submitted: the placements go to
- * App Review with the version. Apple's guides: developer.apple.com/documentation/appstoreconnectapi/
- * uploading-and-managing-image-assets and placing-assets-on-your-app-store-surfaces.
- *
- * Login: the API key in apps/mobile/.env (ASC_KEY_PATH, ASC_KEY_ID, ASC_ISSUER_ID). The key is read
- * in this process and never written anywhere.
- */
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -30,15 +9,11 @@ const MOBILE_DIR = path.resolve(HERE, "../..");
 const FINALS = path.join(MOBILE_DIR, "screenshots/Finals");
 const API = "https://api.appstoreconnect.apple.com";
 
-/** Which file goes where. The universal 16:9 file is left out: each slot has its own, framed for it. */
 const SLOTS = [
   { placementType: "PRODUCT_PAGE_HEADER_ASSET", file: "header-21x9.png", label: "header" },
   { placementType: "APP_STORE_SEARCH_RESULTS_ASSET", file: "search-results-3x2.png", label: "search results" },
 ];
-/** Versions App Store Connect still lets you edit. */
 const EDITABLE = new Set(["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"]);
-
-// ---------------------------------------------------------------------------------------------- args
 
 let version = null, onlyLang = null, dryRun = false;
 for (let i = 2; i < process.argv.length; i++) {
@@ -52,8 +27,6 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 
 function fail(msg) { console.error(`✗ ${msg}`); process.exit(1); }
-
-// ---------------------------------------------------------------------------------------------- auth
 
 function loadEnv() {
   const file = path.join(MOBILE_DIR, ".env");
@@ -95,14 +68,10 @@ async function api(method, url, body) {
   return json;
 }
 
-// ---------------------------------------------------------------------------------------------- png
-
 function pngSize(file) {
   const b = fs.readFileSync(file);
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), bytes: b.length, data: b };
 }
-
-// ---------------------------------------------------------------------------------------------- main
 
 const bundleId = JSON.parse(fs.readFileSync(path.join(MOBILE_DIR, "app.json"), "utf8")).expo.ios.bundleIdentifier;
 
@@ -120,10 +89,8 @@ console.log(`Creative art → ${bundleId} ${target.attributes.versionString} (${
 const localizations = (await api("GET", `/v1/appStoreVersions/${target.id}/appStoreVersionLocalizations?limit=50&fields[appStoreVersionLocalizations]=locale`)).data;
 const library = (await api("GET", `/v1/apps/${app.id}/assetLibrary`)).data;
 
-// The placement group each slot uses on an App Store version, and the image sizes it accepts.
 const ref = (await api("GET", `/v1/appAssetLibraryRefData?fields[appAssetLibraryRefData]=placementTypes,imageSpecs`)).data[0].attributes;
 const specs = new Map((ref.imageSpecs ?? []).map((s) => [s.specId, s]));
-/** The library's images with the placements that use them (read afresh: each slot may have changed it). */
 async function libraryImages() {
   const out = [];
   let url = `/v1/appAssetLibraries/${library.id}/images?filter[category]=CREATIVE_ASSETS&limit=200&include=placements`;
@@ -158,15 +125,11 @@ for (const lang of fs.readdirSync(FINALS).sort()) {
     }
     const group = groups[0];
     const existing = (await api("GET", `/v1/appStoreVersionLocalizations/${loc.id}/placements?filter[placementType]=${slot.placementType}&include=image&limit=50`)).data;
-    // Reference names are unique in the library, so each carries a fingerprint of the file: the
-    // same picture uploaded again is found and reused rather than refused as a duplicate.
     const prefix = `${slot.label} · ${lang} · `;
     const name = `${prefix}${target.attributes.versionString} · ${crypto.createHash("sha256").update(png.data).digest("hex").slice(0, 8)}`;
     const ours = (await libraryImages()).filter((i) => i.attributes.referenceName?.startsWith(prefix));
     const reuse = ours.find((i) => i.attributes.referenceName === name && !["FAILED", "AWAITING_UPLOAD"].includes(i.attributes.state));
     const placedHere = reuse && existing.some((p) => p.relationships?.image?.data?.id === reuse.id);
-    // What an earlier run left half-done (a reservation never uploaded, a failed one), and earlier
-    // art nothing is placed on any more: cleared, so the library holds what the store shows.
     const stale = ours.filter((i) => i !== reuse && !(i.relationships?.placements?.data ?? []).length);
     if (dryRun) {
       console.log(`  ${lang} ${slot.label}: ${slot.file} ${png.w}×${png.h} → ${slot.placementType} / ${group}${placedHere ? " (already there)" : reuse ? " (uploaded before; placing it)" : existing.length ? ` (replacing ${existing.length})` : ""}${stale.length ? `; clearing ${stale.length} unused` : ""}`);
@@ -177,7 +140,6 @@ for (const lang of fs.readdirSync(FINALS).sort()) {
 
     let imageId = reuse?.id, state = reuse?.attributes.state;
     if (!reuse) {
-      // Reserve, upload, commit.
       const reserved = (await api("POST", "/v1/appAssetLibraryImages", { data: {
         type: "appAssetLibraryImages",
         attributes: { fileName: `${lang}-${slot.file}`, fileSize: png.bytes, category: "CREATIVE_ASSETS", referenceName: name },
@@ -185,7 +147,6 @@ for (const lang of fs.readdirSync(FINALS).sort()) {
       } })).data;
       imageId = reserved.id;
       for (const op of reserved.attributes.uploadOperations ?? []) {
-        // The upload URLs are unauthenticated and time-limited: no token goes to them.
         const res = await fetch(op.url, {
           method: op.method,
           headers: Object.fromEntries((op.requestHeaders ?? []).map((h) => [h.name, h.value])),
@@ -195,7 +156,6 @@ for (const lang of fs.readdirSync(FINALS).sort()) {
       }
       await api("PATCH", `/v1/appAssetLibraryImages/${imageId}`, { data: { type: "appAssetLibraryImages", id: imageId, attributes: { uploaded: true } } });
 
-      // Processing: a placement may be made while it runs, but a failure is worth saying here.
       state = "UPLOAD_COMPLETE";
       let details = null;
       for (let i = 0; i < 60 && state === "UPLOAD_COMPLETE"; i++) {
@@ -206,7 +166,6 @@ for (const lang of fs.readdirSync(FINALS).sort()) {
       if (state === "FAILED") throw new Error(`${slot.file} (${lang}) failed processing: ${JSON.stringify(details)}`);
     }
 
-    // Replace: a placement cannot be changed, only deleted and made again.
     for (const old of existing) await api("DELETE", `/v1/appAssetLibraryPlacements/${old.id}`);
     await api("POST", "/v1/appAssetLibraryPlacements", { data: {
       type: "appAssetLibraryPlacements",
@@ -216,8 +175,6 @@ for (const lang of fs.readdirSync(FINALS).sort()) {
         appStoreVersionLocalization: { data: { type: "appStoreVersionLocalizations", id: loc.id } },
       },
     } });
-    // The images the old placements showed, if nothing else uses them now. Best effort: an approved
-    // image still placed on the live version stays.
     for (const old of existing) {
       const oldImage = old.relationships?.image?.data?.id;
       if (oldImage && oldImage !== imageId) await api("DELETE", `/v1/appAssetLibraryImages/${oldImage}`).catch(() => {});

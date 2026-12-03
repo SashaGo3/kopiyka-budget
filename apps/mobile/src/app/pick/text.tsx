@@ -9,15 +9,9 @@ import { C, S, themed } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 
-/**
- * Text entry modal: input at the top, so the keyboard never covers it. Used for names and groups.
- * `suffix` offers a chip that adds that text after what is typed, once (a trip's day after its name);
- * `suffixLabel` is the chip's words.
- */
 export default function PickText() {
   const { key, title, value, multiline, suffix, suffixLabel } = useLocalSearchParams<{ key: string; title?: string; value?: string; multiline?: string; suffix?: string; suffixLabel?: string }>();
   const [text, setText] = useState(value ?? "");
-  // Closing with changes asks first (lib/discard.ts); saving, deleting and converting leave through `leave`.
   const exit = useDiscardGuard(useDirty([text]));
   const leave = useCallback(() => exit(() => router.back()), [exit]);
   const done = () => { resolvePick(key, text.trim()); leave(); };

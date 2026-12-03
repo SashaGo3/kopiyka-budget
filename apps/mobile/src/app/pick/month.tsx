@@ -11,14 +11,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { monthLong, monthShort } from "@/lib/dates";
 import { t } from "@/i18n";
 
-/**
- * Year row with arrows and a 4×3 grid of months; tapping a month picks it. Resolves "YYYY-MM-01".
- * "This month" under the grid is the way back for anyone who has browsed off into another year and
- * lost track of where now is — the current month is highlighted in the grid too, but only while its
- * own year is on screen. `now` is the caller's idea of the month it is in (Budgets and Transactions
- * pass the current *period*, which with a mid-month start day is named after the month before);
- * without it, today's calendar month.
- */
 export default function PickMonth() {
   const { key, selected, now } = useLocalSearchParams<{ key: string; selected?: string; now?: string }>();
   const sel = selected ?? new Date().toISOString().slice(0, 10);

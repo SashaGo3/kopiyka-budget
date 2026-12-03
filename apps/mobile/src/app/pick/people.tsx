@@ -12,16 +12,6 @@ import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, R, S, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 
-/**
- * Who was there: friends to split with, or to take on an event. Resolves the chosen person ids.
- *
- * Anyone can be added by typing their name — nobody has to be in Contacts. "From Contacts" opens the
- * system's own picker, which hands over only the one contact tapped and needs no permission; the
- * name is what is kept (and the contact's id, only to recognise them if they are picked again).
- * The ones picked most often come first, so a group you go out with is three taps at the top — and
- * friends kept together (a couple, flatmates: Debts → Group) are offered as one row above them, which
- * picks or drops the whole group at once.
- */
 export default function PickPeople() {
   const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
   const initial = useMemo(() => new Set(selected ? selected.split(",").filter(Boolean) : []), [selected]);
@@ -43,7 +33,6 @@ export default function PickPeople() {
 
   const fromContacts = async () => {
     try {
-      // Loaded on tap: nothing about Contacts runs until someone asks for it.
       const { Contact } = await import("expo-contacts");
       const contact = await Contact.presentPicker();
       if (!contact) return;
@@ -51,7 +40,6 @@ export default function PickPeople() {
       if (!full) return;
       const known = people.find((p) => p.contact_id === contact.id) ?? people.find((p) => p.name.toLowerCase() === full.toLowerCase());
       if (known) {
-        // Picked from Contacts after being typed by hand: now it is the same person either way.
         if (!known.contact_id) mutate((db) => save(db, "people", { ...known, contact_id: contact.id }));
         pickNew(known);
         return;
@@ -62,7 +50,6 @@ export default function PickPeople() {
     }
   };
 
-  // A name typed but not added yet is the friend being asked for: Done adds them rather than losing it.
   const done = () => {
     const ids = canCreate ? [...chosen, mutate((db) => createPerson(db, { name })).id] : chosen;
     resolvePick(key, ids);

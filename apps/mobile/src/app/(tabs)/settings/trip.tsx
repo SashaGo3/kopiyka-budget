@@ -15,12 +15,6 @@ import { nextDay } from "@/lib/filters";
 import { errorText } from "@/lib/errors";
 import { t } from "@/i18n";
 
-/**
- * One trip, and everything that can be changed about it: its name (its tag's, core `renameTrip`), its budget (a trip rarely costs what was
- * guessed on the way to the airport, and some only want counting — no limit at all), its currency, its dates, which of its payments stay outside
- * the budget, the purchases that belong to it — and ending it, or, once it is
- * history, removing it. The card at the top is the same one Transactions shows.
- */
 export default function TripSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const trip = useQuery((d) => getRow(d, "budgets", id) ?? null, [id]);
@@ -37,8 +31,6 @@ export default function TripSettings() {
     try { mutate((d) => renameTrip(d, id, name)); } catch (e) { Alert.alert(errorText(e)); }
   }, [id]));
   usePickResult<string[]>(keys.people, useCallback((ids: string[]) => change({ people: ids.length ? JSON.stringify(ids) : null }), [change]));
-  // Another currency keeps the same budget, converted at today's rate; with no rate there is
-  // nothing honest to convert it with, so it is refused rather than guessed.
   usePickResult<string>(keys.currency, useCallback((next: string) => {
     const b = getRow(db, "budgets", id);
     if (!b || next === b.currency) return;
@@ -55,7 +47,6 @@ export default function TripSettings() {
   const outsideCount = jsonIds(trip.outside_ids).length;
   const fmt = (m: number) => `${formatMinor(m, trip.currency)} ${trip.currency}`;
   const pickAmount = () => router.push({ pathname: "/pick/amount", params: { key: keys.amount, title: t("travel.trip.amountTitle", { name: tripTitle }), currency: trip.currency, value: String(trip.amount_minor) } });
-  // A limit can be changed or taken away; no limit is "count what was spent" (core `tripLimited`).
   const amount = () => s.limited
     ? Alert.alert(t("travel.trip.amountTitle", { name: tripTitle }), undefined, [
       { text: t("travel.trip.changeLimit"), onPress: pickAmount },
@@ -64,7 +55,6 @@ export default function TripSettings() {
     ])
     : pickAmount();
   const last = trip.ended ?? trip.ends ?? trip.starts;
-  // A past trip's purchases are looked for in its own days; a running one's in the months before it.
   const addPurchases = () => router.push({ pathname: "/travel/backfill", params: { tag: trip.tag_id ?? "", name: tripTitle,
     ...(active ? {} : { from: trip.starts, to: nextDay(last) }) } });
   const end = () => Alert.alert(t("travel.trip.endTitle", { kind, name: tripTitle }), t("travel.trip.endBody", { line: tripLine(s), name: tripTitle }), [
@@ -113,7 +103,6 @@ export default function TripSettings() {
     </>
   );
 }
-
 
 const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },

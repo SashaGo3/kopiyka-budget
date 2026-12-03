@@ -21,7 +21,6 @@ describe("recurring detection", () => {
       ["polish", "weekly", "2026-07-20"],
       ["Disney+ subscription", "monthly", "2026-08-06"],
     ]);
-    // creating a rule hides the suggestion
     createRecurring(db, { account_id: acc.id, amount_minor: -6000, frequency: "monthly", start_date: "2026-08-06", payee: "Disney+ subscription" });
     expect(detectRecurring(db, { today: "2026-07-15" }).length).toBe(1);
   });
@@ -63,8 +62,6 @@ describe("recurring detection", () => {
   test("a future-dated template row for each series becomes its own planned candidate", () => {
     const db = fresh();
     const acc = createAccount(db, { name: "A", currency: "PLN" });
-    // Three independent series, each with a run of history plus one future-dated template row
-    // standing for the next occurrence — the way an import can hand off a next-occurrence row.
     for (const d of ["2026-03-06", "2026-04-06", "2026-05-06", "2026-06-06", "2026-07-06", "2026-08-06", "2026-09-06"])
       createTransaction(db, { account_id: acc.id, date: `${d}T08:00:00+02:00`, amount_minor: -1500, notes: "Netflix" });
     createTransaction(db, { account_id: acc.id, date: "2026-10-06T08:00:00+02:00", amount_minor: -1500, notes: "Netflix" });
@@ -79,7 +76,6 @@ describe("recurring detection", () => {
 
     const c = detectRecurring(db, { today: "2026-09-07" });
     const planned = c.filter((x) => x.source === "planned");
-    // Each series' future-dated row becomes exactly one planned candidate, with the period history implies.
     expect(planned.length).toBe(3);
     expect(planned.map((x) => [x.title, x.frequency, x.interval, x.next_date]).sort()).toEqual([
       ["Car Service", "monthly", 3, "2026-09-10"],
@@ -112,7 +108,6 @@ describe("adopt", () => {
     expect(c?.title).toBe("Polish lessons");
     dismissSuggestion(db, c!.key);
     expect(detectRecurring(db, { today: "2026-07-15" })).toEqual([]);
-    // another month of the same charge does not bring it back
     createTransaction(db, { account_id: acc.id, date: "2026-08-06T10:00:00+02:00", amount_minor: -4200, notes: "Polish lessons" });
     expect(detectRecurring(db, { today: "2026-08-15" })).toEqual([]);
     expect(candidateFromTransaction(db, last, "2026-08-15")?.frequency).toBe("monthly");

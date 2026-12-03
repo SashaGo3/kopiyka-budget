@@ -13,7 +13,6 @@ const fmtSize = (n: number) => (n >= 1_048_576 ? t("data.backups.sizeMb", { size
   : n > 0 ? t("data.backups.sizeKb", { size: Math.max(1, Math.round(n / 1024)) }) : t("data.backups.notDownloaded"));
 const timeOf = (t: number) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
-/** Every iCloud backup by day, newest first; tapping one merges it into this phone. */
 export default function BackupsScreen() {
   const backup = useBackupState();
   const [files, setFiles] = useState<BackupEntry[] | null>(null);
@@ -28,9 +27,6 @@ export default function BackupsScreen() {
     finally { setBusy(false); }
   };
 
-  // Two genuinely different things, so they are two buttons rather than one with a switch: merging
-  // adds what the backup knows, replacing makes the phone *be* the backup — which is how you undo a
-  // replace, and the only way a category you deleted since actually stays deleted.
   const restore = (f: BackupEntry) => Alert.alert(t("data.backups.restoreTitle"), t("data.backups.restoreMessage", { when: humanDayTime(f.day, timeOf(f.time)) }), [
     { text: t("common.cancel"), style: "cancel" },
     { text: t("data.backups.merge"), onPress: () => void run(f, "merge") },

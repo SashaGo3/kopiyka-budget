@@ -44,14 +44,14 @@ describe("monthVsUsual", () => {
     tx("2026-08-05", -20000, { category_id: groceries.id });
     tx("2026-07-05", -20000, { category_id: groceries.id });
     tx("2026-06-05", -20000, { category_id: groceries.id });
-    tx("2026-08-10", -9000, { category_id: fun.id }); // only last month: usual 3000, now 0
-    tx("2026-09-07", -1000); // uncategorised: in the total, no line
+    tx("2026-08-10", -9000, { category_id: fun.id });
+    tx("2026-09-07", -1000);
     const [r] = monthVsUsual(db, { ...SEP, today: "2026-09-30", startDay: 1 });
     expect(r!.currency).toBe("PLN");
     const foodLine = r!.lines.find((l) => l.category_id === food.id)!;
     expect(foodLine).toEqual({ category_id: food.id, now_minor: 36000, usual_minor: 20000, diff_minor: 16000, ratio: 0.8 });
     expect(r!.lines.find((l) => l.category_id === fun.id)).toEqual({ category_id: fun.id, now_minor: 0, usual_minor: 3000, diff_minor: -3000, ratio: -1 });
-    expect(r!.lines[0]!.category_id).toBe(food.id); // biggest change first
+    expect(r!.lines[0]!.category_id).toBe(food.id);
     expect(r!.now_minor).toBe(37000);
     expect(r!.lines.some((l) => l.category_id === null)).toBe(false);
   });
@@ -60,7 +60,7 @@ describe("monthVsUsual", () => {
     const { db, groceries, tx } = world();
     tx("2026-09-03", -5000, { category_id: groceries.id });
     tx("2026-08-03", -5000, { category_id: groceries.id });
-    tx("2026-08-25", -50000, { category_id: groceries.id }); // later in August: not yet comparable
+    tx("2026-08-25", -50000, { category_id: groceries.id });
     const [r] = monthVsUsual(db, { ...SEP, today: "2026-09-05", startDay: 1, periods: 1 });
     expect(r!.partial).toBe(true);
     expect(r!.lines[0]!.usual_minor).toBe(5000);
@@ -106,8 +106,8 @@ describe("topShops", () => {
     tx("2026-09-04", -1000, { payee: "ZABKA ZE212 K.5" });
     tx("2026-09-05", -8000, { payee: "Biedronka 1234" });
     tx("2026-08-04", -3000, { payee: "Zabka" });
-    tx("2026-08-28", -3000, { payee: "Zabka" }); // after the 10th: not comparable yet
-    tx("2026-09-06", -500, { notes: "cash for a friend" }); // no shop
+    tx("2026-08-28", -3000, { payee: "Zabka" });
+    tx("2026-09-06", -500, { notes: "cash for a friend" });
     const [r] = topShops(db, { ...SEP, today: "2026-09-10", startDay: 1 });
     expect(r!.shops.map((s) => [s.key, s.spent_minor, s.count, s.prev_minor])).toEqual([["biedronka", 8000, 1, 0], ["zabka", 5000, 3, 3000]]);
     expect(r!.shops[1]!.name).toBe("ZABKA ZE212 K.5");
@@ -118,7 +118,7 @@ describe("topShops, by hand and by bank", () => {
   test("a hand-typed entry counts by its place, and a known chain is one shop whatever comes before it", () => {
     const { db, tx } = world();
     tx("2026-09-02", -3000, { payee: "JMP S.A. BIEDRONKA 1234" });
-    tx("2026-09-03", -9000, { place: "Biedronka" }); // logged by hand: no payee
+    tx("2026-09-03", -9000, { place: "Biedronka" });
     tx("2026-09-04", -2000, { place: "Kawiarnia Pod Lipą" });
     const [r] = topShops(db, { ...SEP, today: "2026-09-30", startDay: 1 });
     expect(r!.shops.map((s) => [s.key, s.spent_minor, s.count])).toEqual([["biedronka", 12000, 2], ["kawiarnia", 2000, 1]]);
@@ -141,10 +141,10 @@ describe("spendingPlaces", () => {
     const { db, tx } = world();
     tx("2026-09-02", -4000, { lat: 52.2297, lon: 21.0122, place: "Biedronka" });
     tx("2026-09-03", -6000, { lat: 52.2301, lon: 21.0125, place: "biedronka" });
-    tx("2026-09-04", -1000, { lat: 50.0647, lon: 19.945, place: "Biedronka" }); // another town
+    tx("2026-09-04", -1000, { lat: 50.0647, lon: 19.945, place: "Biedronka" });
     tx("2026-09-05", -2000, { lat: 52.25, lon: 21.05 });
     tx("2026-09-06", -2000, { lat: 52.25001, lon: 21.05001 });
-    tx("2026-09-07", -9000); // nowhere
+    tx("2026-09-07", -9000);
     const [r] = spendingPlaces(db, { start: SEP.start, end: SEP.end });
     expect(r!.total_minor).toBe(24000);
     expect(r!.located_minor).toBe(15000);

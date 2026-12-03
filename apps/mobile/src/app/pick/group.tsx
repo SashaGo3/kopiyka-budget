@@ -11,13 +11,6 @@ import { C, R, S, themed, Type, textDepth } from "@/constants/theme";
 import { t } from "@/i18n";
 import { groupName } from "@/lib/names";
 
-/**
- * Group picker: lists groups already in use, with how many accounts are in each, and can create a
- * new one inline. There is no "no group" — every account belongs to one — so the default group is
- * always offered, even before any account has joined it. A group is picked and stored by its stored
- * name; the default one is only *shown* in the app's language (DATA.md rule 17), and typing its shown
- * name finds it rather than creating a second group that reads the same.
- */
 export default function PickGroup() {
   const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
   const [q, setQ] = useState("");

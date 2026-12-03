@@ -99,6 +99,6 @@ describe("returns", () => {
     const back = clearReturns(db, dinner.id)!;
     expect(back.amount_minor).toBe(-9000);
     expect(back.refunded_minor).toBe(0);
-    expect(clearReturns(db, dinner.id)).toBeNull(); // nothing left to clear
+    expect(clearReturns(db, dinner.id)).toBeNull();
   });
 });

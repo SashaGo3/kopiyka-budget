@@ -19,7 +19,6 @@ describe("bundle", () => {
     expect(Object.keys(out.photos)).toEqual(["abc-1.jpg"]);
     expect(out.photos["abc-1.jpg"]).toEqual(jpeg(64));
 
-    // The name in the restored row is the key the image was stored under: that is the whole index.
     const fresh = openBunDb(); migrate(fresh);
     importBackup(fresh, out.json);
     expect(getRow(fresh, "transactions", tx.id)?.photo).toBe("abc-1.jpg");

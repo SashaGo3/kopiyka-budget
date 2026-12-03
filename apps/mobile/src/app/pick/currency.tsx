@@ -11,7 +11,6 @@ import { C, R, S, themed, Type, textDepth } from "@/constants/theme";
 import { CURRENCY_LIST, currencyName, type CurrencyInfo } from "@/lib/currencies";
 import { t } from "@/i18n";
 
-/** Currency sheet: the ones your accounts already use first, then every supported currency; searchable by code or name. Resolves the ISO code. */
 export default function PickCurrency() {
   const { key, selected, title } = useLocalSearchParams<{ key: string; selected?: string; title?: string }>();
   const [q, setQ] = useState("");

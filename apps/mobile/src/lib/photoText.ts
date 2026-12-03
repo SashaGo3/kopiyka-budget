@@ -1,31 +1,14 @@
-/**
- * What a transaction's photo says, read in the background and kept.
- *
- * Three steps, each published the moment it lands so the viewer fills in as it goes: the text
- * (Vision, about a second), what it means — merchant, total, items (the receipt reader, on-device
- * model where there is one) — and a category per item, for sorting a mixed receipt into a split.
- * Nothing here writes to the database: it is a cache, not data (DATA.md rule 4 — a photo file is
- * never modified under its name, so its name is a safe key). The cache lives in the app's Caches
- * folder; iOS may empty it, and the photo is simply read again.
- *
- * Reading starts as soon as anything asks — the entry sheet does when it shows a photo, so by the
- * time the photo is opened the text is usually there already. One reading per photo at a time.
- */
 import { useSyncExternalStore } from "react";
 import { Directory, File, Paths } from "expo-file-system";
 import { KPBridge, type ReceiptParse } from "@/lib/bridge";
 
 export type PhotoReading = {
-  /** `text`: the lines are in, the items still coming; `items`: items in, their categories coming. */
   status: "reading" | "text" | "items" | "done" | "failed";
   lines: string[];
   parse: ReceiptParse | null;
-  /** A category id per item of `parse`, in order; null where nothing fitted. */
   cats: (string | null)[];
 };
 
-// 2: read at full resolution (KPReceipt.normalized); earlier readings of a long receipt were too small.
-// 4: the till layout reads NIEFISKALNY receipts, names on a row of their own, and "Sp.op.A" as tax.
 const VERSION = 4;
 const IDLE: PhotoReading = { status: "reading", lines: [], parse: null, cats: [] };
 const state = new Map<string, PhotoReading>();
@@ -55,10 +38,9 @@ function toDisk(key: string, r: PhotoReading) {
     const d = cacheDir();
     if (!d.exists) d.create();
     cacheFile(key).write(JSON.stringify({ v: VERSION, ...r }));
-  } catch { /* a cache that cannot be written is read again next time */ }
+  } catch { }
 }
 
-/** Start reading `uri` unless it is read, being read, or already known to fail. Safe to call often. */
 export function readPhoto(uri: string | null | undefined): void {
   if (!uri) return;
   const key = keyOf(uri);
@@ -85,13 +67,11 @@ export function readPhoto(uri: string | null | undefined): void {
       }
       toDisk(key, r);
     } catch {
-      // What was read before the failure stays on screen; only an empty reading counts as failed.
       publish(key, r.lines.length ? { ...r, status: "done" } : { ...r, status: "failed" });
     } finally { running.delete(key); }
   })();
 }
 
-/** The reading of `uri`, re-rendering as each step lands. Starts it if nothing has. */
 export function usePhotoReading(uri: string | null | undefined): PhotoReading {
   const key = uri ? keyOf(uri) : "";
   return useSyncExternalStore(

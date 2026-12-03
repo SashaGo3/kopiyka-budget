@@ -10,7 +10,6 @@ import { clearLastCrash, readLastCrash, type CrashRecord } from "@/lib/crashlog"
 import { bootTrace } from "@/lib/boot";
 import { getLocale, t } from "@/i18n";
 
-/** Version + the last uncaught JS error captured by lib/crashlog.ts, so a TestFlight crash leaves something to look at besides the native log. */
 export default function Diagnostics() {
   const [crash, setCrash] = useState<CrashRecord | null>(() => readLastCrash());
   const [trace] = useState(() => bootTrace());
@@ -18,7 +17,6 @@ export default function Diagnostics() {
   const share = async () => {
     if (!crash) return;
     try {
-      // expo-sharing is only needed for this one tap, not to paint the screen.
       const Sharing = require("expo-sharing") as typeof import("expo-sharing"); // eslint-disable-line @typescript-eslint/no-require-imports
       const f = new File(Paths.cache, "last-crash.json");
       f.write(JSON.stringify(crash, null, 2));

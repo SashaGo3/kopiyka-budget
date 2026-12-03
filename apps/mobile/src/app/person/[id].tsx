@@ -13,19 +13,6 @@ import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime, localIso } from "@/lib/dates";
 import { t } from "@/i18n";
 
-/**
- * A friend: what they owe, and every share and repayment that made it so (core/people.ts).
- *
- * The balance is per currency and never added across them. Paid back logs the money arriving, on
- * the account their shares were paid from — it is a row of theirs, so it is not your income — and
- * ties it to the oldest purchase still open (`repayTarget`), where it is listed. When you owe them,
- * "I paid back" does the same the other way. Remind hands the share sheet a message — one of a few,
- * picked at random, because a debt is easier to bring up with a joke — listing what is still unpaid,
- * newest first. Let it go makes what is left your own spending.
- *
- * Every history line opens its purchase's friends (`shares/[id]`), where a share or a repayment can
- * be deleted. A friend is never deleted here: their rows would be left naming nobody.
- */
 export default function PersonPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useQuery((db) => {
@@ -37,7 +24,6 @@ export default function PersonPage() {
   const keys = useMemo(() => ({ repaid: newPickKey("repaid"), paid: newPickKey("ipaid"), name: newPickKey("pname") }), []);
   const name = data.person?.name ?? "";
 
-  // The account their money goes back to: the one their latest share in that currency was paid from.
   const accountFor = useCallback((cur: string) => {
     const line = data.history.find((l) => l.currency === cur);
     return line?.row.account_id ?? null;
@@ -48,7 +34,6 @@ export default function PersonPage() {
     if (!account) { Alert.alert(t("people.page.noAccount")); return; }
     mutate((db) => createTransaction(db, { account_id: account, date: localIso(), amount_minor: Math.abs(minor), payee: name, person_id: id, source: REPAY_SOURCE, share_of: repayTarget(db, id, focus.currency, 1) }));
   }, [focus, accountFor, name, id]));
-  // You paying them back: money out, tied to the oldest bill they paid for you.
   usePickResult<number>(keys.paid, useCallback((minor: number) => {
     if (!focus) return;
     const account = accountFor(focus.currency) ?? mutate((db) => listRows(db, "accounts", "deleted=0 AND archived=0 AND currency=?", [focus.currency])[0]?.id ?? null);
@@ -71,7 +56,6 @@ export default function PersonPage() {
   } });
   const remind = () => {
     if (!focus || focus.owed_minor <= 0) return;
-    // What is unpaid is the newest shares: repayments cover the oldest first.
     const lines: string[] = [];
     let left = focus.owed_minor;
     for (const l of data.history) {
@@ -92,7 +76,6 @@ export default function PersonPage() {
   const rename = () => router.push({ pathname: "/pick/text", params: { key: keys.name, title: t("people.page.renameTitle"), value: name } });
   const owes = !!focus && focus.owed_minor > 0;
   const owed = !!focus && focus.owed_minor < 0;
-  // A line opens what it belongs to; a repayment tied to no purchase (from before 1.1.3) can only be deleted.
   const openLine = (l: PersonLine) => {
     if (l.purchase) { router.push({ pathname: "/shares/[id]", params: { id: l.purchase.id } }); return; }
     ActionSheetIOS.showActionSheetWithOptions({ options: [t("people.shares.delete"), t("common.cancel")], destructiveButtonIndex: 0, cancelButtonIndex: 1 }, (i) => {
@@ -144,7 +127,6 @@ export default function PersonPage() {
                   </Text>
                 </View>
                 <View style={styles.lineRight}>
-                  {/* The amount as it is, no sign: the line's words say which way it went, money back is green. */}
                   <Money minor={Math.abs(l.row.amount_minor)} currency={l.currency} style={[styles.lineMoney, l.kind === "repaid" && { color: C.green }]} />
                   <Text style={styles.after}>{t("people.page.after", { amount: `${formatMinor(l.balance_minor, l.currency)} ${l.currency}` })}</Text>
                 </View>
@@ -162,7 +144,6 @@ export default function PersonPage() {
   );
 }
 
-/** What a line was: the shop of the purchase a share came from, else the row's own words. */
 function whatFor(l: PersonLine): string {
   if (l.kind === "repaid") return t("people.page.repaid");
   if (l.kind === "paidThem") return t("people.page.paidThem");
@@ -170,7 +151,6 @@ function whatFor(l: PersonLine): string {
   return l.purchase?.payee || l.row.payee || l.purchase?.notes?.split("\n")[0] || t("people.page.share");
 }
 
-/** How many reminder texts there are (`people.page.remindText1`…): one is picked at random. */
 const REMIND_TEXTS = 5;
 
 function Action({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress: () => void }) {
@@ -192,7 +172,6 @@ const styles = themed(() => StyleSheet.create({
   actions: { flexDirection: "row", gap: S.sm, paddingHorizontal: S.lg, marginBottom: S.md },
   action: { flex: 1, alignItems: "center", gap: 4, paddingVertical: S.md, borderRadius: R.card, backgroundColor: C.card, minHeight: 64 },
   actionText: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "600", color: C.tint },
-  // The card has no padding of its own (Row brings its own): a line keeps the same inset as a Row.
   line: { flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: S.md, paddingHorizontal: S.lg, minHeight: 56 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   lineText: { flex: 1, gap: 2 },

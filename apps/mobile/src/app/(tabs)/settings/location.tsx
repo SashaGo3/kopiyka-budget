@@ -14,17 +14,11 @@ import { ensureLocationPermission, locationStatus, placeName, preciseLocation } 
 import { catName } from "@/lib/names";
 import { t } from "@/i18n";
 
-/**
- * Settings → Location, on a screen of its own: the switch, home (where nothing is suggested), and
- * the categories that are never evidence of a place (DATA.md rule 7, `location_ignore`), listed one
- * per row so each can be seen and taken off, rather than one comma-separated line.
- */
 export default function LocationSettingsScreen() {
   const prefs = useQuery(() => ({ on: getLocationEnabled(), home: getHomeLocation(), ignore: getLocationIgnoreIds() }));
   const cats = useQuery((db) => listRows(db, "categories", "deleted=0"));
   const ignored = useMemo(() => prefs.ignore.map((id) => cats.find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => !!c), [prefs.ignore, cats]);
 
-  // Permission is read on every focus: the user may come back from the Settings app.
   const [perm, setPerm] = useState<"granted" | "denied" | "undetermined">("undetermined");
   const refresh = useCallback(() => { void locationStatus().then(setPerm); }, []);
   useEffect(refresh, [refresh]);

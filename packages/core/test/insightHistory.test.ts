@@ -68,7 +68,6 @@ describe("insight history", () => {
     const [s] = regularSeries(db, p, { today: "2026-09-20" });
     expect(s!.periods).toBe(4);
     expect(s!.points.every((x) => !x.current)).toBe(true);
-    // Seven-day windows ending with the 20th, oldest first: 3 Sep in the second, 16 Sep in the last.
     expect(s!.points.map((x) => x.minor)).toEqual([0, 20000, 0, 5000]);
     expect(regularSpending(db, p, { today: "2026-09-20" })).toEqual([{ currency: "PLN", average_minor: 6250, periods: 4, last_minor: 5000, frequency: "weekly" }]);
   });

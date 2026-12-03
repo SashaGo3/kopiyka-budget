@@ -1,4 +1,3 @@
-/** The parsed message tree turned into the runtime's compact form (see runtime/index.ts). */
 import type { Msg, Part } from "../runtime";
 import type { Node } from "./parse";
 

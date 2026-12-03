@@ -3,34 +3,13 @@ import MapKit
 import SwiftUI
 import WatchKit
 
-/// Four horizontal pages inside one NavigationStack (the stack must wrap the TabView on
-/// watchOS 10+; pushes for the entry flow land on that outer stack). The path is a type-erased
-/// NavigationPath on purpose: a typed `[QuickStep]` binding hits SwiftUI's
-/// `AnyNavigationPath.Error.comparisonTypeMismatch` fatal when pages change mid-pop.
-///
-/// Keypad (default) | History | Budgets | Status. Amount → category → tags → saved, then the
-/// app moves to History; swiping back (or the Action button / complication) returns to the keypad.
-/// The account is always the app's current account (meta `current_account`).
-///
-/// Performance notes (Ultra 1): this view observes only `WatchNav` (page + path). The session
-/// is read through `WatchSession.shared` inside closures so keystrokes, reachability flips and
-/// location fixes never re-render the stack; list rows are precomputed plain values.
 struct ContentView: View {
   @EnvironmentObject var nav: WatchNav
-  /// Whether anything waits in Pending: the page is there only then, right after the keypad.
   @State private var hasPending = !WatchSession.shared.pending.isEmpty
 
   var body: some View {
-    // Measured outside the NavigationStack on purpose. A page inside the pager is told its top
-    // safe-area inset is 66pt (room reserved for the navigation bar) for as long as the swipe
-    // animates and 47.5pt (bar hidden) once it settles, so anything that sizes or places itself
-    // from its own geometry snaps by that difference on the frame the transition ends — which is
-    // the keypad jump. Out here the numbers never move, so `room` is the same before, during and
-    // after a swipe.
     GeometryReader { screen in
-      // Height the keypad may fill: everything below the clock, minus its own bottom clearance.
       let room = screen.size.height + screen.safeAreaInsets.bottom - LogPage.bottomInset
-      // How big this watch is next to the Ultra (211 pt wide) the keypad was drawn for: every size on it scales by this.
       let scale = min(1.05, max(0.7, screen.size.width / 211))
       NavigationStack(path: $nav.path) {
         TabView(selection: $nav.page) {
@@ -40,19 +19,13 @@ struct ContentView: View {
           BudgetsPage().tag(2)
           StatusPage().tag(3)
         }
-        // No page dots: the keypad's bottom row sits right above them, and four unlabelled dots
-        // say less than the swipe itself does.
         .tabViewStyle(.page(indexDisplayMode: .never))
-        // One navigation-bar state for all four pages, so no page is the odd one out mid-swipe.
-        // The bar's height still comes back into the page's safe area while the pager animates,
-        // which is why the keypad reads its size from outside the stack rather than from itself.
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: QuickStep.self) { step in
           let session = WatchSession.shared
           switch step {
           case .category:
             CategoryPickView(noteRow: true, kind: WatchDraft.shared.income ? "income" : "expense") { cat in
-              // Skip the tags step when nothing could be picked anyway.
               let ranked = KPRank.tags(session.state.tags, category: cat, categories: session.state.categories, together: session.state.together)
               if ranked.isEmpty { save(category: cat, tags: []) } else { nav.path.append(QuickStep.tags(cat?.id)) }
             }
@@ -61,7 +34,6 @@ struct ContentView: View {
           case .entry(let id):
             EntryView(id: id)
           case .approveCategory(let id):
-            // Choosing the category is the approval; while checking, on to the next pending entry.
             CategoryPickView(noteRow: false, kind: (session.pending.first { $0.id == id }?.item.income ?? false) ? "income" : "expense") { cat in
               session.approve(id, category: cat)
               WKInterfaceDevice.current().play(.success)
@@ -70,14 +42,12 @@ struct ContentView: View {
           case .account:
             AccountPickView()
           case .check(let id):
-            // A fresh view per entry, so the next one opens at its top, amount first, not where the last was scrolled.
             CheckView(id: id).id(id)
           }
         }
       }
       .onReceive(WatchSession.shared.$pending.map { !$0.isEmpty }.removeDuplicates()) { any in
         if any != hasPending { hasPending = any }
-        // The page goes when the last one is checked: land on History rather than nowhere.
         if !any && nav.page == 4 { nav.page = 1 }
       }
     }
@@ -103,56 +73,27 @@ struct ContentView: View {
   }
 }
 
-// MARK: - Log page (amount keypad)
-
-/// What the outer stack can push: the logging flow, and an entry tapped in History.
 enum QuickStep: Hashable { case category, tags(String?), entry(String), approveCategory(String), check(String), account }
 
-/// Big amount row that doubles as "Next", 3×4 keypad filling the rest of the screen.
-/// No ScrollView and no lazy grid (twelve fixed keys), so it always sits below the clock and
-/// nothing can scroll under the status bar. Every key is a `ConcentricRectangle`: in the middle
-/// it is an ordinary rounded key, and at the bottom corners it follows the screen's own curve, so
-/// "." and "⌫" are never cut by it on any size of watch.
-///
-/// It takes `room` from `ContentView` rather than measuring itself, and hangs off the bottom
-/// edge: inside the pager a page's top safe-area inset changes while the swipe animates, so a
-/// self-measured, top-aligned keypad resized and slid up the moment the transition finished.
-/// The bottom edge stays put through all of that, and `room` never changes at all.
 struct LogPage: View {
   let room: CGFloat
   @EnvironmentObject var draft: WatchDraft
   @EnvironmentObject var nav: WatchNav
 
-  /// The two things the keypad shows from the session, copied in when the phone pushes new state.
-  /// Observing `WatchSession` itself re-rendered the whole keypad on every reachability flip,
-  /// location fix, history rebuild and state push — also in the middle of the page transition,
-  /// which is what made the swipe from History to the keypad stutter.
-  /// The phone's current account, copied in when the phone pushes new state.
   @State private var phoneAccount: KPWatchState.Account? = WatchSession.shared.state.defaultAccount
   @State private var accountCount = WatchSession.shared.state.accounts.count
-  /// The account the entry goes to: the one picked on the chip, else the phone's.
   private var account: KPWatchState.Account? {
     draft.accountId.flatMap { id in WatchSession.shared.state.accounts.first { $0.id == id } } ?? phoneAccount
   }
   @State private var hasData = WatchSession.shared.hasData
   @State private var palette: KPWatchState.Palette = WatchSession.shared.state.palette ?? .standard
 
-  /// Small watches (40/41/42 mm) have about 150 pt under the clock: everything tightens there so the
-  /// keys keep a size a finger can hit (2026-12-03, the 40 mm overflowed under the clock).
-  /// The watch's size next to the Ultra's (1). The keypad is the Ultra's, scaled by it as a whole, so
-  /// a 40 mm watch shows the same layout smaller rather than a squeezed one (2026-12-03).
   let k: CGFloat
   private var amountHeight: CGFloat { 44 * k }
-  /// Between keys: wide enough that each key's extrusion still has black around it (2026-12-03).
   private var gap: CGFloat { 6 * k }
-  /// Between the amount row and the keys: they are two things, not one grid.
   private var amountGap: CGFloat { 8 * k }
 
-  /// Clearance above the curved bottom edge. More than the curve alone needs: a key can round its
-  /// corner only to half its height, so the bottom row sits high enough that this still follows the
-  /// screen's on the roundest watch (the Ultra).
   static let bottomInset: CGFloat = 16
-  /// Space either side of the keypad.
   static let sideInset: CGFloat = 9
   var shown: String { draft.text.isEmpty ? "0" : draft.text }
   var hasAmount: Bool { draft.value > 0 }
@@ -160,7 +101,6 @@ struct LogPage: View {
   var body: some View {
     let keyHeight = max(20, min(48 * k, (room - amountHeight - amountGap - gap * 3) / 4))
     let ready = hasAmount && account != nil
-    // Nothing to log into before the phone has sent its accounts: say so, instead of a keypad that cannot save.
     if !hasData {
       VStack(spacing: 8) {
         Image(systemName: "iphone.and.arrow.forward").font(.title2).foregroundStyle(Tone.tint)
@@ -173,7 +113,6 @@ struct LogPage: View {
     } else {
     VStack(spacing: amountGap) {
       HStack(spacing: gap) {
-        // Expense or income: the sign in front of the amount, as on the phone's entry sheet.
         Button {
           WKInterfaceDevice.current().play(.click)
           draft.income.toggle()
@@ -190,14 +129,10 @@ struct LogPage: View {
 
         Button { nav.path = NavigationPath([QuickStep.category]) } label: {
           HStack(alignment: .firstTextBaseline, spacing: 4) {
-            // The amount gives way last: it shrinks to fit, and the currency and the arrow keep their size.
             Text(shown)
-              // Sized from its length, and shrinking past that if it must: with the number animation it
-              // could not shrink at all and was cut to "1234….".
               .font(.system(size: 34 * k * min(1, 6 / CGFloat(max(shown.count, 1))), weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
               .layoutPriority(1)
             Spacer(minLength: 0)
-            // Once there is an amount, the row says it goes on: tap it (or Double Tap) for the category.
             if ready {
               Image(systemName: "arrow.right.circle.fill")
                 .font(.system(size: 20 * k, weight: .semibold))
@@ -214,7 +149,6 @@ struct LogPage: View {
         .disabled(!ready)
         .animation(.easeOut(duration: 0.2), value: ready)
         .animation(.snappy(duration: 0.18), value: draft.text)
-        // Double Tap goes on to the category once there is an amount.
         .handGestureShortcut(.primaryAction, isEnabled: ready)
         .accessibilityLabel(L10n.Watch.amount(amount: "\(shown) \(account?.currency ?? "")"))
         .accessibilityHint(hasAmount ? L10n.Watch.hintNext : L10n.Watch.hintType)
@@ -224,12 +158,10 @@ struct LogPage: View {
       KeypadGrid(keyHeight: keyHeight, gap: gap, k: k, dotOn: draft.text.contains(".") && !draft.onWhole, decimals: KPFormat.decimals(account?.currency ?? ""), palette: palette).equatable()
 
     }
-    // Bottom-aligned: the page's top inset moves during a swipe, its bottom edge does not.
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     .padding(.horizontal, Self.sideInset * k)
     .padding(.bottom, Self.bottomInset)
     .ignoresSafeArea(edges: .bottom)
-    // The account, beside the clock where watchOS puts a back button: its currency, and a tap picks another.
     .overlay(alignment: .topLeading) {
       Button { nav.path = NavigationPath([QuickStep.account]) } label: {
         HStack(spacing: 2 * k) {
@@ -249,7 +181,6 @@ struct LogPage: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(L10n.Watch.addExpense)
-    // `@Published` hands a new subscriber the current value, so this also fills the fields in.
     .onReceive(WatchSession.shared.$state) { s in
       if s.defaultAccount != phoneAccount { phoneAccount = s.defaultAccount }
       if s.accounts.count != accountCount { accountCount = s.accounts.count }
@@ -261,14 +192,10 @@ struct LogPage: View {
   }
 }
 
-/// The twelve keys. Equatable on the only inputs that shape them, so typing a digit (or a page
-/// transition) re-renders the amount row alone instead of twelve buttons with their backgrounds.
-/// It writes to the shared draft itself rather than taking a closure, which keeps it comparable.
 struct KeypadGrid: View, Equatable {
   let keyHeight: CGFloat
   let gap: CGFloat
   let k: CGFloat
-  /// Typing the cents: the "." key is lit, as on the phone.
   let dotOn: Bool
   let decimals: Int
   let palette: KPWatchState.Palette
@@ -298,8 +225,6 @@ struct KeypadGrid: View, Equatable {
       if !t.isEmpty { t.removeLast() }
       if !t.contains(".") { draft.onWhole = false }
     case ".":
-      // As on the phone: the first tap types the point, the next ones switch between the cents
-      // (the key lit) and the whole part.
       if dot != nil { draft.onWhole.toggle() } else if decimals > 0 { t += t.isEmpty ? "0." : "."; draft.onWhole = false }
     default:
       guard t.filter(\.isNumber).count < 10 else { return }
@@ -317,8 +242,6 @@ struct KeypadGrid: View, Equatable {
   }
 }
 
-/// One keypad key: raised like the phone's, sinking into its extrusion while pressed. A separate
-/// value view so SwiftUI can skip keys whose inputs did not change.
 struct KeyButton: View {
   let key: String
   let height: CGFloat
@@ -326,7 +249,6 @@ struct KeyButton: View {
   var lit = false
   let palette: KPWatchState.Palette
   let action: () -> Void
-  /// Concentric with the screen where a key meets its corner, 11 everywhere else.
   private static let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(11)), isUniform: false)
   var body: some View {
     Button(action: action) {
@@ -344,9 +266,6 @@ struct KeyButton: View {
   }
 }
 
-// MARK: - Account
-
-/// The accounts the phone sent, its current one first; picking one sends this entry there.
 struct AccountPickView: View {
   @EnvironmentObject var draft: WatchDraft
   @Environment(\.dismiss) private var dismiss
@@ -374,9 +293,6 @@ struct AccountPickView: View {
   }
 }
 
-// MARK: - Category
-
-/// Same icon + colour the app draws (resolved on the phone by `iconFor`, sent in the state).
 struct CategoryIconView: View {
   let symbol: String
   let hex: String?
@@ -396,14 +312,10 @@ struct CategoryIconView: View {
   }
 }
 
-/// Categories most used first (same order as the app's picker), folder under the name.
-/// When the phone knows this spot, its suggestion sits on top marked "Near here".
 struct CategoryPickView: View {
   @EnvironmentObject var session: WatchSession
   @EnvironmentObject var draft: WatchDraft
-  /// The "Add note" row on top: only when logging, not when filing an entry that is being approved.
   var noteRow = false
-  /// "expense" or "income": which categories are offered.
   var kind = "expense"
   let pick: (KPWatchState.Category?) -> Void
 
@@ -416,8 +328,6 @@ struct CategoryPickView: View {
   var body: some View {
     let near = kind == "expense" ? session.suggestedCategoryId : nil
     List {
-      // A note only sometimes, so it is one optional row rather than a step: dictation or Scribble,
-      // and the category is still picked below as always.
       if noteRow {
         TextFieldLink(prompt: Text(L10n.Watch.Category.notePrompt)) {
           HStack(spacing: 8) {
@@ -452,7 +362,6 @@ struct CategoryRow: View {
         VStack(alignment: .leading, spacing: 1) {
           Text(category.name).font(.body).lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
           HStack(spacing: 4) {
-            // The arrow alone says "near here" — the words next to it only squeezed the folder name.
             if near { Image(systemName: "location.fill").font(.footnote.weight(.semibold)).foregroundStyle(.secondary) }
             Text(category.parent_name ?? L10n.Watch.Category.folder).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
           }
@@ -469,17 +378,12 @@ struct CategoryRow: View {
   }
 }
 
-// MARK: - Tags
-
-/// "No tags" saves at once (first row); tags ranked for the category below; Save appears once some are ticked.
 struct TagsPickView: View {
   let category: KPWatchState.Category?
   let amountLabel: String
   let save: ([String]) -> Void
   @State private var chosen: Set<String> = []
-  /// Ranked once for this category; hidden tags (meant for other categories) only appear once selected, so re-rank on toggle.
   @State private var ranked: [KPRank.RankedTag] = []
-  /// Travel mode: the trip tag starts ticked (the phone adds it anyway; this shows it).
   private let tripTag: String? = WatchSession.shared.state.snapshot?.trip?.tag_id
   private let tripIsEvent = WatchSession.shared.state.snapshot?.trip?.isEvent ?? false
 
@@ -499,7 +403,6 @@ struct TagsPickView: View {
       }
       .accessibilityLabel(L10n.Watch.Tags.none)
       .accessibilityHint(saveLabel)
-      // Double Tap saves: as it is, until a tag is ticked and the Save button below takes over.
       .handGestureShortcut(.primaryAction, isEnabled: chosen.isEmpty)
       if category != nil && !first.isEmpty {
         Section(L10n.Watch.Tags.usedWith(category: category!.name)) { ForEach(first) { r in tagRow(r) } }
@@ -513,7 +416,6 @@ struct TagsPickView: View {
     .toolbar {
       if !chosen.isEmpty {
         ToolbarItem(placement: .bottomBar) {
-          // Small on purpose: it sits over the list, so it takes the least room that still reads.
           Button { save(ranked.map(\.tag.id).filter { chosen.contains($0) }) } label: { Label(L10n.Watch.Tags.saveCount(count: chosen.count), systemImage: "checkmark").font(.caption.weight(.semibold)) }
             .buttonStyle(.borderedProminent).tint(Tone.tint).foregroundStyle(Tone.onTint).controlSize(.small)
             .fixedSize()
@@ -535,8 +437,6 @@ struct TagsPickView: View {
       HStack {
         Text(r.tag.name).font(.body).lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
         Spacer()
-        // Green like the "No tags" row and the saved confirmation: the accent tick was nearly
-        // invisible on the dark watch background.
         Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Tone.green : Color.secondary)
           .contentTransition(.symbolEffect(.replace))
       }
@@ -554,15 +454,10 @@ struct TagsPickView: View {
   }
 }
 
-/// Secondary pages have no title bar content: the list starts right under the clock (the bar itself is hidden on the TabView).
 struct PageBar: ViewModifier {
   func body(content: Content) -> some View { content.navigationTitle(Text(verbatim: "")) }
 }
 
-// MARK: - Pending
-
-/// What the bank's notifications logged and nobody has looked at yet. "Check" goes through them one
-/// at a time (`CheckView`); a row opens that one.
 struct PendingPage: View {
   @EnvironmentObject var session: WatchSession
   @EnvironmentObject var nav: WatchNav
@@ -595,9 +490,6 @@ struct PendingPage: View {
   }
 }
 
-/// One pending entry, and every likely answer a tap away: approve it as it is filed (Double Tap),
-/// file it the way this shop was filed before, choose another category, or leave it for later. Each
-/// answer moves straight on to the next pending entry.
 struct CheckView: View {
   let id: String
   @EnvironmentObject var session: WatchSession
@@ -625,7 +517,6 @@ struct CheckView: View {
         if item.transfer {
           answer(icon: nil, title: L10n.Watch.History.approve, tags: []) { session.approve(id) }
         } else if let c = p.current {
-          // The guess, or what the automation filed it under: one tap (or Double Tap) and it stands.
           Button { done { session.approve(id) } } label: {
             HStack(spacing: 8) {
               CategoryIconView(category: c, size: 26)
@@ -667,12 +558,10 @@ struct CheckView: View {
       }
       .navigationTitle(Text(verbatim: ""))
     } else {
-      // Approved elsewhere (the phone, another tap) while open.
       Color.clear.onAppear { nav.checkNext(after: id) }
     }
   }
 
-  /// Approve, a haptic, and on to the next one.
   private func done(_ approve: () -> Void) {
     approve()
     WKInterfaceDevice.current().play(.success)
@@ -694,8 +583,6 @@ struct CheckView: View {
   }
 }
 
-// MARK: - History
-
 struct HistoryPage: View {
   @EnvironmentObject var session: WatchSession
   @EnvironmentObject var nav: WatchNav
@@ -713,12 +600,9 @@ struct HistoryPage: View {
       }
       ForEach(session.historyDays) { d in
         Section(d.label) {
-          // `.equatable()`: a row whose item did not change is not re-rendered when the session
-          // publishes (a reachability flip, a location fix) — including during a page swipe.
           ForEach(d.rows) { item in
             Button { nav.path.append(QuickStep.entry(item.id)) } label: { HistoryRow(item: item).equatable() }
               .buttonStyle(.plain)
-              // A full swipe does nothing by itself: approving takes the tap on the button it shows.
               .swipeActions(edge: .leading, allowsFullSwipe: false) {
                 if item.pending && !item.queued {
                   Button { session.approve(item.id); WKInterfaceDevice.current().play(.success) } label: { Label(L10n.Watch.History.approve, systemImage: "checkmark") }.tint(Tone.green)
@@ -733,9 +617,6 @@ struct HistoryPage: View {
   }
 }
 
-/// One entry from History: what it is, and what can be done about it from the wrist — approving a
-/// pending one (as it is, or filed under a category first). Below that, the rest of what the phone
-/// knows about it: account, the bank's original amount, notes and the place. Nothing is deleted from the watch.
 struct EntryView: View {
   let id: String
   @EnvironmentObject var session: WatchSession
@@ -775,7 +656,6 @@ struct EntryView: View {
         }
         if !item.account.isEmpty { EntryDetail(label: L10n.Watch.History.account, value: item.account) }
         if let o = item.original { EntryDetail(label: L10n.Watch.History.original, value: o) }
-        // The title is already the note's first line when there is no payee; repeating it alone says nothing.
         if let n = item.note, n != item.title { EntryDetail(label: L10n.Watch.History.note, value: n) }
         if let b = item.bankNote, b != item.title { EntryDetail(label: L10n.Watch.History.bankNote, value: b) }
         if item.place != nil || (item.lat != nil && item.lon != nil) {
@@ -784,7 +664,6 @@ struct EntryView: View {
             if let p = item.place { Text(p).font(.footnote) }
             if let lat = item.lat, let lon = item.lon {
               let at = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-              // Not interactive: dragging it would fight the list's scrolling.
               Map(initialPosition: .camera(MapCamera(centerCoordinate: at, distance: 800)), interactionModes: []) {
                 Marker(item.place ?? "", systemImage: item.icon, coordinate: at).tint(item.color.map(Color.hex) ?? .gray)
               }
@@ -796,13 +675,11 @@ struct EntryView: View {
         }
       }
     } else {
-      // Gone (deleted on the phone, or past yesterday) while open: nothing left to act on.
       Color.clear.onAppear { dismiss() }
     }
   }
 }
 
-/// A small label over a value, on an entry's page.
 struct EntryDetail: View {
   let label: String
   let value: String
@@ -815,8 +692,6 @@ struct EntryDetail: View {
   }
 }
 
-/// Category icon, title with amount, then "folder › category · time". A pure value view:
-/// everything it shows was formatted once in `WatchSession.rebuildHistory`.
 struct HistoryRow: View, Equatable {
   let item: WatchSession.HistoryItem
 
@@ -828,9 +703,7 @@ struct HistoryRow: View, Equatable {
       } else {
         CategoryIconView(symbol: item.icon, hex: item.color, size: 28)
       }
-      // Single lines that shrink to fit: nothing wraps, nothing is cut off.
       VStack(alignment: .leading, spacing: 2) {
-        // Wraps rather than shrinking past reading size (a long note shrank to about 9 pt).
         Text(item.title).font(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
         HStack(alignment: .firstTextBaseline, spacing: 4) {
           Text(item.amount).font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
@@ -848,8 +721,6 @@ struct HistoryRow: View, Equatable {
   }
 }
 
-/// The transaction's tags as small tinted pills (tag colour from the phone, gray when none).
-/// One line that shrinks rather than wraps, like the rest of the row.
 struct TagPills: View {
   let tags: [WatchSession.TagChip]
   var body: some View {
@@ -867,8 +738,6 @@ struct TagPills: View {
   }
 }
 
-// MARK: - Budgets
-
 struct BudgetsPage: View {
   @EnvironmentObject var session: WatchSession
   var snapshot: KPSnapshot? { session.state.snapshot }
@@ -882,7 +751,6 @@ struct BudgetsPage: View {
               Image(systemName: t.symbol).font(.caption2).foregroundStyle(t.isEvent ? .pink : Tone.tint)
               Text(t.name).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.5)
             }
-            // No limit: only the total, with nothing to fill a bar against (core `tripLimited`).
             if t.limited {
               Text(L10n.Budget.left(amount: Tone.secret(KPFormat.money(t.remaining, t.currency, decimals: 0)))).font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit().foregroundStyle(t.remaining < 0 ? Tone.red : Color.primary)
               BudgetGauge(ratio: t.ratio, tint: t.remaining < 0 ? Tone.red : t.ratio > 0.85 ? Tone.orange : t.isEvent ? .pink : Tone.tint)
@@ -913,7 +781,6 @@ struct BudgetsPage: View {
             .accessibilityLabel(L10n.Watch.Budgets.budgetA11y(name: b.name, amount: KPFormat.money(b.remaining, b.currency, decimals: 0)))
           }
         } header: {
-          // One line: the period's dates wrapped and left "Dec" alone under it.
           Text(s.month).lineLimit(1).minimumScaleFactor(0.7)
         }
       } else if snapshot?.trip == nil {
@@ -924,8 +791,6 @@ struct BudgetsPage: View {
   }
 }
 
-/// How much of a budget is spent, as the system's capacity gauge. Full once it is over: the amount
-/// above it already says by how much, in red.
 struct BudgetGauge: View {
   let ratio: Double
   let tint: Color
@@ -936,9 +801,6 @@ struct BudgetGauge: View {
   }
 }
 
-// MARK: - Status
-
-/// iPhone connection, pending watch entries and the last save; "Refresh" asks the phone for fresh data.
 struct StatusPage: View {
   @EnvironmentObject var session: WatchSession
 
@@ -998,7 +860,6 @@ struct StatusRow: View {
 }
 
 extension Color {
-  /// "#RRGGBB" → Color; anything else → gray.
   static func hex(_ s: String) -> Color {
     var h = s.trimmingCharacters(in: .whitespaces); if h.hasPrefix("#") { h.removeFirst() }
     guard h.count == 6, let v = UInt32(h, radix: 16) else { return .gray }
@@ -1006,10 +867,6 @@ extension Color {
   }
 }
 
-// MARK: - Look
-
-/// The app's colour theme on the wrist: the dark side of whatever theme the phone is in, sent with
-/// the state (`palette`), Graphite until the phone has said.
 @MainActor
 enum Tone {
   static var palette: KPWatchState.Palette { WatchSession.shared.state.palette ?? .standard }
@@ -1021,13 +878,9 @@ enum Tone {
   static var red: Color { .hex(palette.red) }
   static var green: Color { .hex(palette.green) }
   static var orange: Color { .hex(palette.orange) }
-  /// Private mode: a total, a budget or a balance is drawn as dots; single entries stay readable.
   static func secret(_ s: String) -> String { WatchSession.shared.state.private_mode == true ? "•••" : s }
 }
 
-/// The phone's raised control, on the watch: a face over a solid extrusion down and to the right,
-/// both inside the button's own frame. Pressed, the face sinks into the extrusion (90 ms in, 160 ms
-/// out); with Reduce Motion it dims instead. Flat (`depth` zero) it only dims.
 struct RaisedStyle<S: Shape>: ButtonStyle {
   var face: Color
   var under: Color
@@ -1065,8 +918,6 @@ struct RaisedBody<Label: View, S: Shape>: View {
   }
 }
 
-/// A keypad key: raised, and while pressed a larger copy of it stands above the finger, as on the
-/// iPhone's keyboard, so the key under a fingertip on a small screen is still seen.
 struct KeyStyle<S: Shape>: ButtonStyle {
   var face: Color
   var under: Color
@@ -1078,7 +929,6 @@ struct KeyStyle<S: Shape>: ButtonStyle {
     RaisedBody(label: configuration.label, pressed: pressed, face: face, under: under, shape: shape, depth: CGSize(width: 1 * k, height: 2 * k))
       .overlay(alignment: .top) {
         if pressed {
-          // Wider and taller than the key, the digit nearly twice its size, standing clear above the fingertip.
           configuration.label
             .scaleEffect(1.9)
             .frame(maxWidth: .infinity).frame(height: height * 1.5)
@@ -1098,7 +948,6 @@ struct KeyStyle<S: Shape>: ButtonStyle {
 }
 
 extension View {
-  /// A raised pill for the one action a screen is about (Refresh, Approve, Save).
   func raisedAction(_ face: Color? = nil, text: Color? = nil) -> some View {
     self.font(.system(.body, design: .rounded).weight(.semibold))
       .foregroundStyle(text ?? Tone.onTint)

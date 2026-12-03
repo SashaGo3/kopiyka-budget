@@ -15,7 +15,6 @@ function seed() {
   return { db, acc, food, ola, max };
 }
 
-/** A 120.00 dinner split three ways the way the entry sheet writes it: yours keeps the category. */
 function dinner(s: ReturnType<typeof seed>, date = "2026-11-07T20:00:00+01:00", total = 12000) {
   const [mine, a, b] = divideShares(total, [1, 1, 1]);
   const own = createTransaction(s.db, { account_id: s.acc.id, date, amount_minor: -mine!, category_id: s.food.id, payee: "Bistro", tag_ids: "[]" });
@@ -60,7 +59,6 @@ describe("people", () => {
       { person_id: s.ola.id, currency: "PLN", owed_minor: 1500 },
       { person_id: s.max.id, currency: "PLN", owed_minor: 4000 },
     ]));
-    // Paying back is not income either.
     expect(categorySpend(s.db, "2026-11-01", "2026-12-01").every((r) => r.spent_minor === -4000)).toBe(true);
   });
 
@@ -83,7 +81,6 @@ describe("people", () => {
 
   test("a share never teaches a shop's category", () => {
     const s = seed();
-    // Only a share at this shop: history knows nothing about it rather than "no category".
     createTransaction(s.db, { account_id: s.acc.id, date: "2026-11-07T20:00:00+01:00", amount_minor: -4000, payee: "Cafe Nero", person_id: s.ola.id });
     expect(payeeHistory(s.db, "Cafe Nero")?.category_id ?? null).toBeNull();
     createTransaction(s.db, { account_id: s.acc.id, date: "2026-11-01T09:00:00+01:00", amount_minor: -1500, payee: "Cafe Nero", category_id: s.food.id });
@@ -111,15 +108,14 @@ describe("letItGo", () => {
     const yours = listRows(s.db, "transactions", "deleted=0 AND person_id IS NULL AND share_of=? AND amount_minor=-2500", [olaShare.share_of!]);
     expect(yours.length).toBe(1);
     expect(personBalances(s.db, s.ola.id)).toEqual([]);
-    // The account still lost exactly what the bank took.
     const total = s.db.get<{ s: number }>(`SELECT SUM(amount_minor) AS s FROM transactions WHERE deleted=0 AND amount_minor<0`)!.s;
     expect(total).toBe(-12000);
   });
 
   test("the newest shares are the unpaid ones", () => {
     const s = seed();
-    const first = dinner(s, "2026-11-01T20:00:00+01:00", 3000);   // Ola 1000
-    const second = dinner(s, "2026-11-05T20:00:00+01:00", 6000);  // Ola 2000
+    const first = dinner(s, "2026-11-01T20:00:00+01:00", 3000);
+    const second = dinner(s, "2026-11-05T20:00:00+01:00", 6000);
     createTransaction(s.db, { account_id: s.acc.id, date: "2026-11-06T10:00:00+01:00", amount_minor: 1000, person_id: s.ola.id });
     expect(letItGo(s.db, s.ola.id, "PLN")).toBe(2000);
     expect(getRow(s.db, "transactions", first.olaShare.id)!.person_id).toBe(s.ola.id);
@@ -180,12 +176,10 @@ describe("friend groups (v26)", () => {
     const ira = createPerson(s.db, { name: "Ira" });
     const g = groupPeople(s.db, [s.ola.id, s.max.id])!;
     expect([...peopleGroups(listPeople(s.db)).get(g)!.map((p) => p.id)].sort()).toEqual([s.ola.id, s.max.id].sort());
-    // Ira added to the couple: same group, not a new one.
     expect(groupPeople(s.db, [s.ola.id, s.max.id, ira.id], g)).toBe(g);
     expect(peopleGroups(listPeople(s.db)).get(g)!.length).toBe(3);
     leaveGroup(s.db, ira.id);
     leaveGroup(s.db, s.max.id);
-    // Ola, left alone, is cleared rather than kept in a group of one.
     expect(getRow(s.db, "people", s.ola.id)!.group_id).toBeNull();
     expect(peopleGroups(listPeople(s.db)).size).toBe(0);
   });
@@ -200,7 +194,6 @@ describe("friend groups (v26)", () => {
     expect(getRow(s.db, "people", s.max.id)!.group_id).toBeNull();
     expect(getRow(s.db, "people", jan.id)!.group_id).toBeNull();
     expect(b).not.toBe(a);
-    // Editing a group down to one member dissolves it.
     expect(groupPeople(s.db, [ira.id], b)).toBeNull();
     expect(peopleGroups(listPeople(s.db)).size).toBe(0);
     expect(janBefore).toBeGreaterThan(0);

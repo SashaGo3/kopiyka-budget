@@ -22,26 +22,21 @@ type RuleRowData = RecurringRule & { account?: { name: string; currency: string 
 
 const dayCount = (count: number) => t("settingsLists.recurring.days", { count });
 
-/** Where the amount and cadence come from, asked after the posting question. */
 const sourceChoice = () => [
   { value: "tx", label: t("settingsLists.recurring.source.tx"), subtitle: t("settingsLists.recurring.source.txSubtitle") },
   { value: "new", label: t("settingsLists.recurring.source.new"), subtitle: t("settingsLists.recurring.source.newSubtitle") },
 ];
 
-/** The first question: it decides whether the rule ever asks you anything again. */
 const postingChoice = () => [
   { value: "auto", label: t("settingsLists.recurring.posting.auto"), subtitle: t("settingsLists.recurring.posting.autoSubtitle") },
   { value: "manual", label: t("settingsLists.recurring.posting.manual"), subtitle: t("settingsLists.recurring.posting.manualSubtitle") },
 ];
 
-/** The sheet is still dismissing when its answer arrives, so the next one waits for it to be gone. */
 const then = (fn: () => void) => setTimeout(fn, 450);
 const toEditor = (extra: Record<string, string>) => router.push({ pathname: "/recurring/[id]", params: { id: "new", ...extra } });
 
 export default function RecurringList() {
-  // The Add bar slides away while scrolling down, as on Transactions, and comes back on the way up.
   const { visible, onScroll } = useScrollHide();
-  // The same rules two ways: as a list to manage, or as a month of dates to see what leaves when.
   const [view, setView] = useState<"list" | "calendar">("list");
   const rules = useQuery((db) => {
     const accounts = new Map(listRows(db, "accounts", "1=1").map((a) => [a.id, a]));
@@ -53,15 +48,11 @@ export default function RecurringList() {
       waitingSince: waitingOccurrences(r, today, waitDefault)[0] ?? null, wait: ruleWaitDays(r, waitDefault),
     }));
   });
-  // A rule whose day has come while it waits for the bank is neither due nor idle, and it is the one
-  // state a glance at this screen should explain: nothing is owed yet, the charge is simply not here.
   const expecting = rules.filter((r) => r.active && r.waitingSince);
   const due = rules.filter((r) => r.due > 0 && !r.auto_post && r.active && !r.waitingSince);
   const auto = rules.filter((r) => r.auto_post && r.active && !r.waitingSince);
   const manual = rules.filter((r) => !r.auto_post && r.active && r.due === 0 && !r.waitingSince);
   const paused = rules.filter((r) => !r.active);
-  // What the active rules commit you to, every cadence normalised to a year and converted to the
-  // base currency. Paused rules are excluded: they cost nothing until you switch them back on.
   const base = useQuery(() => getBaseCurrency());
   const perCurrency = useMemo(() => rules.filter((r) => r.active)
     .map((r) => ({ currency: r.account?.currency ?? base, minor: yearlyAmountMinor(r) })), [rules, base]);
@@ -76,7 +67,6 @@ export default function RecurringList() {
   const waitKey = useMemo(() => newPickKey("wait"), []);
   usePickResult<string>(waitKey, useCallback((v: string) => setRecurringWaitDays(Number(v)), []));
   const pickWait = () => router.push({ pathname: "/pick/option", params: { key: waitKey, title: t("settingsLists.recurring.wait"), selected: String(waitDays), options: JSON.stringify(WAIT_DAYS_OPTIONS.map((d) => ({ value: String(d), label: dayCount(d) }))) } });
-  // Adding a rule: pick where it comes from, enter the amount, then the rule screen for the rest.
   const w = useMemo(() => ({ post: newPickKey("wpost"), src: newPickKey("wsrc"), tx: newPickKey("wtx"), amount: newPickKey("wamt"), name: newPickKey("wname") }), []);
   const newAmount = useRef(0);
   const newAuto = useRef(false);
@@ -92,8 +82,6 @@ export default function RecurringList() {
       ? router.push({ pathname: "/pick/transaction", params: { key: w.tx, title: t("settingsLists.recurring.whichTx") } })
       : router.push({ pathname: "/pick/amount", params: { key: w.amount, title: t("settingsLists.recurring.howMuch"), currency: accounts[0]?.currency ?? "" } }));
   }, [w.tx, w.amount, accounts]));
-  // A past transaction fills everything in; a fresh one carries the amount and the rest is set on the
-  // rule screen, which already has a row for each of them.
   usePickResult<string>(w.tx, useCallback((id: string) => { then(() => toEditor({ tx: id, auto: newAuto.current ? "1" : "0" })); }, []));
   usePickResult<number>(w.amount, useCallback((minor: number) => {
     newAmount.current = minor;
@@ -104,8 +92,6 @@ export default function RecurringList() {
   }, []));
   const addRule = () => router.push({ pathname: "/pick/option", params: { key: w.post, title: t("settingsLists.recurring.posting.title"), options: JSON.stringify(postingChoice()) } });
 
-  // Notifications are for these reminders, so they are switched on here. iOS state is read on every
-  // focus (the user may come back from the Settings app), and only the Settings app can revoke it.
   const [notif, setNotif] = useState<"granted" | "denied" | "undetermined">("undetermined");
   const refreshNotif = useCallback(() => { void notificationStatus().then(setNotif); }, []);
   useEffect(refreshNotif, [refreshNotif]);
@@ -142,7 +128,6 @@ export default function RecurringList() {
           </View>
         ) : null}
         {view === "calendar" && rules.length ? <PaymentsCalendar /> : <>
-        {/* Reminders and waiting are about rules: with none yet, the screen offers what to add instead. */}
         {rules.length ? <>
         <Card raised style={{ marginTop: S.sm }}>
           <ToggleRow icon="bell.badge" iconColor="#FF3B30" title={t("settings.notifications.title")} subtitle={notif === "granted" ? t("settings.notifications.granted") : notif === "denied" ? t("settings.notifications.denied") : t("settings.notifications.ask")} value={notif === "granted"} onChange={(v) => void toggleNotifications(v)} />
@@ -199,7 +184,6 @@ export default function RecurringList() {
   );
 }
 
-/** "monthly", "every 2 weeks" — how often a rule repeats, in words. */
 export function freqLabel(f: string, interval: number): string {
   const count = Math.max(1, interval);
   return f === "daily" ? t("settingsLists.recurring.freq.daily", { count })
@@ -225,7 +209,6 @@ function RuleRow({ r, first, confirm }: { r: RuleRowData; first: boolean; confir
   );
 }
 
-/** A category as the icon view wants it: its shown name, icon and colour. */
 function catRef(c: CatRef | undefined) { return c ? { name: catName(c), icon: c.icon, color: c.color } : null; }
 
 const styles = themed(() => StyleSheet.create({

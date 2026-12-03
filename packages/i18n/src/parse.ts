@@ -1,20 +1,3 @@
-/**
- * The message syntax: a deliberately small subset of ICU MessageFormat.
- *
- *   plain text                         Hello
- *   an argument                        Delete «{name}»?
- *   a plural, `#` is the number        {count, plural, =0 {None} one {# day} other {# days}}
- *   a select                           {kind, select, income {Received} other {Paid}}
- *   a tag, mapped by the caller        Tap <b>Save</b> when done
- *
- * Apostrophes follow ICU's "double optional" rule: `''` is one apostrophe, and a single one only
- * starts quoting when the next character is syntax (`{`, `}`, `<`, or `#` inside a plural). So
- * "Let's go" needs no escaping. Ukrainian is required to use ʼ (U+02BC) anyway — see check.ts.
- *
- * Anything outside the subset (`number`, `date`, `selectordinal`, offsets) is a parse error rather
- * than something one runtime understands and another ignores: three runtimes read these messages
- * and they have to agree.
- */
 export type Node =
   | { t: "text"; v: string }
   | { t: "arg"; name: string }
@@ -124,7 +107,6 @@ export function parse(src: string): Node[] {
 
 export type ArgKind = "plural" | "select" | "simple";
 
-/** Every argument a message takes, with how it is used. A name used two ways is reported as plural/select over simple. */
 export function argsOf(ast: Node[], into = new Map<string, { kind: ArgKind; options: Set<string> }>()) {
   for (const n of ast) {
     if (n.t === "arg") { if (!into.has(n.name)) into.set(n.name, { kind: "simple", options: new Set() }); }
@@ -147,7 +129,6 @@ export function tagsOf(ast: Node[], into = new Set<string>()): Set<string> {
   return into;
 }
 
-/** Every plural in a message, wherever it is nested. */
 export function pluralsOf(ast: Node[], into: Extract<Node, { t: "plural" }>[] = []) {
   for (const n of ast) {
     if (n.t === "plural") { into.push(n); for (const c of Object.values(n.cases)) pluralsOf(c, into); }
@@ -157,11 +138,6 @@ export function pluralsOf(ast: Node[], into: Extract<Node, { t: "plural" }>[] = 
   return into;
 }
 
-/**
- * The longest plain text the message can produce, `#` and arguments shown as `sample` — what the length
- * check measures. Lengths add up along a message, so the longest whole is the longest branch of each
- * plural or select taken independently: no need to enumerate every combination of branches.
- */
 export function longest(ast: Node[], sample = "99"): string {
   const len = (s: string) => [...s].length;
   let out = "";
@@ -174,11 +150,6 @@ export function longest(ast: Node[], sample = "99"): string {
   return out;
 }
 
-/**
- * The message as plain text with ICU's quoting undone: `It''s '{'x'}'` → `It's {x}`. Arguments stay
- * `{name}` and tags `<b>…</b>`, for outputs whose reader fills them in itself. A plural or select has
- * no plain form, and the checker keeps them out of every output that reads this.
- */
 export function plainText(ast: Node[]): string {
   let s = "";
   for (const n of ast) {
@@ -190,10 +161,6 @@ export function plainText(ast: Node[]): string {
   return s;
 }
 
-/**
- * Every run of literal text, unescaped, with arguments and branch boundaries as a non-letter — what a
- * check on the words themselves (the Ukrainian apostrophe) reads, so `''` cannot hide one.
- */
 export function literalText(ast: Node[]): string {
   const GAP = "\uFFFC";
   let s = "";

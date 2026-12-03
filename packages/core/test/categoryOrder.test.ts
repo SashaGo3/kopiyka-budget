@@ -44,7 +44,7 @@ describe("category order", () => {
     expect(inCategoryOrder(db, [food, car, groceries, cafe, fuel]).map((c) => c.name)).toEqual(["Car", "Fuel", "Food", "Cafe", "Groceries"]);
     const usage = inCategoryOrder(db, [food, car, groceries, cafe, fuel]);
     expect(keepOrder(db, usage)).toBeGreaterThan(0);
-    expect(keepOrder(db, usage)).toBe(0); // nothing left to change, nothing written
+    expect(keepOrder(db, usage)).toBe(0);
     setMeta(db, "category_order", "custom");
     expect(inCategoryOrder(db, listRows(db, "categories", "deleted=0")).map((c) => c.name)).toEqual(["Car", "Fuel", "Food", "Cafe", "Groceries"]);
   });

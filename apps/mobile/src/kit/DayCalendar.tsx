@@ -10,15 +10,8 @@ import { IconButton } from "./IconButton";
 import { Raised } from "./Raised";
 import { Surface } from "./Surface";
 
-/**
- * One day picked from a month grid, in place of SwiftUI's graphical date picker: the chosen day is a
- * raised accent disc, today a ring, the arrows round raised buttons. Every day is a 44 pt target and
- * the grid takes the sheet's whole width. `month` follows `value` when the caller moves it (a year
- * chip), and the arrows move it on their own.
- */
 export const DayCalendar = memo(function DayCalendar({ value, onChange, max }: { value: string; onChange: (day: string) => void; max?: string }) {
   const [shown, setShown] = useState({ for: value, month: monthBounds(value).start });
-  // A new day from outside (a year chip) brings its month with it; the arrows change only `month`.
   const month = shown.for === value ? shown.month : monthBounds(value).start;
   const go = (dir: 1 | -1) => setShown({ for: value, month: shiftMonth(month, dir) });
   const today = todayLocal();
@@ -45,7 +38,6 @@ export const DayCalendar = memo(function DayCalendar({ value, onChange, max }: {
                       <Text style={[styles.day, styles.dayOn]}>{Number(d.slice(8, 10))}</Text>
                     </Raised>
                   ) : (
-                    // Only the chosen day is raised: forty animated buttons a month would be work for nothing.
                     <Pressable disabled={off} style={({ pressed }) => [styles.disc, d === today && styles.today, pressed && styles.pressed, off && styles.off]}
                       onPress={() => { void Haptics.selectionAsync(); onChange(d); }}
                       accessibilityRole="button" accessibilityLabel={humanDayTime(d)} accessibilityState={{ selected: false, disabled: off }}>

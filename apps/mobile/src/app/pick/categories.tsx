@@ -12,22 +12,9 @@ import { t } from "@/i18n";
 
 type Item = { kind: "none" } | { kind: "folder"; c: Category; kids: Category[] } | { kind: "child"; c: Category; parent: Category };
 
-/**
- * Multi-select categories grouped by folder. Selection is per category id: a folder row
- * ticks (full) only when every one of its categories is selected — meaning "this folder,
- * including future categories" — and half-ticks (`minus.circle.fill`) when some are.
- * Tapping a folder selects all its categories when not all are selected yet, else clears
- * them all; a folder with zero categories is selectable as itself. Tapping a category
- * toggles just that one. On open, a folder id found in `selected` (older saved scopes)
- * expands into its current categories. On Done, a fully-selected folder resolves to its
- * own id again; otherwise the individual category ids are returned. The header stays put
- * while scrolling.
- */
 export default function PickCategories() {
   const { key, selected, title } = useLocalSearchParams<{ key: string; selected?: string; title?: string }>();
   const groups = useQuery((db) => {
-    // Retired categories are not offered here either. One already in the selection stays visible, so
-    // an existing budget or tag scope can be read and edited rather than silently losing a member.
     const keep = new Set((selected ?? "").split(",").filter(Boolean));
     const retired = archivedCategoryIds(listRows(db, "categories", "deleted=0"));
     const all = orderedCategories(db, listRows(db, "categories", "deleted=0", [], "sort, name")).filter((c) => keep.has(c.id) || !retired.has(c.id));
@@ -40,7 +27,7 @@ export default function PickCategories() {
       if (id === "none") { out.add("none"); continue; }
       const folder = groups.find((g) => g.p.id === id);
       if (folder && folder.kids.length) for (const k of folder.kids) out.add(k.id);
-      else out.add(id); // a plain category id, or an empty folder standing for itself
+      else out.add(id);
     }
     return out;
   });
@@ -62,7 +49,7 @@ export default function PickCategories() {
     for (const { p, kids } of groups) {
       if (!kids.length) { if (chosen.has(p.id)) out.push(p.id); continue; }
       const picked = kids.filter((k) => chosen.has(k.id));
-      if (picked.length === kids.length) out.push(p.id); // all categories: stands for the whole folder
+      if (picked.length === kids.length) out.push(p.id);
       else out.push(...picked.map((k) => k.id));
     }
     if (chosen.has("none")) out.push("none");

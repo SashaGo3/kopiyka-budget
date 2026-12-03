@@ -1,7 +1,3 @@
-/**
- * Return values from picker sheets to their caller without global state leaks:
- * the caller opens `/pick/category?key=K`, the picker calls resolvePick(K, value).
- */
 import { useEffect } from "react";
 
 type Handler = (value: unknown) => void;

@@ -16,17 +16,13 @@ import { catName, catNameById } from "@/lib/names";
 import { colorLabel } from "@/app/pick/color";
 import { t } from "@/i18n";
 
-/** Tag editor: name, colour, and which categories (or whole folders) it belongs to. */
 export default function TagEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const existing = id === "new" ? null : getRow(db, "tags", id) ?? null;
   const [name, setName] = useState(existing?.name ?? "");
   const [color, setColor] = useState<string | null>(existing?.color ?? null);
   const [scope, setScope] = useState<string[]>(() => (existing ? jsonIds(existing.category_ids) : []));
-  // The write is one synchronous transaction over every transaction carrying the tag, so the screen
-  // cannot render while it runs: the overlay goes up first and the work starts two frames later.
   const [converting, setConverting] = useState(false);
-  // Closing with changes asks first (lib/discard.ts); saving, deleting and converting leave through `leave`.
   const exit = useDiscardGuard(useDirty([name, color, scope]));
   const leave = useCallback(() => exit(() => router.back()), [exit]);
   const cats = useQuery((d) => new Map(listRows(d, "categories", "deleted=0", [], "sort, name").map((c) => [c.id, c])));
@@ -48,9 +44,6 @@ export default function TagEdit() {
       ) },
     ]);
   }, [existing, uses, leave]));
-  // Jump to this tag's transactions: Search, filtered to it over every month (see
-  // the same jump in category/edit.tsx). One navigation rather than a dismissal and a timer — see
-  // `lib/nav.ts` for what the timer cost.
   const showTransactions = () => {
     if (!existing) return;
     dismissTo({ pathname: "/search", params: { tag: existing.id, name: existing.name, nonce: String(Date.now()) } });
@@ -69,17 +62,6 @@ export default function TagEdit() {
       : createTag(d, { name: name.trim(), color, category_ids: JSON.stringify(scope) }));
     leave();
   };
-  /**
-   * Retire the tag: every transaction keeps it, a budget on it still counts, and it simply stops
-   * being offered — in the tag picker, on the watch, and to the Shortcut automation, which drops it
-   * from what a shop's history would otherwise hand a new payment.
-   *
-   * Two things are in the way of that and are checked rather than discovered later. **Travel mode**
-   * is a trip tagging everything you buy, so its tag is being applied right now and archiving it
-   * would leave the trip tagging with something the app says is retired — the trip has to be ended
-   * first. **Recurring rules** carrying the tag would go on writing it onto every occurrence, which
-   * is not wrong but is worth knowing before rather than after.
-   */
   const onTrip = useQuery((d) => (existing ? activeTripTagId(d) === existing.id : false), [existing?.id]);
   const rules = useQuery((d) => (existing ? listRows(d, "recurring_rules", "deleted=0 AND active=1").filter((r) => jsonIds(r.tag_ids).includes(existing.id)).length : 0), [existing?.id]);
   const archive = () => {
@@ -106,16 +88,11 @@ export default function TagEdit() {
     <View style={{ flex: 1, backgroundColor: C.bgGrouped }}>
       <ModalHeader title={existing ? (existing.archived ? t("tag.title.archived") : t("tag.title.edit")) : t("tag.title.new")} left={{ label: t("common.cancel"), onPress: () => router.back() }} right={{ label: t("common.save"), onPress: commit, disabled: !valid }} />
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: 60 }}>
-        {/* The field on its own line and the preview under it: side by side, a long name's pill took
-            half the width and left the text being edited too narrow to read or select. Multiline so a
-            long name wraps whole instead of scrolling sideways; Return still saves, never a new line. */}
         <View style={styles.nameBlock}>
           <Field value={name} onChangeText={setName} placeholder={t("tag.name")} autoFocus={!existing}
             multiline submitBehavior="blurAndSubmit" returnKeyType="done" onSubmitEditing={commit} autoCapitalize="none" accessibilityLabel={t("tag.name")} />
           <View style={styles.preview}><TagPill name={name || t("tag.pillPlaceholder")} color={color} /></View>
         </View>
-        {/* What the tag looks like and where it is offered, in one card: both are about using it.
-            Then, for one that exists, everything that can be done with it in another (2026-12-03). */}
         <Card>
           <Row icon="paintpalette.fill" iconColor="#8E8E93" title={t("tag.colour")} subtitle={color ? (colorName ? colorLabel(colorName) : color) : t("tag.automatic")} onPress={() => router.push({ pathname: "/pick/color", params: { key: keys.color, selected: color ?? "" } })}
             right={<View style={styles.right}><View style={[styles.swatch, { backgroundColor: tagColor(name, color) }]} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />

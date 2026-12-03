@@ -1,8 +1,3 @@
-/**
- * Minimal synchronous SQL driver interface. Implemented by bun:sqlite on the
- * Mac server and by expo-sqlite on the phone. Everything in core is written
- * against this so business logic is shared verbatim.
- */
 export type SqlParam = string | number | null | Uint8Array;
 export type Row = Record<string, unknown>;
 

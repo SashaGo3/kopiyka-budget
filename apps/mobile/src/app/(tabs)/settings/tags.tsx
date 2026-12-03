@@ -7,17 +7,7 @@ import { C, S, themed } from "@/constants/theme";
 import { usedWithLine, useTagList } from "@/lib/tagList";
 import { t as tr } from "@/i18n";
 
-/**
- * Tags, most used first, with the categories each one is limited to and the ones it is actually used
- * with. The search in the header looks through every tag — trip and archived ones too, since a name
- * typed is a tag being looked for wherever it lives. Each row is the tag as it looks on a
- * transaction — its pill — rather than its name printed and then drawn again beside it. The tags
- * travel mode made, and the archived ones, are a page each, opened from the foot of the list: a trip
- * tag is one journey rather than a way of filing things, an archived one is no longer offered, and
- * mixed in with #work and #gift both read as clutter.
- */
 export default function TagsScreen() {
-  // The Add bar slides away while scrolling down, as on Transactions, and comes back on the way up.
   const { visible, onScroll } = useScrollHide();
   const { live, travel, archived } = useTagList();
   const [q, setQ] = useState("");

@@ -1,11 +1,4 @@
 /// <reference types="bun" />
-/**
- * The Transactions list on a month switch (lib/listMotion.ts), and the wiring that relies on it.
- *
- * What went wrong, 2026-11-15: on an empty month a gap opened under the title, deep enough for the
- * pull-to-refresh spinner to show with nobody pulling, and the list jumped back on the next switch;
- * the title had gone small; and "Show everything" under an empty current month did nothing.
- */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +10,7 @@ const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 describe("position keeping", () => {
   test("off at the top, where it pushed a list that had just gone short below its resting place", () => {
     expect(keepsPosition(null)).toBe(false);
-    expect(keepsPosition(-140)).toBe(false);   // resting under an expanded large title
+    expect(keepsPosition(-140)).toBe(false);
     expect(keepsPosition(0)).toBe(false);
     expect(keepsPosition(KEEP_POSITION_FROM)).toBe(false);
   });
@@ -48,7 +41,6 @@ describe("a month switch", () => {
 });
 
 describe("tab titles", () => {
-  // Asked for large on 2026-11-15, after a build that had made them small.
   test.each([
     ["transactions/index.tsx", "headerLargeTitle: !custom"],
     ["budgets/index.tsx", "headerLargeTitle: true"],

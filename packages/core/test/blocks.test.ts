@@ -10,7 +10,6 @@ describe("computeBlock", () => {
     const rows = [row("2026-11-05", -1000), row("2026-10-05", -500), row("2026-10-25", -9999), row("2026-09-10", -700), row("2026-11-06", -300, { category_id: "rent" })];
     const r = computeBlock(rows, { measure: "spent", scope: { categories: ["food"] }, time: "period", view: "number" }, ctx);
     expect(r.value).toBe(1000);
-    // Oct 1–20 and Sep 1–20 and Aug 1–20: 500 + 700 + 0, the 25 October purchase is past the 20th.
     expect(r.usual).toBe(400);
   });
 
@@ -20,7 +19,7 @@ describe("computeBlock", () => {
     expect(computeBlock(rows, { ...spec, limit: 5000 }, ctx).over).toBe(true);
     const r = computeBlock(rows, { ...spec, limit: 7000 }, ctx);
     expect(r.over).toBe(false);
-    expect(r.heading).toBe(true);   // 6 000 in 20 days of 30 is heading for 9 000
+    expect(r.heading).toBe(true);
   });
 
   test("income, transfers' absence and one currency", () => {
@@ -31,7 +30,7 @@ describe("computeBlock", () => {
   });
 
   test("weekdays add up a span by day of the week", () => {
-    expect(weekday("2026-11-16")).toBe(0);   // a Monday
+    expect(weekday("2026-11-16")).toBe(0);
     const r = computeBlock([row("2026-11-16", -100), row("2026-11-09", -200)], { measure: "count", scope: {}, time: "weekdays", view: "bars" }, ctx);
     expect(r.bars[0]!.value).toBe(2);
   });

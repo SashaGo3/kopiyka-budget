@@ -12,22 +12,16 @@ import { C, Extrude, Fonts, R, S, themed } from "@/constants/theme";
 import { ClearOfSides } from "@/components/ui";
 import { PageFade } from "@/components/PageFade";
 import { ButtonText } from "./ButtonText";
-import { setTabBarDown, tabBarDown } from "./tabBarMotion";
+import { TAB_SWITCH_MS, setTabBarDown, tabBarDown } from "./tabBarMotion";
 import { TAB_BAR, TAB_BAR_HEIGHT, tabAt, tabBarBottom, tabBarClearance, tabOffsets, tabSlots } from "./press";
 import { perfStart } from "@/lib/perf";
 import { TiltSource, useTiltLean } from "./tilt";
 
 export interface TabItem { name: string; label: string; icon: SFSymbol; iconOn: SFSymbol; badge?: number }
 
-/** How far above the bar the fade behind it still reaches. */
 const FADE_ABOVE = S.lg;
-const MOVE = { duration: 260, easing: Easing.out(Easing.cubic) };
+const MOVE = { duration: TAB_SWITCH_MS, easing: Easing.out(Easing.cubic) };
 
-/**
- * Whether a screen stands over the tab bar: the first screen of a tab's own stack. Anything pushed
- * further in, and anything outside the tabs (a pushed root screen, a sheet), has the bar out of the
- * way, as `TabBar` hides it there — so floating buttons sit at the foot instead (BottomBar).
- */
 export function useOverTabBar(): boolean {
   const nav = useNavigation();
   const route = useRoute();
@@ -35,19 +29,6 @@ export function useOverTabBar(): boolean {
   return nav.getState()?.routes[0]?.key === route.key;
 }
 
-/**
- * The app's tab bar, in place of the system one: a raised pill floating over the screen, with the
- * chosen tab marked by an accent pill that slides between places (on the UI thread, a transform).
- *
- * - A tab switches the moment a finger lands, as UITabBar does, and the accent pill can be held and
- *   dragged to another tab (a tick at each one it passes), like iOS 26's.
- * - Each slot is as wide as its label needs: a long word ("Налаштування") takes room from the
- *   others instead of shrinking (`tabSlots`).
- * - Scrolling a list down shrinks it and scrolling up brings it back (`tabBarDown`); the labels fade
- *   and the icons settle into the middle.
- * - Below it the page's colour fades in, so rows are neither read nor tapped through the gap.
- * - It is hidden on a screen pushed inside a tab: only a tab's first screen is a place to switch from.
- */
 export const TabBar = memo(function TabBar({ state, navigation, items }: BottomTabBarProps & { items: TabItem[] }) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -58,8 +39,6 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
   const offsets = tabOffsets(slots, TAB_BAR.pad);
   const nested = (state.routes[state.index]?.state?.index ?? 0) > 0;
 
-  // The indicator: where it is, how wide, how far it is lifted off its extrusion (while it travels
-  // or is held), and how far it is pressed into it.
   const x = useSharedValue<number>(TAB_BAR.pad);
   const w = useSharedValue(0);
   const lift = useSharedValue(0);
@@ -69,8 +48,6 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
   const offs = useSharedValue<number[]>([]);
   const sls = useSharedValue<number[]>([]);
   const hidden = useSharedValue(nested ? 1 : 0);
-  // The tab under the finger while the pill is dragged, drawn as the chosen one (filled icon, label
-  // on the accent) so the icon beneath the pill is always the one it is over; null when not dragging.
   const [over, setOver] = useState<number | null>(null);
   const shown = over ?? state.index;
 
@@ -84,17 +61,13 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
     if (reduced || !w.get()) { x.set(to); w.set(tw); return; }
     x.set(withTiming(to, MOVE));
     w.set(withTiming(tw, MOVE));
-    // It rises off its base as it leaves and settles into it as it lands: the depth of the icon's К.
     lift.set(withSequence(withTiming(1, { duration: 110 }), withTiming(0, { duration: 230, easing: Easing.out(Easing.quad) })));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- slotKey stands for slots/offsets
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.index, slotKey, reduced]);
 
-  // A new tab, or a screen pushed or popped, starts with the bar full size.
   useEffect(() => { setTabBarDown(false); }, [state.index, nested]);
   useEffect(() => { hidden.set(reduced ? (nested ? 1 : 0) : withTiming(nested ? 1 : 0, { duration: 240, easing: Easing.out(Easing.cubic) })); }, [nested, reduced, hidden]);
 
-  // Read from the navigator at the moment it is called, not from this render: a gesture ending, or a
-  // press that began a render ago, must act on where the app is now.
   const select = useCallback((i: number) => {
     const st = navigation.getState();
     const route = st.routes[i];
@@ -108,8 +81,6 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
   const hoverTo = useCallback((i: number) => { setOver(i); void Haptics.selectionAsync(); }, [setOver]);
   const land = useCallback((i: number) => { select(i); setOver(null); }, [select, setOver]);
 
-  // Every tab is rendered once, out of sight, a moment after launch: the first visit to Insights or
-  // Settings then only attaches a screen that is already built, instead of building it under the finger.
   useEffect(() => {
     const id = setTimeout(() => {
       const st = navigation.getState();
@@ -118,8 +89,6 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
     return () => clearTimeout(id);
   }, [navigation]);
 
-  // Hold the accent pill and slide it: it follows the finger, ticks at each tab and lands on the
-  // last one. The taps underneath are cancelled once it moves, so a drag never also taps.
   const pan = Gesture.Pan().activeOffsetX([-10, 10]).failOffsetY([-24, 24])
     .onStart((e) => {
       dragging.set(true);
@@ -159,7 +128,6 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
       { scale: interpolate(tabBarDown.value, [0, 1], [1, TAB_BAR.downScale]) },
     ],
   }));
-  // The fade shrinks with the bar: its top comes down by as much as the bar's does.
   const fadeShift = TAB_BAR.downShift + (TAB_BAR_HEIGHT * (1 - TAB_BAR.downScale)) / 2;
   const fade = useAnimatedStyle(() => ({ opacity: 1 - hidden.get(), transform: [{ translateY: tabBarDown.value * fadeShift }] }));
 
@@ -176,7 +144,6 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
           <GestureHandlerRootView>
             <GestureDetector gesture={pan}>
               <View style={styles.bar} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityRole="tablist">
-                {/* Each label at its natural width, unseen, so a slot can be made as wide as its word. */}
                 {items.map((it, i) => (
                   <Text key={it.name} style={[styles.label, styles.labelOn, styles.measure]} maxFontSizeMultiplier={1} accessible={false}
                     onLayout={(e) => {
@@ -203,17 +170,8 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
   );
 });
 
-/**
- * One tab. It switches on touch-down (a quick flick between tabs never misses), and again on the
- * lift if touch-down did not (VoiceOver's activation); a press on the tab already shown is passed on
- * as `tabPress`, which takes its stack back to the top. Pressed, the icon sinks a little, and on the
- * chosen tab the accent pill sinks into its extrusion with it.
- */
 function TabButton({ item, on, current, width, sink, reduced, onSelect, onLongPress }: { item: TabItem; on: boolean; current: boolean; width?: number; sink?: SharedValue<number>; reduced: boolean; onSelect: () => void; onLongPress: () => void }) {
   const pressed = useSharedValue(0);
-  // Whether the press began on the tab already shown. Touch-down switches tabs, so by the lift this
-  // tab is the current one either way; only a press that started on it is a re-tap (back to the top).
-  // A press with no touch-down (VoiceOver's activation) acts on the lift.
   const press = useRef<{ began: boolean; wasCurrent: boolean }>({ began: false, wasCurrent: false });
   const icon = useAnimatedStyle(() => ({
     transform: [{ translateY: tabBarDown.value * TAB_BAR.labelShift }, { scale: 1 - 0.1 * pressed.get() }],
@@ -248,11 +206,8 @@ const styles = themed(() => StyleSheet.create({
   bar: { flexDirection: "row", padding: TAB_BAR.pad, borderRadius: R.pill, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   measure: { position: "absolute", opacity: 0, left: 0, top: 0 },
   indicator: { position: "absolute", top: TAB_BAR.pad, bottom: TAB_BAR.pad, left: 0 },
-  // The pill and its extrusion share the slot, so the extrusion stays inside the bar's padding and
-  // follows its rounded ends instead of hanging past them beside the bar's own (2026-12-03).
   indicatorUnder: { position: "absolute", left: Extrude.control.x, top: Extrude.control.y, right: 0, bottom: 0, borderRadius: R.pill, backgroundColor: C.deep },
   indicatorFace: { position: "absolute", left: 0, top: 0, right: Extrude.control.x, bottom: Extrude.control.y, borderRadius: R.pill, backgroundColor: C.tint },
-  // Centred on the pill's face, which is the slot less its extrusion.
   item: { minHeight: TAB_BAR.itemHeight, alignItems: "center", justifyContent: "center", gap: 2, paddingLeft: TAB_BAR.labelPad / 2, paddingRight: TAB_BAR.labelPad / 2 + Extrude.control.x, paddingBottom: Extrude.control.y },
   itemFlex: { flex: 1 },
   labelWrap: { alignSelf: "stretch" },

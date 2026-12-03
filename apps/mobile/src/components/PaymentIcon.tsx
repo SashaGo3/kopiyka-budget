@@ -1,23 +1,19 @@
 import { Image, Text, View, type ColorValue } from "react-native";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { createNanoIconSet } from "react-native-nano-icons";
-// Built at prebuild from assets/icons/logos (core's scripts/logos.ts writes the SVGs).
 import glyphMap from "../../assets/icons/nanoicons/kp-logos.glyphmap.json";
 import { iconFor, parsePaymentIcon, type Logo } from "@kopiyka/core";
 import { CategoryIcon, TILE_ALPHA } from "@/components/ui";
 import { C } from "@/constants/theme";
 
-/** The brand marks as one icon font: a mark is a single native glyph, not a tree of SVG views. */
 const Mark = createNanoIconSet(glyphMap);
 
-/** Dark marks on a light tile and light on a dark one: a brand's colour can be black (Apple, X) or yellow. */
 function inkOn(hex: string): string {
   const n = parseInt(hex, 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 165 ? "#000000" : "#FFFFFF";
 }
 
-/** A brand's mark on its own colour, the way its app icon would show it. */
 export function LogoTile({ logo, size }: { logo: Logo; size: number }) {
   const glyph = size * 0.6;
   return (
@@ -27,20 +23,11 @@ export function LogoTile({ logo, size }: { logo: Logo; size: number }) {
   );
 }
 
-/**
- * A recurring payment's icon (`recurring_rules.icon`, read through core's logos.ts): its brand mark,
- * emoji or symbol, with its category's icon as a small badge on the corner — so Netflix still says
- * "Subscriptions". With nothing of its own it wears the category's icon, badged with a repeat
- * arrow so it still reads as a payment that comes back.
- */
 export function PaymentIcon({ icon, category, size = 24, cutout = C.card, bare }: {
-  /** The stored value, or what a checklist line resolved it to. */
   icon: string | null | undefined;
   category?: { name: string; icon?: string | null; color?: string | null } | null;
   size?: number;
-  /** The background behind the badge, drawn as a ring so the badge reads as cut out of the tile. */
   cutout?: ColorValue;
-  /** The picture alone, without the "recurring" badge: for a size too small to carry two marks. */
   bare?: boolean;
 }) {
   const own = parsePaymentIcon(icon);

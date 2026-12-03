@@ -21,7 +21,6 @@ describe("suggested names for categories of your own", () => {
     expect(nameLooksIn("2024", "uk")).toBe(true);
     expect(wantsTranslation({ name: "Cats", preset: null }, "uk")).toBe(true);
     expect(wantsTranslation({ name: "Cats", preset: null }, "en")).toBe(false);
-    // A ready-made category under its own name is translated already.
     expect(wantsTranslation({ name: "Groceries", preset: "food.groceries" }, "uk")).toBe(false);
   });
 });

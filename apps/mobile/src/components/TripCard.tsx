@@ -17,30 +17,12 @@ import { tripLook, tripName } from "@/lib/travel";
 import { t } from "@/i18n";
 import { freshNonce } from "@/lib/nav";
 
-/**
- * A trip (travel mode budget). Ignores the account scope: a trip is paid from anywhere. Tapping the
- * head opens Transactions filtered by the trip tag, or `onPress` when given. `onShow` replaces that
- * opening for the head and the category lines alike — Transactions passes it when the list is already
- * this trip, so a tap narrows the list in place instead of pushing the same list again on top of it.
- *
- * Kept to what matters while travelling: the name and the day, one big number — what is left per
- * day, or how far over it is — the bar, and one line of spent against the budget. Payments chosen to
- * stay outside the budget (`outside_ids`) are named on that line; the categories fold away. Changing
- * anything is Settings → Travel's job (`settings/trip.tsx`), never the card's.
- *
- * Once the trip is over the full card is its summary: how it came out against the plan and the pace
- * per day against the pace planned, with each category's share when unfolded.
- *
- * A trip with no limit (core `tripLimited`) has no plan to measure against, so it has no bar, no
- * "left" and no verdict: the number is what was spent, and the pace is what the days cost.
- */
 export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget; compact?: boolean; onPress?: () => void; onShow?: (category?: string | null) => void }) {
-  usePrivate(); // amounts below are drawn as dots in private mode (lib/privacy.ts)
+  usePrivate();
   const currencies = useQuery((d) => d.all<{ c: string }>(`SELECT DISTINCT currency AS c FROM accounts WHERE deleted=0`).map((r) => r.c));
   const { rateFor } = useRates(currencies, budget.currency);
   const today = useQuery(() => todayLocal());
   const [open, setOpen] = useState(false);
-  // Recomputed on every render: a couple of tiny queries, and `rateFor` changes once rates arrive.
   const s = tripStats(db, budget, { rateFor, today });
   const tripTitle = tripName(s);
   const kind = tripKind(budget);
@@ -48,14 +30,12 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
   const ratio = s.limit_minor > 0 ? Math.min(1, s.spent_minor / s.limit_minor) : 0;
   const show = (category?: string | null) => onShow ? onShow(category) : router.push({ pathname: "/transactions", params: { tag: budget.tag_id ?? "", name: tripTitle, ...(category !== undefined ? { category: category ?? "none" } : {}), from: "0000", nonce: freshNonce() } });
   const cats = new Map(s.by_category.map((c) => [c.category_id, c.category_id ? getRow(db, "categories", c.category_id) : null]));
-  // Set up ahead: nothing is counting yet, so the card says when it begins rather than "Day 1".
   const when = s.active && budget.starts > today ? t("travel.card.startsOn", { date: humanDayTime(budget.starts) })
     : s.active
     ? (s.days_left ? t("travel.card.dayOf", { day: s.day, days: s.days }) : t("travel.card.dayPlanned", { day: s.day, date: humanDayTime(budget.ends ?? budget.starts) }))
     : t("travel.card.span", { from: humanDayTime(budget.starts, null, undefined, true), to: humanDayTime(budget.ended ?? budget.ends ?? budget.starts, null, undefined, true), count: s.days });
   const fmt = (m: number) => secretMinor(m, s.currency);
   const over = s.remaining_minor < 0;
-  // The one number worth a glance while away: what each day may still cost, or that it is gone.
   const hero = !s.active || compact ? null
     : !s.limited ? { value: `${fmt(s.spent_minor)} ${s.currency}`, label: t("travel.card.spentSoFar"), color: C.label }
     : over ? { value: `${fmt(-s.remaining_minor)} ${s.currency}`, label: t("travel.card.over"), color: C.orange }

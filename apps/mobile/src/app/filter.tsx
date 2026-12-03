@@ -14,7 +14,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "@/i18n";
 import { catName, acctName } from "@/lib/names";
 
-/** Type and status first, then the period, then accounts / categories / tags chosen in their own sheets. */
 export default function FilterScreen() {
   const { key, value } = useLocalSearchParams<{ key: string; value?: string }>();
   const [f, setF] = useState<TxFilter>(() => { try { return { ...EMPTY_FILTER, ...(value ? JSON.parse(value) : {}) }; } catch { return EMPTY_FILTER; } });
@@ -28,8 +27,6 @@ export default function FilterScreen() {
   const tripTags = new Set(trips.map((x) => x.tag_id));
   const trip = trips.find((x) => f.tags.includes(x.tag_id ?? ""));
   const keys = useMemo(() => ({ from: newPickKey("ffrom"), to: newPickKey("fto"), acc: newPickKey("facc"), cat: newPickKey("fcat"), tag: newPickKey("ftag"), trip: newPickKey("ftrip") }), []);
-  // A travel is its tag, over the whole of it: the trip's days are rarely one month, and the flights
-  // were bought weeks before, so choosing one opens the range to all time unless one was set by hand.
   usePickResult<string>(keys.trip, (tag: string) => setF((s) => ({
     ...s, tags: [...s.tags.filter((x) => !tripTags.has(x)), ...(tag === "any" ? [] : [tag])],
     ...(tag !== "any" && !s.from && !s.to ? { from: ALL_TIME } : {}),
@@ -120,7 +117,6 @@ export default function FilterScreen() {
     </View>
   );
 }
-
 
 const styles = themed(() => StyleSheet.create({
   pad: { paddingHorizontal: S.lg },

@@ -1,8 +1,3 @@
-/**
- * Timing marks for profiling a Release build on a simulator: from a tab's press to the first frame
- * after its screen is focused, appended to `Documents/perf.log`. Only a build made with
- * EXPO_PUBLIC_PERF=1 records anything (Expo inlines the flag, so every other build drops it all).
- */
 import { useCallback } from "react";
 import { useFocusEffect } from "expo-router";
 import { File, Paths } from "expo-file-system";
@@ -12,17 +7,15 @@ export const PERF = process.env.EXPO_PUBLIC_PERF === "1";
 const g = globalThis as { __kpPerfTap?: { label: string; at: number } };
 const lines: string[] = [];
 
-/** A tap that is about to show a screen. */
 export function perfStart(label: string) {
   if (PERF) { g.__kpPerfTap = { label, at: performance.now() }; write(`tap\t${label}\t@${g.__kpPerfTap.at.toFixed(0)}`); }
 }
 
 function write(line: string) {
   lines.push(line);
-  try { new File(Paths.document, "perf.log").write(lines.join("\n") + "\n"); } catch { /* best effort */ }
+  try { new File(Paths.document, "perf.log").write(lines.join("\n") + "\n"); } catch { }
 }
 
-/** On the screen: logs how long it took from the tap to the frame after it came into focus. */
 export function usePerfScreen(name: string) {
   useFocusEffect(useCallback(() => {
     if (!PERF) return;
@@ -35,10 +28,6 @@ export function usePerfScreen(name: string) {
   }, [name]));
 }
 
-/**
- * Slow JS frames while a screen is focused: every gap between animation frames over 34 ms (two
- * frames missed at 60 Hz), written when the screen loses focus as `jank <screen> <count> <worst>`.
- */
 export function usePerfJank(name: string) {
   useFocusEffect(useCallback(() => {
     if (!PERF) return;

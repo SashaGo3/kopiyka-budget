@@ -10,27 +10,15 @@ import { dayMonth, todayLocal } from "@/lib/dates";
 import { t } from "@/i18n";
 import { clearParseLog, parseLogCsv, readParseLog, type ParseEntry, type ParseOutcome } from "@/lib/parselog";
 
-/** Why nothing was written, in words and in a colour. Red is a purchase that may have been lost. */
 const outcomes = (): Record<ParseOutcome, { label: string; color: string; why: string }> => ({
   unreadable: { label: t("automation.log.unreadable"), color: "#FF453A", why: t("automation.log.unreadableWhy") },
   failed: { label: t("automation.log.failed"), color: "#FF453A", why: t("automation.log.failedWhy") },
   ignored: { label: t("automation.log.ignored"), color: "#8E8E93", why: t("automation.log.ignoredWhy") },
 });
 
-/**
- * The notifications the automation could not turn into a transaction.
- *
- * It is deliberately silent — it runs with the app closed and must not interrupt a payment to say it
- * worked. The cost of that silence is that a bank whose wording the reader does not know yet loses
- * purchases without anyone noticing, so the ones it could not use are written down instead
- * (`native/KPParseLog.swift`). The ones it could are not: a transaction is its own record.
- *
- * The CSV is for working through a batch of them properly.
- */
 export default function ParseLogScreen() {
   const [entries, setEntries] = useState<ParseEntry[]>([]);
   const [open, setOpen] = useState<string | null>(null);
-  // Re-read on every visit: the automation appends to the file while this screen is not on screen.
   useFocusEffect(useCallback(() => { setEntries(readParseLog()); }, []));
   const OUTCOME = outcomes();
   const missed = useMemo(() => entries.filter((e) => e.outcome !== "ignored").length, [entries]);
@@ -96,7 +84,6 @@ export default function ParseLogScreen() {
   );
 }
 
-/** "14:32 · 15 Sep", or the raw stamp if the automation ever writes one this cannot read. */
 function when(at: string): string {
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return at;

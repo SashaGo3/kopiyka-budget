@@ -5,15 +5,6 @@ import * as Haptics from "expo-haptics";
 import { C, themed } from "@/constants/theme";
 import { SWITCH } from "./press";
 
-/**
- * The kit's switch, in place of UISwitch: a recessed track and a raised knob that slides across it,
- * casting the same extrusion as every other control. The track fills with the accent as it goes, so
- * on and off differ in colour *and* position (DESIGN.md rule 2: colour is never the only cue).
- *
- * Both layers of the track are drawn and only the top one's opacity moves: a native-named colour
- * cannot be interpolated, and opacity and transform are the two things that animate on the UI thread
- * without a re-layout.
- */
 export const Switch = memo(function Switch({ value, onValueChange, accessibilityLabel, disabled }: {
   value: boolean; onValueChange?: (v: boolean) => void; accessibilityLabel?: string; disabled?: boolean;
 }) {

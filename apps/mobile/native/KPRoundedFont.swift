@@ -1,14 +1,6 @@
 import UIKit
 import ObjectiveC
 
-/// Teaches React Native's legacy `+[RCTFont updateFont:withFamily:size:weight:style:variant:scaleMultiplier:]`
-/// the family `ui-rounded`, which the new renderer's text already knows (RCTFontUtils) and the native
-/// navigation headers did not: react-native-screens builds a header's title font through the legacy
-/// call, so `headerLargeTitleStyle: { fontFamily: "ui-rounded" }` fell back to the system font. With
-/// this the screen titles are SF Rounded like the rest of the app's titles (DESIGN.md rule 3).
-///
-/// Installed once from `KPBridgeModule`'s `OnCreate`, before the first header is laid out. Any other
-/// family goes to the original untouched.
 enum KPRoundedFont {
   private static var installed = false
 

@@ -1,12 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
 import type { LanguageCode } from "@/i18n";
 
-/**
- * Pictures of the notification-automation setup in Apple's Shortcuts app, one list per step of
- * settings/shortcut.tsx (automation.shortcut.step1–9). Made by scripts/screenshots/guide.mjs from
- * iOS 27 simulator captures. The "Describe a shortcut" screen (02) needs Apple Intelligence, which has
- * no Ukrainian, so the Ukrainian set shows the English capture with Edit's Ukrainian name beside it.
- */
 const en: ImageSourcePropType[][] = [
   [require("../../assets/guide/en/01.jpg"), require("../../assets/guide/en/02.jpg")],
   [require("../../assets/guide/en/03.jpg"), require("../../assets/guide/en/04.jpg")],
@@ -31,7 +25,6 @@ const uk: ImageSourcePropType[][] = [
   [require("../../assets/guide/uk/17.jpg"), require("../../assets/guide/uk/18.jpg")],
 ];
 
-/** The pictures for each step, in the app's language (English for one with no captures yet). */
 export function guideImages(lang: LanguageCode): ImageSourcePropType[][] {
   return lang === "uk" ? uk : en;
 }

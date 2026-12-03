@@ -7,44 +7,23 @@ import { FLAT_PRESSED_OPACITY, PRESS_IN_MS, PRESS_OUT_MS, REDUCED_PRESS_OPACITY,
 
 const ease = Easing.out(Easing.quad);
 
-/** A role name as the colour it is in the current theme. */
 const colour = (role: "tint" | "card" | "red" | "deep" | "edge" | "onTint" | "label"): ColorValue => C[role];
 
 export type Haptic = "light" | "selection" | "none";
 
 export type RaisedProps = Omit<PressableProps, "style" | "children"> & {
   children?: ReactNode;
-  /** Placement keys (margins, flex, size) go on the wrapper; everything else draws the face. */
   style?: StyleProp<ViewStyle>;
   size?: ExtrudeSize;
   tone?: RaisedTone;
-  /** The face's colour when it is not the tone's own (the user's category colour, a chip's wash). */
   face?: ColorValue;
-  /** The extrusion's colour when it is not the tone's own. */
   under?: ColorValue;
   radius?: number;
-  /** A small tick when pressed. Keys and chips use `selection`, buttons `light`. */
   haptic?: Haptic;
-  /**
-   * No extrusion: a flat face that dims while pressed. Most things you press are flat (chips, pills,
-   * cards you open, round buttons); only the few that commit something stand out raised — the main
-   * button, a sheet's Save, the keypad, a dialog's buttons (DESIGN.md rule 11). Flat is also the
-   * cheap path: a plain Pressable, with no animation state per instance.
-   */
   flat?: boolean;
-  /** An animated style for the extrusion alone (kit/tilt.ts leans it as the phone tilts). */
   underMotion?: ReturnType<typeof useAnimatedStyle<ViewStyle>>;
 };
 
-/**
- * The kit's one pressable shape (DESIGN.md rule 11): a face over a solid extrusion, offset down and
- * to the right like the app icon's К. Pressed, the face slides into the extrusion on the UI thread
- * — a transform, so nothing in React re-renders and nothing re-lays out. Under Reduce Motion it does
- * not travel; it dims briefly instead.
- *
- * The extrusion is a plain View, not an iOS shadow: a blurred shadow is drawn offscreen on every
- * frame it moves, a solid layer is one more rectangle.
- */
 export const Raised = memo(function Raised(props: RaisedProps) {
   return props.flat ? <FlatPress {...props} /> : <Extruded {...props} />;
 });
@@ -54,16 +33,11 @@ function haptics(haptic: Haptic) {
   else if (haptic === "selection") void Haptics.selectionAsync();
 }
 
-/**
- * The flat face: pressed, it eases to `FLAT_PRESSED_OPACITY` and gives a little (0.97), on the UI
- * thread; let go, it eases back. Under Reduce Motion it only dims.
- */
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 function FlatPress({ children, style, tone = "plain", face, radius = R.md, haptic = "none", disabled, onPressIn, onPressOut, flat: _flat, size: _size, under: _under, underMotion: _underMotion, ...rest }: RaisedProps) {
   const roles = raisedRoles(tone);
   const reduced = useReducedMotion();
   const down = useSharedValue(0);
-  // The animated opacity wins over a plain one, so disabled's 0.4 is part of it.
   const off = !!disabled;
   const motion = useAnimatedStyle(() => ({
     opacity: off ? 0.4 : 1 - (1 - FLAT_PRESSED_OPACITY) * down.value,
@@ -113,11 +87,9 @@ const Extruded = memo(function Extruded({ children, style, size = "control", ton
   );
 });
 
-/** The text colour that goes on a tone's face. */
 export function raisedText(tone: RaisedTone): ColorValue { return colour(raisedRoles(tone).text); }
 
 const styles = StyleSheet.create({
   under: { position: "absolute" },
-  // DESIGN.md rule 6: disabled keeps its place, drawn at 0.4, never moves.
   disabled: { opacity: 0.4 },
 });

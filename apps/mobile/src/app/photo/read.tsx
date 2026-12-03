@@ -20,23 +20,8 @@ import { t } from "@/i18n";
 import type { AmountPick } from "@/app/pick/amount";
 import type { PhotoSplit } from "@/app/photo/view";
 
-/** What a person changed about one item: anything left out is still what the receipt and the model said. */
 type ItemEdit = { price?: number; category_id?: string | null; tag_ids?: string[]; note?: string | null };
 
-/**
- * What a photo says, in a native form sheet over the photo (`photo/view` opens it). Three heights —
- * the shop, half the screen, nearly all of it — and the photo above stays zoomable at the first two.
- *
- * For a receipt the flow is: it is read (a spinner, nothing to do meanwhile), its items come up
- * already sorted into categories by the on-device model, any of them can be tapped to change its
- * price, category, tags or note — on the keypad sheet a split part is edited on — and Continue
- * hands it all to the entry sheet, which fills itself in and saves: one entry per category
- * (DATA.md rule 11). The day the receipt is for can be changed here too: the reader can misread it,
- * and a receipt photographed late is still the day's shopping.
- *
- * The whole sheet is one ScrollView with the shop pinned on top. A form sheet hoists any scroll view
- * it finds to the top of itself, so a list under a header was drawn over the header.
- */
 export default function PhotoRead() {
   const p = useLocalSearchParams<{ uri: string; split?: string; total?: string; currency?: string; category?: string; date?: string; account?: string }>();
   const uri = useShownPhoto(p.uri);
@@ -46,25 +31,20 @@ export default function PhotoRead() {
 
   const parse = reading.parse && reading.parse.total > 0 ? reading.parse : null;
   const items = useMemo(() => reading.parse?.items ?? [], [reading.parse]);
-  // A receipt read with items opens on them; a photo of anything else shows its text.
   const [tabChoice, setTab] = useState<"text" | "items" | null>(null);
   const tab = tabChoice ?? (items.length ? "items" : "text");
   const busy = reading.status === "reading" || reading.status === "text" || reading.status === "items";
 
-  // ---- Categories ---------------------------------------------------------------------------------
   const cats = useQuery((d) => listRows(d, "categories", "deleted=0"), []);
   const byId = useMemo(() => new Map(cats.map((c) => [c.id, c])), [cats]);
-  // Only what a transaction may be filed under: no folders, nothing archived (DATA.md rules 5, 14).
   const pickable = useMemo(() => {
     const folders = folderIds(cats), archived = archivedCategoryIds(cats);
     return new Set(cats.filter((c) => c.kind === "expense" && !folders.has(c.id) && !archived.has(c.id)).map((c) => c.id));
   }, [cats]);
   const tagRows = useQuery((d) => new Map(listRows(d, "tags", "deleted=0").map((x) => [x.id, x])), []);
 
-  // ---- What was changed ---------------------------------------------------------------------------
   const [edits, setEdits] = useState<Map<number, ItemEdit>>(new Map());
   const [day, setDay] = useState<string | null>(null);
-  // A new photo (Replace, on the photo) is read from the start: what was changed belonged to the old one.
   const [readFor, setReadFor] = useState(uri);
   if (readFor !== uri) { setReadFor(uri); setEdits(new Map()); setDay(null); setTab(null); }
   const edit = (indices: number[], change: ItemEdit) => setEdits((cur) => {
@@ -81,8 +61,6 @@ export default function PhotoRead() {
     return id && pickable.has(id) ? id : null;
   }), [items, edits, reading.cats, pickable]);
 
-  // The items under the category each is in, in the order the categories first appear on the
-  // receipt; what has no category comes last. One lot without a category has no header.
   const groups = useMemo(() => {
     const by = new Map<string | null, number[]>();
     items.forEach((_, i) => { const k = assigned[i] ?? null; by.set(k, [...(by.get(k) ?? []), i]); });
@@ -102,13 +80,8 @@ export default function PhotoRead() {
   const itemCurrency = parse?.currency ?? p.currency ?? "EUR";
   const money = (major: number) => formatMinor(toMinor(major, itemCurrency), itemCurrency);
 
-  // ---- Paid from -----------------------------------------------------------------------------------
-  // A receipt in another currency asks which account paid it: the one last used for that currency,
-  // else one held in it (core payAccount.ts — read off the expenses, nothing stored), changeable here,
-  // with what it comes to in that account's currency. Continue hands the choice to the entry sheet.
   const accounts = useQuery((d) => listRows(d, "accounts", "deleted=0 AND archived=0", [], "sort"), []);
   const [payWith, setPayWith] = useState<string | null>(null);
-  // In the entry's own currency the account it was opened on stays; only a foreign receipt is looked up.
   const suggestedPay = useMemo(() => (parse && itemCurrency !== p.currency ? payAccountFor(db, itemCurrency, p.account ?? null) : p.account ?? null), [parse, itemCurrency, p.currency, p.account]);
   const payId = payWith ?? suggestedPay;
   const payAccount = accounts.find((a) => a.id === payId) ?? null;
@@ -128,7 +101,6 @@ export default function PhotoRead() {
   usePickResult<string>(payKey, (v: string) => setPayWith(v));
   const openPay = () => router.push({ pathname: "/pick/account", params: { key: payKey, ...(payId ? { selected: payId } : {}) } });
 
-  // One item, on the keypad sheet a split part is edited on: price, category, tags, note.
   const editing = useRef<number[]>([]);
   const [itemKey] = useState(() => newPickKey("receiptitem"));
   usePickResult<AmountPick>(itemKey, (v: AmountPick) => {
@@ -143,7 +115,6 @@ export default function PhotoRead() {
       category: assigned[i] ?? "", tags: (edits.get(i)?.tag_ids ?? []).join(","), note: edits.get(i)?.note ?? "",
     } });
   };
-  // A whole group moves to another category in one go.
   const [groupKey] = useState(() => newPickKey("receiptgroup"));
   usePickResult<string | null>(groupKey, (v: string | null) => { if (!v?.startsWith("debt:")) edit(editing.current, { category_id: v }); });
   const openGroup = (cat: string | null, indices: number[]) => {
@@ -151,16 +122,12 @@ export default function PhotoRead() {
     router.push({ pathname: "/pick/category", params: { key: groupKey, kind: "expense", selected: cat ?? "" } });
   };
 
-  // ---- The day ------------------------------------------------------------------------------------
   const readDay = parse?.date && /^\d{4}-\d{2}-\d{2}$/.test(parse.date) ? parse.date : null;
   const shownDay = day ?? readDay ?? p.date ?? todayLocal();
   const [dayKey] = useState(() => newPickKey("receiptday"));
   usePickResult<string>(dayKey, (v: string) => setDay(v));
   const openDay = () => router.push({ pathname: "/pick/date", params: { key: dayKey, selected: shownDay } });
 
-  // ---- Continue -----------------------------------------------------------------------------------
-  // What is being divided: the entry's amount, or — on an entry not filled in yet — the receipt's own
-  // total when it is in the entry's currency (the entry sheet fills the same amount in).
   const entryTotal = Number(p.total) > 0 ? Number(p.total)
     : parse && p.currency && (!parse.currency || parse.currency === p.currency) ? toMinor(parse.total, p.currency) : 0;
   const canContinue = !!p.split && !!parse;
@@ -168,8 +135,6 @@ export default function PhotoRead() {
     if (!p.split || !parse) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const sorted = items.map((_, i) => ({ price: price(i), category_id: assigned[i] ?? null }));
-    // How the items become a split is core's (receiptEntry.ts): against the entry's total, or a
-    // nominal one the entry sheet scales once a converted amount is in.
     const plan = receiptPlan(sorted, parse.total, entryTotal, p.category || null);
     const inGroup = (cat: string | null) => items.map((_, i) => i).filter((i) => plan.rowOf[i] === cat);
     const noteOf = (cat: string | null) => itemsNote(inGroup(cat).map((i) => {
@@ -184,7 +149,6 @@ export default function PhotoRead() {
     } satisfies PhotoSplit);
   };
 
-  // ---- Text ---------------------------------------------------------------------------------------
   const [copied, setCopied] = useState(false);
   const copyAll = () => {
     if (!copyToClipboard(reading.lines.join("\n"))) return;
@@ -196,7 +160,6 @@ export default function PhotoRead() {
   const nothing = reading.status === "failed" || (reading.status === "done" && !reading.lines.length);
   return (
     <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, S.lg) + S.lg }} stickyHeaderIndices={[0]}>
-      {/* Pinned: whose receipt it is, the day, the total, and the one thing to do with it. */}
       <View style={styles.head}>
         {parse ? (
           <View style={styles.shop}>
@@ -262,7 +225,6 @@ export default function PhotoRead() {
           {groups.map((g) => (
             <View key={g.cat ?? "none"}>
               {g.header ? (
-                // Tapping a group's name moves all of it to another category.
                 <Tap onPress={() => openGroup(g.cat, g.indices)} style={styles.group} accessibilityRole="button" accessibilityLabel={`${g.header}, ${money(g.sum)} ${itemCurrency}`}>
                   <View style={[styles.dot, { backgroundColor: g.color }]} />
                   <Text style={styles.groupText}>{g.header}</Text>
@@ -291,20 +253,12 @@ export default function PhotoRead() {
   );
 }
 
-// A price at the end of a line, as a till prints it: "12.46A", "3,00 B", "-1.50".
 const PRICED = /^(.*\S)\s+(-?\d[\d ]*[.,]\d{2}\s?\p{L}?)$/u;
 const RULE = /^[-=_*.·•~\s]{4,}$/;
 const SUM = /^(suma(?!\s+ptu)|razem|do zap[lł]aty|total|итого|сума|разом)\b/i;
 const HEADING = /^(paragon\s+(nie)?fiskalny|e-?paragon)\b/i;
 
-/**
- * The text as the receipt prints it: the shop's header centred, each priced line with its price at
- * the right edge, the fiscal heading and the sum set apart by rules. Laid out from the lines alone,
- * so it works for any till and any language; a photo that is not a receipt has no priced lines and
- * reads as plain left-aligned text.
- */
 function ReceiptText({ lines }: { lines: string[] }) {
-  // The shop's header: everything above the fiscal heading, or above the first priced line without one.
   const heading = lines.findIndex((l) => HEADING.test(l.trim()));
   const headEnd = heading >= 0 ? heading : lines.findIndex((l) => PRICED.test(l.trim()));
   return (
@@ -337,12 +291,9 @@ function ReceiptText({ lines }: { lines: string[] }) {
 const styles = themed(() => StyleSheet.create({
   sheet: { flex: 1, backgroundColor: C.bgGrouped },
   head: { backgroundColor: C.bgGrouped, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.md, gap: S.lg },
-  // Explicit room below the day pill: the head's `gap` alone left "4 позиції" touching "Сьогодні".
   shop: { flexDirection: "row", alignItems: "flex-start", gap: S.md, paddingBottom: S.md },
   shopName: { fontFamily: Fonts.rounded, color: C.label, fontSize: 20, fontWeight: "700" },
   shopText: { flex: 1, gap: S.sm },
-  // No flexWrap: Yoga under-measures a wrapping row whose children have a minHeight, so the day pill
-  // was drawn taller than its row and ran into the tabs below. Long text wraps inside its own slot.
   meta: { flexDirection: "row", alignItems: "center", gap: S.md },
   day: { flexDirection: "row", alignItems: "center", gap: S.xs + 2, paddingHorizontal: S.md, paddingVertical: S.xs + 2, minHeight: 32, flexShrink: 1, borderRadius: R.pill, backgroundColor: C.fill },
   dayText: { ...Type.callout, fontWeight: "600", color: C.tint, flexShrink: 1 },

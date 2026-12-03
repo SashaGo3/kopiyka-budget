@@ -3,7 +3,6 @@ import { convertWaitingCharges, createAccount, createTransaction, getRow, withou
 import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
 
-// Frankfurter knows no UAH (404), NBP gives złoty per unit.
 const fakeFetch = (async (url: string) => {
   const u = String(url);
   if (u.includes("frankfurter")) return new Response(JSON.stringify({ message: "not found" }), { status: 404 });
@@ -19,7 +18,7 @@ test("a hryvnia charge logged at 0 becomes an expense in złoty at the day's NBP
     entered_amount_minor: -227261, entered_currency: "UAH", bank_note: "GERC*passport_APGP, KYIV · 2 272,61 UAH — немає курсу, вкажи суму" } as never);
   expect(await convertWaitingCharges(db, "2026-11-21", fakeFetch)).toBe(1);
   const row = getRow(db, "transactions", tx.id)!;
-  expect(row.amount_minor).toBe(-20522); // 2272.61 × 0.0903
+  expect(row.amount_minor).toBe(-20522);
   expect(row.exchange_rate).toBeCloseTo(0.0903);
   expect(row.bank_note).toBe("GERC*passport_APGP, KYIV · 2 272,61 UAH");
   expect(await convertWaitingCharges(db, "2026-11-21", fakeFetch)).toBe(0);

@@ -13,16 +13,13 @@ import { iconFromPhotos } from "@/lib/iconImage";
 import { t } from "@/i18n";
 
 const COLS = 7;
-/** How long typing has to pause before a typed site is asked. */
 const ONLINE_DELAY_MS = 450;
 
-/** Anything an emoji keyboard types: a pictograph, or a flag's regional letters. */
 const EMOJI = (() => {
   try { return new RegExp("[\\p{Extended_Pictographic}\\p{Regional_Indicator}]", "u"); }
   catch { return /[☀-➿]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/; }
 })();
 
-/** A website's own icon, already fetched and shrunk. */
 type Web = { domain: string; uri: string };
 type Cell = { kind: "logo"; logo: Logo } | { kind: "sf"; name: string } | { kind: "web"; web: Web } | { kind: "photo" };
 type Line = { kind: "head"; title: string; busy?: boolean } | { kind: "row"; cells: Cell[] };
@@ -36,18 +33,6 @@ function rows(cells: Cell[]): Line[] {
 const cellKey = (c: Cell) => c.kind === "logo" ? `logo:${c.logo.slug}` : c.kind === "sf" ? `sf:${c.name}` : c.kind === "photo" ? "photo"
   : `site:${c.web.domain}`;
 
-/**
- * What a recurring payment is drawn with (`recurring_rules.icon`, core's logos.ts), as one grid of
- * icons to tap: pictures (a crop from Photos, a website's own icon), the built-in brand marks, then
- * the category symbols. Resolves the stored form — `logo:<slug>`, `img:<data URI>`,
- * `emoji:<text>`, `sf:<name>`, `category` — or "" for Automatic, which is NULL.
- *
- * The search field filters the marks and symbols on the phone; a web address typed into it is asked
- * for its own icon once typing pauses. With nothing typed, a site written in the payment's names
- * (E-BOK.VANTAGERENT.PL) is asked instead. Nothing else leaves the phone, and the foot of the list
- * says so (lib/siteIcon.ts). App Store icons are deliberately not offered: Apple's Search API terms
- * allow its artwork only to promote the app, beside a store badge.
- */
 export default function PickPaymentIcon() {
   const { key, selected, payee, match } = useLocalSearchParams<{ key: string; selected?: string; payee?: string; match?: string }>();
   const [q, setQ] = useState("");
@@ -56,7 +41,6 @@ export default function PickPaymentIcon() {
   const ql = q.trim();
   const choose = (value: string) => { resolvePick(key, value); router.back(); };
 
-  // Website icons: the site typed, or with nothing typed the sites the payment's names spell out.
   const [web, setWeb] = useState<{ items: Web[]; busy: boolean }>({ items: [], busy: false });
   const [taking, setTaking] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -69,7 +53,6 @@ export default function PickPaymentIcon() {
     const timer = setTimeout(async () => {
       const sites = await Promise.all(domains.map((domain) => siteIcon(domain).then((uri) => (uri ? { domain, uri } : null)).catch(() => null)));
       if (!alive) return;
-      // Two spellings of one site (vantagerent.pl, e-bok.vantagerent.pl) often answer with one icon.
       const items = sites.filter((s): s is Web => !!s).filter((s, i, all) => all.findIndex((o) => o.uri === s.uri) === i);
       setWeb({ items, busy: false });
     }, ql ? ONLINE_DELAY_MS : 0);
@@ -101,7 +84,6 @@ export default function PickPaymentIcon() {
 
   const onEmoji = (text: string) => {
     setEmoji(text);
-    // The emoji keyboard types a whole emoji at once, so the first one is the answer.
     const chars = Array.from(text.trim());
     if (chars.some((c) => EMOJI.test(c))) choose(`emoji:${chars.slice(0, 8).join("")}`);
   };

@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-/**
- * The languages the screenshot pipeline shoots, and what each is called where.
- *
- *   node scripts/screenshots/langs.mjs [all|<code>[,<code>…]]
- *
- * prints one line per language: `<code> <App Store code> <locale>`, e.g. `uk uk uk-UA` — which the
- * shell scripts read with `while read -r code store locale`. Exits 1 on a code the app does not have.
- *
- * The list is apps/mobile/locales/languages.json (written by `bun run i18n`); the App Store code
- * and the locale come from packages/i18n/i18n.config.ts, read as text so this needs neither Bun nor
- * a TypeScript loader — frame.mjs imports `languages()` from here and stays dependency-free.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +8,6 @@ const MOBILE = path.resolve(HERE, "../..");
 const CONFIG = path.resolve(MOBILE, "../../packages/i18n/i18n.config.ts");
 const LIST = path.join(MOBILE, "locales", "languages.json");
 
-/** Every language the app has, in the order `bun run i18n` lists them: { code, store, locale }. */
 export function allLanguages() {
   const codes = JSON.parse(fs.readFileSync(LIST, "utf8"));
   const config = fs.readFileSync(CONFIG, "utf8");
@@ -31,7 +18,6 @@ export function allLanguages() {
   });
 }
 
-/** `all` (or nothing) → every language; otherwise the comma-separated codes, in the order given. */
 export function languages(spec = "all") {
   const all = allLanguages();
   if (!spec || spec === "all" || spec === true) return all;

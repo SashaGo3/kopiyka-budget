@@ -21,69 +21,29 @@ import { t } from "@/i18n";
 import { reduceMotion } from "@/lib/motion";
 import { catName } from "@/lib/names";
 
-/** A part as the editor holds it: the payload plus a key React and the pickers can address it by. */
 type Row = SplitPart & { key: string };
 
-/**
- * A friend in the split. Their share is an equal part of whatever nobody claimed, plus their own
- * items — unless an amount was typed for them (`fixed`), which is then the whole of it.
- */
 type Friend = { key: string; person_id: string; items: ShareItem[]; fixed: number | null };
 
 export interface SplitResult {
-  /** `note`: the entry's note as left here, when it was handed in (it can be edited on this screen). */
   main: { category_id: string | null; tag_ids: string[]; note?: string };
-  /** Own parts first, then one per friend (with `person_id`): what the entry sheet writes. */
   parts: SplitPart[];
-  /** A line for the entry's note saying who owes what: always written when friends are in. */
   noteLine?: string | null;
-  /** The new total when a tip was added: what the entry is for now, tip included. */
   total?: number;
-  /** "Later": nothing is split; the entry is saved marked to be split later (the To split queue). */
   later?: boolean;
-  /** With "Later": what was worked out, kept on the entry until it is split (`split_draft`). */
   draft?: SplitDraft | null;
-  /**
-   * A friend paid the whole bill: nothing left your account, and your part is owed to them. The
-   * entry becomes your part (`mine`, with what you had), and a row of theirs says they paid it.
-   */
   paidBy?: string;
   mine?: number;
   mineItems?: ShareItem[];
 }
 
-/**
- * Splitting one entry into several, for the shop that sold you dinner and a lamp.
- *
- * The entry itself is the first row and is not editable here except for its category and tags: its
- * amount is whatever the other rows leave, so the total on the keypad stays the receipt total and
- * every part carved off makes the first row smaller (`splitAmounts`). Nothing is written from this
- * screen — it hands the parts back to the entry sheet, which saves the entry and creates them all
- * there and then, each with the same date, note, place, photo and account, and opens the list on
- * them. Cancelling leaves the entry as it was.
- *
- * Friends join the same card ("Split with friends"): each owes an equal share of what nobody
- * claimed, plus what was only theirs ("What they had"), or exactly what was typed for them. Their
- * rows are written as their shares (core/people.ts, DATA.md rule 23) — not your spending.
- *
- * With a receipt photographed, it fills the top of the screen, zoomable, and the calculator opens
- * without dimming it (`pick/split-amount`), so a line can be read and typed side by side. While a
- * picker is open over this screen its rows take no taps — the answer coming back is for the row
- * that opened it.
- *
- * One card, one row per part, the amounts in a column of their own down the right so they can be
- * read against each other. A part's row opens its calculator, which carries Category and Tags too;
- * the entry's own row has no amount to type, so it opens the two pickers directly.
- */
 export default function SplitEditor() {
   const insets = useSafeAreaInsets();
   const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string }>();
-  // What "Later" kept the last time this was opened: the friends, who paid, whose each line was.
   const [draft] = useState(() => splitDraft(p.draft));
   const focused = useIsFocused();
   const { height } = useWindowDimensions();
   const [receipt, setReceipt] = useState(!!p.photo);
-  // Hiding the receipt folds it away rather than snapping it out, so the rows below glide up.
   const receiptH = Math.round(height * 0.38);
   const receiptShown = useSharedValue(p.photo ? 1 : 0);
   useEffect(() => {
@@ -91,8 +51,6 @@ export default function SplitEditor() {
   }, [receipt, receiptShown]);
   const receiptStyle = useAnimatedStyle(() => ({ height: receiptShown.value * receiptH, opacity: receiptShown.value }));
   const currency = p.currency ?? "EUR";
-  // A tip goes on top of what was typed on the entry and is shared like everything else: the equal
-  // shares grow with it, a typed share stays what was typed, and the entry's amount becomes the sum.
   const [tip, setTip] = useState(0);
   const total = Math.abs(Number(p.total) || 0) + tip;
   const kindIsIncome = p.kind === "income";
@@ -110,8 +68,6 @@ export default function SplitEditor() {
         .map((x) => ({ key: newPickKey("friend"), person_id: x.person_id!, items: x.items ?? [], fixed: x.amount_minor }));
     } catch { return []; }
   });
-  // The receipt's lines, each yours, a friend's or everyone's; read from the photo the first time,
-  // from the draft after that. Everyone's is where every line starts.
   const [bill, setBill] = useState<BillItem[]>(() => draft?.bill ?? []);
   const [payer, setPayer] = useState<string | null>(() => draft?.payer ?? null);
   const reading = usePhotoReading(draft?.bill.length ? null : p.photo);
@@ -123,13 +79,9 @@ export default function SplitEditor() {
     setBill(billFromReceipt(r.items, r.total, total).map((it, i) => ({ ...it, key: `b${i}`, holder: ALL })));
   }, [reading.parse]); // eslint-disable-line react-hooks/exhaustive-deps
   const moveItem = useCallback((key: string, to: Holder) => setBill((list) => list.map((b) => (b.key === key ? { ...b, holder: to } : b))), []);
-  // Closing with parts added or changed asks first (lib/discard.ts); keeping the split does not.
   const exit = useDiscardGuard(useDirty([tip, main, rows.map(({ key: _k, ...part }) => part), friends.map(({ key: _k, ...f }) => f), bill.map((b) => b.holder), payer]));
 
-  // One handler per field rather than per row: rows come and go, and a hook cannot.
   const keys = useMemo(() => ({ cat: newPickKey("scat"), tags: newPickKey("stags"), amt: newPickKey("samt"), people: newPickKey("speople"), famt: newPickKey("sfamt"), items: newPickKey("sitems"), tip: newPickKey("stip"), note: newPickKey("snote") }), []);
-  // The total itself can be changed — a tip on top, or a receipt read a few cents out. What is
-  // stored is the difference from the entry's amount, and the parts are measured against the new one.
   usePickResult<number>(keys.tip, useCallback((v: number) => setTip(Math.abs(v) - Math.abs(Number(p.total) || 0)), [p.total]));
   const editingFriend = useRef<string | null>(null);
   const patchFriend = useCallback((change: (f: Friend) => Friend) => {
@@ -138,8 +90,6 @@ export default function SplitEditor() {
   }, []);
   usePickResult<number>(keys.famt, useCallback((v: number) => patchFriend((f) => ({ ...f, fixed: Math.abs(v) })), [patchFriend]));
   usePickResult<ShareItem[]>(keys.items, useCallback((v: ShareItem[]) => patchFriend((f) => ({ ...f, items: v })), [patchFriend]));
-  // Picking again keeps who was already in (with their items and typed amounts) and adds the rest.
-  // A friend taken out hands their lines back to everyone, and stops being the one who paid.
   const setPeople = useCallback((ids: string[]) => {
     setFriends((list) => [
       ...list.filter((f) => ids.includes(f.person_id)),
@@ -149,7 +99,7 @@ export default function SplitEditor() {
     setPayer((x) => (x && ids.includes(x) ? x : null));
   }, []);
   usePickResult<string[]>(keys.people, setPeople);
-  const editing = useRef<string | null>(null);   // the row being edited, or null for the entry itself
+  const editing = useRef<string | null>(null);
   const patch = useCallback((change: (r: SplitPart) => SplitPart) => {
     const key = editing.current;
     if (key === null) {
@@ -168,24 +118,19 @@ export default function SplitEditor() {
   };
   usePickResult<string | null>(keys.cat, useCallback((v) => patch((r) => ({ ...r, category_id: v })), [patch]));
   usePickResult<string[]>(keys.tags, useCallback((v) => patch((r) => ({ ...r, tag_ids: v })), [patch]));
-  // Each part may say what it was ("the lamp"); one left without a note shares the entry's.
   usePickResult<string>(keys.note, useCallback((v: string) => patch((r) => ({ ...r, note: v })), [patch]));
   const openNote = (key: string | null, value: string | null | undefined) => {
     editing.current = key;
     router.push({ pathname: "/pick/text", params: { key: keys.note, title: t("transaction.split.note"), value: value ?? "", multiline: "1" } });
   };
-  // The keypad a part opens carries the Category and Tags keys itself, so one screen answers how
-  // much and what of; the rows on the card stay tappable for changing either afterwards.
   usePickResult<AmountPick>(keys.amt, useCallback((v: AmountPick) =>
     patch((r) => ({ ...r, amount_minor: Math.abs(v.minor), category_id: v.category_id, tag_ids: v.tag_ids, note: v.note ?? null })), [patch]));
 
   const catNames = useQuery((d) => new Map(listRows(d, "categories", "deleted=0").map((c) => [c.id, c])), []);
   const tagRows = useQuery((d) => new Map(listRows(d, "tags", "deleted=0").map((x) => [x.id, x])), []);
   const people = useQuery((d) => new Map(listPeople(d, { archived: true }).map((x) => [x.id, x])), []);
-  // A trip or an event with people on it: the friends are probably the same ones.
   const eventPeople = useQuery((d) => budgetPeople(activeTrip(d)?.people).filter((id) => people.has(id)), [people]);
 
-  // The receipt's lines only count once friends are in: sorting lines is what splitting with them is.
   const lines = friends.length ? bill : [];
   const shares = shareBill(total, lines, friends, rows.reduce((a, r) => a + r.amount_minor, 0));
   const owed = shares?.friends ?? null;
@@ -207,18 +152,14 @@ export default function SplitEditor() {
       : t("people.split.noteLine", { list })
     : null;
   const draftNow: SplitDraft = { friends: friends.map(({ key: _k, ...f }) => f), bill, payer };
-  // The entry sheet saves and leaves from here, taking this screen with it. When a friend paid, the
-  // entry is only your part, and nothing of anyone else's is written: what they owe each other is theirs.
   const done = () => exit(() => resolvePick(p.key, payer && shares
     ? { main, parts: [], noteLine, paidBy: payer, mine: shares.me, mineItems: itemsOf(lines, ME), ...(tip ? { total } : {}) } satisfies SplitResult
     : { main, parts: allParts, noteLine, ...(tip ? { total } : {}) } satisfies SplitResult));
-  // The whole bill as text, for the share sheet: who owes what, and what for.
   const shareBillText = () => {
     if (!shares) return;
     const mine = itemsOf(lines, ME);
     const text = billText({
       title: t("people.bill.shareTitle"), total: money2(total), paidBy: payer ? t("people.bill.paidBy", { name: personName(payer) }) : null,
-      // Everyone on an equal share gets the line saying so; a typed amount is the whole of it.
       lines: [
         { name: t("people.split.youName"), amount: money2(shares.me), items: mine.map((it) => `${it.name} ${money2(it.amount_minor)}`), equal: true },
         ...friends.map((f, i) => ({ name: personName(f.person_id), amount: money2(owed?.[i] ?? 0), items: friendItems(f).map((it) => `${it.name} ${money2(it.amount_minor)}`), equal: f.fixed === null })),
@@ -228,17 +169,11 @@ export default function SplitEditor() {
   };
   const openTip = () => router.push({ pathname: "/pick/split-amount", params: { key: keys.tip, title: t("transaction.split.total"), currency, value: String(total) } });
   const openPeople = () => router.push({ pathname: "/pick/people", params: { key: keys.people, selected: friends.map((f) => f.person_id).join(",") } });
-  // Typing one friend's amount takes them out of the equal share and leaves everyone else on it: the
-  // rest is divided again between you and the others (friendAmounts), so nobody else needs editing.
-  // The keypad is told what there is to divide and between how many, and says what the others come
-  // to while the number is typed.
   const openFriendAmount = (f: Friend, amount: number) => {
     editingFriend.current = f.key;
     const others = friends.filter((x) => x.key !== f.key);
     const pool = total - rows.reduce((a, r) => a + r.amount_minor, 0) - itemsOf(lines, ME).reduce((a, it) => a + it.amount_minor, 0)
       - others.reduce((a, x) => a + (x.fixed ?? friendItems(x).reduce((b, it) => b + it.amount_minor, 0)), 0);
-    // The most it can be is the whole pool less a minor unit for each share still divided equally
-    // (yours included): those shrink to make room, but none of them may reach zero.
     const ways = 1 + others.filter((x) => x.fixed === null).length;
     router.push({ pathname: "/pick/split-amount", params: {
       key: keys.famt, title: t("people.split.howMuch", { name: personName(f.person_id) }), currency, value: String(amount),
@@ -251,10 +186,6 @@ export default function SplitEditor() {
     router.push({ pathname: "/pick/items", params: { key: keys.items, name: personName(f.person_id), currency, items: JSON.stringify(f.items) } });
   };
 
-  // A part can only ever be worth what the entry still has: the rest of it, plus whatever this part
-  // is already holding, since editing it hands that back first. The ceiling is a minor unit under
-  // that, because the entry has to keep something to still be an entry — but what is printed is the
-  // round figure it is a unit under, not the ceiling itself.
   const openAmount = (row: Row) => {
     editing.current = row.key;
     const available = Math.max(rest + row.amount_minor, 0);
@@ -264,8 +195,6 @@ export default function SplitEditor() {
       kind: kindIsIncome ? "income" : "expense", category: row.category_id ?? "", tags: row.tag_ids.join(","), note: row.note ?? "",
     } });
   };
-  // A new part opens on its amount: that is the question being asked, and a row sitting at zero is
-  // the one thing that stops the split being saved.
   const add = () => {
     const row: Row = { key: newPickKey("part"), amount_minor: 0, category_id: null, tag_ids: [] };
     setRows((list) => [...list, row]);
@@ -314,7 +243,6 @@ export default function SplitEditor() {
         </Tap>
       ) : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" pointerEvents={focused ? "auto" : "none"}>
-        {/* What is being divided: the receipt's total, which every row below adds up to. */}
         <View>
           <Tap onPress={p.tips ? openTip : undefined} disabled={!p.tips} style={styles.total} accessibilityRole={p.tips ? "button" : undefined}
             accessibilityLabel={`${t("transaction.split.total")}: ${formatMinor(total, currency)} ${currency}`} accessibilityHint={p.tips ? t("transaction.split.changeTotal") : undefined}>
@@ -329,8 +257,6 @@ export default function SplitEditor() {
           ) : null}
         </View>
 
-        {/* Who paid the bill. You, as a rule; when a friend did, your part is what you owe them, and
-            the others' parts are shown only so the whole bill can be sent round. */}
         {friends.length ? (
           <View>
             <View style={styles.header} accessibilityRole="header"><Text style={styles.headerText}>{t("people.split.whoPaid")}</Text></View>
@@ -341,8 +267,6 @@ export default function SplitEditor() {
           </View>
         ) : null}
 
-        {/* The receipt's lines nobody has taken: shared equally. Each is dragged (or tapped) onto
-            whoever had it, below. */}
         {lines.length ? (
           <Zone holder={ALL} label={t("people.bill.shared")}>
             <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{t("people.bill.shared")}</Text></View>
@@ -353,7 +277,6 @@ export default function SplitEditor() {
           </Zone>
         ) : null}
 
-        {/* The explanation is for the empty screen; once there is something on it, the rows say it. */}
         {!rows.length && !friends.length ? <Text style={styles.intro}>{t("transaction.split.intro")}</Text> : null}
 
         <Zone holder={ME} label={t("people.split.youName")}>
@@ -406,7 +329,6 @@ export default function SplitEditor() {
               );
             })}
 
-            {/* Split with friends, the bill is the friends' and yours: no parts of your own on top. */}
             {friends.length ? null : (
               <Pressable onPress={add} style={({ pressed }) => [styles.add, styles.divider, pressed && { backgroundColor: C.fill }]} accessibilityRole="button" accessibilityLabel={t("transaction.split.addPart")}>
                 <SymbolView name="plus.circle.fill" size={20} tintColor={C.tint} />
@@ -416,10 +338,6 @@ export default function SplitEditor() {
           </View>
         </Zone>
 
-        {/* Two ways to split, and the first step picks one: parts of your own spending, or the bill
-            shared with friends. Once a part of your own is added the split is about your spending,
-            so the friends button goes, and once a friend is in, Add a part goes; it is its own
-            button so the two are not read as one list. */}
         {!friends.length && !rows.length ? (
           <Pressable onPress={openPeople} style={({ pressed }) => [styles.friendsButton, pressed && { backgroundColor: C.fill }]} accessibilityRole="button" accessibilityLabel={t("people.split.withFriends")}>
             <SymbolView name="person.2.fill" size={18} tintColor={C.tint} />
@@ -433,8 +351,6 @@ export default function SplitEditor() {
           </Tap>
         ) : null}
 
-        {/* Friends: a name and what they owe. What they had sits under the name only once there is
-            some; the list button adds it. Adding or removing friends is the picker's job (Edit). */}
         {friends.length ? (
           <View>
             <View style={styles.header}>
@@ -471,8 +387,6 @@ export default function SplitEditor() {
                         </Tap>
                       ) : null}
                     </View>
-                    {/* What they had: a basket, filled once there is something in it. A bare list glyph
-                        read as a menu or a drag handle. */}
                     <Tap onPress={() => openItems(f)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("people.split.addItems")}
                       style={[styles.remove, styles.items, f.items.length ? styles.itemsOn : null]}>
                       <SymbolView name={f.items.length ? "basket.fill" : "basket"} size={19} tintColor={f.items.length ? C.onTint : C.tint} />
@@ -502,7 +416,6 @@ export default function SplitEditor() {
   );
 }
 
-/** A place a receipt line can be dropped (components/BillDrag.tsx); it lights up while one is held over it. */
 function Zone({ holder, label, children }: { holder: Holder; label: string; children: ReactNode }) {
   const { attach, active } = useDropZone(holder, label);
   return <View ref={attach} collapsable={false} style={active ? styles.zoneOn : null}>{children}</View>;
@@ -524,7 +437,6 @@ const styles = themed(() => StyleSheet.create({
   tags: { flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" },
   noteText: { fontSize: 15, color: C.secondary },
   tagHint: { fontSize: 15, color: C.tint },
-  // The amounts are one column: right-aligned, same width of figure, whatever sits beside them.
   right: { alignItems: "flex-end", flexShrink: 0 },
   amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"], textAlign: "right" },
   cur: { fontSize: 15, fontWeight: "500", color: C.secondary },
@@ -545,7 +457,6 @@ const styles = themed(() => StyleSheet.create({
   headerText: { ...Type.section, color: C.secondary },
   friendsButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 50, borderRadius: R.md, backgroundColor: C.card },
   headerLink: { fontSize: 17, color: C.tint },
-  // Flush with the screen's edges, the same inset both sides as the section headers below it.
   total: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: S.xs },
   tip: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-end", marginRight: S.xs, minHeight: 30 },
   tipText: { fontSize: 13, color: C.secondary, textAlign: "right", marginRight: S.xs },

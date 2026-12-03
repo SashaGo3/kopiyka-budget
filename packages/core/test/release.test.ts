@@ -6,7 +6,6 @@ const NOTES: Release[] = [R("1.2.0"), R("1.1.0"), R("1.0.1"), R("1.0.0")];
 
 describe("compareVersions", () => {
   test("numeric parts, not string order", () => {
-    // The whole reason this exists: "1.9" sorts after "1.10" as a string.
     expect(compareVersions("1.10.0", "1.9.0")).toBe(1);
     expect(compareVersions("1.0.2", "1.0.10")).toBe(-1);
   });
@@ -39,7 +38,6 @@ describe("which releases are news", () => {
   });
 
   test("notes written ahead of the build they describe stay hidden", () => {
-    // 1.2.0 is in the file; this build is 1.1.0 and must not leak it.
     expect(releasesSince(NOTES, { seen: "1.0.1", current: "1.1.0", fresh: false }).map((r) => r.version)).toEqual(["1.1.0"]);
   });
 

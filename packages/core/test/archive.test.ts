@@ -41,12 +41,9 @@ describe("archiving a category", () => {
 
     save(db, "categories", { ...old, archived: 1 } as Category);
     const after = payeeHistory(db, "ZABKA ZE212 K.5");
-    // No category and no match: the entry the Shortcut writes stays in the Pending queue, where the
-    // shop can be given whichever category replaced the retired one.
     expect(after.category_id).toBeNull();
     expect(after.match).toBeNull();
     expect(isTrustedFiling(after)).toBe(false);
-    // And it is not offered as one of the ways this shop has been filed either.
     expect(payeeOptions(db, "ZABKA ZE212 K.5")).toEqual([]);
   });
 
@@ -87,7 +84,6 @@ describe("archiving a tag", () => {
     save(db, "tags", { ...old, archived: 1 });
     expect(tagsForCategory(db, cat.id).map((t) => t.id)).toEqual([live.id]);
     expect(payeeHistory(db, "Bistro").tag_ids).toEqual([live.id]);
-    // The transaction itself keeps both: archiving retires a tag, it does not un-tag anything.
     expect(payeeHistory(db, "Bistro").category_id).toBe(cat.id);
   });
 });
@@ -102,10 +98,7 @@ describe("budgets kept out of the totals, and put in an order", () => {
     const overall = createBudget(db, { currency: "PLN", amount_minor: 500000, starts: "2026-09-01" });
     const window = { start: "2026-09-01", end: "2026-10-01", budgetAccount: null };
 
-    // The overall budget normally swallows the category one.
     expect(freeMoney(db, window)).toEqual([{ currency: "PLN", minor: 490000 }]);
-    // Switched out of the totals it is not counted — and not counted *as* the overall one either,
-    // so the category budget it used to suppress comes back rather than everything disappearing.
     save(db, "budgets", { ...getRow(db, "budgets", overall.id)!, in_planned: 0 });
     expect(freeMoney(db, window)).toEqual([{ currency: "PLN", minor: 90000 }]);
   });
@@ -116,7 +109,6 @@ describe("budgets kept out of the totals, and put in an order", () => {
     const b = createCategory(db, { name: "Fuel" });
     const first = createBudget(db, { currency: "PLN", amount_minor: 1000, starts: "2026-09-01", category_ids: JSON.stringify([a.id]) });
     const second = createBudget(db, { currency: "PLN", amount_minor: 2000, starts: "2026-09-01", category_ids: JSON.stringify([b.id]) });
-    // Every `sort` still 0: the order is whatever it always was, not scrambled.
     expect(activeBudgets(db, "2026-09-30", null).length).toBe(2);
     save(db, "budgets", { ...getRow(db, "budgets", second.id)!, sort: 0 });
     save(db, "budgets", { ...getRow(db, "budgets", first.id)!, sort: 1 });

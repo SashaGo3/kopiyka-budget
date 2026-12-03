@@ -12,22 +12,10 @@ import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 import { catName as shownName } from "@/lib/names";
 
-/**
- * What a multi-edit is about to do, before it does it.
- *
- * Twelve rows changing at once is the one edit in the app with no undo and no obvious trace — you
- * find out what it did by going and looking. So the change is spelled out first, row by row, with
- * what each one says now and what it would say after. Rows the change would not touch are left out
- * entirely rather than listed as unchanged: "12 selected, 9 will change" is the useful sentence.
- *
- * The list is built by `bulkAffected` and written by `applyBulk` — the same function twice, so the
- * preview cannot describe one edit while the save performs another.
- */
 export default function BulkPreview() {
   const p = useLocalSearchParams<{ key: string; ids: string; change: string }>();
   const ids = useMemo(() => p.ids.split(",").filter(Boolean), [p.ids]);
   const base = useMemo(() => JSON.parse(p.change) as BulkChange, [p.change]);
-  // Replace or append is asked here rather than before the preview, so the answer can be seen.
   const [mode, setMode] = useState<"replace" | "append">("replace");
   const change: BulkChange = base.kind === "note" ? { ...base, mode } : base;
 
@@ -40,7 +28,6 @@ export default function BulkPreview() {
   const catName = (id: string | null | undefined) => (id ? cats.get(id) ?? t("transaction.bulk.deletedCategory") : t("common.noCategory"));
   const tagList = (ids2: string[]) => ids2.map((x) => `#${tags.get(x) ?? "?"}`).join(" ");
   const tagLine = (ids2: string[]) => (ids2.length ? tagList(ids2) : t("transaction.bulk.noTags"));
-  /** What the row says now, and what it would say — of the one thing this change is about. */
   const sides = (row: Transaction, patch: Partial<Transaction>): { before: string; after: string } => {
     switch (change.kind) {
       case "category": return { before: catName(row.category_id), after: catName(patch.category_id) };

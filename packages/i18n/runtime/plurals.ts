@@ -1,16 +1,3 @@
-/**
- * Plural categories, one function per language, written out from the Unicode CLDR rules.
- *
- * Not `Intl.PluralRules`: Hermes does not implement it, and a translation that picks the wrong form
- * on the phone but the right one in a test is worse than no translation. So the rules live here,
- * shared by the app, the compiler and the scripts, and the "plural rules" tests in `test/i18n.test.ts`
- * hold each one against Bun's own `Intl.PluralRules` for every integer up to 1000 and a spread of
- * fractions — adding a language without a correct function fails the build, not a user's sentence.
- *
- * CLDR operands: `i` is the integer part, `v` the number of visible fraction digits, `f` those digits
- * as an integer. `1.50` and `1.5` are different numbers to the rules (v = 2 vs 1), so a caller that
- * formats with fixed decimals should pass the string it actually shows.
- */
 export type PluralCategory = "zero" | "one" | "two" | "few" | "many" | "other";
 
 interface Operands { n: number; i: number; v: number; f: number }
@@ -44,7 +31,6 @@ const RULES: Record<string, Rule> = {
   ky: ({ n }) => (n === 1 ? "one" : "other"),
 };
 
-/** The categories a language uses, in CLDR order — what the checker requires every plural to cover. */
 export const CATEGORIES: Record<string, PluralCategory[]> = {
   en: ["one", "other"],
   uk: ["one", "few", "many", "other"],
@@ -56,7 +42,6 @@ export const CATEGORIES: Record<string, PluralCategory[]> = {
 
 export function hasPluralRule(lang: string): boolean { return lang in RULES; }
 
-/** The category `value` falls in for `lang`. A language with no rule here answers "other". */
 export function pluralCategory(lang: string, value: number | string): PluralCategory {
   const rule = RULES[lang];
   return rule ? rule(operands(value)) : "other";

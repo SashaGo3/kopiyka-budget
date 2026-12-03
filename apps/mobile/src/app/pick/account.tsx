@@ -10,7 +10,6 @@ import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
 export default function PickAccount() {
-  // `exclude`: an account that may not be chosen here — the other side of a transfer.
   const { key, selected, exclude } = useLocalSearchParams<{ key: string; selected?: string; exclude?: string }>();
   const accounts = useQuery((db) => listRows(db, "accounts", "deleted=0 AND archived=0", [], "sort, name").filter((a) => a.id !== exclude).map((a) => ({ ...a, balance: accountBalanceMinor(db, a.id) })), [exclude]);
   return (

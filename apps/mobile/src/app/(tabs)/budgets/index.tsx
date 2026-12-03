@@ -30,18 +30,8 @@ import { t } from "@/i18n";
 import { freshNonce } from "@/lib/nav";
 
 type Line = { id: string | null; name: string; spent: number; icon: string | null; color: string | null };
-/**
- * A line of the Spending list: a folder, or — with `trip` set to its tag — everything a trip paid for,
- * or — with `debts` set — every payment made on a debt this period, a line per debt.
- */
 type Group = Line & { currency: string; children: Line[]; trip?: string; debts?: boolean; approx?: boolean };
 
-/**
- * One line per category, whatever currencies it was paid in: "Фіксовані" in złoty and again as
- * −5.00 USD read as two things (2026-12-02). A line paid in several currencies is converted into
- * the base at today's rate and marked "≈", like every other converted total; a currency with no
- * rate yet keeps a line of its own rather than being guessed.
- */
 function mergeCurrencies(groups: Group[], base: string, rateFor: (from: string, to: string) => number | null): Group[] {
   const keyOf = (g: Group) => (g.trip ? `trip:${g.trip}` : g.debts ? "debts" : g.id ?? "none");
   const out = new Map<string, Group>(), alone: Group[] = [];
@@ -62,21 +52,13 @@ function mergeCurrencies(groups: Group[], base: string, rateFor: (from: string, 
   return [...out.values(), ...alone].sort((a, b) => b.spent - a.spent);
 }
 
-/**
- * Home screen. Budgets for the period (shared ones, or the current account's own when
- * an account is the scope; the scope is the pill at the top right), then spending by folder. A budget
- * opens its details; a folder expands to its categories, and tapping the folder or a category opens
- * Transactions with just that filter.
- */
 export default function BudgetsScreen() {
-  usePrivate(); // amounts below are drawn as dots in private mode (lib/privacy.ts)
+  usePrivate();
   const onTabScroll = useTabBarScroll();
   usePerfScreen("budgets"); usePerfJank("budgets");
-  const [period, setPeriod] = usePeriod();   // the same month Transactions is showing
+  const [period, setPeriod] = usePeriod();
   const { start, end } = period;
-  // A period that is over has a verdict: at or under the limit is a budget kept.
   const ended = end <= useQuery(() => todayLocal());
-  // At the accessibility text sizes a budget's badge goes under its name (DESIGN.md rule 9).
   const stacked = useLargeText();
   const base = useQuery(() => getBaseCurrency());
   const scope = useQuery(() => getBudgetScope());
@@ -90,12 +72,7 @@ export default function BudgetsScreen() {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const pickScope = () => router.push({ pathname: "/pick/option", params: { key: keys.scope, title: t("budgets.scopePicker"), options: JSON.stringify(scopeOptions(accounts)), selected: scope || "all" } });
 
-  // The same gesture as on Transactions, and the same hook behind it: re-read the database and look
-  // in iCloud for what another device has backed up.
   const { refreshing, onRefresh } = useCloudRefresh();
-  // The running trip lives on Transactions now, at the top of the list it is filling; what stays here
-  // is the history, at the bottom — only the trips and events whose days fall in the period shown
-  // (`end` is the next period's first day), from their start to the day they actually ended.
   const pastTrips = useQuery((db) => listTrips(db)).filter((x) => {
     if (!x.ended) return false;
     const last = (x.ends && x.ends < x.ended ? x.ends : x.ended).slice(0, 10);
@@ -106,19 +83,13 @@ export default function BudgetsScreen() {
     const cats = new Map(listRows(db, "categories", "1=1").map((c) => [c.id, c]));
     const tags = new Map(listRows(db, "tags", "1=1").map((x) => [x.id, x]));
     const nm = (c: { name: string; preset?: string | null } | undefined) => (c ? catName(c) : undefined);
-    // The categories each one was spent on are on its details screen (`budgets/[id].tsx`), not here.
     const rows = budgetRows(db, { start, end, accountIds: scopeIds, budgetAccount }).map((r) => {
       const b = r.budget;
       return { id: b.id, ...budgetLook(b, cats, tags), counted: b.in_planned !== 0, currency: b.currency, limit: b.amount_minor, spent: r.spent_minor };
     });
     const groups = new Map<string, Group>();
-    // A trip's spending is one line of its own rather than scattered over Food and Taxis: the
-    // budgets above leave it out too (`budgetRows`), and the two have to tell the same story.
     const trips = tripTagIds(db);
-    // The newest trip or event on each tag decides how its line is drawn (a tag can be reused by name).
     const lookByTag = new Map(listTrips(db).reverse().map((b) => [b.tag_id, tripLook(b)]));
-    // Payments made on a debt are a line of their own, not "Uncategorized": they were picked as Debt
-    // instead of a category (`transactions.debt_id`), and paying back a loan is not a stray expense.
     for (const s of categorySpend(db, start, end, scopeIds, { exceptTags: trips, exceptDebts: true })) {
       const c = s.category_id ? cats.get(s.category_id) : undefined;
       const top = c?.parent_id ? cats.get(c.parent_id) : c;
@@ -155,37 +126,21 @@ export default function BudgetsScreen() {
   }, [start, end, scopeIds.join(","), budgetAccount]);
 
   const { rateFor } = useRates([...new Set([...data.rows, ...data.spending].map((r) => r.currency))], base);
-  // A budget switched out of the totals keeps its bar below but stays out of these two numbers, so
-  // a limit kept as a yardstick does not read as money set aside (`/budget/planned` is the switch).
   const counted = data.rows.filter((r) => r.counted);
   const planned = sumInBase(counted.map((r) => ({ currency: r.currency, minor: r.limit })), base, rateFor);
   const available = sumInBase(counted.map((r) => ({ currency: r.currency, minor: r.limit - r.spent })), base, rateFor);
   const exceeded = data.rows.filter((r) => r.spent > r.limit).length;
-  // What the categories below add up to. Spending is grouped per currency, so a month with a foreign
-  // card in it lists the same category twice and there was no one number to read off the section at
-  // all; `oneCurrency` keeps a single-currency month exact and only converts a genuinely mixed one.
   const spendingTotal = oneCurrency([data.spending.map((g) => ({ currency: g.currency, minor: -g.spent }))], base, rateFor);
   const spending = mergeCurrencies(data.spending, base, rateFor);
-  /**
-   * The transactions a line is made of. Both filters travel, not just the category: a line under a
-   * tag budget is what that category cost *while carrying the tag*, so opening it on the category
-   * alone would show more money than the line says — every other Shopping row of the month included.
-   */
   const openCategory = (id: string | null | undefined, name: string, tag?: string | null) => router.push({ pathname: "/transactions", params: { ...(id !== undefined ? { category: id ?? "none" } : {}), name, ...(tag ? { tag } : {}), from: start, to: end, accounts: scopeIds.join(","), nonce: freshNonce() } });
-  /** A trip's line in Spending: everything with its tag in this period, whatever the category. */
   const openTrip = (tag: string, name: string) => openCategory(undefined, name, tag);
   const toggle = (key: string) => { setExpanded((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; }); };
 
-  // The sections in the order chosen on the reorder screen (Settings key `budgets_sections`).
   const sections = useQuery(() => getBudgetsSections());
   const blocks: Record<BudgetsSection, ReactNode> = {
-    // Friends who owe you, open debts and payments waiting to be split; drawn only when there are any.
     owed: <OwedCard />,
     budgets: (
       <>
-          {/* A header only when another section stands above, or Planned and Available read as part
-              of it. First on the screen, it only repeated the month and account pills right above
-              it (2026-12-03), so then there is none; and it never names them again. */}
           {data.rows.length && sections[0] !== "budgets" ? <SectionHeader>{t("budgets.monthlyTitle")}</SectionHeader> : null}
           {data.rows.length ? (
             <StatPair stats={[
@@ -193,7 +148,6 @@ export default function BudgetsScreen() {
               { label: t("budgets.available"), minor: available.minor, currency: base, color: available.minor < 0 ? C.orange : undefined, onPress: () => router.push("/budget/planned") },
             ]} />
           ) : null}
-          {/* Worth knowing, not a scolding: going over one line is usually made up somewhere else. */}
           {exceeded ? (
             <View style={[styles.note, styles.noteRow]}>
               <SymbolView name="lightbulb" size={16} tintColor={C.orange} />
@@ -204,15 +158,9 @@ export default function BudgetsScreen() {
           {data.rows.map((b) => {
             const ratio = b.limit > 0 ? Math.min(1, b.spent / b.limit) : 0;
             const over = b.spent > b.limit;
-            // A budget met to the cent is a small win and gets said as one, not as "0.00" over an empty
-            // bar; a period that is over and came in at or under the limit is one too — with what was
-            // left over, when there was some. Going over is orange: a warning about the rest of the
-            // month, not an error.
             const exact = b.spent === b.limit && b.limit > 0;
             const kept = ended && !over;
             const saved = b.limit - b.spent;
-            // Only what is worth saying: the period is in the section's header, and "Available" is what
-            // the badge beside it already means (2026-12-02: a line repeated on every card was clutter).
             const status = [over ? t("budgets.status.exceeded") : exact ? t("budgets.status.exact") : kept ? t("budgets.status.saved", { amount: `${secretMinor(saved, b.currency)} ${b.currency}` }) : null,
               b.counted ? null : t("budgets.notInPlanned")].filter(Boolean).join(" · ");
             const badge = exact || kept ? (
@@ -221,8 +169,6 @@ export default function BudgetsScreen() {
                 {saved > 0 ? <Money secret minor={saved} currency={b.currency} sign style={styles.celebrateText} /> : null}
               </View>
             ) : <AmountPill secret minor={b.limit - b.spent} currency={b.currency} warn />;
-            // The whole card is the way in to the budget's details; changing it is Edit there, and
-            // moving it is Reorder above the list.
             return (
               <Reanimated.View key={b.id} entering={ROW_IN} exiting={ROW_OUT} layout={LinearTransition.duration(220)}>
               <PressCard style={styles.budget} onPress={() => router.push({ pathname: "/budgets/[id]", params: { id: b.id } })}
@@ -238,7 +184,6 @@ export default function BudgetsScreen() {
                   </View>
                   {stacked ? null : badge}
                 </View>
-                {/* Only while there is a difference to show: a full green bar at "0.00" says nothing the badge does not. */}
                 {exact ? null : <ProgressBar ratio={ratio} color={over || ratio > 0.85 ? C.orange : C.green} />}
                 <Text style={styles.budgetSub}>{t("budgets.spentOf", { spent: fmt(b.spent), limit: fmt(b.limit), currency: b.currency })}</Text>
               </PressCard>
@@ -259,7 +204,6 @@ export default function BudgetsScreen() {
               {spending.map((g, i) => {
                 const key = g.trip ? `trip:${g.trip}|${g.currency}` : g.debts ? `debts|${g.currency}` : `${g.id ?? "none"}|${g.currency}`;
                 const open = expanded.has(key);
-                // The debts line always opens: each debt is a line, and a line opens that debt.
                 const expandable = g.debts ? true : g.trip ? g.children.length > 1 : g.id !== null && (g.children.length > 1 || g.children[0]?.id !== g.id);
                 const openAll = () => (g.trip ? openTrip(g.trip, g.name) : openCategory(g.id, g.name));
                 const openDebt = (id: string | null) => id && router.push({ pathname: "/debt/edit", params: { id } });
@@ -295,7 +239,6 @@ export default function BudgetsScreen() {
                   </View>
                 );
               })}
-              {/* Only worth a line when there is more than one thing to add up. */}
               {spending.length > 1 ? (
                 <View accessible style={[styles.spendRow, styles.divider]} accessibilityLabel={t("budgets.spending.totalLabel", { amount: `${secretMinor(spendingTotal.totals[0]!.minor, spendingTotal.currency)} ${spendingTotal.currency}` })}>
                   <Text style={[styles.spendName, styles.totalName]}>{t("budgets.spending.total")}</Text>
@@ -318,19 +261,14 @@ export default function BudgetsScreen() {
       </>
     ),
   };
-  // Something to put in order: two budgets, or a budget and another section beside it.
   const canReorder = data.rows.length > 1 || (data.rows.length > 0 && (data.spending.length > 0 || pastTrips.length > 0));
   return (
     <>
-      {/* Reorder moves the sections as well as the budgets, so it belongs to the whole screen: at the
-          top, in the header, not inside one of the sections it moves. */}
       <Stack.Screen options={{ title: t("budgets.screenTitle"), headerLargeTitle: true,
-        // The app's own round button, not the system's glass bubble.
         unstable_headerRightItems: ownHeaderItems(canReorder ? <IconButton icon="line.3.horizontal" label={t("budgets.reorder.title")} size={36} flat onPress={() => router.push("/budget/reorder")} /> : null) }} />
       <ScrollView onScroll={onTabScroll} scrollEventThrottle={16} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 120 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
         <AppearList>
-        {/* Period and scope live in the content, not the native header: once scrolled they leave with the large title instead of crowding the compact "Budgets" bar. */}
         <View style={styles.pills}>
           <PeriodPill period={period} onPrev={() => setPeriod(shiftPeriod(period, -1))} onNext={() => setPeriod(shiftPeriod(period, 1))} onReset={() => setPeriod(currentPeriod())}
             onPick={() => router.push({ pathname: "/pick/month", params: { key: keys.month, selected: period.start, now: currentPeriod().start } })} />
@@ -343,15 +281,12 @@ export default function BudgetsScreen() {
   );
 }
 
-/** Whole units for the line under a budget ("36 of 60 EUR"); dots in private mode, like every total. */
 function fmt(minor: number) { return isPrivate() ? HIDDEN : (minor / 100).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
 
-/** A budget added or removed fades, and the ones below it slide into place. */
 const ROW_IN = FadeIn.duration(200);
 const ROW_OUT = FadeOut.duration(150);
 
 const styles = themed(() => StyleSheet.create({
-  // A quiet link under the list rather than an outlined box: one more thing drawn around nothing.
   addRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginHorizontal: S.lg, minHeight: 48 },
   addText: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600" },
   pills: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.xs },

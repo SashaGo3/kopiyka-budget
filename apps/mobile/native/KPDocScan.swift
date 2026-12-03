@@ -5,31 +5,12 @@ import PhotosUI
 import UIKit
 import Vision
 
-/// The receipt camera: point, tap, done.
-///
-/// Nothing has to be lined up. The picture is taken when the shutter is tapped, and only then does
-/// Vision look for the paper on it: the photo is cropped and squared up to the receipt's edges —
-/// which is what lets the text reader (KPReceipt) read small print a hand-held snapshot loses — or
-/// kept whole when no receipt can be told apart from what is around it. The file goes straight
-/// back; the entry sheet keeps it on save (DATA.md rule 4) and the photo viewer shows what was read.
-///
-/// The preview shows the whole frame the photo will hold (4:3, letterboxed like the Camera app),
-/// never a crop of it, and the lens is the one the Camera app calls 1×; on a phone with an
-/// ultra-wide lens the system moves to it on its own for a receipt held close (macro).
-///
-/// Nothing on it but the picture, the shutter, the library (a receipt already photographed goes
-/// through the same cropping) and ✕: what to do is obvious, and a spinner says it is working.
-///
-/// It replaced the system document camera, which collects any number of pages and ends on its own
-/// Save, and then a camera of its own that waited for the outline to hold still and asked Retake
-/// or Continue. A receipt is one picture, and lining it up is the app's job, not the person's.
 final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPickerViewControllerDelegate {
   private static var current: KPDocScan?
   private let done: (Result<String?, Error>) -> Void
 
   static var isSupported: Bool { AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil }
 
-  /// Presents the camera over whatever is on screen. `done` gets a file URI, nil when cancelled.
   @MainActor
   static func present(from presenter: UIViewController, done: @escaping (Result<String?, Error>) -> Void) {
     let start = {
@@ -48,7 +29,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     }
   }
 
-  /// The view controller on top of the key window's stack, to present from.
   @MainActor
   static func topViewController(in window: UIWindow?) -> UIViewController? {
     var vc = window?.rootViewController
@@ -69,8 +49,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
   }
   required init?(coder: NSCoder) { fatalError("not used") }
 
-  // MARK: - Camera
-
   private let session = AVCaptureSession()
   private let photoOutput = AVCapturePhotoOutput()
   private let sessionQueue = DispatchQueue(label: "dev.kopiyka.receipt-camera")
@@ -90,8 +68,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     super.viewDidLoad()
     view.backgroundColor = .black
     preview.session = session
-    // The whole frame, as the photo will hold it. Aspect-fill cropped a 4:3 picture to the screen's
-    // shape, so the preview looked zoomed in and hid the receipt's edges that were in the photo.
     preview.videoGravity = .resizeAspect
     view.layer.addSublayer(preview)
     view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(focusTapped(_:))))
@@ -132,8 +108,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     sessionQueue.async { self.configureSession() }
   }
 
-  /// Where the 4:3 picture sits: full width, under the close button, clear of the shutter when the
-  /// screen has room for both.
   private var frameRect: CGRect {
     let b = view.bounds, safe = view.safeAreaInsets
     let h = b.width * 4 / 3
@@ -162,8 +136,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     sessionQueue.async { [session] in if session.isRunning { session.stopRunning() } }
   }
 
-  /// The back camera the Camera app uses: the virtual multi-lens one where there is one, so a receipt
-  /// held close switches to the ultra-wide's macro focus by itself instead of staying a blur.
   private static func backCamera() -> AVCaptureDevice? {
     AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera, .builtInWideAngleCamera],
                                      mediaType: .video, position: .back).devices.first
@@ -176,8 +148,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
       session.addInput(input)
       self.device = device
       if (try? device.lockForConfiguration()) != nil {
-        // Zoom 1 on a virtual camera that starts with the ultra-wide is the Camera app's 0.5×; its 1× is
-        // the first switch-over point, where the wide lens takes over.
         if device.constituentDevices.first?.deviceType == .builtInUltraWideCamera, let wide = device.virtualDeviceSwitchOverVideoZoomFactors.first {
           device.videoZoomFactor = CGFloat(truncating: wide)
         }
@@ -197,7 +167,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     }
   }
 
-  /// A tap on the picture focuses there, as in the Camera app.
   @objc private func focusTapped(_ g: UITapGestureRecognizer) {
     let at = g.location(in: view)
     guard frameRect.contains(at), let device else { return }
@@ -209,8 +178,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
       device.unlockForConfiguration()
     }
   }
-
-  // MARK: - Taking it
 
   @objc private func shoot() {
     guard !capturing else { return }
@@ -231,8 +198,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     DispatchQueue.main.async { self.process(raw) }
   }
 
-  /// Cropped on a background queue — the paper found on the full photo, then perspective correction —
-  /// with a spinner over the stopped camera meanwhile, then handed back.
   private func process(_ raw: UIImage) {
     sessionQueue.async { [session] in session.stopRunning() }
     shutter.isEnabled = false
@@ -249,9 +214,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     }
   }
 
-  // MARK: - From the library
-
-  /// A receipt photographed earlier, at the till: picked, then cropped exactly like a new photo.
   @objc private func pickFromLibrary() {
     guard !capturing else { return }
     var config = PHPickerConfiguration()
@@ -279,7 +241,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     }
   }
 
-  /// The photo drawn upright, so pixel rows run the way the receipt reads.
   static func upright(_ image: UIImage) -> UIImage {
     if image.imageOrientation == .up { return image }
     let fmt = UIGraphicsImageRendererFormat.default(); fmt.scale = 1
@@ -288,17 +249,11 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     }
   }
 
-  /// Cropped and squared up to the receipt's edges; nil when no receipt is found on the photo, and the
-  /// photo is then kept whole — the reader copes with that far better than with a wrong crop.
   static func straightened(_ image: UIImage) -> UIImage? {
     guard let cg = image.cgImage, let out = receiptCrop(cg) else { return nil }
     return UIImage(cgImage: out)
   }
 
-  /// The paper on the photo, squared up. Document segmentation first; failing that, the largest
-  /// rectangle (a receipt on a pale table has a weak outline but straight edges). A find covering
-  /// less than a tenth of the picture is a label or a card on the receipt, not the receipt, and is
-  /// ignored. UIKit-free, so `scripts/receipt-parse` can run it on a Mac.
   static func receiptCrop(_ cg: CGImage) -> CGImage? {
     func area(_ q: VNRectangleObservation) -> CGFloat {
       let p = [q.topLeft, q.topRight, q.bottomRight, q.bottomLeft]
@@ -320,7 +275,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     let w = ci.extent.width, h = ci.extent.height
     let filter = CIFilter.perspectiveCorrection()
     filter.inputImage = ci
-    // Vision and Core Image share the bottom-left origin; only the scale differs.
     filter.topLeft = CGPoint(x: q.topLeft.x * w, y: q.topLeft.y * h)
     filter.topRight = CGPoint(x: q.topRight.x * w, y: q.topRight.y * h)
     filter.bottomLeft = CGPoint(x: q.bottomLeft.x * w, y: q.bottomLeft.y * h)
@@ -338,7 +292,6 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     Self.current = nil
   }
 
-  /// No wider than 1800 px: receipt print stays sharp for the reader without a photo of several megabytes.
   static func write(_ image: UIImage?) throws -> String? {
     guard let image else { throw Failure.noImage }
     let maxWidth: CGFloat = 1800

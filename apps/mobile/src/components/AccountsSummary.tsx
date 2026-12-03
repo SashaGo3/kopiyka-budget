@@ -6,7 +6,6 @@ import { getBaseCurrency, setBaseCurrency, useRates } from "@/lib/rates";
 import { useState } from "react";
 import { t } from "@/i18n";
 
-/** Net worth per currency plus a converted total in the base currency. */
 export function NetWorth({ totals }: { totals: { currency: string; minor: number }[] }) {
   const [base, setBase] = useState(getBaseCurrency());
   const { rateFor, loading } = useRates(totals.map((x) => x.currency), base);

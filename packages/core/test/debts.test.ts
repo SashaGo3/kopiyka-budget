@@ -26,7 +26,7 @@ describe("debts", () => {
     createDebt(db, { person: "Alex", amount_minor: 5000, currency: "PLN", opened_date: "2026-09-01", direction: "owed_to_me" });
     createDebt(db, { person: "Bo", amount_minor: 3000, currency: "PLN", opened_date: "2026-09-02", direction: "i_owe" });
     createDebt(db, { person: "Cy", amount_minor: 1000, currency: "EUR", opened_date: "2026-09-03", direction: "owed_to_me" });
-    createDebt(db, { person: "Dee", amount_minor: 9999, currency: "PLN", opened_date: "2026-08-01", settled_date: "2026-08-20" }); // excluded
+    createDebt(db, { person: "Dee", amount_minor: 9999, currency: "PLN", opened_date: "2026-08-01", settled_date: "2026-08-20" });
     expect(debtTotals(listDebts(db))).toEqual([
       { currency: "EUR", owed_to_me_minor: 1000, i_owe_minor: 0 },
       { currency: "PLN", owed_to_me_minor: 5000, i_owe_minor: 3000 },
@@ -85,7 +85,7 @@ describe("debts", () => {
     const due = createDebt(db, { person: "Alex", amount_minor: 1000, currency: "PLN", opened_date: "2026-08-01", due_date: "2026-09-15" });
     createDebt(db, { person: "Bo", amount_minor: 1000, currency: "PLN", opened_date: "2026-08-01", due_date: "2026-09-20", settled_date: "2026-09-05" });
     createDebt(db, { person: "Cy", amount_minor: 1000, currency: "PLN", opened_date: "2026-08-01", due_date: "2026-09-25", notify: 0 });
-    createDebt(db, { person: "Dee", amount_minor: 1000, currency: "PLN", opened_date: "2026-08-01", due_date: "2027-01-01" }); // past a 60-day horizon
+    createDebt(db, { person: "Dee", amount_minor: 1000, currency: "PLN", opened_date: "2026-08-01", due_date: "2027-01-01" });
     const planned = plannedDebtNotifications(listDebts(db), "2026-09-10");
     expect(planned).toEqual([
       { debt_id: due.id, fire_day: "2026-09-14", kind: "reminder" },
@@ -115,7 +115,6 @@ describe("debts", () => {
     createTransaction(db, { account_id: acc.id, date: "2026-09-05T10:00:00Z", amount_minor: -4000, debt_id: loan.id });
     expect(debtPaid(db, getRow(db, "debts", loan.id)!)).toBe(4000);
     expect(settleIfPaid(db, loan.id, "2026-09-05")).toBe(false);
-    // Income on a debt you owe is not a payment of it.
     createTransaction(db, { account_id: acc.id, date: "2026-09-06T10:00:00Z", amount_minor: 500, debt_id: loan.id });
     expect(debtPaid(db, getRow(db, "debts", loan.id)!)).toBe(4000);
     createTransaction(db, { account_id: acc.id, date: "2026-10-05T10:00:00Z", amount_minor: -6000, debt_id: loan.id });

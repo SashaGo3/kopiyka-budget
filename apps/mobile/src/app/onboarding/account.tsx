@@ -20,15 +20,6 @@ import { setOnboarded } from "@/lib/onboarding";
 import { setCurrentAccount } from "@/lib/settings";
 import { t } from "@/i18n";
 
-/**
- * Step 4: the main account with what is on it right now (becomes the opening balance).
- *
- * The currency is guessed rather than asked for: the phone's region already says what money is
- * spent here (`suggestedCurrency`), and on a phone whose location permission has been granted —
- * the step before this one, a reinstall, a restore — the country it is actually in wins over a
- * region setting somebody moved away from and never changed. Either way it is a default with the
- * picker one tap away, and the guess stops the moment the user picks for themselves.
- */
 export default function OnboardingAccount() {
   const [name, setName] = useState(() => t("preset.account.name"));
   const [currency, setCurrency] = useState<string>(() => suggestedCurrency());
@@ -51,13 +42,9 @@ export default function OnboardingAccount() {
   const type: AccountType = "bank";
   const [expr, setExpr] = useState("");
   const [busy, setBusy] = useState(false);
-  // An empty keypad means zero: an account can start with nothing on it. `evalPartial`, as on the
-  // entry sheet: the big number is where the sum stands, and the sum is written out under it.
   const value = expr ? evalPartial(expr) : 0;
   const valid = name.trim().length > 0 && value !== null;
   const shown = value !== null && expr ? formatMinor(toMinor(value, currency), currency) : expr || "0";
-  // Back from the next step and Continue again edits the account this step made, rather than adding
-  // a second one beside it. This screen stays mounted under the next step, so a ref carries it.
   const made = useRef<Account | null>(null);
   const next = () => {
     if (!valid) return;
@@ -79,8 +66,6 @@ export default function OnboardingAccount() {
     } catch (e) { Alert.alert(t("onboarding.restore.failed"), errorText(e)); }
     finally { setBusy(false); }
   };
-  // A short screen (the folded iPhone Duo, 678 pt) still shows the whole step without scrolling:
-  // the frame goes compact, and the keypad takes what is left, its keys never under 36 pt.
   const short = useWindowDimensions().height < 760;
   return (
     <OnboardingFrame step={4} scroll={false} compact={short} title={t("onboarding.account.title")} subtitle={t("onboarding.account.subtitle")}
@@ -99,9 +84,6 @@ export default function OnboardingAccount() {
         </View>
       </View>
       <View style={{ height: short ? S.xs : S.md }} />
-      {/* What is on the first account is money you have; a card in debt can be added later, where ± is.
-          The keypad fills what is left rather than scrolling: a last row hidden under Continue is a 0
-          nobody can find. */}
       <Keypad value={expr} onChange={setExpr} allowSign={false} fill />
     </OnboardingFrame>
   );

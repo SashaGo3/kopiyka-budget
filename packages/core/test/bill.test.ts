@@ -9,10 +9,8 @@ const item = (key: string, amount_minor: number, holder: string): BillItem => ({
 
 describe("sharing a bill", () => {
   test("lines go to whoever had them; the rest is divided equally, you taking the odd cent", () => {
-    // 296.00: coffee 13 for you, latte 21 for Ola, a teapot 40 for everyone, the rest unread.
     const bill = [item("coffee", 1300, ME), item("latte", 2100, "ola"), item("teapot", 4000, ALL)];
     const s = shareBill(29600, bill, [{ person_id: "ola", fixed: null, items: [] }, { person_id: "max", fixed: null, items: [] }])!;
-    // Pool: 296 − 13 − 21 = 262, three ways: 87.34 / 87.33 / 87.33.
     expect(s.pool).toBe(26200);
     expect(s.me).toBe(1300 + 8734);
     expect(s.friends).toEqual([2100 + 8733, 8733]);

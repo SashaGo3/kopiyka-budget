@@ -12,7 +12,6 @@ import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
 const TYPES = ["cash", "bank", "card", "investment", "savings", "deposit", "other"] as const;
-/** "Card", "Готівка": an account's type as shown; anything unknown reads as Other. */
 const typeLabel = (type: string) => t(`settingsLists.accounts.type.${(TYPES as readonly string[]).includes(type) ? (type as (typeof TYPES)[number]) : "other"}`);
 
 export default function AccountsSettings() {
@@ -37,20 +36,17 @@ export default function AccountsSettings() {
         {[...groups].map(([group, accounts]) => (
           <SectionGroup key={group} title={groupName(group) || t("settingsLists.accounts.group")} accounts={accounts} />
         ))}
-        {/* A deposit is an account with a rate and an end (core deposits.ts): its own way in, so it is found. */}
         <Card raised style={{ marginTop: S.lg }}>
           <Row title={t("settingsLists.accounts.addDeposit")} icon="lock.square" onPress={() => router.push({ pathname: "/account/edit", params: { id: "new", type: "deposit" } })} />
         </Card>
         {archived.length ? <SectionGroup title={t("settingsLists.accounts.archived")} accounts={archived} disabled /> : null}
       </AppearList>
       </ScrollView>
-      {/* The one thing this screen is for, where the thumb is (DESIGN.md rule 8: one primary action). */}
       <BottomBar visible={visible}><BarButton primary icon="plus" label={t("settingsLists.accounts.add")} a11y={t("settingsLists.accounts.add")} onPress={() => router.push({ pathname: "/account/edit", params: { id: "new" } })} /></BottomBar>
     </>
   );
 }
 
-/** "Deposit · 5,5 % · until 12 Mar 2027" for a deposit; null for any other account. */
 function depositLine(a: Account): string | null {
   const terms = a.type === "deposit" ? depositOf(a) : null;
   if (!terms) return null;
@@ -73,7 +69,6 @@ function SectionGroup({ title, accounts, disabled }: { title: string; accounts: 
   );
 }
 
-/** Per-currency sum for a group's header row; currencies are never added together (see NetWorth). */
 function GroupTotal({ accounts }: { accounts: { balance: number; currency: string }[] }) {
   const totals = new Map<string, number>();
   for (const a of accounts) totals.set(a.currency, (totals.get(a.currency) ?? 0) + a.balance);

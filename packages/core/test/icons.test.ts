@@ -22,8 +22,8 @@ describe("category icons", () => {
   });
   test("explicit colour wins even when the icon auto-matches", () => {
     const m = iconFor("Supermarket", { icon: null, color: "#123456" });
-    expect(m.icon).toBe("cart.fill"); // auto-matched icon kept
-    expect(m.color).toBe("#123456");  // explicit colour overrides the rule's colour
+    expect(m.icon).toBe("cart.fill");
+    expect(m.color).toBe("#123456");
   });
 });
 
@@ -39,17 +39,10 @@ describe("icon catalogue", () => {
     }
   });
   test("every group has icons, and the catalogue is ordered by group", () => {
-    // The picker reads the catalogue straight through, so a group split in two would print
-    // its heading twice.
     const seen: string[] = [];
     for (const i of ICON_CATALOG) if (seen[seen.length - 1] !== i.group) seen.push(i.group);
     expect(seen).toEqual([...ICON_GROUPS]);
   });
-  /**
-   * A symbol name is a plain string all the way to `SymbolView`, so a typo is not a type error —
-   * it is an icon that silently renders as nothing. The app's floor is iOS 18, so every name has
-   * to exist in SF Symbols 6.0 or earlier.
-   */
   test("every symbol exists in SF Symbols 6.0 or earlier", () => {
     const dts = readFileSync(new URL("../../../node_modules/sf-symbols-typescript/dist/index.d.ts", import.meta.url), "utf8");
     const available = new Set<string>();
@@ -57,7 +50,7 @@ describe("icon catalogue", () => {
       const version = parseFloat(block.slice(0, block.indexOf(" ")).replace("_", "."));
       if (version <= 6.0) for (const m of block.matchAll(/'([^']+)'/g)) available.add(m[1]!);
     }
-    expect(available.size).toBeGreaterThan(5000);   // the file was found and parsed
+    expect(available.size).toBeGreaterThan(5000);
     expect(ICON_CATALOG.map((i) => i.name).filter((n) => !available.has(n))).toEqual([]);
   });
   test("ICON_PRESETS is derived from the catalogue and keeps every old preset", () => {
@@ -92,8 +85,8 @@ describe("icon search", () => {
   test("finds icons by polish and ukrainian words, accents and all", () => {
     expect(searchIcons("kawa")[0]?.name).toBe("cup.and.saucer.fill");
     expect(searchIcons("кава")[0]?.name).toBe("cup.and.saucer.fill");
-    expect(searchIcons("smieci").map((i) => i.name)).toContain("trash.fill");   // written without the ś
-    expect(searchIcons("ksiazka").map((i) => i.name)).toContain("book.fill");   // ą folded, ż folded
+    expect(searchIcons("smieci").map((i) => i.name)).toContain("trash.fill");
+    expect(searchIcons("ksiazka").map((i) => i.name)).toContain("book.fill");
   });
   test("nothing matches nothing", () => {
     expect(searchIcons("qwertyuiop")).toEqual([]);
@@ -110,8 +103,6 @@ describe("colour palette", () => {
     }
   });
   test("no two consecutive colours share a hue family", () => {
-    // A colour's "family" is its name with any "dark"/"pastel" variant suffix stripped,
-    // e.g. "red dark" and "red" are the same family, but never placed next to each other.
     const family = (name: string) => name.replace(/ (dark|pastel)$/, "");
     for (let i = 1; i < COLORS.length; i++) expect(family(COLORS[i]!.name)).not.toBe(family(COLORS[i - 1]!.name));
   });

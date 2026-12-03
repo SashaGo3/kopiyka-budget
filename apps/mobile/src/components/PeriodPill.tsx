@@ -6,16 +6,6 @@ import { Raised } from "@/kit/Raised";
 import type { Period } from "@/lib/period";
 import { t } from "@/i18n";
 
-/**
- * "Aug 2026" with "15 Aug – 14 Sep" underneath when periods start mid-month. Tap opens the month
- * picker, long-press returns to today. Raised like every control (kit/Raised), the arrows round
- * raised buttons of their own.
- *
- * The arrows are buttons of their own, round and a thumb wide, with a gap between them and the
- * month: inside the pill they were small chevrons a few points from the label, and a tap meant for
- * the next month opened the picker as often as not. Leave `onPrev`/`onNext` out for a pill that only
- * picks (Insights, where stepping month by month is not what the screen is for).
- */
 export function PeriodPill({ period, onPrev, onNext, onReset, onPick, disabled }: { period: Period; onPrev?: () => void; onNext?: () => void; onReset?: () => void; onPick?: () => void; disabled?: boolean }) {
   const arrow = (dir: "left" | "right", onPress: () => void) => (
     <IconButton icon={dir === "left" ? "chevron.left" : "chevron.right"} size={38} disabled={disabled} onPress={onPress}

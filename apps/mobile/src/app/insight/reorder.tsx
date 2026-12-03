@@ -8,7 +8,6 @@ import { INSIGHT_LOOK, kindHint, kindTitle } from "@/lib/insights";
 import { R, themeTone } from "@/constants/theme";
 import { t } from "@/i18n";
 
-/** Drag the insight cards into the order you want them on the Insights tab, and swipe away the ones you no longer want. */
 export default function InsightReorder() {
   const insights = useQuery((d) => listRows(d, "insights", "deleted=0", [], "sort, rowid") as Insight[]);
   const items = useMemo(() => insights.map((i) => {

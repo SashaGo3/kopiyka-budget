@@ -13,7 +13,6 @@ import { t } from "@/i18n";
 
 const WD = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
-/** The names a block's words need: categories and tags by id. */
 export function useBlockNames(): { category: (id: string) => string; tag: (id: string) => string } {
   const m = useQuery((db) => ({
     cats: new Map(listRows(db, "categories", "1=1").map((c) => [c.id, catName(c)])),
@@ -22,7 +21,6 @@ export function useBlockNames(): { category: (id: string) => string; tag: (id: s
   return { category: (id) => m.cats.get(id) ?? "?", tag: (id) => m.tags.get(id) ?? "?" };
 }
 
-/** What a block is about, in a few words: its first category or tag (and how many more), or everything. */
 export function blockScopeLabel(spec: BlockSpec, names: ReturnType<typeof useBlockNames>): string {
   const s = spec.scope;
   const list = s.tags?.length ? s.tags.map(names.tag) : s.categories?.length ? s.categories.map(names.category) : [];
@@ -31,7 +29,6 @@ export function blockScopeLabel(spec: BlockSpec, names: ReturnType<typeof useBlo
   return list.length > 1 ? t("insights.block.scope.more", { name: list[0]!, count: list.length - 1 }) : list[0]!;
 }
 
-/** The card's own name when the person gave none: what it is about and over what time. */
 export function blockTitle(spec: BlockSpec, names: ReturnType<typeof useBlockNames>): string {
   const about = blockScopeLabel(spec, names);
   const what = spec.scope.tags?.length || spec.scope.categories?.length ? about : t(`insights.block.measure.${spec.measure}`);
@@ -39,18 +36,12 @@ export function blockTitle(spec: BlockSpec, names: ReturnType<typeof useBlockNam
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
 
-/** The block's answer for today, re-read whenever the data changes. */
 export function useBlock(spec: BlockSpec): BlockResult {
   const startDay = useQuery(() => getPeriodStartDay());
   const today = todayLocal();
   return useQuery((db) => blockFor(db, spec, { today, startDay }), [spec, today, startDay]);
 }
 
-/**
- * A block drawn: its figure, compared with the usual, and the view chosen — bars to tap through, a
- * split, or a streak to keep. Over its limit (or heading there) it says so in orange (DESIGN.md
- * rule 2: a warning), in words as well as colour.
- */
 export function BlockBody({ spec, detail }: { spec: BlockSpec; detail?: boolean }) {
   usePrivate();
   const r = useBlock(spec);
@@ -135,12 +126,10 @@ function Usual({ r, count }: { r: BlockResult; count: boolean }) {
   const text = ratio >= 1.95 ? t("insights.block.usual.times", { n: String(Math.round(ratio * 10) / 10) })
     : Math.abs(ratio - 1) < 0.08 ? t("insights.block.usual.same")
     : t(ratio > 1 ? "insights.block.usual.up" : "insights.block.usual.down", { pct: `${Math.round(Math.abs(ratio - 1) * 100)}%` });
-  // Spending above the usual is the thing to notice; income above it is good news.
   const up = ratio > 1.08;
   return <Text style={[styles.line, { color: up && !count ? C.orange : C.secondary }]}>{text}</Text>;
 }
 
-/** What a bar stands for: a month, a week's Monday, a weekday, or a day. */
 function barLabel(spec: BlockSpec, key: string, long = false): string {
   if (spec.time === "weekdays") return t(long ? `insights.block.wdLong.${WD[Number(key)]!}` : `insights.block.wd.${WD[Number(key)]!}`);
   const [, m, d] = key.split("-").map(Number) as [number, number, number];
@@ -152,7 +141,6 @@ function Bars({ spec, r, tall, picked, onPick }: { spec: BlockSpec; r: BlockResu
   const max = Math.max(1, ...r.bars.map((b) => b.value), spec.limit ?? 0);
   const many = r.bars.length > 12;
   const h = tall ? 96 : 40;
-  // A limit is per bar only when each bar is a whole period: months, weeks, the year's months.
   const perBar = spec.time === "months" || spec.time === "weeks" || spec.time === "year";
   const accent = themeHue("#FF9500");
   return (
@@ -183,7 +171,6 @@ function Bars({ spec, r, tall, picked, onPick }: { spec: BlockSpec; r: BlockResu
   );
 }
 
-/** A number card's quiet trend underneath: the same bars, small and without labels. */
 function MiniBars({ r }: { r: BlockResult }) {
   const max = Math.max(1, ...r.bars.map((b) => b.value));
   return (
@@ -193,7 +180,6 @@ function MiniBars({ r }: { r: BlockResult }) {
   );
 }
 
-/** The last four weeks as dots: filled on a day it happened, so the streak is something to look at. */
 function StreakDots({ result }: { result: BlockResult }) {
   const days = result.streak ? Math.min(28, result.streak.days) : 28;
   return (
@@ -225,7 +211,6 @@ const styles = themed(() => StyleSheet.create({
   legendName: { flex: 1, ...Type.body, fontSize: 15, color: C.label },
   legendValue: { ...Type.callout, fontWeight: "500", color: C.label, fontVariant: ["tabular-nums"] },
   pct: { ...Type.footnote, color: C.secondary, width: 40, textAlign: "right", fontVariant: ["tabular-nums"] },
-  // Four weeks on one line whatever the width: the dots share it rather than wrap.
   dots: { flexDirection: "row", gap: 3, marginTop: S.sm },
   dot: { flex: 1, maxWidth: 10, aspectRatio: 1, borderRadius: R.pill },
 }));

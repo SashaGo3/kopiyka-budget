@@ -1,17 +1,3 @@
-/**
- * Reads `locales/<language>/<namespace>.json` into flat entries keyed `namespace.path.to.key`.
- *
- * A leaf is either the message itself or, where it needs one, an object:
- *
- *   "title": "Settings"
- *   "left": { "message": "{count, plural, one {# day left} other {# days left}}",
- *             "note": "Under the budget bar; count = days to the end of the month",
- *             "max": 24 }
- *
- * `note` is for whoever translates (it is copied into the String Catalog as its comment) and `max` is
- * a length every language has to fit, checked on every branch of every plural. Both belong in the
- * source language; a translation may use the object form too, but only its `message` is read.
- */
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { config } from "../i18n.config";
@@ -40,7 +26,7 @@ function walk(node: unknown, path: string[], namespace: string, file: string, ou
       return;
     }
     for (const [k, v] of Object.entries(o)) {
-      if (k.startsWith("$")) continue;   // "$comment" and the like: notes for the file, not messages
+      if (k.startsWith("$")) continue;
       if (!SEGMENT.test(k)) throw new LoadError(`${file}: "${[...path, k].join(".")}" — key segments are letters, digits and _, starting with a letter`);
       walk(v, [...path, k], namespace, file, out);
     }
@@ -49,7 +35,6 @@ function walk(node: unknown, path: string[], namespace: string, file: string, ou
   throw new LoadError(`${file}: "${key}" is neither a message nor a group`);
 }
 
-/** `onError` set: a file that fails to load is reported and skipped instead of stopping everything. */
 export function loadLocale(lang: string, root = LOCALES, onError?: (e: LoadError) => void): Locale {
   const dir = join(root, lang);
   const out: Locale = new Map();
@@ -74,8 +59,6 @@ export function loadLocale(lang: string, root = LOCALES, onError?: (e: LoadError
 }
 
 export function loadAll(root = LOCALES, onError?: (e: LoadError) => void): Map<string, Locale> {
-  // A language with no folder at all is not started yet (or a test's fixture leaves it out): skipped,
-  // rather than reported as every key missing. The source language is always loaded.
   return new Map(config.languages.filter((l) => l.code === config.source || existsSync(join(root, l.code)))
     .map((l) => [l.code, loadLocale(l.code, root, onError)]));
 }

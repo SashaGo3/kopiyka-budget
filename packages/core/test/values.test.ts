@@ -61,7 +61,7 @@ describe("what it went on", () => {
     const { db, acc, rent, nobody } = fresh();
     spend(db, acc.id, rent.id, 100000);
     spend(db, acc.id, nobody.id, 40000);
-    spend(db, acc.id, null, 10000); // uncategorised: nobody said what it was, let alone whether it mattered
+    spend(db, acc.id, null, 10000);
     const [v] = valueSplit(db, { today: TODAY, startDay: 1 });
     expect(v!.unmarked_minor).toBe(50000);
     expect(v!.now.by_level[2]).toBe(0);
@@ -76,7 +76,7 @@ describe("what it went on", () => {
     expect(v!.periods).toHaveLength(6);
     expect(v!.periods[0]!.start).toBe("2026-04-01");
     expect(v!.periods[0]!.essential_share).toBeCloseTo(0.5);
-    expect(v!.periods[5]!.essential_share).toBe(1); // drifted up, which is the number to watch
+    expect(v!.periods[5]!.essential_share).toBe(1);
     expect(v!.now).toBe(v!.periods[5]!);
   });
 
@@ -107,11 +107,10 @@ describe("what it went on", () => {
     const eur = createAccount(db, { name: "Euro", currency: "EUR" });
     spend(db, acc.id, rent.id, 100000, "2026-04-10");
     spend(db, acc.id, rent.id, 100000, "2026-09-10");
-    spend(db, eur.id, rent.id, 5000, "2026-09-11"); // EUR appears only in the last period
+    spend(db, eur.id, rent.id, 5000, "2026-09-11");
     const [pln, eurSeries] = valueSplit(db, { today: TODAY, startDay: 1 });
     expect(pln!.periods).toHaveLength(6);
     expect(eurSeries!.periods).toHaveLength(6);
-    // Same months in the same slots, so the two trends are read against each other honestly.
     expect(eurSeries!.periods.map((x) => x.start)).toEqual(pln!.periods.map((x) => x.start));
     expect(eurSeries!.periods[0]!.total_minor).toBe(0);
     expect(eurSeries!.now.total_minor).toBe(5000);
@@ -126,13 +125,12 @@ describe("what it went on", () => {
 describe("safety buffer", () => {
   test("the target is computed from what essentials actually cost", () => {
     const { db, acc, rent, bars } = fresh();
-    // Three complete months of essentials at 100000, and some noise that is not essential.
     for (const d of ["2026-06-10", "2026-07-10", "2026-08-10"]) spend(db, acc.id, rent.id, 100000, d);
     for (const d of ["2026-06-11", "2026-07-11"]) spend(db, acc.id, bars.id, 50000, d);
-    createTransaction(db, { account_id: acc.id, date: "2026-01-01T10:00:00Z", amount_minor: 600000 }); // money in the account
+    createTransaction(db, { account_id: acc.id, date: "2026-01-01T10:00:00Z", amount_minor: 600000 });
     const b = safetyBuffer(db, { account_id: acc.id, months: 3 }, { today: TODAY, startDay: 1 })!;
     expect(b.periods).toBe(6);
-    expect(b.essential_minor).toBe(50000); // 300000 over six complete periods
+    expect(b.essential_minor).toBe(50000);
     expect(b.target_minor).toBe(150000);
     expect(b.months_covered).toBeCloseTo(b.have_minor / 50000);
   });
@@ -140,7 +138,7 @@ describe("safety buffer", () => {
   test("the month in progress is left out, so the average does not sag every time it is read", () => {
     const { db, acc, rent } = fresh();
     spend(db, acc.id, rent.id, 120000, "2026-08-10");
-    spend(db, acc.id, rent.id, 999999, "2026-09-10"); // this period: not complete, not counted
+    spend(db, acc.id, rent.id, 999999, "2026-09-10");
     expect(safetyBuffer(db, { account_id: acc.id }, { today: TODAY, startDay: 1 })!.essential_minor).toBe(20000);
   });
 
@@ -169,11 +167,11 @@ describe("safety buffer", () => {
     createTransaction(db, { account_id: acc.id, date: "2026-01-01T10:00:00Z", amount_minor: 600000 });
     createTransaction(db, { account_id: usd.id, date: "2026-01-01T10:00:00Z", amount_minor: 100000 });
     spend(db, acc.id, rent.id, 60000, "2026-08-10");
-    spend(db, usd.id, rent.id, 15000, "2026-07-10"); // 600,00 PLN of rent paid in USD
+    spend(db, usd.id, rent.id, 15000, "2026-07-10");
     const b = safetyBuffer(db, { account_ids: [acc.id, usd.id] }, { today: TODAY, startDay: 1 })!;
     expect(b.currency).toBe("PLN");
     expect(b.have_minor).toBe(600000 - 60000 + (100000 - 15000) * 4);
-    expect(b.essential_minor).toBe(20000); // 120000 over six periods
+    expect(b.essential_minor).toBe(20000);
     expect(b.months_covered).toBeCloseTo(b.have_minor / 20000);
     expect(b.missing).toEqual([]);
   });
@@ -188,7 +186,7 @@ describe("safety buffer", () => {
     spend(db, acc.id, repairs.id, 6000, "2026-08-13");
     const b = safetyBuffer(db, { account_ids: [acc.id], category_ids: [food.id, bars.id, home.id] }, { today: TODAY, startDay: 1 })!;
     expect(b.basis).toBe("chosen");
-    expect(b.essential_minor).toBe(8000); // (30000 + 12000 + 6000) / 6, rent not chosen
+    expect(b.essential_minor).toBe(8000);
     expect(b.no_essentials).toBe(false);
   });
 
@@ -220,14 +218,13 @@ describe("safe to spend", () => {
     expect(s.free).toEqual([{ currency: "PLN", minor: 300000 }]);
     expect(s.committed).toEqual([{ currency: "PLN", minor: 100000 }]);
     expect(s.safe).toEqual([{ currency: "PLN", minor: 200000 }]);
-    expect(s.days).toBe(10); // 21 September to 1 October, the same count days_to_salary uses
+    expect(s.days).toBe(10);
     expect(s.per_day).toEqual([{ currency: "PLN", minor: 20000 }]);
   });
 
   test("a bill already paid this period is not still coming", () => {
     const { db, acc } = fresh();
     createBudget(db, { currency: "PLN", amount_minor: 300000, starts: "2026-09-01" });
-    // Due on the 5th, already posted, so the rule has moved on to October.
     createRecurring(db, { account_id: acc.id, amount_minor: -100000, frequency: "monthly", start_date: "2026-09-05", next_date: "2026-10-05", payee: "Rent" });
     expect(safeToSpend(db, { today: TODAY, startDay: 1, budgetAccount: null }).committed).toEqual([]);
   });
@@ -279,7 +276,7 @@ describe("what each level is made of", () => {
     spend(db, acc.id, bars.id, 5000);
     spend(db, acc.id, nobody.id, 1000);
     spend(db, acc.id, null, 2000);
-    spend(db, acc.id, bars.id, 99999, "2026-08-10"); // an earlier period: not part of the breakdown
+    spend(db, acc.id, bars.id, 99999, "2026-08-10");
     const [v] = valueSplit(db, { today: TODAY, startDay: 1 });
     expect(v!.categories[3]).toEqual([{ category_id: rent.id, minor: 200000 }]);
     expect(v!.categories[2]).toEqual([{ category_id: cafe.id, minor: 45000 }, { category_id: food.id, minor: 30000 }]);

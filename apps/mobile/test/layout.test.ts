@@ -1,16 +1,4 @@
 /// <reference types="bun" />
-/**
- * Two layout mistakes that pass every typecheck and only show on a phone (DESIGN.md rules 7 and 8).
- *
- * 1. **A card's rows bring their own inset.** `Card` has no padding: `Row`, `ToggleRow` and the other
- *    row components add it. A hand-built row — a `View`, `Tap` or `Pressable` straight inside a
- *    `<Card>` — runs into the card's edges unless its style pads it (1.1.3: the friend page's history).
- *    So every such direct child must carry `padding`, `paddingHorizontal` or `paddingLeft`, inline or in
- *    the named style, or the `Card` itself must be given a horizontal padding.
- * 2. **Glass is never under a fading entrance.** A `Glass` view inside an `Animated.View` with an
- *    `entering` animation starts at opacity 0 and is drawn with no material at all (1.1.3: the undo
- *    toast came up as bare text). Things that appear take a solid background.
- */
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -24,7 +12,6 @@ function files(dir: string): string[] {
   });
 }
 
-/** JSX tags in order: opening (with its attributes), closing, or self-closing. Expressions are skipped as text. */
 interface Tag { name: string; kind: "open" | "close" | "self"; attrs: string; at: number }
 function tags(src: string): Tag[] {
   const out: Tag[] = [];
@@ -32,7 +19,6 @@ function tags(src: string): Tag[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(src))) {
     if (m[1]) { out.push({ name: m[2]!, kind: "close", attrs: "", at: m.index }); continue; }
-    // The attributes run to the first ">" not inside braces.
     let depth = 0, i = re.lastIndex;
     for (; i < src.length; i++) {
       const c = src[i];
@@ -47,7 +33,6 @@ function tags(src: string): Tag[] {
   return out;
 }
 
-/** The direct children of each element named `parent`, with the parent's own attributes. */
 function childrenOf(all: Tag[], parent: string): { attrs: string; kids: Tag[] }[] {
   const out: { attrs: string; kids: Tag[] }[] = [];
   for (let i = 0; i < all.length; i++) {
@@ -69,7 +54,6 @@ function childrenOf(all: Tag[], parent: string): { attrs: string; kids: Tag[] }[
 const PADS = /\bpadding(Horizontal|Left|Start)?\s*:/;
 const HAND_BUILT = new Set(["View", "Tap", "Pressable", "Animated.View"]);
 
-/** Does this style attribute pad horizontally: inline, or through a `styles.x` defined with padding in the file? */
 function padded(attrs: string, src: string): boolean {
   const style = attrs.match(/style=\{([\s\S]*)\}/)?.[1] ?? "";
   if (PADS.test(style)) return true;
@@ -80,11 +64,6 @@ function padded(attrs: string, src: string): boolean {
   return false;
 }
 
-/**
- * The first hand-built element at `i` that would touch the card's edges, or null. A wrapper that only
- * groups padded rows (a `View` around two `Row`s, a divider around a padded step) is fine: what is
- * checked is whatever actually draws content at the edge.
- */
 function unpadded(all: Tag[], i: number, src: string): Tag | null {
   const t = all[i]!;
   if (!HAND_BUILT.has(t.name) || padded(t.attrs, src)) return null;
@@ -95,7 +74,6 @@ function unpadded(all: Tag[], i: number, src: string): Tag | null {
     if (k.kind === "close") { if (depth === 0) break; depth--; continue; }
     if (depth === 0) {
       kids++;
-      // Words or a picture straight inside an unpadded row sit at the edge.
       if (!HAND_BUILT.has(k.name) && /^(Text|ButtonText|Money|SymbolView|Image|PersonAvatar|CategoryIcon)$/.test(k.name)) return t;
       const inner = unpadded(all, j, src);
       if (inner) return inner;

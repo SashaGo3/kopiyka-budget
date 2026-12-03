@@ -23,7 +23,6 @@ describe("turning an entry into a transfer", () => {
     expect(out.payee).toBe("MONO JAR");
     expect(out.photo).toBe("a.jpg");
     expect(out.refunded_minor).toBe(0);
-    // The new leg carries nothing of the old row beyond what a transfer shares.
     expect(r.in.photo).toBeNull();
     expect(r.in.payee).toBeNull();
     expect(listRows(db, "transactions", "deleted=0")).toHaveLength(2);

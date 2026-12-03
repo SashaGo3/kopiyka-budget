@@ -26,7 +26,6 @@ describe("travel mode", () => {
     expect(withTripTag(db, [], "2026-09-08")).toEqual([tag.id]);
     expect(withTripTag(db, [tag.id, "x"], "2026-09-08")).toEqual([tag.id, "x"]);
     expect(() => startTrip(db, { name: "Paris", currency: "EUR", amount_minor: 1, ends: "2026-09-20" })).toThrow();
-    // Trips never show up among the monthly budgets.
     expect(activeBudgets(db, "2026-10-01", null)).toHaveLength(0);
   });
 
@@ -40,9 +39,7 @@ describe("travel mode", () => {
     createTransaction(db, { account_id: pln.id, date: "2026-09-10T12:00:00+02:00", amount_minor: -1500, category_id: food.id, tag_ids: JSON.stringify([other.id]) });
     createBudget(db, { currency: "PLN", amount_minor: 20000, starts: "2026-09-01", tag_id: other.id });
     const rows = budgetRows(db, { start: "2026-09-01", end: "2026-10-01", budgetAccount: null });
-    // Overall and Food see only the lunch at home; the tag budget sees its own row, not the trip's.
     expect(rows.map((r) => r.spent_minor)).toEqual([1500, 1500, 1500]);
-    // A budget on the trip's own tag still counts it.
     createBudget(db, { currency: "PLN", amount_minor: 10000, starts: "2026-09-01", tag_id: tag.id });
     expect(budgetRows(db, { start: "2026-09-01", end: "2026-10-01", budgetAccount: null }).find((r) => r.budget.tag_id === tag.id)?.spent_minor).toBe(4000);
   });
@@ -54,9 +51,7 @@ describe("travel mode", () => {
     createTransaction(db, { account_id: pln.id, date: "2026-09-09T12:00:00+02:00", amount_minor: -4000, category_id: food.id, tag_ids: JSON.stringify([tag.id]) });
     const sub = createTransaction(db, { account_id: pln.id, date: "2026-09-10T12:00:00+02:00", amount_minor: -2999, tag_ids: JSON.stringify([tag.id]), recurring_id: "rule-1" });
     expect(tripStats(db, budget, { today: "2026-09-10" }).spent_minor).toBe(4000);
-    // …so it stays with the month instead of falling between the two.
     expect(budgetRows(db, { start: "2026-09-01", end: "2026-10-01", budgetAccount: null })[0]!.spent_minor).toBe(2999);
-    // And adding earlier purchases to the trip skips them.
     const rent = createTransaction(db, { account_id: pln.id, date: "2026-09-01T09:00:00+02:00", amount_minor: -150000, recurring_id: "rule-2" });
     expect(tagTransactions(db, tag.id, [sub.id, rent.id])).toBe(0);
   });
@@ -66,15 +61,12 @@ describe("travel mode", () => {
     const { budget, tag } = startTrip(db, { name: "Rome", currency: "PLN", amount_minor: 100000, starts: "2026-09-08", ends: "2026-09-10", today: "2026-09-08" });
     const flight = createTransaction(db, { account_id: pln.id, date: "2026-08-20T12:00:00+02:00", amount_minor: -60000, category_id: hotel.id, tag_ids: JSON.stringify([tag.id]) });
     createTransaction(db, { account_id: pln.id, date: "2026-09-09T12:00:00+02:00", amount_minor: -10000, category_id: food.id, tag_ids: JSON.stringify([tag.id]) });
-    // Everything with the tag counts until it is chosen otherwise, whenever it was paid.
     expect(tripStats(db, budget, { today: "2026-09-09" })).toMatchObject({ spent_minor: 70000, outside_minor: 0, remaining_minor: 30000 });
     save(db, "budgets", { ...getRow(db, "budgets", budget.id)!, outside_ids: JSON.stringify([flight.id]) });
-    // Read back from the database: the choice has to survive the write, not just the returned object.
     const chosen = getRow(db, "budgets", budget.id)!;
     const s = tripStats(db, chosen, { today: "2026-09-09" });
     expect(s).toMatchObject({ spent_minor: 10000, outside_minor: 60000, remaining_minor: 90000 });
     expect(s.by_category).toEqual([{ category_id: food.id, spent_minor: 10000 }]);
-    // The pace is the days' spending, either way.
     expect(s.per_day_minor).toBe(5000);
   });
 
@@ -94,24 +86,19 @@ describe("travel mode", () => {
     expect(activeTripTagId(db, "2026-09-08")).toBeNull();
     expect(withTripTag(db, [], "2026-09-19")).toEqual([]);
     expect(withTripTag(db, [], "2026-09-20")).toEqual([tag.id]);
-    // All of its days are still to come, so the allowance is spread over them, not over the wait.
     expect(tripStats(db, budget, { today: "2026-09-08" })).toMatchObject({ days: 1, days_left: 1, allowance_minor: 30000 });
   });
 
   test("a trip or an event ends on its own once its last day has passed", () => {
     const { db } = seed();
     const { budget, tag } = startTrip(db, { name: "Party", kind: "event", currency: "PLN", amount_minor: 0, starts: "2026-10-02", ends: "2026-10-05", today: "2026-10-01" });
-    // Its last day is still its own, ended or not.
     expect(endFinishedTrips(db, "2026-10-05")).toBe(0);
     expect(activeTripTagId(db, "2026-10-05")).toBe(tag.id);
-    // The day after, nothing is tagged even before the sweep has run (the automation, app closed)…
     expect(activeTripTagId(db, "2026-10-06")).toBeNull();
-    // …and the sweep ends it on its last day, once.
     expect(endFinishedTrips(db, "2026-10-06")).toBe(1);
     expect(getRow(db, "budgets", budget.id)?.ended).toBe("2026-10-05");
     expect(activeTrip(db)).toBeNull();
     expect(endFinishedTrips(db, "2026-10-07")).toBe(0);
-    // A trip ended early by hand keeps the day it was ended.
     const rome = startTrip(db, { name: "Rome", currency: "EUR", amount_minor: 1, starts: "2026-10-10", ends: "2026-10-14", today: "2026-10-10" });
     endTrip(db, rome.budget.id, "2026-10-12");
     expect(endFinishedTrips(db, "2026-10-20")).toBe(0);
@@ -155,11 +142,10 @@ describe("travel mode", () => {
     const tags = JSON.stringify([tag.id]);
     createTransaction(db, { account_id: eur.id, date: "2026-09-08T10:00:00+02:00", amount_minor: -5000, category_id: food.id, tag_ids: tags });
     createTransaction(db, { account_id: eur.id, date: "2026-09-09T10:00:00+02:00", amount_minor: -20000, category_id: hotel.id, tag_ids: tags });
-    createTransaction(db, { account_id: pln.id, date: "2026-09-09T12:00:00+02:00", amount_minor: -43000, category_id: food.id, tag_ids: tags }); // 430 PLN
-    createTransaction(db, { account_id: eur.id, date: "2026-09-09T13:00:00+02:00", amount_minor: -9900, category_id: food.id }); // no tag
-    createTransaction(db, { account_id: eur.id, date: "2026-09-09T14:00:00+02:00", amount_minor: 3000, category_id: food.id, tag_ids: tags }); // refund, not spend
+    createTransaction(db, { account_id: pln.id, date: "2026-09-09T12:00:00+02:00", amount_minor: -43000, category_id: food.id, tag_ids: tags });
+    createTransaction(db, { account_id: eur.id, date: "2026-09-09T13:00:00+02:00", amount_minor: -9900, category_id: food.id });
+    createTransaction(db, { account_id: eur.id, date: "2026-09-09T14:00:00+02:00", amount_minor: 3000, category_id: food.id, tag_ids: tags });
     createTransfer(db, { from_account_id: pln.id, to_account_id: eur.id, date: "2026-09-09T15:00:00+02:00", from_amount_minor: 86000, to_amount_minor: 20000, from_currency: "PLN", to_currency: "EUR", tag_ids: tags });
-    // No rate yet: PLN spend is reported, not counted.
     let s = tripStats(db, budget, { today: "2026-09-10" });
     expect(s.spent_minor).toBe(25000);
     expect(s.unconverted).toEqual([{ currency: "PLN", minor: 43000 }]);
@@ -169,7 +155,6 @@ describe("travel mode", () => {
     expect(s.unconverted).toEqual([]);
     expect(s.by_category).toEqual([{ category_id: hotel.id, spent_minor: 20000 }, { category_id: food.id, spent_minor: 15000 }]);
     expect(s).toMatchObject({ day: 3, days: 7, days_left: 5, remaining_minor: 35000, per_day_minor: Math.round(35000 / 3), allowance_minor: 7000, active: true, over: false });
-    // Past the planned end but still on: no allowance, day capped to the planned length.
     s = tripStats(db, budget, { today: "2026-09-20" });
     expect(s).toMatchObject({ day: 7, days_left: 0, allowance_minor: null, active: true });
     endTrip(db, budget.id, "2026-09-11");
@@ -219,7 +204,6 @@ describe("events", () => {
     expect(tripKind(stored)).toBe("event");
     expect(activeTrip(db)?.id).toBe(budget.id);
     expect(tripStats(db, stored, { today: "2026-09-12" })).toMatchObject({ spent_minor: 30000, remaining_minor: 20000, days: 1 });
-    // Kept out of the month's budgets exactly as a trip's money is.
     const month = createBudget(db, { currency: "PLN", amount_minor: 100000, starts: "2026-09-01" });
     const row = budgetRows(db, { start: "2026-09-01", end: "2026-10-01", budgetAccount: null }).find((r) => r.budget.id === month.id);
     expect(Math.abs(row!.spent_minor)).toBe(0);

@@ -16,19 +16,6 @@ import { useSearchIds } from "@/lib/search";
 import { useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 
-/**
- * Right after travel mode starts: pick earlier purchases that belong to the trip (flights, hotels),
- * so they count towards its budget. Expenses not yet carrying the tag, newest first — the last 120
- * days unless the filter says otherwise, and never a recurring payment, which the trip does not
- * count anyway (trips.ts).
- *
- * For a trip recorded after the fact (`from`/`to`), the list is its own days instead, and Select all
- * is there because then most of them usually are the trip.
- *
- * A search field and the Transactions filter sheet, because the flight bought two months ago is one
- * row among hundreds: "ryanair" finds it faster than scrolling does. Ticks survive both — narrowing
- * the list to find the hotel does not forget the flight.
- */
 export default function TravelBackfill() {
   const { tag, name, from, to, kind: kindParam } = useLocalSearchParams<{ tag: string; name?: string; from?: string; to?: string; kind?: string }>();
   const kind = tripKind({ kind: kindParam });
@@ -41,7 +28,6 @@ export default function TravelBackfill() {
   const { where, params } = buildWhere({ ...filter, q, ...(!filter.from && !filter.to ? (from ? { from, to: to ?? null } : { from: since }) : {}) }, null, undefined, searchIds);
   const rows = useTransactions(`t.transfer_id IS NULL AND t.amount_minor<0 AND t.recurring_id IS NULL AND t.tag_ids NOT LIKE ? AND ${where}`, [`%"${tag}"%`, ...params], 400);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  // Ticks are work too: leaving with some and without adding them asks first (lib/discard.ts).
   const exit = useDiscardGuard(selected.size > 0);
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const apply = () => {

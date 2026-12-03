@@ -1,7 +1,3 @@
-/**
- * Generic, human-friendly CSV export. One row per transaction, amounts in the
- * account currency, category split into parent/child, tags pipe-separated.
- */
 import type { SqlDriver } from "../db";
 import { fromMinor } from "../money";
 import { listRows, tagIdsOf } from "../repo";

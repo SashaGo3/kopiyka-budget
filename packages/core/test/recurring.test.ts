@@ -21,13 +21,11 @@ describe("recurring", () => {
   test("cadence normalised to a year", () => {
     expect(occurrencesPerYear("monthly", 1)).toBe(12);
     expect(occurrencesPerYear("yearly", 1)).toBe(1);
-    expect(occurrencesPerYear("monthly", 3)).toBe(4);   // quarterly
+    expect(occurrencesPerYear("monthly", 3)).toBe(4);
     expect(occurrencesPerYear("weekly", 2)).toBeCloseTo(26.07, 2);
-    // A weekly -280 is a bigger yearly commitment than a monthly -1000.
     expect(yearlyAmountMinor({ amount_minor: -28000, frequency: "weekly", interval: 1 })).toBe(-1460000);
     expect(yearlyAmountMinor({ amount_minor: -100000, frequency: "monthly", interval: 1 })).toBe(-1200000);
     expect(yearlyAmountMinor({ amount_minor: -80000, frequency: "yearly", interval: 1 })).toBe(-80000);
-    // Income keeps its sign, so a salary offsets the outgoings rather than adding to them.
     expect(yearlyAmountMinor({ amount_minor: 500000, frequency: "monthly", interval: 1 })).toBe(6000000);
   });
   test("occurrences", () => {
@@ -49,7 +47,6 @@ describe("recurring", () => {
       { rule_id: "r1", occurrence: "2026-10-10", fire_day: "2026-10-08", kind: "reminder" },
       { rule_id: "r1", occurrence: "2026-10-10", fire_day: "2026-10-10", kind: "due" },
     ]);
-    // No reminder when it would fall before today; the due notification still fires on the day.
     expect(plannedNotifications([base], "2026-09-09", 10).map((p) => p.kind)).toEqual(["due"]);
     expect(plannedNotifications([{ ...base, notify_days_before: 0 }], "2026-09-07", 10).map((p) => p.kind)).toEqual(["due"]);
     expect(plannedNotifications([{ ...base, notify: 0 }], "2026-09-07")).toEqual([]);
@@ -70,7 +67,6 @@ describe("auto posting and periods", () => {
     expect(txs[1]!.recurring_id).toBe(auto.id);
     expect(getRow(db, "recurring_rules", auto.id)?.next_date).toBe("2026-10-06");
     expect(postDueRecurring(db, "2026-09-07").length).toBe(0);
-    // The manual rule is what the "Recurring due" queue on Transactions shows: still owed, never auto-written.
     expect(dueManualRules(db, "2026-09-07").map((d) => [d.rule.payee, d.days])).toEqual([["Rent", ["2026-08-03", "2026-09-03"]]]);
   });
 
@@ -80,9 +76,7 @@ describe("auto posting and periods", () => {
     const rent = createRecurring(db, { account_id: acc.id, amount_minor: -437400, frequency: "monthly", start_date: "2026-09-03", payee: "Rent", auto_post: 0 });
     createRecurring(db, { account_id: acc.id, amount_minor: -2000, frequency: "monthly", start_date: "2026-10-20", payee: "Gym", auto_post: 0 });
     createRecurring(db, { account_id: acc.id, amount_minor: -900, frequency: "monthly", start_date: "2026-09-01", payee: "Paused", auto_post: 0, active: 0 });
-    // Only the rule whose day has passed: not the future one, not the paused one.
     expect(dueManualRules(db, "2026-09-07").map((d) => d.rule.payee)).toEqual(["Rent"]);
-    // Skipping adds no transaction and takes it out of the queue.
     advanceRule(db, rent, "2026-09-03");
     expect(dueManualRules(db, "2026-09-07")).toEqual([]);
     expect(listRows(db, "transactions").length).toBe(0);
@@ -93,13 +87,10 @@ describe("auto posting and periods", () => {
     const acc = createAccount(db, { name: "A", currency: "PLN" });
     const rule = createRecurring(db, { account_id: acc.id, amount_minor: -6000, frequency: "monthly", start_date: "2026-09-06", payee: "Disney+", auto_post: 1 });
     postDueRecurring(db, "2026-09-07");
-    // Logged by hand, same shop and month: not a rule posting, so it must not be counted.
     createTransaction(db, { account_id: acc.id, date: "2026-09-08T10:00:00+02:00", amount_minor: -2500, payee: "Disney+" });
     const spend = recurringSpend(db, "2026-09-01", "2026-10-01");
     expect(spend).toEqual([{ recurring_id: rule.id, currency: "PLN", spent_minor: -6000, n: 1 }]);
-    // Outside the window: nothing.
     expect(recurringSpend(db, "2026-10-01", "2026-11-01")).toEqual([]);
-    // Another account's scope excludes it.
     const other = createAccount(db, { name: "B", currency: "PLN" });
     expect(recurringSpend(db, "2026-09-01", "2026-10-01", [other.id])).toEqual([]);
     expect(recurringSpend(db, "2026-09-01", "2026-10-01", [acc.id]).length).toBe(1);
@@ -120,7 +111,6 @@ describe("recurringCalendar", () => {
     const acc = createAccount(db, { name: "Main", currency: "PLN" });
     const rent = createRecurring(db, { account_id: acc.id, amount_minor: -2000_00, frequency: "monthly", start_date: "2026-10-01", next_date: "2026-10-01", payee: "Rent" });
     const gym = createRecurring(db, { account_id: acc.id, amount_minor: -100_00, frequency: "weekly", start_date: "2026-11-02", next_date: "2026-11-02", payee: "Gym" });
-    // Rent for November was paid (posted, so the rule moved on to December); October's row too.
     for (const d of ["2026-10-01", "2026-11-01"]) postOccurrence(db, rent, d);
     advanceRule(db, rent, "2026-11-01");
     const cal = recurringCalendar(db, { from: "2026-11-01", to: "2026-12-01", today: "2026-11-10" });

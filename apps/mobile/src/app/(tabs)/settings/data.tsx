@@ -21,10 +21,6 @@ import { t } from "@/i18n";
 
 type ExportKind = "backup" | "generic";
 
-
-/** Data management: automatic iCloud backups, export everything on this phone, or import a backup into it. */
-/** "3 transactions, 1 account and 47 categories" — empty kinds are left out, so a fresh phone does not
- *  get told it is about to lose "0 tags". Returns "" when there is nothing to count. */
 function countList(parts: [number, (count: number) => string][]): string {
   return joinList(parts.filter(([n]) => n > 0).map(([n, say]) => say(n)));
 }
@@ -46,11 +42,6 @@ export default function DataScreen() {
     if (f) Alert.alert(t("data.icloud.backedUp"), backup.icloud ? t("data.icloud.backedUpICloud", { name: f.name, size }) : t("data.icloud.backedUpLocal", { name: f.name, size }));
     else if (!backup.supported) Alert.alert(t("data.backupsNeedNative"));
   };
-  /**
-   * Auto-sync reads the same container the backups go to, so it can only say something useful once
-   * it has looked: "checked, nothing new" is the answer on almost every poll and is the one that
-   * needs saying, because silence here looks exactly like a feature that is not working.
-   */
   const syncSubtitle = !backup.supported ? t("data.needsNative")
     : !backup.sync ? t("data.icloud.mergeOff")
     : !backup.icloud ? t("data.icloud.mergeNoICloud")
@@ -71,8 +62,6 @@ export default function DataScreen() {
     categories: listRows(d, "categories").length,
     tags: listRows(d, "tags").length,
   }));
-  // Erasing asks twice. The first tap is easy to make by accident on a row like this one; the second
-  // prompt counts out loud what is about to go, so agreeing to it takes actually reading the numbers.
   const confirmReset = () => {
     const doomed = countList([
       [counts.tx, (count) => t("data.count.transactions", { count })], [counts.accounts, (count) => t("data.count.accounts", { count })],
@@ -80,29 +69,20 @@ export default function DataScreen() {
     ]);
     Alert.alert(t("data.reset.lastChance"), doomed ? t("data.reset.doomed", { list: doomed }) : t("data.reset.everything"), [
       { text: t("data.reset.keep"), style: "cancel" },
-      // A wiped phone is a first launch again: eraseAll clears the `onboarded` flag, and the welcome
-      // flow replaces the tabs so the user is not left on an empty Settings screen.
       { text: t("data.reset.eraseEverything"), style: "destructive", onPress: () => { mutate((d) => eraseAll(d, { everywhere: false })); router.replace("/onboarding"); } },
     ]);
   };
   const resetAll = () => Alert.alert(t("data.reset.confirmTitle"), t("data.reset.confirmMessage"), [
     { text: t("common.cancel"), style: "cancel" },
-    // The first alert has to finish dismissing before the second opens, or iOS drops it (same as pickDay).
     { text: t("data.reset.erase"), style: "destructive", onPress: () => setTimeout(confirmReset, 350) },
   ]);
 
-
-  // The storage dial. Shortening the window deletes what now falls outside it immediately: the
-  // reason for shortening it is to get the space back, and waiting for the next backup to do it
-  // would leave the screen claiming a number of files that is not what iCloud is holding.
   const keepDays = useQuery(() => getBackupKeepDays());
   const keepKey = useMemo(() => newPickKey("backupkeepdays"), []);
   usePickResult<string>(keepKey, useCallback((v: string) => { setBackupKeepDays(Number(v)); void applyRetention(); }, []));
   const pickKeepDays = () => router.push({ pathname: "/pick/option", params: { key: keepKey, title: t("data.icloud.keep"), selected: String(keepDays),
     options: JSON.stringify(BACKUP_KEEP_DAYS_OPTIONS.map((n) => ({ value: String(n), label: n >= 30 && n % 30 === 0 ? t("data.icloud.keepMonths", { days: n, months: n / 30 }) : t("data.icloud.keepDays", { count: n }) }))) } });
 
-  // Photos do not travel inside a backup — they are mirrored beside it, a few after each one — so the
-  // only honest way to say "everything is safe" is to count them.
   const [photos, setPhotos] = useState<PhotoBackupState | null>(null);
   const refreshPhotos = useCallback(() => { void photoBackupState().then(setPhotos).catch(() => setPhotos(null)); }, []);
   useEffect(refreshPhotos, [refreshPhotos]);
@@ -121,14 +101,12 @@ export default function DataScreen() {
         : [exportGeneric(db), `Kopiyka-${day}.csv`, "text/csv", "public.comma-separated-values-text"];
       const f = new File(Paths.cache, name);
       f.write(text);
-      // expo-sharing is only needed for this one tap, not to paint the screen.
       const Sharing = require("expo-sharing") as typeof import("expo-sharing"); // eslint-disable-line @typescript-eslint/no-require-imports
       await Sharing.shareAsync(f.uri, { mimeType: mime, UTI: uti, dialogTitle: name });
     } catch (e) { Alert.alert(t("data.export.failed"), (e as Error).message); }
     finally { setBusy(false); }
   };
 
-  /** The whole phone as one shareable file: the backup and the photos its rows point at. */
   const exportBundle = async () => {
     setBusy(true);
     try {
@@ -167,11 +145,6 @@ export default function DataScreen() {
     finally { setBusy(false); }
   };
 
-  /**
-   * Hand the phone over to an edited export. The whole feature is the copy taken first: a replace
-   * deletes everything the file does not mention, so the way back has to exist *before* it runs, and
-   * the user has to be told its name while they can still act on it.
-   */
   const replaceEverything = async () => {
     setBusy(true);
     try {

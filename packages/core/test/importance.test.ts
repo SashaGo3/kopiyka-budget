@@ -23,8 +23,8 @@ describe("the resolver", () => {
     const netflix = createCategory(db, { name: "Netflix", parent_id: subs.id });
     const phone = createCategory(db, { name: "Phone", parent_id: subs.id, importance: 3 });
     const level = categoryImportance(cats(db));
-    expect(level.get(netflix.id)).toBe(1); // nothing of its own: the folder answers
-    expect(level.get(phone.id)).toBe(3);   // its own mark wins
+    expect(level.get(netflix.id)).toBe(1);
+    expect(level.get(phone.id)).toBe(3);
     expect(level.get(subs.id)).toBe(1);
   });
 
@@ -41,7 +41,7 @@ describe("the resolver", () => {
     const food = createCategory(db, { name: "Food" });
     const coffee = createCategory(db, { name: "Coffee", parent_id: food.id });
     expect(categoryImportance(cats(db)).get(coffee.id)).toBe(0);
-    expect(unmarkedCount(markableCategories(db))).toBe(1); // the folder is not filed into, so it is not counted
+    expect(unmarkedCount(markableCategories(db))).toBe(1);
   });
 });
 
@@ -57,7 +57,6 @@ describe("what the flow asks about", () => {
     createCategory(db, { name: "Inside it", parent_id: gone.id });
     const asked = markableCategories(db);
     expect(asked.map((c) => c.name).sort()).toEqual(["Coffee", "Food", "Rent"]);
-    // A folder is never filed into, so it is not one of the things being ranked.
     expect(markableLeaves(asked).map((c) => c.id).sort()).toEqual([coffee.id, rent.id].sort());
   });
 
@@ -81,7 +80,7 @@ describe("two questions, and medium is what is left", () => {
     const fun = createCategory(db, { name: "Fun" });
     const games = createCategory(db, { name: "Games", parent_id: fun.id });
     const bars = createCategory(db, { name: "Bars", parent_id: fun.id });
-    const food = createCategory(db, { name: "Food" }); // childless top-level: an ordinary category
+    const food = createCategory(db, { name: "Food" });
     return { db, home, rent, power, fun, games, bars, food };
   }
 
@@ -90,14 +89,13 @@ describe("two questions, and medium is what is left", () => {
     const marks = importanceMarks(markableCategories(db), [home.id], [fun.id]);
     expect(marks.get(home.id)).toBe(3);
     expect(marks.get(fun.id)).toBe(1);
-    expect(marks.get(food.id)).toBe(2); // never asked about, so it is one of the things in between
+    expect(marks.get(food.id)).toBe(2);
   });
 
   test("a whole folder is marked on the folder and its categories left to inherit", () => {
     const { db, home, rent, power } = world();
     const marks = importanceMarks(markableCategories(db), [home.id], []);
     expect(marks.get(home.id)).toBe(3);
-    // Stamping the children would freeze them against the folder ever changing its mind.
     expect(marks.get(rent.id)).toBe(0);
     expect(marks.get(power.id)).toBe(0);
     applyImportance(db, marks);
@@ -111,7 +109,6 @@ describe("two questions, and medium is what is left", () => {
     const marks = importanceMarks(markableCategories(db), [rent.id], [power.id]);
     expect(marks.get(rent.id)).toBe(3);
     expect(marks.get(power.id)).toBe(1);
-    // Not 2: a folder that took a side would quietly answer for the next category added to it.
     expect(marks.get(home.id)).toBe(0);
   });
 
@@ -124,8 +121,6 @@ describe("two questions, and medium is what is left", () => {
     const db = fresh();
     const gone = createCategory(db, { name: "Retired folder", archived: 1 });
     const inside = createCategory(db, { name: "Inside it", parent_id: gone.id });
-    // The folder is archived, so it is not in the markable set; the category is, having a mark of
-    // its own is the only way it can be answered at all.
     const asked = markableCategories(db).concat(getRow(db, "categories", inside.id) as Category);
     const marks = importanceMarks(asked.filter((c, i, a) => a.findIndex((x) => x.id === c.id) === i), [inside.id], []);
     expect(marks.get(inside.id)).toBe(3);
@@ -140,7 +135,6 @@ describe("writing it", () => {
     const marks = importanceMarks(markableCategories(db), [rent.id], []);
     expect(importanceAffected(db, marks)).toHaveLength(0);
     expect(applyImportance(db, marks)).toBe(0);
-    // An untouched row must not get a fresh updated_at: that is what decides a merge (DATA.md rule 2).
     expect(getRow(db, "categories", rent.id)!.updated_at).toBe(before);
   });
 
@@ -192,8 +186,6 @@ describe("the column", () => {
     const db = fresh();
     const subs = createCategory(db, { name: "Subscriptions", importance: 1 });
     createCategory(db, { name: "Netflix", parent_id: subs.id });
-    // Without `importance` in TABLE_COLUMNS this passes locally and loses the answer on the other
-    // phone, which is the whole reason the test is here.
     const file = JSON.parse(JSON.stringify(exportBackup(db, { compact: true })));
     expect(file.categories.find((c: { name: string }) => c.name === "Subscriptions").importance).toBe(1);
     const other = fresh();
@@ -205,7 +197,6 @@ describe("the column", () => {
   test("a row from an older phone arrives unset rather than breaking", () => {
     const db = openBunDb(":memory:");
     migrate(db);
-    // No `importance` column in the INSERT: what an export written before v16 carries.
     db.run(`INSERT INTO categories (id, updated_at, deleted, name, parent_id, sort, kind) VALUES ('c1', 1, 0, 'Rent', NULL, 0, 'expense')`);
     expect((getRow(db, "categories", "c1") as Category).importance).toBe(0);
   });

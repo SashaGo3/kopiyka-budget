@@ -21,14 +21,8 @@ import { freshNonce } from "@/lib/nav";
 
 type Line = { id: string | null; name: string; spent: number; icon: string | null; color: string | null };
 
-/**
- * One budget opened from its card on Budgets. What the card has no room for: what is left of it and
- * how fast it may go for the rest of the period, the categories it was spent on, and how it went
- * period by period — the bars against its limit, the average, how often it was kept. The period is
- * the shared one (Budgets and Transactions move with it). Changing the budget is Edit in the header.
- */
 export default function BudgetDetail() {
-  usePrivate(); // amounts below are drawn as dots in private mode (lib/privacy.ts)
+  usePrivate();
   const { id } = useLocalSearchParams<{ id: string }>();
   const budget = useQuery((d) => (getRow(d, "budgets", id) as Budget | undefined) ?? null, [id]);
   const [period, setPeriod] = usePeriod();
@@ -46,8 +40,6 @@ export default function BudgetDetail() {
     const tags = new Map(listRows(d, "tags", "1=1").map((x) => [x.id, x as Tag]));
     const scoped = accountIds.length ? accountIds : undefined;
     const row = budgetRow(d, budget, { start: period.start, end: period.end, accountIds: scoped });
-    // A scoped budget breaks down by the categories that were actually spent in; an overall one by
-    // folder, because otherwise the list is every category you own — as the card used to, folded.
     const ids = budgetCategoryIds(budget);
     const one = ids.length === 1 ? cats.get(ids[0]!) : undefined;
     const merged = new Map<string, Line>();
@@ -64,8 +56,6 @@ export default function BudgetDetail() {
       const e = merged.get(line.id ?? "none") ?? line;
       e.spent += ch.spent_minor; merged.set(line.id ?? "none", e);
     }
-    // A scoped budget lists every category it covers, the ones nothing was spent on yet included:
-    // a folder by the categories inside it (live, still offered), anything else as itself.
     for (const cid of ids) {
       const c = cats.get(cid);
       if (!c || c.deleted) continue;
@@ -91,15 +81,11 @@ export default function BudgetDetail() {
   const left = limit - spent;
   const ratio = limit > 0 ? spent / limit : 0;
   const pn = period.subtitle ?? period.title;
-  // Only the period running now has days still to come; a past one has a verdict instead.
   const isNow = period.start <= today && today < period.end;
   const daysLeft = isNow ? Math.max(1, daysUntil(today, period.end)) : 0;
   const amt = (minor: number) => `${secretMinor(minor, currency)} ${currency}`;
-  // Complete periods only, measured against the limit it has now: a limit changed last spring is not
-  // remembered anywhere, so the hint under the row says which limit the count is against.
   const done = history ? history.points.filter((p) => !p.current) : [];
   const kept = done.filter((p) => p.minor <= limit).length;
-  /** The transactions a line is made of; a tag budget's line is that category *while carrying the tag*. */
   const open = (line: Line) => router.push({ pathname: "/transactions", params: { category: line.id ?? "none", name: budget.tag_id ? `${look.name} · ${line.name}` : line.name,
     ...(budget.tag_id ? { tag: budget.tag_id } : {}), from: period.start, to: period.end, accounts: accountIds.join(","), nonce: freshNonce() } });
 

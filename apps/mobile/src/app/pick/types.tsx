@@ -10,22 +10,12 @@ import { PickCheck, PickerHeader, PickerSections, Tap } from "@/components/ui";
 import { C, R, S, themed, Type } from "@/constants/theme";
 import { getLanguage, t } from "@/i18n";
 
-/**
- * Several types for one category (DATA.md rule 21): "Car" is fuel, parking and the car wash at once.
- * Grouped under the ready-made folder each type belongs with; the ones suggested by the name come
- * first, ticked. Done hands back the list — empty for "no type" — and so does closing the sheet any
- * other way (a swipe, a tap outside): ticking a type and swiping down is choosing it, not cancelling.
- *
- * Several categories may share a type, so each row names the others that already carry it ("Also:
- * Supermarket") — a shop of that kind goes to the most specific of them (`categoryForShop`).
- */
 export default function PickTypes() {
   const { key, selected, kind, title, exclude } = useLocalSearchParams<{ key: string; selected?: string; kind?: string; title?: string; exclude?: string }>();
   const lang = getLanguage();
   const [chosen, setChosen] = useState<Set<string>>(() => new Set((selected ?? "").split(",").filter(Boolean)));
   const sections = useMemo(() => CATEGORY_TYPES.filter((g) => g.kind === (kind === "income" ? "income" : "expense"))
     .map((g) => ({ title: categoryTypeName(g.folder, lang), data: g.types.map((x) => x.key) })), [kind, lang]);
-  // Which of your other categories already carry each type: live, pickable, not the one being edited.
   const carriers = useQuery((d) => {
     const all = listRows(d, "categories", "deleted=0", [], "sort, name");
     const folders = folderIds(all), gone = archivedCategoryIds(all);
@@ -37,7 +27,6 @@ export default function PickTypes() {
     return out;
   });
 
-  // Handed back once, on the way out however it is taken; untouched, nothing is handed back at all.
   const chosenNow = useRef(chosen);
   const touched = useRef(false);
   const sent = useRef(false);

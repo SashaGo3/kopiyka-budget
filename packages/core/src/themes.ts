@@ -1,50 +1,14 @@
-/**
- * Four themes, each named after a cat: Pusik (the default, graphite), Siri, Tadeusz & Kastuś, and
- * Una. Una's palette is Catppuccin's (github.com/catppuccin/catppuccin, MIT; the app and the site
- * credit it), only its colour values taken. 1.0.3 shipped six more editor palettes — Solarized,
- * Gruvbox, Nord, Tokyo Night, Rosé Pine, GitHub — removed in 1.1.0: a phone still storing one of
- * those ids reads it as the default (`themeOf`), and an app icon set for one goes back to the primary
- * icon, because the alternate is no longer in the bundle.
- *
- * The colour themes, as plain data: the app (apps/mobile/src/constants/theme.ts), the generated app
- * icons (apps/mobile/scripts/icons) and the website (site/) all read their colours from here, so a
- * theme looks the same in all three. Every theme has a light and a dark side and follows the phone's
- * appearance; a theme is a palette, not a mode.
- *
- * The id is what `meta.theme` stores (DATA.md rule 7) and what names an alternate app icon, so like a
- * preset key it is forever: add themes, never rename one. (The default was renamed once, "kopiyka" →
- * "graphite", before any release carried it; `themeOf` still reads the old id. The ids keep their
- * first names — "catppuccin" is Una — since a name is only a label.) Text and status colours are
- * held to contrast bands and a minimum chroma in themeColors.ts; the site build warns if a palette
- * regresses.
- */
-
 export interface ThemeSide {
-  /** Page background. */
   bg: string;
-  /** Cards and grouped rows, one step off `bg`. */
   card: string;
-  /** Primary text. */
   text: string;
-  /** Secondary text: subtitles, captions. */
   muted: string;
-  /** The accent: buttons, selection, the app icon's letter. */
   accent: string;
-  /** Text and icons drawn on top of `accent`. */
   onAccent: string;
-  /** Hairlines between rows. */
   border: string;
   red: string;
   green: string;
   orange: string;
-  /**
-   * More hues for the icon squares in the app's chrome (apps/mobile/src/constants/theme.ts,
-   * `themeTone`). Without them an iOS blue, indigo or purple square is drawn in the accent, pink in
-   * red, yellow in orange, teal in the accent or green — which left a theme with only a handful of
-   * icon colours, and one whose accent is green (GitHub) with half of Settings in one green. Each
-   * theme takes these from its own palette; a hue it has no colour of its own for (Gruvbox's yellow
-   * is already its orange, Rosé Pine's rose is its orange) is left out and falls back to that role.
-   */
   hues?: Partial<Record<ExtraHue, string>>;
 }
 
@@ -61,14 +25,11 @@ export type ThemeId = (typeof THEME_IDS)[number];
 export const DEFAULT_THEME: ThemeId = "graphite";
 
 export const THEMES: Record<ThemeId, Theme> = {
-  // Paper, not screen white (2026-12-02): pure #FFFFFF cards and #F4F4F1 letters glared.
   graphite: {
     id: "graphite",
     light: { bg: "#EEEDE8", card: "#F8F7F3", text: "#141413", muted: "#6B6B6E", accent: "#2B2B2E", onAccent: "#F3F2EC", border: "#D8D6CF", red: "#FF3B30", green: "#34C759", orange: "#FF9500" },
     dark: { bg: "#141413", card: "#1F1F1E", text: "#E9E7E0", muted: "#A0A09C", accent: "#E6E3DA", onAccent: "#141413", border: "#2E2E2C", red: "#FF453A", green: "#30D158", orange: "#FF9F0A" },
   },
-  // The app's own, with cats: Siri is a grey-fawn tabby with a terracotta nose (taupe surfaces, the nose
-  // as the accent); Tadeusz and Kastuś are a pair of gingers (cream surfaces, ginger accent).
   siri: {
     id: "siri",
     light: { bg: "#EEEAE5", card: "#FAF8F5", text: "#2A2420", muted: "#6B6159", accent: "#A9573F", onAccent: "#FFFFFF", border: "#DCD5CD", red: "#D93A2B", green: "#2E9A4C", orange: "#D9731A",
@@ -92,16 +53,8 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
 };
 
-/**
- * Ids a theme was stored under before it got its current one, read as that theme. The default was
- * "kopiyka" in pre-release 1.0.3 builds (dev and TestFlight installs may have it in `meta.theme`, and
- * a backup from one carries it); it was renamed "graphite" before release, because that is what the
- * palette is. Reading the old id falls to the default anyway, but saying so keeps it true if the
- * default ever changes.
- */
 const RENAMED: Record<string, ThemeId> = { kopiyka: "graphite" };
 
-/** A stored `meta.theme` as a theme: anything unknown (an older build, a typo in an edited export) is the default. */
 export function themeOf(id: string | null | undefined): Theme {
   const key = RENAMED[id ?? ""] ?? id ?? "";
   return THEMES[(THEME_IDS as readonly string[]).includes(key) ? (key as ThemeId) : DEFAULT_THEME];

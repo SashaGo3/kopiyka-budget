@@ -14,13 +14,6 @@ import { getBaseCurrency, useRates } from "@/lib/rates";
 import { acctName, catName } from "@/lib/names";
 import { t } from "@/i18n";
 
-/**
- * The recurring payments as a month: under every day, the icons of what is paid or expected there,
- * so the month reads at a glance — each ringed green once it has left, orange when its day has
- * passed and nothing has claimed it yet, the tint while it is still to come — and, under the grid,
- * the chosen day's payments. Core `recurringCalendar` says
- * what falls where; a paid occurrence is the row it became, at the amount actually charged.
- */
 export function PaymentsCalendar() {
   const today = todayLocal();
   const [month, setMonth] = useState(() => monthBounds(today).start);
@@ -33,7 +26,6 @@ export function PaymentsCalendar() {
   }), [start, end, today]);
   const byDay = new Map<string, CalendarPayment[]>();
   for (const p of data.list) byDay.set(p.day, [...(byDay.get(p.day) ?? []), p]);
-  // A day picked in another month means nothing here: show the first day something happens instead.
   const selected = picked && picked >= start && picked < end ? picked : (data.list[0]?.day ?? null);
   const go = (delta: number) => { setMonth(shiftMonth(month, delta)); setPicked(null); };
 
@@ -66,7 +58,6 @@ export function PaymentsCalendar() {
                     <Text style={[styles.dayText, d === today && styles.dayToday, on && styles.dayOn, !pays.length && !on && styles.dayQuiet]}>{Number(d.slice(8, 10))}</Text>
                   </View>
                   <View style={styles.marks}>
-                    {/* Two icons fit a day; more is a count, and the list below names them all. */}
                     {pays.slice(0, pays.length > 2 ? 1 : 2).map((p, k) => {
                       const cat = p.rule.category_id ? data.cats.get(p.rule.category_id) : undefined;
                       return (
@@ -101,8 +92,6 @@ export function PaymentsCalendar() {
                   subtitle={`${t(`settingsLists.recurring.calendar.${p.status}`)} · ${acctName(data.accounts.get(p.rule.account_id)) ?? ""}`}
                   subtitleColor={markColor(p)}
                   right={<AmountPill minor={p.amount_minor} currency={p.currency} neutral={p.status !== "paid"} />}
-                  // The calendar is about the subscriptions, so a day's payment opens its rule, paid or
-                  // not; the payment itself is a row on Transactions (2026-12-03).
                   onPress={() => router.push({ pathname: "/recurring/[id]", params: { id: p.rule.id } })}
                   style={i ? styles.divider : undefined} />
               );
@@ -114,7 +103,6 @@ export function PaymentsCalendar() {
   );
 }
 
-/** An icon under a day: small enough for two side by side in the narrowest column. */
 const MARK = 16;
 
 function markColor(p: CalendarPayment) {

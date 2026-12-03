@@ -1,33 +1,17 @@
-/**
- * Blocks: insight cards a person builds like a sentence — "Show me [how much I spent] on
- * [McDonald's] [each month] as [bars], warn me over [200 PLN]". Stored as an insight of kind
- * `custom` with the sentence in `params.block` (DATA.md rule 22: a card's settings travel with it).
- *
- * One query reads the rows a block could need; everything after it is pure, so the card, the
- * builder's live preview and the dice all share it and the tests need no database.
- *
- * Like every spending figure: transfers and a friend's share are left out (rules 18, 23), and the
- * answer is in one currency — an account's currency is the only one its amounts are in (rule 6).
- */
 import type { SqlDriver } from "./db";
 import type { Category } from "./models";
 import { jsonIds, listRows } from "./repo";
 import { addPeriod, budgetPeriod } from "./recurring";
 import { NO_PERSON } from "./people";
 
-/** What is counted. */
 export type BlockMeasure = "spent" | "earned" | "count" | "average";
-/** Over what time, and in what steps the bars go. */
 export type BlockTime = "period" | "week" | "months" | "weeks" | "weekdays" | "year";
-/** How it is drawn. */
 export type BlockView = "number" | "bars" | "split" | "streak";
 
-/** Which rows: every list empty or absent means "everything". A folder stands for what is in it. */
 export interface BlockScope {
   categories?: string[];
   tags?: string[];
   accounts?: string[];
-  /** Only purchases at most this big (minor units): "the small stuff". */
   under_minor?: number;
 }
 
@@ -36,40 +20,29 @@ export interface BlockSpec {
   scope: BlockScope;
   time: BlockTime;
   view: BlockView;
-  /** Warn when the value goes over this (minor units; a count for `count`). Absent is no warning. */
   limit?: number;
-  /** The currency to answer in; absent is the one most of the matching rows are in. */
   currency?: string;
 }
 
 export const DEFAULT_BLOCK: BlockSpec = { measure: "spent", scope: {}, time: "months", view: "bars" };
 
-/** One row as a block reads it: a day, a signed amount, where it was filed and its currency. */
 export interface BlockRow { day: string; amount_minor: number; category_id: string | null; tag_ids: string[]; account_id: string; currency: string; payee: string | null }
 
 export interface BlockBar { key: string; value: number; now?: boolean }
 export interface BlockSlice { id: string | null; value: number }
 export interface BlockResult {
   currency: string;
-  /** The figure for the time chosen: this period, this week, or the whole span for weekdays/year. */
   value: number;
-  /** The mean of the same stretch before (day for day while it is still running); null with nothing to compare. */
   usual: number | null;
-  /** Where a still-running period is heading at this pace; null once it is over or for a count of a span. */
   projected: number | null;
   bars: BlockBar[];
-  /** Biggest first: by category, or by tag when the block is about one category. */
   split: BlockSlice[];
-  /** Days since the last matching purchase, and the longest such gap in the last year. */
   streak: { days: number; best: number } | null;
-  /** Over the limit already, or heading over it. */
   over: boolean;
   heading: boolean;
-  /** How many rows matched: zero means the block has nothing to say yet. */
   rows: number;
 }
 
-/** Everything a block could need: a year and a bit of history, transfers and shares left out. */
 export function blockRows(db: SqlDriver, today: string): BlockRow[] {
   const from = addPeriod(today, "daily", -400);
   return db.all<{ date: string; amount_minor: number; category_id: string | null; tag_ids: string | null; account_id: string; currency: string; payee: string | null }>(
@@ -80,7 +53,6 @@ export function blockRows(db: SqlDriver, today: string): BlockRow[] {
   ).map((r) => ({ day: r.date.slice(0, 10), amount_minor: r.amount_minor, category_id: r.category_id, tag_ids: jsonIds(r.tag_ids), account_id: r.account_id, currency: r.currency, payee: r.payee }));
 }
 
-/** Category ids → itself and, for a folder, everything inside it. */
 export function expandCategories(ids: string[], cats: Pick<Category, "id" | "parent_id">[]): Set<string> {
   const out = new Set(ids);
   for (const c of cats) if (c.parent_id && out.has(c.parent_id)) out.add(c.id);
@@ -108,19 +80,16 @@ function dayDiff(a: string, b: string): number {
   const [yb, mb, db] = b.split("-").map(Number) as [number, number, number];
   return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86_400_000);
 }
-/** Monday of the week `day` is in. */
 export function weekStart(day: string): string {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number];
   const dow = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
   return addPeriod(day, "daily", -dow);
 }
-/** 0 = Monday … 6 = Sunday. */
 export function weekday(day: string): number {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number];
   return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
 }
 
-/** The measure over some rows: a sum, a count, or the mean purchase. */
 function measure(rows: BlockRow[], m: BlockMeasure): number {
   if (m === "count") return rows.length;
   const sum = rows.reduce((n, r) => n + Math.abs(r.amount_minor), 0);
@@ -129,7 +98,6 @@ function measure(rows: BlockRow[], m: BlockMeasure): number {
 
 const inWin = (r: BlockRow, w: { start: string; end: string }) => r.day >= w.start && r.day < w.end;
 
-/** The periods that end with the one `today` is in, oldest first. */
 function periodsBack(today: string, startDay: number, n: number): { start: string; end: string }[] {
   const out = [budgetPeriod(today, startDay)];
   while (out.length < n) out.unshift(budgetPeriod(addPeriod(out[0]!.start, "daily", -1), startDay));
@@ -142,10 +110,6 @@ function weeksBack(today: string, n: number): { start: string; end: string }[] {
   return out;
 }
 
-/**
- * The block's answer. `cats` resolves folders; `startDay` is the budget month's first day, so "this
- * month" here is the month Budgets and Transactions show.
- */
 export function computeBlock(all: BlockRow[], spec: BlockSpec, o: { today: string; startDay: number; cats: Pick<Category, "id" | "parent_id">[] }): BlockResult {
   const match = matcher(spec, o.cats);
   const matched = all.filter(match);
@@ -154,7 +118,6 @@ export function computeBlock(all: BlockRow[], spec: BlockSpec, o: { today: strin
   const m = spec.measure;
   const tomorrow = addPeriod(o.today, "daily", 1);
 
-  // The current stretch, the ones before it to compare with, and the bars.
   let now: { start: string; end: string };
   let before: { start: string; end: string }[] = [];
   let bars: BlockBar[] = [];
@@ -169,14 +132,12 @@ export function computeBlock(all: BlockRow[], spec: BlockSpec, o: { today: strin
   } else {
     const wins = weekly ? weeksBack(o.today, spec.time === "weeks" ? 8 : 5) : periodsBack(o.today, o.startDay, spec.time === "months" ? 6 : 4);
     const cur = wins[wins.length - 1]!;
-    // Compared day for day while the current one is still running (spendInsights' `comparableWindows`).
     const elapsed = Math.max(1, Math.min(dayDiff(cur.start, cur.end), dayDiff(cur.start, o.today) + 1));
     now = { start: cur.start, end: tomorrow < cur.end ? tomorrow : cur.end };
     before = wins.slice(0, -1).slice(-3).map((w) => ({ start: w.start, end: addPeriod(w.start, "daily", elapsed) < w.end ? addPeriod(w.start, "daily", elapsed) : w.end }));
     if (spec.time === "months" || spec.time === "weeks") {
       bars = wins.map((w) => ({ key: w.start, value: measure(rows.filter((r) => inWin(r, w)), m), now: w === cur }));
     } else {
-      // One bar a day of this period or week; days still to come stay at zero.
       const len = dayDiff(cur.start, cur.end);
       bars = Array.from({ length: len }, (_, i) => {
         const day = addPeriod(cur.start, "daily", i);
@@ -188,7 +149,6 @@ export function computeBlock(all: BlockRow[], spec: BlockSpec, o: { today: strin
   const value = measure(nowRows, m);
   const usual = before.length && rows.some((r) => r.day < now.start) ? Math.round(before.reduce((n, w) => n + measure(rows.filter((r) => inWin(r, w)), m), 0) / before.length) : null;
 
-  // Pace: only a sum or a count grows with time; an average does not.
   let projected: number | null = null;
   if (before.length && m !== "average") {
     const cur = weekly ? weeksBack(o.today, 1)[0]! : budgetPeriod(o.today, o.startDay);
@@ -196,7 +156,6 @@ export function computeBlock(all: BlockRow[], spec: BlockSpec, o: { today: strin
     if (done < len && done >= Math.min(7, len / 3)) projected = Math.round((value / done) * len);
   }
 
-  // Split: by tag when the block is about categories (what kind of groceries), else by category.
   const byTag = !!spec.scope.categories?.length && !spec.scope.tags?.length;
   const slices = new Map<string | null, BlockRow[]>();
   for (const r of nowRows) {
@@ -227,7 +186,6 @@ function topCurrency(rows: BlockRow[]): string | null {
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-/** Days since the last matching row, and the longest gap between two of them in the last year. */
 export function streakOf(rows: BlockRow[], today: string): { days: number; best: number } | null {
   if (!rows.length) return null;
   const days = [...new Set(rows.map((r) => r.day))].filter((d) => d <= today && d >= addPeriod(today, "daily", -365)).sort();
@@ -238,16 +196,9 @@ export function streakOf(rows: BlockRow[], today: string): { days: number; best:
   return { days: current, best };
 }
 
-/* ── Surprise me: blocks worth building, from the person's own rows ─────────────────────────── */
-
 export type BlockHintKind = "rising" | "small" | "weekday" | "habit" | "top";
-export interface BlockHint { kind: BlockHintKind; spec: BlockSpec; /** The tag or category it is about, for the words. */ about: string | null; /** rising: how many times the usual; weekday: the day (0 = Mon) and its share in %. */ n: number; m?: number }
+export interface BlockHint { kind: BlockHintKind; spec: BlockSpec; about: string | null; n: number; m?: number }
 
-/**
- * Suggestions for the dice, best first. Each is a whole block, so a roll is one tap from a card:
- * a tag or category climbing well above its usual, the small purchases that add up, the day of the
- * week the money goes, a habit to keep a streak on, and the biggest place it went this period.
- */
 export function suggestBlocks(all: BlockRow[], o: { today: string; startDay: number; cats: Pick<Category, "id" | "parent_id">[]; tagIds: string[] }): BlockHint[] {
   const out: BlockHint[] = [];
   const spend = all.filter((r) => r.amount_minor < 0 && r.day <= o.today);
@@ -258,7 +209,6 @@ export function suggestBlocks(all: BlockRow[], o: { today: string; startDay: num
   const recent = span.slice(-2), earlier = span.slice(0, -2);
   const sum = (rs: BlockRow[]) => rs.reduce((n, r) => n - r.amount_minor, 0);
 
-  // Rising: a tag whose last two periods average at least 1.8× the four before (and is not tiny).
   const rising: BlockHint[] = [];
   for (const id of o.tagIds) {
     const rs = rows.filter((r) => r.tag_ids.includes(id));
@@ -270,18 +220,15 @@ export function suggestBlocks(all: BlockRow[], o: { today: string; startDay: num
   rising.sort((x, y) => y.n - x.n);
   out.push(...rising.slice(0, 2));
 
-  // Habit: a tag used often for small sums — something to keep a streak on.
   const habit = o.tagIds.map((id) => ({ id, rs: rows.filter((r) => r.tag_ids.includes(id) && r.day >= span[0]!.start) }))
     .filter((h) => h.rs.length >= 5 && sum(h.rs) / h.rs.length <= 6000)
     .sort((a, b) => b.rs.length - a.rs.length)[0];
   if (habit) out.push({ kind: "habit", about: habit.id, n: habit.rs.length, spec: { measure: "spent", scope: { tags: [habit.id] }, time: "months", view: "streak", currency } });
 
-  // Small stuff: purchases under a threshold that still add up to something.
   const under = currency === "PLN" || currency === "UAH" ? 3000 : 1000;
   const small = rows.filter((r) => -r.amount_minor <= under && r.day >= span[0]!.start);
   if (small.length >= 10) out.push({ kind: "small", about: null, n: small.length, m: sum(small), spec: { measure: "spent", scope: { under_minor: under }, time: "months", view: "bars", currency } });
 
-  // Weekday: one day clearly ahead of an even share.
   const last3 = rows.filter((r) => r.day >= span[3]!.start);
   const total = sum(last3);
   if (total > 0) {
@@ -291,12 +238,10 @@ export function suggestBlocks(all: BlockRow[], o: { today: string; startDay: num
     if (share >= 20) out.push({ kind: "weekday", about: null, n: top, m: share, spec: { measure: "spent", scope: {}, time: "weekdays", view: "bars", currency } });
   }
 
-  // Top: where this period's money went.
   if (rows.some((r) => inWin(r, span[span.length - 1]!))) out.push({ kind: "top", about: null, n: 0, spec: { measure: "spent", scope: {}, time: "period", view: "split", currency } });
   return out;
 }
 
-/** A block's params as stored: unknown values fall back, so a hand-edited backup draws something. */
 export function blockOf(raw: unknown): BlockSpec {
   const b = (raw && typeof raw === "object" ? raw : {}) as Partial<BlockSpec>;
   const pick = <T extends string>(v: unknown, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);
@@ -312,7 +257,6 @@ export function blockOf(raw: unknown): BlockSpec {
   };
 }
 
-/** For callers that only have the database. */
 export function blockFor(db: SqlDriver, spec: BlockSpec, o: { today: string; startDay: number }): BlockResult {
   const cats = listRows(db, "categories", "deleted=0") as Category[];
   return computeBlock(blockRows(db, o.today), spec, { ...o, cats });

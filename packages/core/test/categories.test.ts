@@ -21,8 +21,6 @@ describe("folders", () => {
     const db = openBunDb(); migrate(db);
     const food = createCategory(db, { name: "Food" });
     createCategory(db, { name: "Coffee", parent_id: food.id });
-    // The picker asks with the deleted rows already filtered out, which is what makes emptying a
-    // folder hand its name back to the list instead of leaving an unpickable row behind.
     expect(folderIds(listRows(db, "categories", "deleted=0 AND name!='Coffee'")).has(food.id)).toBe(false);
   });
 });
@@ -42,11 +40,10 @@ describe("turning a category into a tag", () => {
     const t = createTransaction(db, { account_id: acc.id, date: "2026-09-07T10:00:00+02:00", amount_minor: -500, category_id: lidl.id });
     const tag = convertCategoryToTag(db, lidl.id, { moveTo: food.id });
     const after = getRow(db, "transactions", t.id)!;
-    expect(after.id).toBe(t.id);              // the row is the same row (rule 1)
+    expect(after.id).toBe(t.id);
     expect(after.category_id).toBe(food.id);
     expect(jsonIds(after.tag_ids)).toEqual([tag.id]);
     expect(getRow(db, "categories", lidl.id)!.deleted).toBe(1);
-    // Food had one category in it and now has none, so it is an ordinary, pickable category (rule 5).
     expect(folderIds(listRows(db, "categories", "deleted=0")).has(food.id)).toBe(false);
   });
 
@@ -69,7 +66,7 @@ describe("turning a category into a tag", () => {
     const tag = convertCategoryToTag(db, lidl.id, { moveTo: null });
     const after = getRow(db, "budgets", b.id)!;
     expect(budgetCategoryIds(after)).toEqual([]);
-    expect(after.tag_id).toBe(tag.id);        // still about this spending, said the other way
+    expect(after.tag_id).toBe(tag.id);
   });
 
   test("a budget over several categories just loses this one", () => {
@@ -78,7 +75,7 @@ describe("turning a category into a tag", () => {
     convertCategoryToTag(db, lidl.id, { moveTo: food.id });
     const after = getRow(db, "budgets", b.id)!;
     expect(budgetCategoryIds(after)).toEqual([food.id]);
-    expect(after.category_id).toBe(food.id);  // kept in step with the set (rule 5)
+    expect(after.category_id).toBe(food.id);
     expect(after.tag_id).toBeNull();
   });
 

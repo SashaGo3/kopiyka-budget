@@ -10,8 +10,6 @@ struct KopiykaWidgetBundle: WidgetBundle {
   }
 }
 
-// MARK: - Timeline
-
 struct KPEntry: TimelineEntry {
   let date: Date
   let snapshot: KPSnapshot
@@ -25,13 +23,10 @@ struct KPProvider: TimelineProvider {
   }
   func getTimeline(in context: Context, completion: @escaping (Timeline<KPEntry>) -> Void) {
     let entry = KPEntry(date: .now, snapshot: KPSnapshot.load() ?? .placeholder, isPlaceholder: false)
-    // The app reloads timelines explicitly after each write; this is just a safety net.
     let next = Calendar.current.date(byAdding: .hour, value: 6, to: .now) ?? .now
     completion(Timeline(entries: [entry], policy: .after(next)))
   }
 }
-
-// MARK: - Net worth (small)
 
 struct NetWorthWidget: Widget {
   var body: some WidgetConfiguration {
@@ -84,8 +79,6 @@ struct NetWorthView: View {
     .redacted(reason: entry.isPlaceholder ? .placeholder : [])
   }
 }
-
-// MARK: - Budgets (medium / large)
 
 struct BudgetsWidget: Widget {
   var body: some WidgetConfiguration {
@@ -155,8 +148,6 @@ struct BudgetsView: View {
     .redacted(reason: entry.isPlaceholder ? .placeholder : [])
   }
 }
-
-// MARK: - Lock Screen / watch complications
 
 struct BudgetLockWidget: Widget {
   var body: some WidgetConfiguration {

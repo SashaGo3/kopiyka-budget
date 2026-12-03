@@ -10,12 +10,6 @@ import { ensureNotificationPermission, notificationStatus, syncBadge } from "@/l
 import { parseLogCount } from "@/lib/parselog";
 import { t } from "@/i18n";
 
-/**
- * What the Shortcut automation does once it is set up — as opposed to how to set it up, which is
- * `shortcut.tsx`. Two questions live here: whether it says anything when it logs a payment, and
- * what it could not read (the notification log, which used to sit on the Settings root and only
- * when it was non-empty) — and the evening reminder about whatever it left waiting in Pending.
- */
 export default function AutomationSettings() {
   const notify = useQuery(() => getShortcutNotify());
   const [perm, setPerm] = useState<"granted" | "denied" | "undetermined">("undetermined");
@@ -35,8 +29,6 @@ export default function AutomationSettings() {
   const [missed, setMissed] = useState(0);
   useFocusEffect(useCallback(() => { setMissed(parseLogCount()); }, []));
 
-  // Turning it on is also the moment to ask for the permission it needs: the automation itself runs
-  // in the background off a notification, where a prompt would have nobody in front of it.
   const toggle = async (on: boolean) => {
     setShortcutNotify(on);
     if (!on) return;

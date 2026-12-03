@@ -18,56 +18,30 @@ import { getLocationEnabled } from "@/lib/settings";
 import { getLanguage, LANGUAGES, t } from "@/i18n";
 import { colorLabel } from "@/app/pick/color";
 
-/**
- * Category editor: name at the top, icon auto-suggested from the name. Icon, colour and
- * (for a category) folder are compact rows that open a picker sheet rather than inline
- * grids. A folder is a top-level category; a category lives inside a folder. Renaming
- * either updates every transaction, budget and rule that points at it.
- */
 export default function CategoryEdit() {
   const { id, pickKey, parent, name: presetName, folder, kind: presetKind } = useLocalSearchParams<{ id: string; pickKey?: string; parent?: string; name?: string; folder?: string; kind?: string }>();
   const existing = id === "new" ? null : getRow(db, "categories", id) ?? null;
   const parents = useQuery((d) => listRows(d, "categories", "deleted=0 AND parent_id IS NULL", [], "sort, name"));
-  // A ready-made category is shown in the app's language (DATA.md rule 16). Saved untouched, the stored
-  // name goes back as it was, so the row stays a preset and keeps following the language.
   const shownName = existing ? catName(existing) : null;
   const shownDescription = existing ? catDescription(existing) ?? "" : null;
   const [name, setName] = useState(shownName ?? presetName ?? "");
-  // A category named in another language than the app's ("Cats" on a Ukrainian phone — the app's
-  // language was changed after it was named) can have a name of its own in this one (`categories.names`,
-  // v27). Then the field above is that name, and the name it was given stays below as the original.
-  // Nothing about translation is shown for a category named in the language the app is in.
   const here = getLanguage();
   const stored = useMemo(() => categoryNames(existing?.names), [existing?.names]);
   const translatable = !!existing && (!!stored[here] || wantsTranslation(existing, here));
   const [original, setOriginal] = useState(existing?.name ?? "");
-  // Folder or category is its own answer, not read off `parentId`: a new category starts in no folder
-  // until one is picked — never silently in the first one — and is not a folder for that.
-  // An EXISTING top-level row reads as a folder, which is how the Categories list shows it too.
   const [shape, setShape] = useState<"category" | "folder">(existing ? (existing.parent_id === null ? "folder" : "category") : folder === "1" ? "folder" : "category");
   const [parentId, setParentId] = useState<string | null>(existing ? existing.parent_id : folder === "1" ? null : parent || null);
   const [kind, setKind] = useState<"expense" | "income">(existing?.kind ?? (presetKind === "income" ? "income" : "expense"));
   const [icon, setIcon] = useState<string | null>(existing?.icon ?? null);
   const [color, setColor] = useState<string | null>(existing?.color ?? null);
   const [description, setDescription] = useState(shownDescription ?? "");
-  // What kind of thing this is (DATA.md rule 21), so a well-known shop can be filed here whatever it
-  // is called. `type` is only what this row states; a ready-made one answers with its preset, and a
-  // category of your own is offered what its name suggests — kept when you save.
   const [types, setTypes] = useState<string[] | null>(() => (existing && typeIsStated(existing) ? categoryTypes(existing) : null));
-  // Whether this category's payments may suggest a category where you stand. Untouched (null) it
-  // follows the default: out when every type is placeless (parking, taxi), or as Settings has it.
   const [placeOn, setPlaceOn] = useState<boolean | null>(null);
-  // How much it matters (DATA.md rule 15), answered here so a new category is set up in one go rather
-  // than waiting for the What matters flow. The same two questions, never Medium as a third: tick
-  // "could stop" or "could not live without", or neither — in between. Null is untouched: a new
-  // category saved without an answer stays unmarked, and the flow asks about it later.
   const [level, setLevel] = useState<0 | 1 | 2 | 3 | null>(null);
   const isFolder = shape === "folder";
   const children = useQuery((d) => (existing ? listRows(d, "categories", "deleted=0 AND parent_id=?", [existing.id], "sort, name") : []), [existing?.id]);
   const hasChildren = children.length;
-  /** Folder colour → every category inside it, applied on Save so Cancel still undoes everything. */
   const [recolour, setRecolour] = useState(false);
-  // Closing with changes asks first (lib/discard.ts); saving, deleting and converting leave through `leave`.
   const exit = useDiscardGuard(useDirty([name, original, shape, parentId, types, placeOn, level, kind, icon, color, description, recolour]));
   const leave = useCallback(() => exit(() => router.back()), [exit]);
   const uses = useQuery((d) => (existing ? d.get<{ n: number }>(`SELECT COUNT(*) AS n FROM transactions t LEFT JOIN categories c ON c.id=t.category_id WHERE t.deleted=0 AND (t.category_id=? OR c.parent_id=?)`, [existing.id, existing.id])?.n ?? 0 : 0), [existing?.id]);
@@ -76,26 +50,16 @@ export default function CategoryEdit() {
   usePickResult<string | null>(keys.color, useCallback((v) => setColor(v), []));
   usePickResult<string>(keys.folder, useCallback((v) => setParentId(v || null), []));
   usePickResult<string[]>(keys.type, useCallback((v) => setTypes(v), []));
-  // Jump to this category's transactions: Search, filtered to it — every month and every account,
-  // over the tab rather than in it, so the Transactions tab keeps its own month and filters, and
-  // everything there (sorting, the filter sheet, multi-select) works on this list too. One
-  // navigation rather than a dismissal and a timer — see `lib/nav.ts` for what the timer cost.
   const showTransactions = () => {
     if (!existing) return;
     dismissTo({ pathname: "/search", params: { category: existing.id, name: catName(existing), nonce: String(Date.now()) } });
   };
   const parentFolder = parentId && !isFolder ? parents.find((p) => p.id === parentId) ?? null : null;
 
-  // ---- Turn this category into a tag -------------------------------------------------------------
-  // The mirror of the tag editor's "Turn into a category", for a category that turned out to be a
-  // property of a purchase rather than a kind of it: "Lidl" belongs on a Food expense, not beside it.
-  // Where its transactions end up is asked rather than assumed — the folder it is in is the usual
-  // answer, but a shop moved out of "Groceries" may belong anywhere.
   const [converting, setConverting] = useState(false);
   const convert = (moveTo: string | null) => {
     if (!existing) return;
     const home = moveTo ? catNameById(moveTo, t("category.convert.another")) ?? t("category.convert.another") : null;
-    // The tag takes the name the category is shown under, so a translated ready-made one stays readable.
     Alert.alert(t("category.convert.title", { name: catName(existing) }),
       home ? t("category.convert.bodyMove", { count: uses, tag: catName(existing), home }) : t("category.convert.bodyNone", { count: uses, tag: catName(existing) }), [
       { text: t("common.cancel"), style: "cancel" },
@@ -110,7 +74,6 @@ export default function CategoryEdit() {
   usePickResult<string>(keys.where, useCallback((v: string) => {
     if (v === "none") { convert(null); return; }
     if (v !== "pick") { convert(v); return; }
-    // The first sheet is still dismissing; push the picker once it is gone (same as pickDay in Settings).
     setTimeout(() => router.push({ pathname: "/pick/category", params: { key: keys.moveTo, kind: existing?.kind ?? "expense", selected: "" } }), 450);
   }, [existing?.id, existing?.kind, keys.moveTo, uses])); // eslint-disable-line react-hooks/exhaustive-deps
   const askWhere = () => {
@@ -122,18 +85,11 @@ export default function CategoryEdit() {
     ];
     router.push({ pathname: "/pick/option", params: { key: keys.where, title: t("category.convert.where", { count: uses }), options: JSON.stringify(options) } });
   };
-  // A category with no colour of its own takes its folder's, so a folder that was given a colour
-  // really does colour what is inside it. It is stored on Save, not resolved at display time:
-  // every list, chart and widget already reads the category's own colour and none of them knows
-  // about folders — and a category moved to another folder keeps the colour it was last saved with.
   const inherited = !isFolder ? parentFolder?.color ?? null : null;
   const auto = autoIcon(name);
   const shownIcon = icon ?? auto?.icon ?? "tag.fill";
   const shownColor = color ?? inherited ?? auto?.color ?? "#8E8E93";
   const colorName = COLORS.find((c) => c.hex === shownColor)?.name;
-  // Untouched fields write back what was stored, so a preset stays one (DATA.md rule 16).
-  // Translatable, the field above is this language's name and `original` is the stored one; the same
-  // as the original (or empty) means "no name of its own here".
   const nameToSave = () => (translatable ? original.trim() || existing!.name : existing && name.trim() === shownName?.trim() ? existing.name : name.trim());
   const namesToSave = (base: string) => namesToStore(translatable ? { ...stored, [here]: name.trim() } : stored, { name: base, preset: existing?.preset });
   const languageName = (code: string) => LANGUAGES.find((l) => l.code === code)?.name ?? code;
@@ -144,8 +100,6 @@ export default function CategoryEdit() {
   const presetTypes = categoryTypes({ preset: existing?.preset ?? null });
   const suggested = types === null && !presetTypes.length ? suggestCategoryTypes(name, kind, parentFolder ? catName(parentFolder) : null) : [];
   const shownTypes = types ?? (presetTypes.length ? presetTypes : suggested);
-  // A folder has no type; a ready-made category left alone keeps following its preset (NULL).
-  // `types` is null until the picker hands something back: then an empty list is None, chosen.
   const typeToSave = isFolder ? null : typesToStore(shownTypes, existing?.preset, types !== null);
   const lang = getLanguage();
   const typesLine = shownTypes.map((x) => categoryTypeName(x, lang)).join(", ");
@@ -155,7 +109,6 @@ export default function CategoryEdit() {
     : (existing && ignored.includes(existing.id)) || (!!parentId && ignored.includes(parentId)) ? false
     : !isPlaceless({ type: JSON.stringify(shownTypes) });
   const placeShown = placeOn ?? placeDefault;
-  // A folder that is marked answers for what is in it; then there is nothing to ask here.
   const folderLevel = parentFolder?.importance ?? 0;
   const asksLevel = !isFolder && kind === "expense" && !folderLevel;
   const levelShown = level ?? existing?.importance ?? 0;
@@ -167,7 +120,6 @@ export default function CategoryEdit() {
       const row = existing
         ? save(d, "categories", { ...existing, name: nameToSave(), names: namesToSave(nameToSave()), parent_id: parentToSave, type: typeToSave, kind, icon: icon ?? auto?.icon ?? null, color: color ?? inherited ?? auto?.color ?? null, description: descriptionToSave(), ...(levelToSave !== undefined ? { importance: levelToSave } : null) } as Category)
         : createCategory(d, { name: name.trim(), names: namesToSave(name.trim()), parent_id: parentToSave, type: typeToSave, kind, icon: icon ?? auto?.icon ?? null, color: color ?? inherited ?? auto?.color ?? null, description: description.trim() || null, ...(levelToSave !== undefined ? { importance: levelToSave } : null) });
-      // Same batch as the folder itself: one refresh, and a half-recoloured folder is impossible.
       if (recolour && isFolder) for (const child of children) save(d, "categories", { ...child, color: shownColor });
       if (!isFolder && placeOn !== null) setLocationSuggest(d, row.id, placeOn);
       return row;
@@ -175,15 +127,6 @@ export default function CategoryEdit() {
     if (pickKey) resolvePick(pickKey, c.id);
     leave();
   };
-  /**
-   * Retire this category instead of deleting it. Nothing filed under it changes — that history is
-   * exactly why it should not be deleted — it simply stops being offered: not in the pickers, not
-   * from a shop's history (`payeeHistory`), not from where you are standing (`suggestCategoryAt`).
-   * A payment the automation would have filed here lands in the Pending queue instead, with no
-   * category, which is the whole point: it asks rather than guessing at something retired.
-   *
-   * Archiving a folder retires what is inside it too, so that is spelled out before it happens.
-   */
   const archived = existing?.archived === 1;
   const archive = () => {
     if (!existing) return;
@@ -216,7 +159,6 @@ export default function CategoryEdit() {
       <ModalHeader title={existing ? (isFolder ? t("category.title.editFolder") : t("category.title.editCategory")) : isFolder ? t("category.title.newFolder") : t("category.title.newCategory")} left={{ label: t("common.cancel"), onPress: () => router.back() }} right={{ label: t("common.save"), onPress: commit, disabled: !valid }} />
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: 60 }}>
         <View style={styles.nameRow}>
-          {/* The icon is a way in to choosing one, as the Icon row below is. */}
           <Tap onPress={pickIcon} style={[styles.preview, { backgroundColor: shownColor + TILE_ALPHA }]} accessibilityRole="button" accessibilityLabel={t("category.icon")}><SymbolView name={shownIcon as SFSymbol} size={26} tintColor={shownColor} /></Tap>
           <Field value={name} onChangeText={setName} placeholder={isFolder ? t("category.folderName") : t("category.categoryName")} wrapStyle={styles.field} autoFocus={!existing}
             multiline submitBehavior="blurAndSubmit" returnKeyType="done" onSubmitEditing={commit} accessibilityLabel={isFolder ? t("category.folderName") : t("category.categoryName")} />
@@ -227,9 +169,6 @@ export default function CategoryEdit() {
           <Segmented value={kind} onChange={setKind} options={[{ value: "expense", label: t("category.expense") }, { value: "income", label: t("category.income") }]} />
         </View>
         {isFolder && hasChildren ? <Text style={styles.hint}>{t("category.contains", { count: hasChildren })}</Text> : null}
-        {/* Grouped by the question each part answers (2026-12-03): what it is called and where it
-            lives, how it looks, how a payment is recognised as belonging here, how much it matters,
-            and — for one that exists — what can be done with it. */}
         {translatable ? (
           <>
             <SectionHeader right={name.trim() !== original.trim() ? <Tap onPress={() => setName(original)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("category.translations.useOriginal")}><ButtonText style={styles.useOriginal}>{t("category.translations.useOriginal")}</ButtonText></Tap> : undefined}>
@@ -240,7 +179,6 @@ export default function CategoryEdit() {
             <Text style={styles.hint}>{t("category.translations.hint", { language: languageName(here) })}</Text>
           </>
         ) : null}
-        {/* The folder right under the name: where it lives is part of what it is. */}
         {!isFolder ? (
           <Reanimated.View entering={SHOW} exiting={HIDE} style={styles.gap}>
             <Card>
@@ -263,8 +201,6 @@ export default function CategoryEdit() {
         </Card>
         {!isFolder && inherited && !color ? <Text style={styles.hint}>{t("category.inheritedColour", { folder: folderName ?? "" })}</Text> : null}
         {isFolder ? <Text style={styles.hint}>{t("category.folderHint")}</Text> : null}
-        {/* Everything the app reads to file a payment here by itself: the kind of shop, the place, and
-            the words a receipt might carry. */}
         {!isFolder ? (
           <Reanimated.View entering={SHOW} exiting={HIDE}>
             <SectionHeader>{t("category.section.matching")}</SectionHeader>
@@ -298,8 +234,6 @@ export default function CategoryEdit() {
             {asksLevel ? <Text style={styles.hint}>{levelShown === 2 ? t("category.matters.between") : levelShown ? t("category.matters.tapAgain") : t("category.matters.unmarked")}</Text> : null}
           </Reanimated.View>
         ) : null}
-        {/* One card for what can be done with a category that exists: see its payments, turn it into a
-            tag, retire it. Delete stays apart, under it, as everywhere. */}
         {existing ? (
           <>
             <SectionHeader>{t("category.section.manage")}</SectionHeader>
@@ -324,7 +258,6 @@ export default function CategoryEdit() {
   );
 }
 
-/** Sections that come and go with Category/Folder and Expense/Income fade instead of blinking. */
 const SHOW = FadeIn.duration(200);
 const HIDE = FadeOut.duration(120);
 
@@ -335,10 +268,8 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   nameRow: { flexDirection: "row", alignItems: "center", gap: S.md, padding: S.lg },
   preview: { width: 50, height: 50, borderRadius: R.card, alignItems: "center", justifyContent: "center" },
-  // Multiline so a long name wraps whole and can be read and selected; Return still saves.
   field: { flex: 1 },
   gap: { paddingTop: S.lg },
-  // The description inside the matching card: a caption over a field that grows with what is typed.
   descBox: { paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: S.sm, gap: S.xs },
   descLabel: { ...Type.footnote, color: C.secondary },
   desc: { minHeight: 44, fontSize: 17, color: C.label, paddingVertical: S.xs },

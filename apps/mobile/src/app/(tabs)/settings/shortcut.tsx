@@ -8,7 +8,6 @@ import { AUTOMATION_MIN_IOS, AUTOMATION_SUPPORTED, IOS_VERSION } from "@/constan
 import { t, useLanguage } from "@/i18n";
 import { guideImages } from "@/lib/guideImages";
 
-/** Setup steps, worded as what you actually tap, in the order the Shortcuts app (iOS 27) puts them in. */
 const steps = (): { title: string; subtitle: string }[] => [
   { title: t("automation.shortcut.step1"), subtitle: t("automation.shortcut.step1Sub") },
   { title: t("automation.shortcut.step2"), subtitle: t("automation.shortcut.step2Sub") },
@@ -21,17 +20,9 @@ const steps = (): { title: string; subtitle: string }[] => [
   { title: t("automation.shortcut.step9"), subtitle: t("automation.shortcut.step9Sub") },
 ];
 
-/** Width of a step's picture; the captures are an iPhone screen, 1206 × 2622. */
 const PIC_W = 180;
 const PIC_H = Math.round((PIC_W * 2622) / 1206);
 
-/**
- * Card payments are not an API: iOS never hands Wallet transactions to apps, and iOS 26 dropped the
- * Shortcuts "Transaction" trigger that used to stand in for one. What is left is the notification
- * automation — the bank already tells you about the payment, and Shortcuts can pass the whole
- * notification on as one variable. The reading itself is native/KPPaymentText.swift and the filing
- * native/KopiykaIntents.swift; this screen only explains the setup.
- */
 export default function ShortcutScreen() {
   const pictures = guideImages(useLanguage());
   const openShortcuts = () => {
@@ -64,7 +55,6 @@ export default function ShortcutScreen() {
                   <Text style={styles.stepSub}>{s.subtitle}</Text>
                 </View>
               </View>
-              {/* The card's whole width, not the text column's: the pictures are what you follow. */}
               {pictures[i]?.length ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.picsContent}
                   accessible accessibilityRole="image" accessibilityLabel={t("automation.shortcut.guide.step", { n: i + 1 })}>

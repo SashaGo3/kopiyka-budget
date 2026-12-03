@@ -13,21 +13,10 @@ import { acctName, groupName } from "@/lib/names";
 type Side = "from" | "to";
 type TransferPair = { from: string; to: string };
 
-/**
- * Both accounts of a transfer, chosen in one place. Two slots on top say which is which — the
- * account the money leaves and the one it arrives in — and the list below fills whichever slot is
- * selected. Choosing the account the other slot already holds swaps the two rather than refusing,
- * so turning a transfer round, or changing both sides, is never more than a tap or two; the swap
- * button does the same in one.
- *
- * Nothing reaches the transfer sheet until Done, which waits for two different accounts; swiping the
- * sheet away leaves the transfer as it was. Resolves `{ from, to }`.
- */
 export default function PickTransferAccounts() {
   const p = useLocalSearchParams<{ key: string; from?: string; to?: string; focus?: Side }>();
   const [pair, setPair] = useState<Record<Side, string>>({ from: p.from ?? "", to: p.to ?? "" });
   const [focus, setFocus] = useState<Side>(p.focus ?? (!p.from ? "from" : !p.to ? "to" : "from"));
-  // Live accounts, plus an archived one this transfer already uses (as the transfer sheet does).
   const keep = [p.from ?? "", p.to ?? ""];
   const accounts = useQuery((db) => listRows(db, "accounts", "deleted=0 AND (archived=0 OR id IN (?, ?))", keep, "sort, name")
     .map((a) => ({ ...a, balance: accountBalanceMinor(db, a.id) })), keep);
@@ -36,10 +25,8 @@ export default function PickTransferAccounts() {
 
   const choose = (id: string) => {
     const o = other(focus);
-    // The other side's account: the two change places instead of making a transfer to itself.
     const next = pair[o] === id ? { [focus]: id, [o]: pair[focus] } as Record<Side, string> : { ...pair, [focus]: id };
     setPair(next);
-    // The next empty slot is the obvious next question.
     if (!next[o]) setFocus(o);
   };
   const swap = () => { setPair((cur) => ({ from: cur.to, to: cur.from })); setFocus(other); };

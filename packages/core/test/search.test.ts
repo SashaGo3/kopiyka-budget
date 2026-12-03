@@ -8,7 +8,7 @@ describe("search", () => {
   test("case and accents, any alphabet", () => {
     expect(hit("krakow")).toBe(true);
     expect(hit("КАВА")).toBe(true);
-    expect(hit("друзі")).toBe(true);   // another ending of the same word
+    expect(hit("друзі")).toBe(true);
     expect(hit("собака")).toBe(false);
   });
   test("every word must be found", () => {

@@ -10,17 +10,14 @@ import { getAppIcon, setAppIcon } from "@/lib/bridge";
 import { getTheme, switchAppearance, switchTheme, useAppearance, type AppearanceChoice, type TapPoint } from "@/lib/theme";
 import { t } from "@/i18n";
 
-/** A theme's name in the app's language: brand names stay as they are, the app's own is translated. */
 export function themeName(id: ThemeId): string {
   return t(`theme.name.${id}`);
 }
 
-/** What the appearance setting is called in a line of text: "" is the phone's. */
 export function appearanceName(a: AppearanceChoice): string {
   return t(`theme.appearance.${a || "auto"}`);
 }
 
-/** Automatic / Light / Dark: whether the theme follows the phone or stays on one side. */
 export function AppearancePicker() {
   const appearance = useAppearance();
   const options: { value: AppearanceChoice; label: string }[] = [
@@ -28,7 +25,6 @@ export function AppearancePicker() {
     { value: "light", label: appearanceName("light") },
     { value: "dark", label: appearanceName("dark") },
   ];
-  // Segmented reports only the value; the touch that led to it says where to reveal from.
   const touch = useRef<TapPoint | undefined>(undefined);
   return (
     <View style={styles.appearance} onTouchStart={(e) => { touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}>
@@ -37,7 +33,6 @@ export function AppearancePicker() {
   );
 }
 
-// Static requires, one per theme (Metro cannot follow a computed path). Made by `bun run icons:themes`.
 const ICON_PREVIEW: Record<ThemeId, number> = {
   graphite: require("@/../assets/icons/preview/graphite.png"),
   siri: require("@/../assets/icons/preview/siri.png"),
@@ -45,11 +40,6 @@ const ICON_PREVIEW: Record<ThemeId, number> = {
   catppuccin: require("@/../assets/icons/preview/catppuccin.png"),
 };
 
-/**
- * The home-screen icon, one per theme, chosen on its own: iOS answers every change with an alert,
- * which has no place in the middle of a theme switch. iOS itself remembers which one is set, so
- * nothing is stored here.
- */
 export function AppIconPicker() {
   const [icon, setIcon] = useState<string | null>(null);
   useEffect(() => { void getAppIcon().then(setIcon); }, []);
@@ -78,11 +68,6 @@ export function AppIconPicker() {
   );
 }
 
-/**
- * A screen in miniature, drawn from one side of a palette as plain colours — not through `C`, which
- * only ever holds the current theme and follows the phone's appearance: here both sides of every
- * theme are on screen at once.
- */
 function Preview({ side, label }: { side: ThemeSide; label: string }) {
   return (
     <View style={[tile.screen, { backgroundColor: side.bg, borderColor: side.border }]} accessibilityLabel={label}>
@@ -101,10 +86,6 @@ function Preview({ side, label }: { side: ThemeSide; label: string }) {
   );
 }
 
-/**
- * A theme's name, bold when it is the chosen one. A weight cannot be animated, so the name is drawn
- * twice — regular, and semibold on top — and the change is a cross-fade between the two.
- */
 function ThemeName({ name, on }: { name: string; on: boolean }) {
   const bold = useSharedValue(on ? 1 : 0);
   useEffect(() => { bold.value = withTiming(on ? 1 : 0, { duration: 220 }); }, [on, bold]);
@@ -118,16 +99,7 @@ function ThemeName({ name, on }: { name: string; on: boolean }) {
   );
 }
 
-/**
- * Every theme with a light and a dark preview of it; a tap applies it at once. The new colours grow
- * over the old screen from the tap, every screen already recoloured where it was (src/lib/theme.ts).
- * The app icon is chosen separately (AppIconPicker).
- */
 export function ThemePicker() {
-  // The chosen theme is the one whose name is bold; there is no tick. While a switch runs no name is
-  // bold: the old one lets go before the cover is laid (the snapshot shows neither), and the new one
-  // takes it once the new colours have grown over the screen, rather than a second change landing in
-  // the middle of the reveal.
   const [picked, setPicked] = useState<ThemeId | null>(getTheme);
   const pick = (id: ThemeId, at: TapPoint) => {
     if (id === picked) return;

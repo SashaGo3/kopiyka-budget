@@ -25,24 +25,6 @@ import { acctName, catName } from "@/lib/names";
 import { t } from "@/i18n";
 import { future } from "@/components/future/lazy";
 
-/**
- * One insight opened. The card is at the top, as it is on the Insights tab, and under it everything
- * behind its number — what a glance at the card cannot hold. Edit is in the header; the month is
- * stepped with the arrows or picked from the pill, and moves the card and every history with it.
- *
- * Each kind has its own sections, chosen for the question the card is there to answer:
- * - Budgets left: each budget's state, what is still to be charged before payday, spending by period.
- * - Days to salary: income period by period (the average, the lowest, the highest), where this
- *   period's came from, and how far what is left goes.
- * - Savings goal and Account: the balance month by month, what went in and out, and the pace.
- * - Payments checklist: every line, the ones already done included, what is paid and still to pay, and what its categories cost.
- * - Subscriptions: every recurring payment, counted and not, per month and per year.
- * - Regular spending: its own windows — per week for a weekly card — so the averages are the card's.
- * - What it went on: spending by period beside the split.
- * - Safety buffer: the accounts counted, and what a month of the comfort level has cost.
- * - Month vs usual: every folder on the card, and spending by period under it.
- * - Spending map: the map itself, and every place on it.
- */
 export default function InsightDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insight = useQuery((d) => (getRow(d, "insights", id) as Insight | undefined) ?? null, [id]);
@@ -72,9 +54,7 @@ export default function InsightDetail() {
           </Tap>
         ) }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 120, paddingTop: S.sm, gap: S.md }}>
-        {/* The future has no month: Purrphecy is drawn whole, with no pill and no card above it. */}
         {kind === "forecast" ? (() => { const { PurrphecyDetails } = future(); return <PurrphecyDetails insight={insight} />; })()
-          // A block keeps its own time ("each month", "this week"): no month to pick above it.
           : custom ? <InsightCard insight={insight} detail /> : <>
         <View style={styles.pills}>
           <PeriodPill period={period} onPrev={() => setPeriod(shiftPeriod(period, -1))} onNext={() => setPeriod(shiftPeriod(period, 1))} onReset={() => setPeriod(currentPeriod())}
@@ -88,7 +68,6 @@ export default function InsightDetail() {
   );
 }
 
-/** A titled block of the details: a section header and what goes under it. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View>
@@ -98,10 +77,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/**
- * The history chart, one currency at a time: arrows in the header step between them when money moved
- * in more than one, rather than a stack of near-identical charts down the screen.
- */
 function Histories({ series, title, hue, weekly, kind, empty }: { series: Series[]; title: (currency: string) => string; hue: ColorValue; weekly?: boolean; kind?: "spend" | "income" | "balance"; empty?: string }) {
   const [at, setAt] = useState(0);
   if (!series.length) return empty ? <Text style={styles.hint}>{empty}</Text> : null;
@@ -169,7 +144,6 @@ function Details({ insight, hue }: { insight: Insight; hue: ColorValue }) {
       case "safety_buffer": {
         const b = safetyBuffer(d, p, { today: day, startDay });
         if (!b) return { kind, b, accounts: [], history: [] };
-        // The comfort level's own categories, or the ones marked most important: what the card divides by.
         const cats = listRows(d, "categories", "deleted=0") as Category[];
         const level = categoryImportance(cats);
         const ids = b.basis === "chosen" ? p.category_ids ?? [] : cats.filter((c) => level.get(c.id) === 3).map((c) => c.id);
@@ -250,7 +224,6 @@ function Details({ insight, hue }: { insight: Insight; hue: ColorValue }) {
       const done = h.periods.filter((x) => !x.current);
       const pace = done.length ? Math.round(done.reduce((a, x) => a + x.net_minor, 0) / done.length) : null;
       return <>
-        {/* A goal's road, verdict and milestones (components/future/Goal.tsx); an account's pace. */}
         {data.kind === "savings_goal" ? (() => { const { GoalDetails } = future(); return <GoalDetails p={p} hue={hue} />; })() : pace !== null ? (
           <Section title={t("insights.detail.pace")}>
             <Card>
@@ -276,7 +249,6 @@ function Details({ insight, hue }: { insight: Insight; hue: ColorValue }) {
       </>;
     }
     case "checklist":
-      // The sums the card leaves out: it says only what is still to pay, roughly.
       return <>
         {data.totals.length ? (
           <Section title={t("insights.detail.checklistSums", { period: pn })}>
@@ -358,13 +330,11 @@ function Details({ insight, hue }: { insight: Insight; hue: ColorValue }) {
   }
 }
 
-/** What an account holds now, pending included — the figure the buffer counts. */
 function AccountMoney({ id, currency }: { id: string; currency: string }) {
   const minor = useQuery((d) => accountBalanceMinor(d, id, { includePending: true }), [id]);
   return <Money minor={minor} currency={currency} style={styles.amount} />;
 }
 
-/** "Mar 2026" for a calendar month, "15 Mar – 14 Apr" for a period that starts on payday. */
 function periodLabelOf(start: string, end: string): string {
   const [y, m, d] = start.split("-").map(Number) as [number, number, number];
   if (d === 1) return `${monthLong(m)} ${y}`;

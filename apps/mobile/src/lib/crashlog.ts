@@ -1,9 +1,3 @@
-/**
- * Persists the last uncaught JS error to disk so it survives the crash that Metro's console
- * can't show you afterwards (TestFlight, a cold-launch RCTFatal). Installed in ALL builds, not
- * just __DEV__: `installCrashLog()` wraps the global handler and writes synchronously before
- * calling through, so the record is on disk even if the process is torn down immediately after.
- */
 import { File, Paths } from "expo-file-system";
 import Constants from "expo-constants";
 
@@ -18,18 +12,15 @@ function appVersion(): string {
   return `${cfg?.version ?? "?"}${build ? ` (${build})` : ""}`;
 }
 
-/** Writes `error` to last-crash.json, overwriting any previous record. Used by both the global handler and the router's ErrorBoundary. */
 export function recordCrash(error: unknown, fatal: boolean): void {
   try {
     const e = error instanceof Error ? error : new Error(String(error));
     const record: CrashRecord = { at: new Date().toISOString(), fatal, message: e.message, stack: e.stack, version: appVersion() };
     file().write(JSON.stringify(record));
   } catch {
-    // Logging a crash must never itself throw.
   }
 }
 
-/** Installs the global JS error handler. Call once, at module scope, before anything else runs. */
 export function installCrashLog(): void {
   const prev = ErrorUtils.getGlobalHandler();
   ErrorUtils.setGlobalHandler((error, fatal) => {
@@ -54,6 +45,5 @@ export function clearLastCrash(): void {
     const f = file();
     if (f.exists) f.delete();
   } catch {
-    // Best-effort.
   }
 }

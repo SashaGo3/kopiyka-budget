@@ -7,12 +7,6 @@ import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 
-/**
- * Money that is yours but not in your accounts yet (core/people.ts, debts.ts): every friend who owes
- * you — or whom you owe — with their balance, and what the open debts add up to. The payments
- * waiting to be split are on Transactions, where entries are dealt with. None of it is spending, so it sits under the budgets rather than among them,
- * and it is not drawn at all when there is nothing to say.
- */
 export function OwedCard() {
   const data = useQuery((db) => {
     const people = new Map(listPeople(db, { archived: true }).map((p) => [p.id, p]));

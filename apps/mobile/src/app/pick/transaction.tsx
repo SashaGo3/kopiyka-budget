@@ -13,29 +13,15 @@ import { AmountPill, CategoryIcon, Tap, cardCell } from "@/components/ui";
 import { C, R, S, themed, Fonts, Type, textDepth } from "@/constants/theme";
 import { humanDayTime } from "@/lib/dates";
 
-/**
- * Search past transactions and pick one. Resolves the transaction id.
- *
- * Two callers with two shapes. A rule or an insight wants any past entry as a template, and gets the
- * plain list. Booking money that came back (`returnMinor`, in `currency`) is a choice with a
- * consequence, so that mode says what will happen in a line above the search, offers only entries
- * the return can actually fit into — same currency, enough left on them, no transfers — and prints
- * the result on each row: 90.00 → 60.00, before the row is even tapped.
- */
 export default function PickTransaction() {
   const { key, title, desc, returnMinor, currency } = useLocalSearchParams<{ key: string; title?: string; desc?: string; returnMinor?: string; currency?: string }>();
   const [q, setQ] = useState("");
   const like = `%${q.trim()}%`;
-  // A return of `back` minor units needs a row of the opposite sign with at least that much left on
-  // it, in the same currency — converting money back would need a rate this screen has no business
-  // asking for. SQL does the filtering so a long history never has to be walked in JS.
   const back = Number(returnMinor ?? 0);
   const forReturn = back > 0 && !!currency;
   const conds = ["t.transfer_id IS NULL"];
   const params: (string | number)[] = [];
   if (forReturn) { conds.push("a.currency = ?", "ABS(t.amount_minor) >= ?"); params.push(currency!, back); }
-  // Category names are matched as shown too (DATA.md rule 16): a preset stored in English is found by
-  // its Ukrainian name, which SQL cannot see, so those ids are worked out here and handed to it.
   const ql = q.trim().toLowerCase();
   const shownIds = useQuery((d) => (ql ? listRows(d, "categories", "deleted=0").filter((c) => categorySearchNames(c).some((n) => n.toLowerCase().includes(ql))).map((c) => c.id) : []), [ql]);
   if (q.trim()) {
@@ -56,7 +42,6 @@ export default function PickTransaction() {
       renderItem={({ item: tx, index }) => {
         const shown = rowCategory(tx);
         const name = tx.payee || tx.notes?.split("\n")[0] || tx.bank_note?.split("\n")[0] || shown.name || shown.parent || t("pick.transaction.uncategorized");
-        // Towards zero, whichever way the row points, exactly as the entry sheet books it.
         const after = forReturn ? tx.amount_minor + (tx.amount_minor < 0 ? back : -back) : null;
         return (
           <View style={cardCell(index, rows.length)}><Tap onPress={() => { resolvePick(key, tx.id); router.back(); }} style={styles.row} accessibilityRole="button"

@@ -42,10 +42,10 @@ describe("insights", () => {
     createTransaction(db, { account_id: acc.id, date: "2026-09-06T10:00:00+02:00", amount_minor: -5000, pending: 1 });
     const r = accountLeftover(db, { account_id: acc.id }, period)!;
     expect(r.name).toBe("Main");
-    expect(r.balance_minor).toBe(90000);           // 150000 salary less 60000 of coffee; the pending row is not counted
+    expect(r.balance_minor).toBe(90000);
     expect(r.with_pending_minor).toBe(85000);
     expect(r.in_minor).toBe(150000);
-    expect(r.out_minor).toBe(25000);               // the period moved it, pending or not
+    expect(r.out_minor).toBe(25000);
     expect(accountLeftover(db, { account_id: sav.id }, period)!.balance_minor).toBe(400000);
     expect(accountLeftover(db, {}, period)).toBeNull();
   });
@@ -60,24 +60,19 @@ describe("insights", () => {
     const p = withChecklistTick(base, period.start, rentKey, true);
     const rentLine = categoryChecklist(db, p, period).find((c) => c.name === "Rent")!;
     expect(rentLine).toMatchObject({ done: true, ticked: true, expected_minor: null, spent_minor: 0 });
-    // A line a payment closed is the payment's, whatever the ticks say.
     const coffeeKey = categoryChecklist(db, base, period).find((c) => c.name === "Coffee")!.key;
     expect(categoryChecklist(db, withChecklistTick(p, period.start, coffeeKey, true), period).find((c) => c.name === "Coffee")!.ticked).toBe(false);
-    // The next period starts clean, and ticking in it forgets the old one.
     expect(categoryChecklist(db, p, { start: "2026-10-01", end: "2026-11-01" }).find((c) => c.name === "Rent")!.done).toBe(false);
     expect(withChecklistTick(p, "2026-10-01", rentKey, true).ticked).toEqual({ period: "2026-10-01", keys: [rentKey] });
-    // Unticking the last one leaves no trace in the params.
     expect(withChecklistTick(p, period.start, rentKey, false)).toEqual(base);
   });
 
   test("checklist, subscriptions, templates, regular spending", () => {
     const { db, acc, food, rent, coffee, tag } = seed();
     expect(categoryChecklist(db, { category_ids: [food.id, rent.id] }, period).map((c) => [c.name, c.done])).toEqual([["Coffee", true], ["Rent", false]]);
-    // last: the most recent transaction before the period started (Aug, not the Sep one in the period itself)
     const [coffeeItem, rentItem] = categoryChecklist(db, { category_ids: [food.id, rent.id] }, period);
     expect(coffeeItem!.last).toEqual({ id: expect.any(String), amount_minor: -30000, currency: "PLN", date: "2026-08-03T10:00:00+02:00", tag_ids: [], notes: null, account_id: acc.id, payee: null });
     expect(rentItem!.last).toBeNull();
-    // no transaction before the period: falls back to the most recent one overall
     const gadgets = createCategory(db, { name: "Gadgets" });
     createTransaction(db, { account_id: acc.id, date: "2026-09-15T10:00:00+02:00", amount_minor: -5000, category_id: gadgets.id });
     const gadgetsItem = categoryChecklist(db, { category_ids: [gadgets.id] }, period)[0]!;
@@ -86,7 +81,6 @@ describe("insights", () => {
     expect(subs.lines.map((l) => [l.title, l.yearly_minor, l.per_period])).toEqual([["Netflix", 54000, "per month"], ["Paper", 52000, "per week"]]);
     expect(subs.totals).toEqual([{ currency: "PLN", minor: 106000 }]);
     expect(subscriptionsPerYear(db, { exclude_rule_ids: [subs.lines[1]!.rule.id] }).totals).toEqual([{ currency: "PLN", minor: 54000 }]);
-    // a folder in the checklist stands for its categories
     expect(categoryChecklist(db, { category_ids: [food.id] }, period).map((c) => c.name)).toEqual(["Coffee"]);
     const tpl = templateFromTransaction({ category_id: coffee.id, tag_ids: JSON.stringify([tag.id]), notes: "Latte\nmore", amount_minor: -20000, account_id: acc.id });
     const up = upcomingPayments(db, { templates: [tpl, { ...tpl, notes: "Rent" }] }, period);
@@ -94,7 +88,6 @@ describe("insights", () => {
     expect(up[0]!.tag_names).toEqual(["work"]);
     const reg = regularSpending(db, { category_ids: [food.id] }, { today: "2026-09-20" });
     expect(reg).toEqual([{ currency: "PLN", average_minor: 10000, periods: 6, last_minor: 20000, frequency: "monthly" }]);
-    // A window chosen in months: three months is three periods, or thirteen weeks.
     expect(regularSpending(db, { category_ids: [food.id], window_months: 3 }, { today: "2026-09-20" })[0]!.periods).toBe(3);
     expect(regularSpending(db, { category_ids: [food.id], window_months: 3, frequency: "weekly" }, { today: "2026-09-20" })[0]!.periods).toBe(13);
   });
@@ -138,7 +131,7 @@ describe("a budget over several categories", () => {
     const { db, food, fuel } = seedMulti();
     createBudget(db, { currency: "PLN", amount_minor: 100000, starts: "2026-09-01", category_ids: JSON.stringify([food.id, fuel.id]) });
     const row = budgetRows(db, period)[0]!;
-    expect(row.spent_minor).toBe(23000);       // food + fuel, not fun
+    expect(row.spent_minor).toBe(23000);
     expect(budgetCategoryIds(row.budget)).toEqual([food.id, fuel.id]);
   });
 
@@ -157,7 +150,6 @@ describe("a budget over several categories", () => {
   test("a budget written before the set existed still counts its one category", () => {
     const { db, food } = seedMulti();
     const b = createBudget(db, { currency: "PLN", amount_minor: 100000, starts: "2026-09-01", category_id: food.id });
-    // What a row restored from an older backup looks like: the single column, and nothing in the set.
     db.run(`UPDATE budgets SET category_ids='[]' WHERE id=?`, [b.id]);
     const row = budgetRows(db, period)[0]!;
     expect(budgetCategoryIds(row.budget)).toEqual([food.id]);
@@ -167,7 +159,7 @@ describe("a budget over several categories", () => {
   test("category_id is kept in step with the set, so the two never disagree", () => {
     const { db, food, fuel } = seedMulti();
     const b = createBudget(db, { currency: "PLN", amount_minor: 100000, starts: "2026-09-01", category_ids: JSON.stringify([food.id, fuel.id]) });
-    expect(b.category_id).toBe(food.id);   // an older build reads a narrower budget, never a wider one
+    expect(b.category_id).toBe(food.id);
     const overall = createBudget(db, { currency: "PLN", amount_minor: 100000, starts: "2026-09-01" });
     expect(overall.category_id).toBeNull();
     expect(budgetCategoryIds(overall)).toEqual([]);
@@ -191,7 +183,6 @@ describe("payments checklist", () => {
     createTransaction(db, { account_id: acc.id, date: "2026-08-05T10:00:00+02:00", amount_minor: -7000, category_id: insurance.id, tag_ids: JSON.stringify([dad.id]) });
     const items = categoryChecklist(db, { category_ids: [insurance.id], category_tags: { [insurance.id]: [mum.id, dad.id] } }, period);
     expect(items.map((i) => [i.key, i.tag_id, i.done, i.spent_minor])).toEqual([[`${insurance.id}#${mum.id}`, mum.id, true, 9000], [`${insurance.id}#${dad.id}`, dad.id, false, 0]]);
-    // the line is prefilled from the last payment *for that person*
     expect(items[1]!.last?.amount_minor).toBe(-7000);
   });
   test("a folder waited for per tag stands as a whole once per tag", () => {
@@ -202,7 +193,6 @@ describe("payments checklist", () => {
   });
   test("recurring expenses that fall in the period join the list", () => {
     const { db, acc } = seed();
-    // seed: Netflix monthly from 2026-09-10 (still owed), Paper weekly from 2026-09-10 (still owed)
     const gym = createRecurring(db, { account_id: acc.id, amount_minor: -8000, frequency: "monthly", start_date: "2026-09-20", next_date: "2026-10-20", payee: "Gym" });
     createTransaction(db, { account_id: acc.id, date: "2026-09-20T09:00:00+02:00", amount_minor: -8000, recurring_id: gym.id });
     createRecurring(db, { account_id: acc.id, amount_minor: -2000, frequency: "yearly", start_date: "2027-01-05", payee: "Domain" });
@@ -216,7 +206,6 @@ describe("payments checklist", () => {
     const { db, acc } = seed();
     const lessons = createRecurring(db, { account_id: acc.id, amount_minor: -10000, frequency: "weekly", start_date: "2026-09-03", next_date: "2026-09-17", payee: "Polish" });
     createTransaction(db, { account_id: acc.id, date: "2026-09-03T18:00:00+02:00", amount_minor: -10000, recurring_id: lessons.id });
-    // 3 Sep paid, 10 Sep skipped (next_date moved past it), 17 and 24 Sep still owed
     const line = categoryChecklist(db, { include_recurring: true }, period).find((i) => i.rule_id === lessons.id)!;
     expect([line.occurrences, line.due, line.expected_minor, line.done]).toEqual([{ paid: 1, total: 3 }, "2026-09-17", 20000, false]);
   });
@@ -233,7 +222,6 @@ describe("payments checklist", () => {
     createRecurring(db, { account_id: acc.id, amount_minor: -400000, frequency: "monthly", start_date: "2026-09-02", payee: "LANDLORD", category_id: rent.id });
     const items = categoryChecklist(db, { category_ids: [rent.id], include_recurring: true }, period);
     expect(items.filter((i) => i.category_id === rent.id).map((i) => i.name)).toEqual(["LANDLORD"]);
-    // Without the payments, the category is still asked for.
     expect(categoryChecklist(db, { category_ids: [rent.id] }, period).map((i) => i.name)).toEqual(["Rent"]);
   });
   test("a rule left out of the checklist is not waited for", () => {
@@ -249,7 +237,6 @@ describe("payments checklist totals", () => {
     const { db, acc, food, rent } = seed();
     createTransaction(db, { account_id: acc.id, date: "2026-08-01T10:00:00+02:00", amount_minor: -250000, category_id: rent.id });
     const items = categoryChecklist(db, { category_ids: [food.id, rent.id], include_recurring: true }, period);
-    // Coffee paid 200.00; Rent open, expected at last month's 2500.00; Netflix 45.00 owed, and Paper 10.00 weekly three times (10, 17, 24 Sep)
     expect(checklistTotals(items)).toEqual([{ currency: "PLN", paid_minor: 20000, expected_minor: 250000 + 4500 + 3 * 1000 }]);
   });
 });

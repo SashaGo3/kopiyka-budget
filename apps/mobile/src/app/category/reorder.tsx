@@ -10,29 +10,8 @@ import { t } from "@/i18n";
 
 const LOOSE = "section:loose";
 
-/**
- * The custom order of categories (core categoryOrder.ts): folders as sections, their categories under
- * them. Drag a category within its folder or into another one; drag a folder and everything in it
- * goes with it. Done writes `sort` — one running number down the whole list — and, for a category
- * dropped into another folder, `parent_id`.
- *
- * What is written is only what changed (DATA.md rule 15's lesson): a row keeping its place and folder
- * keeps its `updated_at`, or one reorder on this phone would win every merge against the other.
- *
- * Archived categories are not listed (they are not offered anywhere either) and keep their `sort`.
- * Categories with no folder are a section of their own, "No folder", which moves like any other; a
- * category moved into it leaves its folder, and a folder whose last category is moved out becomes an
- * ordinary category (rule 5) — exactly as moving it on the category's own sheet would. A category is
- * never moved into a folder of the other kind (expense into income): it keeps its folder and only
- * takes the place, and Done says which stayed where they were.
- *
- * A long press on a category offers "Move to…" — every folder of its kind — for a move that would
- * otherwise be a long drag down a long list. It lands at the end of that folder, and still only on Done.
- */
 export default function CategoryReorder() {
   const data = useQuery((d) => {
-    // In the order on screen — the usage order, when that is what is chosen — so a reorder starts from
-    // what was being looked at, and Done makes it the custom order.
     const all = orderedCategories(d, listRows(d, "categories", "deleted=0", [], "sort, name"));
     const gone = archivedCategoryIds(all), folders = folderIds(all);
     const live = all.filter((c) => !gone.has(c.id));
@@ -72,7 +51,6 @@ export default function CategoryReorder() {
     if (stayed.length) Alert.alert(t("category.reorder.stayedTitle"), t("category.reorder.stayedBody", { names: stayed.join(", ") }));
   };
 
-  /** "Move to…": every other folder this category could go in — same kind — and No folder. */
   const moveTo = (id: string, order: string[], setOrder: (next: string[]) => void) => {
     const c = data.live.find((x) => x.id === id);
     if (!c) return;

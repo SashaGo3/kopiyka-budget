@@ -8,22 +8,18 @@ import { C, Fonts, R, S, themed } from "@/constants/theme";
 import { humanDayTime, monthBounds, shiftMonth } from "@/lib/dates";
 import { getLocale, t } from "@/i18n";
 
-/** One-letter weekday headers, Monday first, in the app's language (1 Jan 2024 was a Monday). */
 export function weekdays(): string[] {
   const locale = getLocale();
   return Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: "narrow" }));
 }
 
-/** YYYY-MM-DD of a day in a month, however far out of range `d` is (JS dates carry it over). */
 function day(y: number, m: number, d: number): string {
   const x = new Date(y, m - 1, d);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 }
 
-/** The weeks of the month `month` (YYYY-MM-01), Monday first; days outside it are null. */
 export function monthWeeks(month: string): (string | null)[][] {
   const [y, m] = month.split("-").map(Number) as [number, number];
-  // Monday first: the week a trip is planned in, weekends together at the end.
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const count = new Date(y, m, 0).getDate();
   const cells: (string | null)[] = [...Array<null>(lead).fill(null), ...Array.from({ length: count }, (_, i) => day(y, m, i + 1))];
@@ -31,18 +27,6 @@ export function monthWeeks(month: string): (string | null)[][] {
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
 
-/**
- * A month grid that picks a range of days: the first tap is the first day, the second the last. A
- * tap before the first day starts again from there, so a wrong first tap is undone by the next one
- * rather than by a button.
- *
- * Drawn in React Native rather than with the system date picker, because the system one picks a
- * single day and the whole point here is the span between two — and because this one can take the
- * full width of the sheet, which gives every day a target the size of a keypad key.
- *
- * `maxStart` is the latest day the range may begin on; a later day can still end it. `maxEnd` is
- * the latest it may end on — a trip already over — and the days after it cannot be tapped at all.
- */
 export function RangeCalendar({ start, end, onChange, maxStart, maxEnd }: {
   start: string; end: string | null; onChange: (start: string, end: string | null) => void; maxStart?: string; maxEnd?: string;
 }) {
@@ -73,7 +57,6 @@ export function RangeCalendar({ start, end, onChange, maxStart, maxEnd }: {
             const last = end ?? start;
             const inside = d > start && d < last;
             const edge = d === start || d === last;
-            // The band runs behind the whole span, cut in half at either end so the circles sit on it.
             const bandLeft = inside || (d === last && end !== null && end !== start);
             const bandRight = inside || (d === start && end !== null && end !== start);
             const off = !!maxEnd && d > maxEnd;
