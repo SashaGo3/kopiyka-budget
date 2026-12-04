@@ -40,7 +40,7 @@ export interface SplitResult {
 
 export default function SplitEditor() {
   const insets = useSafeAreaInsets();
-  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string; payer?: string }>();
+  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string; payer?: string; joined?: string }>();
   const canPayer = p.payer === "1";
   const [draft] = useState(() => splitDraft(p.draft));
   const focused = useIsFocused();
@@ -145,7 +145,8 @@ export default function SplitEditor() {
   const amounts = owed ? splitAmounts(total, allParts.map((r) => r.amount_minor)) : null;
   const rest = amounts?.[0] ?? total - allParts.reduce((a, r) => a + r.amount_minor, 0);
   const uncategorised = !main.category_id || rows.some((r) => !r.category_id);
-  const ready = !!amounts && !uncategorised;
+  const unsplit = p.joined === "1" && !allParts.length && !friends.length && !!main.category_id;
+  const ready = (!!amounts && !uncategorised) || unsplit;
   const hint = !allParts.length ? t("transaction.split.hint.addPart")
     : !amounts ? (rows.some((r) => !r.amount_minor) || friendParts.some((f) => !f.amount_minor) ? t("transaction.split.hint.needAmount") : t("transaction.split.hint.tooMuch"))
       : t("transaction.split.hint.needCategory");
@@ -437,8 +438,8 @@ export default function SplitEditor() {
       </ScrollView>
       <View style={{ paddingBottom: Math.max(insets.bottom, S.md), paddingTop: S.sm, backgroundColor: C.bgGrouped }}>
         <ConfirmBar
-          amount={amounts ? t("transaction.split.entries", { count: amounts.length }) : t("transaction.split.notYet")}
-          label={ready ? t("transaction.split.save") : hint}
+          amount={unsplit ? t("transaction.split.entries", { count: 1 }) : amounts ? t("transaction.split.entries", { count: amounts.length }) : t("transaction.split.notYet")}
+          label={unsplit ? t("transaction.split.join") : ready ? t("transaction.split.save") : hint}
           disabled={!ready} onPress={done} />
       </View>
     </BillDrag>

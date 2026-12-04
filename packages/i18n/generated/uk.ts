@@ -2245,6 +2245,7 @@ const catalog: Catalog = {
   "transaction.split.hint.tooMuch": "Частини разом більші за запис",
   "transaction.split.howMuch": "Скільки з цього?",
   "transaction.split.intro": "Один магазин, кілька покупок. Дай кожній частині свою категорію — решта залишиться в самому записі.",
+  "transaction.split.join": "Знову зробити одним записом",
   "transaction.split.noCategory": "без категорії",
   "transaction.split.notYet": "Ще не розділено",
   "transaction.split.note": "Нотатка",

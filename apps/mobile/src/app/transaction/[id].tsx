@@ -237,7 +237,7 @@ export default function TransactionSheet() {
   const openSplit = (with_?: { category_id: string | null; parts: SplitPart[]; note?: string; tag_ids?: string[] }) => {
     if (value === null || value <= 0) { Alert.alert(t("transaction.entry.splitNeedsTotal.title"), t("transaction.entry.splitNeedsTotal.body")); return; }
     router.push({ pathname: "/transaction/split", params: {
-      key: keys.split, currency, kind, total: String(toMinor(value, currency)), ...(isNew && kind === "expense" ? { payer: "1" } : {}),
+      key: keys.split, currency, kind, total: String(toMinor(value, currency)), ...(group.length > 1 ? { joined: "1" } : {}), ...(isNew && kind === "expense" ? { payer: "1" } : {}),
       main: JSON.stringify({ category_id: with_ ? with_.category_id : categoryId, tag_ids: with_?.tag_ids ?? tagIds, note: with_?.note ?? note }), parts: JSON.stringify(with_ ? with_.parts : parts),
       ...(photoSrc ? { photo: photoSrc } : {}),
       ...(!with_ && !parts.length && splitDraftJson ? { draft: splitDraftJson } : {}),
@@ -621,7 +621,7 @@ export default function TransactionSheet() {
               : /[+−×÷]/.test(expr.replace(/^−/, "")) ? <Animated.View entering={FadeIn.duration(150)}><CalcLine signed expr={expr} style={styles.result} /></Animated.View>
               : balanceToggle()}
           </View>
-          <View style={styles.details}>
+          <View style={[styles.details, noteOpen && styles.away]}>
             {note ? (
               <Tap onPress={openNote} style={[styles.line, styles.noteLine]} accessibilityRole="button" accessibilityLabel={t("transaction.entry.noteA11y", { note })}>
                 <SymbolView name="text.alignleft" size={14} tintColor={C.secondary} /><Text style={styles.lineText} numberOfLines={2}>{note}</Text>
@@ -704,7 +704,7 @@ export default function TransactionSheet() {
             ) : null}
           </View>
           {!oneAccount ? (
-          <View style={styles.accountRow}>
+          <View style={[styles.accountRow, noteOpen && styles.away]}>
             <View style={styles.pillRow}>
               {(
                 <Tap onPress={() => router.push({ pathname: "/pick/account", params: { key: keys.acc, selected: accountId } })} style={[styles.accountPill, { flexShrink: 1 }]} accessibilityRole="button" accessibilityLabel={t("transaction.entry.accountA11y", { name: acctName(account) ?? t("transaction.entry.accountNone") })}>
@@ -805,6 +805,7 @@ const styles = themed(() => StyleSheet.create({
   balance: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 24 },
   balanceCenter: { alignSelf: "center", maxWidth: "100%" },
   trash: { position: "absolute", top: 8, right: S.md, width: 34, height: 34, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center", zIndex: 1 },
+  away: { display: "none" },
   noteBox: { flexDirection: "row", alignItems: "flex-end", gap: S.md, marginHorizontal: S.md, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: S.md, paddingVertical: 8, minHeight: 50 },
   noteInput: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label, minHeight: 34, maxHeight: 176, paddingTop: 7, paddingBottom: 7 },
   noteDone: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 17, fontWeight: "700", paddingVertical: 7 },

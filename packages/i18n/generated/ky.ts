@@ -2245,6 +2245,7 @@ const catalog: Catalog = {
   "transaction.split.hint.tooMuch": "Бөлүктөрдүн суммасы жазуудан ашып кетти",
   "transaction.split.howMuch": "Канчалык суммасы?",
   "transaction.split.intro": "Бир дүкөн, бир нече товар. Ар бир бөлүккө өз категориясын бер — калганы жазуунун өзүндө калат.",
+  "transaction.split.join": "Кайра бир жазуу кылуу",
   "transaction.split.noCategory": "категория жок",
   "transaction.split.notYet": "Азырынча бөлүнгөн эмес",
   "transaction.split.note": "Эскертүү",

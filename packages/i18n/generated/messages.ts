@@ -2995,6 +2995,8 @@ export interface Messages {
   /** Title over the calculator that sets one part's amount. */
   "transaction.split.howMuch": undefined;
   "transaction.split.intro": undefined;
+  /** Subtitle of the save bar when every part of an existing split was removed. */
+  "transaction.split.join": undefined;
   "transaction.split.noCategory": undefined;
   "transaction.split.notYet": undefined;
   /** Title of the text sheet for one part's note on the split screen. */

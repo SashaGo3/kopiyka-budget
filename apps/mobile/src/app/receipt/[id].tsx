@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ScrollView, Share, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Share, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Alert } from "@/kit/Dialog";
 import { dismissTo, freshNonce } from "@/lib/nav";
@@ -10,6 +10,7 @@ import { formatMinor, getRow, jsonIds, listPeople, receiptParts, shareItems, sha
 import { BigButton, CategoryIcon, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
 import { IconButton } from "@/kit/IconButton";
+import { Pager } from "@/kit/Pager";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, Fonts, R, S, Type, textDepth, themed } from "@/constants/theme";
 import { db } from "@/db";
@@ -33,16 +34,8 @@ export default function ReceiptScreen() {
   const tx = useQuery((db) => { const r = getRow(db, "transactions", shown); return r && !r.deleted ? r : null; }, [shown]);
   useEffect(() => { if (tx === null) router.back(); }, [tx]);
 
-  const [width, setWidth] = useState(0);
-  const pager = useRef<ScrollView>(null);
   const page = Math.max(0, ids.indexOf(shown));
-  const onLayout = (e: LayoutChangeEvent) => { const w = Math.round(e.nativeEvent.layout.width); if (w && w !== width) setWidth(w); };
-  useEffect(() => { if (width) pager.current?.scrollTo({ x: page * width, animated: false }); }, [width]); // eslint-disable-line react-hooks/exhaustive-deps
-  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = ids[Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width))];
-    if (next && next !== shown) { setCurrent(next); void Haptics.selectionAsync(); }
-  };
-  const goTo = (i: number) => { const next = ids[i]; if (!next) return; setCurrent(next); pager.current?.scrollTo({ x: i * width, animated: true }); };
+  const goTo = (i: number) => { const next = ids[i]; if (!next || next === shown) return; setCurrent(next); void Haptics.selectionAsync(); };
 
   const splitKey = useMemo(() => newPickKey("rcptsplit"), []);
   const shot = useRef<string | null>(null);
@@ -78,13 +71,12 @@ export default function ReceiptScreen() {
     <SheetFrame
       top={
         ids.length > 1 ? (
-          <View onLayout={onLayout}>
-            <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={settle}
-              accessibilityRole="adjustable" accessibilityLabel={t("transaction.receipt.part", { n: page + 1, total: ids.length })}
-              accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-              onAccessibilityAction={(e) => goTo(page + (e.nativeEvent.actionName === "increment" ? 1 : -1))}>
-              {ids.map((x) => <View key={x} style={{ width: width || undefined }}><ReceiptPage id={x} /></View>)}
-            </ScrollView>
+          <View accessible accessibilityRole="adjustable" accessibilityLabel={t("transaction.receipt.part", { n: page + 1, total: ids.length })}
+            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+            onAccessibilityAction={(e) => goTo(page + (e.nativeEvent.actionName === "increment" ? 1 : -1))}>
+            <Pager page={page} count={ids.length} onPage={goTo}>
+              {(width) => ids.map((x) => <View key={x} style={{ width }}><ReceiptPage id={x} /></View>)}
+            </Pager>
             <View style={styles.dots}>
               {ids.map((x, i) => (
                 <Tap key={x} onPress={() => goTo(i)} hitSlop={10} accessibilityRole="button" accessibilityState={{ selected: i === page }}

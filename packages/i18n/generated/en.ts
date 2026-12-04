@@ -2245,6 +2245,7 @@ const catalog: Catalog = {
   "transaction.split.hint.tooMuch": "The parts come to more than the entry",
   "transaction.split.howMuch": "How much of it?",
   "transaction.split.intro": "One shop, several things. Give each part its own category — what is left stays on the entry itself.",
+  "transaction.split.join": "Make it one entry again",
   "transaction.split.noCategory": "no category",
   "transaction.split.notYet": "Not a split yet",
   "transaction.split.note": "Note",

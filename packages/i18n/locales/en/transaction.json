@@ -179,6 +179,7 @@
     "removePart": "Remove part {n}",
     "addPart": "Add a part",
     "entries": "{count, plural, one {# entry} other {# entries}}",
+    "join": { "message": "Make it one entry again", "note": "Subtitle of the save bar when every part of an existing split was removed." },
     "notYet": "Not a split yet",
     "addTip": { "message": "Add a tip", "note": "Link under the total on the split screen: adds a tip on top, shared like the rest.", "max": 20 },
     "tip": { "message": "Tip", "note": "Title over the calculator that types the tip.", "max": 20 },
