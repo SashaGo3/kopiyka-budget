@@ -14,7 +14,7 @@
   "emptyTitle": "Nothing pending",
   "emptyHint": "Card payments and scanned receipts land here first.",
   "approveAll": {
-    "message": "Approve all {count}",
+    "message": "Approve all",
     "max": 24
   },
   "approveAllA11y": "Approve all {count} pending",

@@ -76,8 +76,17 @@ export function useLargeText(): boolean {
 
 const CHIP_SCALE = 1.5;
 
-export function Chip({ label, icon, active, onPress, onLongPress, a11yHint, a11yLabel, tint, compact, disabled, cell, trailing, raised }: { label: string; icon?: SFSymbol; active?: boolean; onPress?: () => void; tint?: string; compact?: boolean; disabled?: boolean;
+export function CountBadge({ count, onAccent }: { count: number; onAccent?: boolean }) {
+  return (
+    <View style={[styles.count, { backgroundColor: onAccent ? C.onTint : C.tint }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text style={[styles.countText, { color: onAccent ? C.tint : C.onTint }]} maxFontSizeMultiplier={1.3}>{count}</Text>
+    </View>
+  );
+}
+
+export function Chip({ label, icon, active, onPress, onLongPress, a11yHint, a11yLabel, tint, compact, disabled, cell, trailing, raised, count }: { label: string; icon?: SFSymbol; active?: boolean; onPress?: () => void; tint?: string; compact?: boolean; disabled?: boolean;
   raised?: boolean;
+  count?: number;
   trailing?: SFSymbol;
   a11yLabel?: string;
   onLongPress?: () => void; a11yHint?: string;
@@ -93,6 +102,7 @@ export function Chip({ label, icon, active, onPress, onLongPress, a11yHint, a11y
       {cell
         ? <ButtonText fit={1} style={[styles.chipText, styles.chipCellText, flat && styles.chipCellFlatText, active && styles.chipTextActive]} maxFontSizeMultiplier={1.3}>{label}</ButtonText>
         : <ButtonText style={[styles.chipText, active && styles.chipTextActive]} maxFontSizeMultiplier={CHIP_SCALE}>{label}</ButtonText>}
+      {count ? <CountBadge count={count} onAccent={active} /> : null}
       {trailing ? <SymbolView name={trailing} size={Math.round(11 * scale)} weight="bold" tintColor={active ? C.onTint : C.secondary} /> : null}
     </Raised>
   );
@@ -292,7 +302,7 @@ export function PickerHeader({ title, clear, done, children }: {
     <>
       <HeaderBar style={styles.pickerBar} title={title}
         left={clear ? <Tap onPress={clear.onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={clear.a11y ?? clear.label}><ButtonText style={[styles.pickerLink, clear.active && { fontFamily: Fonts.rounded, fontWeight: "700" }]} maxFontSizeMultiplier={1.3}>{clear.label}</ButtonText></Tap> : undefined}
-        right={<HeaderAction label={done.count ? t("pick.doneCount", { count: done.count }) : t("common.done")} a11y={t("common.done")} onPress={done.onPress} disabled={done.disabled} />} />
+        right={<HeaderAction label={t("common.done")} count={done.count} a11y={done.count ? t("pick.doneCount", { count: done.count }) : t("common.done")} onPress={done.onPress} disabled={done.disabled} />} />
       {children}
     </>
   );
@@ -314,11 +324,14 @@ export function ModalHeader({ title, left, right }: { title: string; left?: { la
   );
 }
 
-function HeaderAction({ label, a11y, onPress, disabled, plain }: { label: string; a11y?: string; onPress: () => void; disabled?: boolean; plain?: boolean }) {
+function HeaderAction({ label, a11y, onPress, disabled, plain, count }: { label: string; a11y?: string; onPress: () => void; disabled?: boolean; plain?: boolean; count?: number }) {
   return (
     <Raised onPress={onPress} disabled={disabled} tone={plain ? "plain" : "accent"} radius={R.pill} hitSlop={8} haptic="light" style={styles.mainAction}
       accessibilityRole="button" accessibilityLabel={a11y ?? label}>
-      <ButtonText style={[styles.mainActionText, plain && { color: raisedText("plain") }]} maxFontSizeMultiplier={1.3}>{label}</ButtonText>
+      <View style={styles.actionRow}>
+        <ButtonText fit={1} style={[styles.mainActionText, plain && { color: raisedText("plain") }]} maxFontSizeMultiplier={1.3}>{label}</ButtonText>
+        {count ? <CountBadge count={count} onAccent={!plain} /> : null}
+      </View>
     </Raised>
   );
 }
@@ -488,6 +501,9 @@ const styles = themed(() => StyleSheet.create({
   pickerBar: { paddingTop: S.md },
   pickerLink: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15 },
   mainAction: { minHeight: 34, paddingHorizontal: 14, paddingVertical: 4, justifyContent: "center", marginRight: Extrude.control.x, marginBottom: Extrude.control.y },
+  actionRow: { flexDirection: "row", alignItems: "center", gap: S.xs },
+  count: { minWidth: 20, height: 20, borderRadius: R.pill, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
+  countText: { ...Type.caption2, fontVariant: ["tabular-nums"] },
   mainActionText: { color: C.onTint, fontSize: 15, fontFamily: Fonts.rounded, fontWeight: "800" },
   pressCard: { overflow: "hidden" },
   busy: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.35)" },

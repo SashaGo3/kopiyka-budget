@@ -11,7 +11,7 @@ import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { Raised } from "@/kit/Raised";
-import { ButtonText } from "@/components/ui";
+import { ButtonText, CountBadge } from "@/components/ui";
 import { PAD_BUTTON_WIDTH, columnOverhang, isPad } from "@/constants/layout";
 import { takePhoto } from "@/lib/camera";
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
@@ -215,7 +215,7 @@ export function FloatingLog({ visible, account, onDrag }: { visible: boolean; ac
   );
 }
 
-export function FloatingAction({ visible = true, icon, label, onPress, a11y, onDrag }: { visible?: boolean; icon: SFSymbol; label: string; onPress: () => void; a11y: string; onDrag?: (dragging: boolean) => void }) {
+export function FloatingAction({ visible = true, icon, label, onPress, a11y, onDrag, count }: { visible?: boolean; icon: SFSymbol; label: string; onPress: () => void; a11y: string; onDrag?: (dragging: boolean) => void; count?: number }) {
   if (isPad) return <BottomBar visible={visible}><BarButton primary icon={icon} label={label} onPress={onPress} a11y={a11y} /></BottomBar>;
   return (
     <Floating visible={visible} onDrag={onDrag}>
@@ -224,6 +224,7 @@ export function FloatingAction({ visible = true, icon, label, onPress, a11y, onD
           accessibilityRole="button" accessibilityLabel={a11y} {...moveActions} style={[styles.fab, styles.primaryPhone, styles.floatingAction]}>
           <SymbolView name={icon} size={19} tintColor={C.onTint} weight="bold" />
           <ButtonText fit={1} style={styles.text} maxFontSizeMultiplier={1.4}>{label}</ButtonText>
+          {count ? <CountBadge count={count} onAccent /> : null}
         </Raised>
       )}
     </Floating>

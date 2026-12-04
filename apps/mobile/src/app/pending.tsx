@@ -113,7 +113,7 @@ export default function PendingScreen() {
         )}
       />
       {rows.length ? (
-        <FloatingAction icon="checkmark.circle" label={t("pending.approveAll", { count: rows.length })} onPress={approveAll} a11y={t("pending.approveAllA11y", { count: rows.length })} />
+        <FloatingAction icon="checkmark.circle" label={t("pending.approveAll")} count={rows.length} onPress={approveAll} a11y={t("pending.approveAllA11y", { count: rows.length })} />
       ) : null}
     </GestureHandlerRootView>
   );

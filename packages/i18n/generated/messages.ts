@@ -1599,7 +1599,7 @@ export interface Messages {
   /** The app's name, as the big title of the first screen. */
   "onboarding.welcome.title": undefined;
   "pending.approve": undefined;
-  "pending.approveAll": { count: string | number };
+  "pending.approveAll": undefined;
   "pending.approveAllA11y": { count: string | number };
   "pending.category": undefined;
   "pending.changeA11y": { category: string | number };
@@ -3024,6 +3024,7 @@ export interface Messages {
   "transactions.bar.filtersA11y": undefined;
   "transactions.bar.filtersActiveA11y": { count: string | number };
   "transactions.bar.filtersHint": undefined;
+  "transactions.bar.filtersLabel": undefined;
   "transactions.bar.noteA11y": { count: string | number };
   "transactions.bar.sortByAmount": undefined;
   "transactions.bar.sortByDate": undefined;

@@ -89,6 +89,7 @@
     "sub": "Tap to check and approve"
   },
   "bar": {
+    "filtersLabel": { "message": "Filters", "max": 14 },
     "category": {
       "message": "Category",
       "max": 12

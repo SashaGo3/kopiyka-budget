@@ -354,7 +354,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
           ) : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} style={selecting && styles.inert}
             pointerEvents={selecting ? "none" : "auto"} keyboardShouldPersistTaps="handled">
-            {rows.length || n ? <Chip raised icon="line.3.horizontal.decrease" label={n ? t("transactions.bar.filters", { count: n }) : t("transactions.bar.filter")} active={n > 0} compact onPress={openFilter}
+            {rows.length || n ? <Chip raised icon="line.3.horizontal.decrease" label={n ? t("transactions.bar.filtersLabel") : t("transactions.bar.filter")} count={n} active={n > 0} compact onPress={openFilter}
               onLongPress={() => resetNow()} a11yLabel={n ? t("transactions.bar.filtersActiveA11y", { count: n }) : t("transactions.bar.filtersA11y")} a11yHint={t("transactions.bar.filtersHint")} /> : null}
             {rows.length > 1 ? <Chip raised icon={SORT_ICON[sort]} trailing="chevron.down" label={t(`transactions.sort.${sort}`)} active={sort !== "date"} compact onPress={openSort}
               a11yLabel={t("transactions.sort.a11y", { sort: t(`transactions.sort.${sort}`) })} /> : null}
