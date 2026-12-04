@@ -2224,6 +2224,8 @@ const catalog: Catalog = {
   "transaction.receipt.photo": "Показати фото",
   "transaction.receipt.recurring": "Регулярний платіж",
   "transaction.receipt.scan": "Сканувати чек",
+  "transaction.receipt.share": "Поділитися записом",
+  "transaction.receipt.shareFailed": "Не вдалося зробити зображення запису. Спробуй ще раз.",
   "transaction.receipt.splitWith": "Поділено з",
   "transaction.receipt.tags": "Теги",
   "transaction.receipt.total": "Разом",

@@ -2967,6 +2967,9 @@ export interface Messages {
   "transaction.receipt.recurring": undefined;
   /** Button beside Edit on a saved expense: photograph its receipt to add what was bought. */
   "transaction.receipt.scan": undefined;
+  /** Icon button on the read-only entry: share it as a picture. */
+  "transaction.receipt.share": undefined;
+  "transaction.receipt.shareFailed": undefined;
   /** Label above the friends who share this purchase, with their parts. */
   "transaction.receipt.splitWith": undefined;
   "transaction.receipt.tags": undefined;

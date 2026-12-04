@@ -2224,6 +2224,8 @@ const catalog: Catalog = {
   "transaction.receipt.photo": "Show photo",
   "transaction.receipt.recurring": "Regular payment",
   "transaction.receipt.scan": "Scan receipt",
+  "transaction.receipt.share": "Share entry",
+  "transaction.receipt.shareFailed": "Could not make a picture of this entry. Try again.",
   "transaction.receipt.splitWith": "Split with",
   "transaction.receipt.tags": "Tags",
   "transaction.receipt.total": "Total",

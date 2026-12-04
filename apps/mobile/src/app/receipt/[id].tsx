@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { ScrollView, Share, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Alert } from "@/kit/Dialog";
 import { dismissTo, freshNonce } from "@/lib/nav";
@@ -20,6 +20,7 @@ import { rowText } from "@/lib/rowText";
 import { dayLabel, humanDayTime, timeLabel } from "@/lib/dates";
 import { keepPhoto, photoUri } from "@/lib/photos";
 import { takePhoto } from "@/lib/camera";
+import { snapshotView } from "@/lib/bridge";
 import { closePhotoViewer } from "@/lib/photoShown";
 import type { PhotoSplit } from "@/app/photo/view";
 import { t } from "@/i18n";
@@ -67,6 +68,11 @@ export default function ReceiptScreen() {
     router.push({ pathname: "/photo/view", params: { uri, split: splitKey, total: String(-tx.amount_minor), currency, category: tx.category_id ?? "", date: tx.date.slice(0, 10), account: tx.account_id } });
   };
   const edit = () => router.push({ pathname: "/transaction/[id]", params: { id: tx.id } });
+  const share = async () => {
+    const url = await snapshotView(`receipt-${tx.id}`);
+    if (!url) { Alert.alert(t("transaction.receipt.shareFailed")); return; }
+    void Share.share({ url });
+  };
 
   return (
     <SheetFrame
@@ -91,7 +97,8 @@ export default function ReceiptScreen() {
         ) : <ReceiptPage id={shown} />
       }
       bottom={
-        <View style={[styles.actions, scannable && styles.actionsRow]}>
+        <View style={[styles.actions, styles.actionsRow]}>
+          <IconButton icon="square.and.arrow.up" label={t("transaction.receipt.share")} size={52} onPress={() => void share()} style={styles.side} />
           {scannable ? <IconButton icon="doc.text.viewfinder" label={t("transaction.receipt.scan")} size={52} onPress={() => void scan()} style={styles.scan} /> : null}
           <View style={styles.grow}><BigButton label={t("common.edit")} onPress={edit} /></View>
         </View>
@@ -149,7 +156,7 @@ function ReceiptPage({ id }: { id: string }) {
 
 
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} testID={`receipt-${id}`} collapsable={false}>
       <View style={styles.paper}>
         <View style={styles.head}>
           <CategoryIcon name={cat ? catName(cat) : title} icon={cat?.icon ?? parent?.icon} color={cat?.color ?? parent?.color} size={48} />
@@ -287,7 +294,7 @@ function Teeth() {
 
 const TOOTH = 12;
 const styles = themed(() => StyleSheet.create({
-  wrap: { paddingHorizontal: S.lg, paddingTop: S.xl },
+  wrap: { paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.sm, backgroundColor: C.bgGrouped },
   paper: { backgroundColor: C.card, borderTopLeftRadius: R.card, borderTopRightRadius: R.card, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.md },
   head: { alignItems: "center", gap: S.xs, paddingBottom: S.md },
   title: { ...Type.title, color: C.label, textAlign: "center", marginTop: S.sm, ...textDepth() },
@@ -321,6 +328,7 @@ const styles = themed(() => StyleSheet.create({
   dotOn: { backgroundColor: C.tint },
   actions: { paddingHorizontal: S.lg },
   actionsRow: { flexDirection: "row", alignItems: "center" },
-  scan: { marginLeft: S.lg },
+  scan: { marginRight: S.md },
+  side: { marginRight: S.md },
   grow: { flex: 1 },
 }));

@@ -87,3 +87,25 @@ enum KPScrollTop {
     return true
   }
 }
+
+@MainActor
+enum KPSnapshot {
+  static func run(_ id: String) -> String? {
+    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+    guard let view = windows.lazy.compactMap({ find($0, id) }).first, view.bounds.width > 0, view.bounds.height > 0 else { return nil }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 3
+    let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in
+      _ = view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+    }
+    guard let data = image.pngData() else { return nil }
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("Kopiyka-\(UUID().uuidString.prefix(8)).png")
+    do { try data.write(to: url, options: .atomic); return url.absoluteString } catch { return nil }
+  }
+
+  private static func find(_ view: UIView, _ id: String) -> UIView? {
+    if view.accessibilityIdentifier == id { return view }
+    for sub in view.subviews { if let hit = find(sub, id) { return hit } }
+    return nil
+  }
+}

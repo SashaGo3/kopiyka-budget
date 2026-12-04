@@ -110,6 +110,8 @@
     "deleteTitle": "Delete transaction?"
   },
   "receipt": {
+    "share": { "message": "Share entry", "note": "Icon button on the read-only entry: share it as a picture." },
+    "shareFailed": "Could not make a picture of this entry. Try again.",
     "splitWith": { "message": "Split with", "note": "Label above the friends who share this purchase, with their parts." },
     "whose": { "message": "Whose", "note": "The friend this share belongs to." },
     "debt": "Debt",

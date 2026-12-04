@@ -2224,6 +2224,8 @@ const catalog: Catalog = {
   "transaction.receipt.photo": "Сүрөттү көрсөтүү",
   "transaction.receipt.recurring": "Үзгүлтүксүз төлөм",
   "transaction.receipt.scan": "Чекти сканерлөө",
+  "transaction.receipt.share": "Жазуу менен бөлүшүү",
+  "transaction.receipt.shareFailed": "Жазуунун сүрөтүн жасоо мүмкүн болгон жок. Кайра аракет кылыңыз.",
   "transaction.receipt.splitWith": "Бөлүшүлгөн",
   "transaction.receipt.tags": "Тегдер",
   "transaction.receipt.total": "Жалпы",

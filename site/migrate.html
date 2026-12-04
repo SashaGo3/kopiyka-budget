@@ -90,13 +90,14 @@
           <li><strong>Export from your old app.</strong> CSV is ideal; JSON or XLSX also work. You want <em>transactions</em> with
           date, amount, currency, account, category and (if you have them) notes, tags and transfers.</li>
           <li><strong>Open a chat with an AI assistant</strong>, attach the export, and paste the prompt from the next
-          section. Read its questions — it will usually need to know your base currency and how transfers
+          section (in the app: Settings → Data management → Copy instructions for an AI puts it on the
+          clipboard). Read its questions — it will usually need to know your base currency and how transfers
           are represented.</li>
           <li><strong>Save the answer as <code>kopiyka-import.json</code></strong> (the assistant may offer a file; if it prints JSON,
           copy everything between the outer braces).</li>
           <li><strong>Get the file onto your phone</strong> — AirDrop, iCloud Drive, Files.</li>
-          <li>In Kopiyka: <strong>Settings → Data management → Import → Replace everything with a file</strong> (on a fresh
-          install) or <strong>Merge</strong> (to add to what is already there). The app writes a safety backup before a
+          <li>In Kopiyka: <strong>Settings → Data management → Replace everything with a file</strong> (on a fresh
+          install) or <strong>Import a file</strong> (to add to what is already there). The app writes a safety backup before a
           replace and tells you where it is.</li>
           <li>Check a few months in Transactions and the account balances under Settings → Accounts. If a
           balance is off, the export had no opening balance: set <code>opening_balance_minor</code> on that account
