@@ -19,7 +19,23 @@ enum KPReceiptText {
 
   static let price = try! NSRegularExpression(pattern: #"(-?\d{1,6}[.,]\d{2})(?![\d])"#)
   static let totalWords = ["suma pln", "do zapłaty", "do zaplaty", "total", "suma", "razem", "сума", "до сплати", "разом", "summe", "gesamt", "amount due", "to pay", "итого", "всего", "totale", "importe"]
-  static let skipWords = ["podatek", "vat", "ptu", "tax", "change", "reszta", "здача", "gotówka", "gotowka", "karta", "card", "cash", "subtotal", "rabat", "discount", "sprzedaż", "sprzedaz", "opodatk", "nip", "paragon", "fiskalny", "kasa", "kasjer", "rozliczenie", "płatno", "platno"]
+  static let discountWords = ["opust", "rabat", "upust", "znizka", "obnizka", "discount", "знижка", "скидка"]
+  static let negativePrice = try! NSRegularExpression(pattern: #"(?:^|\s)-\s?\d{1,6}[.,]\d{2}[A-Ga-g]?\.?\s*$"#)
+  static func isDiscount(_ raw: String) -> Bool {
+    discountWords.contains(where: fold(raw).contains) || negativePrice.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)) != nil
+  }
+  static func discounted(_ items: inout [Item], by amount: Double) {
+    guard let last = items.last, amount > 0, last.price - amount > 0.004 else { return }
+    items[items.count - 1] = Item(name: last.name, price: ((last.price - amount) * 100).rounded() / 100)
+  }
+  static func foldDiscounts(_ items: [Item]) -> [Item] {
+    var out: [Item] = []
+    for it in items {
+      if isDiscount(it.name) || it.price < 0 { discounted(&out, by: abs(it.price)) } else { out.append(it) }
+    }
+    return out
+  }
+  static let skipWords = ["opust", "upust", "znizka", "obnizka", "podatek", "vat", "ptu", "tax", "change", "reszta", "здача", "gotówka", "gotowka", "karta", "card", "cash", "subtotal", "rabat", "discount", "sprzedaż", "sprzedaz", "opodatk", "nip", "paragon", "fiskalny", "kasa", "kasjer", "rozliczenie", "płatno", "platno"]
 
   static func numbers(_ s: String) -> [Double] {
     price.matches(in: s, range: NSRange(s.startIndex..., in: s)).compactMap { m in Range(m.range(at: 1), in: s).flatMap { Double(s[$0].replacingOccurrences(of: ",", with: ".")) } }
@@ -38,14 +54,21 @@ enum KPReceiptText {
   static func fiscal(lines: [String]) -> Parse? {
     let low = lines.map(key)
     guard let head = low.firstIndex(where: isHeader) else { return nil }
-    let endMarkers = ["sprzedaz", "sp.op", "sp. op", "ptu ", "kwota ptu", "suma", "razem", "rabat", "opakowania", "kaucja", "do zaplaty", "rozliczenie"]
+    let endMarkers = ["sprzedaz", "sp.op", "sp. op", "ptu ", "kwota ptu", "suma", "razem", "opakowania", "kaucja", "do zaplaty", "rozliczenie"]
     var end = lines.count
     for i in (head + 1)..<lines.count where endMarkers.contains(where: { low[i].hasPrefix($0) || low[i].contains(" \($0)") }) { end = i; break }
     var items: [Item] = []
     var pendingName: String? = nil
+    var awaitingDiscount = false
     for i in (head + 1)..<end {
       let raw = lines[i].trimmingCharacters(in: .whitespaces)
       let nums = numbers(raw)
+      if isDiscount(raw) || awaitingDiscount && !nums.isEmpty && raw.rangeOfCharacter(from: .letters.subtracting(CharacterSet(charactersIn: "ABCDEFGabcdefg"))) == nil {
+        awaitingDiscount = false
+        if let v = nums.last { discounted(&items, by: abs(v)) } else { awaitingDiscount = true }
+        pendingName = nil
+        continue
+      }
       if nums.isEmpty {
         if raw.rangeOfCharacter(from: .letters) != nil, !isHeader(low[i]) { pendingName = pendingName.map { "\($0) \(raw)" } ?? raw }
         continue
@@ -98,7 +121,7 @@ enum KPReceiptText {
   }
 
   static func prettyName(_ s: String) -> String {
-    let t = fixCase(s.trimmingCharacters(in: .whitespacesAndNewlines))
+    let t = fixCase(s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: #"^\d{5,}\s+(?=\p{L})"#, with: "", options: .regularExpression))
       .replacingOccurrences(of: #"(?<=\s)\|(?=\s)"#, with: "I", options: .regularExpression)
     let upper = t.unicodeScalars.filter { CharacterSet.uppercaseLetters.contains($0) }.count
     let lower = t.unicodeScalars.filter { CharacterSet.lowercaseLetters.contains($0) }.count
@@ -126,7 +149,9 @@ enum KPReceiptText {
     var items: [Item] = []
     for (i, l) in lines.enumerated() {
       let low = lower[i]
-      if totalWords.contains(where: { low.contains($0) }) || skipWords.contains(where: { low.contains($0) }) { continue }
+      if totalWords.contains(where: { low.contains($0) }) { continue }
+      if isDiscount(l) { if let v = numbers(l).last { discounted(&items, by: abs(v)) }; continue }
+      if skipWords.contains(where: { low.contains($0) }) { continue }
       guard let p = trailingPrice(l) ?? lineTotal(l) ?? numbers(l).last, p > 0, p <= total || total == 0 else { continue }
       let name = l.replacingOccurrences(of: #"\s*-?\d{1,6}[.,]\d{2}.*$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
       if name.count >= 3, name.rangeOfCharacter(from: .letters) != nil { items.append(Item(name: prettyName(name), price: p)) }

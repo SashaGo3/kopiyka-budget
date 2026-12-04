@@ -43,11 +43,12 @@ enum KPReceipt {
       }
     }
     if parse.merchant == "Receipt" { parse.merchant = L10n.Receipt.untitled }
-    parse.items = KPReceiptText.reconcile(parse.items, lines: lines)
-    if parse.method == "intelligence" {
-      let sum = { (xs: [Item]) in xs.reduce(0) { $0 + $1.price } }
-      let plain = KPReceiptText.heuristic(lines: lines).items
-      if abs(sum(parse.items) - parse.total) > 0.02, !plain.isEmpty, abs(sum(plain) - parse.total) <= 0.02 { parse.items = plain }
+    parse.items = KPReceiptText.foldDiscounts(KPReceiptText.reconcile(parse.items, lines: lines))
+    let sum = { (xs: [Item]) in xs.reduce(0) { $0 + $1.price } }
+    if abs(sum(parse.items) - parse.total) > 0.02 {
+      let others = [parse.method == "fiscal" ? nil : KPReceiptText.fiscal(lines: lines)?.items, KPReceiptText.heuristic(lines: lines).items]
+        .compactMap { $0 }.map { KPReceiptText.foldDiscounts(KPReceiptText.reconcile($0, lines: lines)) }
+      if let fit = others.first(where: { !$0.isEmpty && abs(sum($0) - parse.total) <= 0.02 }) { parse.items = fit }
     }
     parse.address = KPReceiptText.address(in: lines)
     parse.summary = summary(parse)
@@ -96,7 +97,7 @@ enum KPReceipt {
     @Guide(description: "Grand total actually paid, as a number") var total: Double
     @Guide(description: "ISO 4217 currency code (PLN, EUR, USD, UAH…) if printed or implied, else empty") var currency: String
     @Guide(description: "Purchase date as YYYY-MM-DD if printed, else empty") var date: String
-    @Guide(description: "Purchased items with prices; skip tax, subtotal, change and payment lines", .maximumCount(30)) var items: [ModelItem]
+    @Guide(description: "Purchased items with prices; skip tax, subtotal, change and payment lines; a discount line (OPUST, RABAT, minus amount) is subtracted from the item above it, never listed as an item", .maximumCount(30)) var items: [ModelItem]
     @Guide(description: "Exactly one category name copied from the list") var category: String
   }
   #endif

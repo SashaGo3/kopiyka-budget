@@ -103,5 +103,28 @@ check(KPReceiptText.fixCase("OpoLe"), "Opole", "L inside a word")
 check(KPReceiptText.fixCase("McDonald"), "McDonald", "real capitals stay")
 check(KPReceiptText.fixCase("ŁÓDŹ"), "ŁÓDŹ", "all caps stay")
 
+let ikea = [
+  "IKEA RETAIL SP. Z.O.O.", "UL. CZEKOLADOWA 5A", "BIELANY WROCŁAWSKIE", "55-040 KOBIERZYCE", "BDO 000087551",
+  "NIP 5270103385", "nr:475762", "PARAGON FISKALNY",
+  "70588704 KAFFEREP wilg ciast", "1 x16,00 16,00C",
+  "70644291 VINTERSAGA żelk 200", "2 x15,00 30,00A",
+  "OPUST Druga sztuka -50% -7,50A",
+  "20374927 KAFFEREP cias. imb.", "1 x22,00 22,00C",
+  "SPRZEDAŻ OPODATKOWANA A 22,50", "SPRZEDAŻ OPODATKOWANA C 38,00", "PTU A 23% 4,21", "PTU C 5% 1,81", "SUMA PTU 6,02",
+  "SUMA PLN 60,50", "ROZLICZENIE PŁATNOŚCI", "KARTA VISA 60,50 PLN",
+]
+let ik = KPReceiptText.fiscal(lines: ikea)
+check(ik?.total, 60.5, "ikea total")
+check(ik?.items.map(\.price), [16.0, 22.5, 22.0], "a discount line lowers the item above it")
+check(ik?.items.map(\.name), ["KAFFEREP wilg ciast", "VINTERSAGA żelk 200", "KAFFEREP cias. imb."], "article numbers dropped")
+let ikSplit = ikea.flatMap { $0.hasPrefix("OPUST") ? ["OPUST Druga sztuka -50%", "-7,50A"] : [$0] }
+check(KPReceiptText.fiscal(lines: ikSplit)?.items.map(\.price), [16.0, 22.5, 22.0], "discount amount on its own line")
+check(KPReceiptText.heuristic(lines: ikea).items.contains { $0.name.lowercased().contains("opust") }, false, "heuristic skips the discount")
+
+check(KPReceiptText.heuristic(lines: ikea).items.map(\.price).contains(7.5), false, "heuristic does not list the discount")
+check(KPReceiptText.foldDiscounts([.init(name: "Vintersaga", price: 30), .init(name: "OPUST Druga sztuka -50%", price: 7.5), .init(name: "Kafferep", price: 22)]).map(\.price), [22.5, 22.0], "model's discount folded into the item above")
+let biedronka = ["Jeronimo Martins", "PARAGON FISKALNY", "Masło 1 x7,99 7,99C", "Rabat -2,00C", "Chleb 1 x4,50 4,50C", "SPRZEDAŻ OPODATKOWANA C 10,49", "SUMA PLN 10,49"]
+check(KPReceiptText.fiscal(lines: biedronka)?.items.map(\.price), [5.99, 4.5], "rabat no longer ends the item list")
+
 print(failures == 0 ? "OK" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
