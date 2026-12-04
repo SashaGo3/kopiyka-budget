@@ -331,12 +331,19 @@ tags. A part may carry a note of its own (`SplitPart.note` — "the lamp", or th
 into it on the photo); one without shares the entry's note. The entry being edited keeps its id and takes whatever the other parts leave it (rule 1), so
 splitting an existing row never detaches its history.
 
-Nothing links the parts afterwards — there is no `split_id`, and there is deliberately nothing to
-find: each row is the entry for what it says it is, and behaves like any other from then on. Two
-consequences worth holding on to: the parts always add up to the total exactly, because the first
-one is the remainder rather than a number of its own; and a foreign original is shared out in the
-same proportions (`shareEntered`), with the first part taking the rounding, so a part still shows
-what the bank actually charged for it (rule 6).
+The parts are linked (v31): every part but the first carries `transactions.split_of` = the first
+part's id, and the first carries NULL. Each row is still the entry for what it says it is — budgets,
+totals and the list read them one by one — but the app shows them as **one entry**: the read-only
+sheet pages between them (`receiptParts`, `packages/core/src/scanSplit.ts`), and Edit on any part
+opens the whole split in the entry sheet (`splitGroup` / `wholeEntry`), with the total and its parts.
+Saving it writes every part back under its own id (rule 1), creates the new ones and deletes the
+ones taken out; deleting it deletes them all. A split saved before v31 has no link, so its parts
+are found only through the photo they share, and edit one at a time. Two consequences worth
+holding on to: the parts always add up to the total exactly, because the first one is the
+remainder rather than a number of its own; and a foreign original is shared out in the same
+proportions (`shareEntered`), with the first part taking the rounding, so a part still shows what
+the bank actually charged for it (rule 6). `split_of` is not in `ROW_DEFAULTS`: a backup from
+before v31 leaves the phone's links alone, and an older build ignores the column.
 
 ## 12. Two of your own devices meet in the backup folder
 
@@ -894,7 +901,7 @@ back. What to tell it:
    accounts and pair transfers (rule 18). And `debt_id`, and a debt's `person_id` and `other_id`: they are what a debt counts as paid and who owes whom (rule 19).
    And `bank_note`: it is what the bank said, which nothing else records (rule 20). And `person_id`,
    `share_of`, `items` and `split_draft`: they are what a friend owes you (rule 23). And an account's
-   `deposit`: its rate and end (rule 24). `type` may be
+   `deposit`: its rate and end (rule 24). And `split_of`: it is what makes a split one entry (rule 11). `type` may be
    set to any key of `CATEGORY_TYPES`, or `"none"` (rule 21).
 4. Leave `amount_minor` and every transaction alone unless the point of the pass is the transactions.
    Leave `importance` alone too, or say nothing about it: a column the file omits keeps whatever the
