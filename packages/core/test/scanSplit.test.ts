@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
 import { createAccount, createCategory, createTransaction, getRow, shareItems } from "../src";
-import { receiptParts, splitByReceipt } from "../src/scanSplit";
+import { receiptParts, splitByReceipt, splitGroup, wholeEntry } from "../src/scanSplit";
 
 function setup() {
   const db = openBunDb(); migrate(db);
@@ -37,4 +37,13 @@ test("one category only adds the lines and changes nothing else", () => {
   expect([row.amount_minor, row.category_id, row.photo, row.notes]).toEqual([-3000, food.id, null, "weekly"]);
   expect(shareItems(row.items)).toHaveLength(1);
   expect(receiptParts(db, tx.id)).toEqual([tx.id]);
+});
+
+test("a split's parts are one group from any of them, and read as one entry", () => {
+  const { db, acc, home, tx } = setup();
+  const part = createTransaction(db, { account_id: acc.id, date: tx.date, amount_minor: -500, category_id: home.id, split_of: tx.id });
+  expect(splitGroup(db, part.id).map((r) => r.id)).toEqual([tx.id, part.id]);
+  expect(receiptParts(db, tx.id)).toEqual([tx.id, part.id]);
+  expect(wholeEntry(splitGroup(db, part.id))!.amount_minor).toBe(-3500);
+  expect(wholeEntry(splitGroup(db, part.id))!.id).toBe(tx.id);
 });

@@ -73,6 +73,7 @@ export interface Transaction extends Synced {
   debt_id: string | null;
   person_id?: string | null;
   share_of?: string | null;
+  split_of?: string | null;
   items?: string | null;
   to_split?: 0 | 1;
   split_draft?: string | null;

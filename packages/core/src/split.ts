@@ -1,4 +1,5 @@
 export interface SplitPart {
+  id?: string;
   amount_minor: number;
   category_id: string | null;
   tag_ids: string[];

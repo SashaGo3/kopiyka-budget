@@ -6,10 +6,11 @@ import { dismissTo, freshNonce } from "@/lib/nav";
 import { nextDay } from "@/lib/filters";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
-import { formatMinor, getRow, jsonIds, receiptParts, shareItems, shopName, splitByReceipt } from "@kopiyka/core";
+import { formatMinor, getRow, jsonIds, listPeople, receiptParts, shareItems, sharesOf, shopName, splitByReceipt } from "@kopiyka/core";
 import { BigButton, CategoryIcon, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
 import { IconButton } from "@/kit/IconButton";
+import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, Fonts, R, S, Type, textDepth, themed } from "@/constants/theme";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
@@ -107,10 +108,15 @@ function ReceiptPage({ id }: { id: string }) {
     const cat = tx.category_id ? getRow(db, "categories", tx.category_id) : undefined;
     const parent = cat?.parent_id ? getRow(db, "categories", cat.parent_id) : undefined;
     const tags = jsonIds(tx.tag_ids).map((tid) => getRow(db, "tags", tid)).filter((x): x is NonNullable<typeof x> => !!x && !x.deleted);
-    return { tx, account, cat, parent, tags };
+    const people = new Map(listPeople(db, { archived: true }).map((x) => [x.id, x]));
+    const shares = sharesOf(db, tx.id).map((r) => ({ row: r, person: people.get(r.person_id!) })).filter((x) => !!x.person);
+    const owner = tx.person_id ? people.get(tx.person_id) ?? null : null;
+    const debt = tx.debt_id ? getRow(db, "debts", tx.debt_id) : undefined;
+    const debtPerson = debt ? people.get(debt.person_id ?? "") ?? { id: debt.id, name: debt.person, color: null } : null;
+    return { tx, account, cat, parent, tags, shares, owner, debtPerson };
   }, [id]);
   if (!data) return null;
-  const { tx, account, cat, parent, tags } = data;
+  const { tx, account, cat, parent, tags, shares, owner, debtPerson } = data;
   const currency = account?.currency ?? "";
   const text = rowText(tx);
   const title = text.title ? shopName(text.title) : cat ? catName(cat) : t("common.noCategory");
@@ -173,6 +179,24 @@ function ReceiptPage({ id }: { id: string }) {
             <Perforation />
           </>
         ) : null}
+        {shares.length ? (
+          <>
+            <Text style={styles.label}>{t("transaction.receipt.splitWith")}</Text>
+            {shares.map(({ row, person }) => (
+              <View key={row.id} style={styles.person} accessible accessibilityLabel={`${person!.name}, ${formatMinor(Math.abs(row.amount_minor), currency)} ${currency}`}>
+                <PersonAvatar person={person!} size={26} />
+                <View style={styles.personText}>
+                  <Text style={styles.itemName}>{person!.name}</Text>
+                  {shareItems(row.items).length ? <Text style={styles.when}>{shareItems(row.items).map((it) => it.name).join(", ")}</Text> : null}
+                </View>
+                <Text style={styles.itemAmount}>{formatMinor(Math.abs(row.amount_minor), currency)}</Text>
+              </View>
+            ))}
+            <Perforation />
+          </>
+        ) : null}
+        {owner ? <Line label={t("transaction.receipt.whose")}>{owner.name}</Line> : null}
+        {debtPerson ? <Line label={t("transaction.receipt.debt")}>{debtPerson.name}</Line> : null}
         <Quiet onPress={showCategory} hint={t("transaction.receipt.ask.categoryHint")}><Line label={t("transaction.receipt.category")}>{catLine}</Line></Quiet>
         <Line label={t("transaction.receipt.account")}>{acctName(account) ?? ""}</Line>
         {original ? <Line label={t("transaction.receipt.charged")}>{original}</Line> : null}
@@ -276,6 +300,8 @@ const styles = themed(() => StyleSheet.create({
   value: { ...Type.body, color: C.label, flex: 1, textAlign: "right" },
   tags: { flex: 1, flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: S.xs },
   block: { paddingVertical: 6, gap: 2 },
+  person: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingVertical: S.xs },
+  personText: { flex: 1, gap: 2 },
   item: { flexDirection: "row", alignItems: "baseline", gap: S.md, paddingVertical: S.xs },
   itemName: { ...Type.body, color: C.label, flex: 1 },
   itemAmount: { ...Type.body, fontFamily: Fonts.mono, color: C.label, fontVariant: ["tabular-nums"] },

@@ -1,6 +1,6 @@
 import type { SqlDriver } from "./db";
 import type { Transaction } from "./models";
-import { createTransaction, getRow, jsonIds, save } from "./repo";
+import { createTransaction, getRow, jsonIds, listRows, save } from "./repo";
 import { itemsToStore } from "./people";
 import { receiptItems } from "./receipt";
 import { receiptSave } from "./receiptEntry";
@@ -39,15 +39,37 @@ export function splitByReceipt(db: SqlDriver, id: string, r: ScanResult, photo: 
     const row = createTransaction(db, {
       account_id: tx.account_id, date: tx.date, payee: tx.payee, notes: tx.notes, bank_note: tx.bank_note ?? null, pending: tx.pending,
       lat: tx.lat, lon: tx.lon, place: tx.place, photo: kept, source: tx.source ?? null, ...money(k + 1),
-      category_id: part.category_id, tag_ids: tags(group?.tag_ids, carried), items: itemsFor(group?.lines ?? [], minors[k + 1]!),
+      category_id: part.category_id, tag_ids: tags(group?.tag_ids, carried), items: itemsFor(group?.lines ?? [], minors[k + 1]!), split_of: first.id,
     });
     ids.push(row.id);
   });
   return ids;
 }
 
-export function receiptParts(db: SqlDriver, id: string): string[] {
+export function splitGroup(db: SqlDriver, id: string): Transaction[] {
   const tx = getRow(db, "transactions", id);
+  if (!tx || tx.deleted) return [];
+  const root = tx.split_of ?? tx.id;
+  const rows = listRows(db, "transactions", "deleted=0 AND person_id IS NULL AND transfer_id IS NULL AND (id=? OR split_of=?)", [root, root], "rowid");
+  return rows.some((r) => r.id === id) ? rows : [tx];
+}
+
+export function wholeEntry(group: Transaction[]): Transaction | null {
+  const [first, ...rest] = group;
+  if (!first) return null;
+  if (!rest.length) return first;
+  const sum = (f: (r: Transaction) => number) => group.reduce((a, r) => a + f(r), 0);
+  const sameOriginal = group.every((r) => r.entered_currency && r.entered_currency === first.entered_currency && r.entered_amount_minor);
+  return {
+    ...first, amount_minor: sum((r) => r.amount_minor),
+    ...(sameOriginal ? { entered_amount_minor: sum((r) => r.entered_amount_minor ?? 0) } : { entered_amount_minor: null, entered_currency: null, exchange_rate: null }),
+  };
+}
+
+export function receiptParts(db: SqlDriver, id: string): string[] {
+  const group = splitGroup(db, id);
+  if (group.length > 1) return group.map((r) => r.id);
+  const tx = group[0];
   if (!tx?.photo) return [id];
   const rows = db.all<{ id: string }>(
     "SELECT id FROM transactions WHERE deleted=0 AND photo=? AND person_id IS NULL AND transfer_id IS NULL AND account_id=? ORDER BY rowid", [tx.photo, tx.account_id]);

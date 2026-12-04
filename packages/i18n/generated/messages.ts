@@ -2957,6 +2957,7 @@ export interface Messages {
   "transaction.receipt.bank": undefined;
   "transaction.receipt.category": undefined;
   "transaction.receipt.charged": undefined;
+  "transaction.receipt.debt": undefined;
   "transaction.receipt.items": { count: number };
   "transaction.receipt.note": undefined;
   /** Page of a receipt split into several entries; swipe or tap a dot. */
@@ -2966,8 +2967,12 @@ export interface Messages {
   "transaction.receipt.recurring": undefined;
   /** Button beside Edit on a saved expense: photograph its receipt to add what was bought. */
   "transaction.receipt.scan": undefined;
+  /** Label above the friends who share this purchase, with their parts. */
+  "transaction.receipt.splitWith": undefined;
   "transaction.receipt.tags": undefined;
   "transaction.receipt.total": undefined;
+  /** The friend this share belongs to. */
+  "transaction.receipt.whose": undefined;
   /** Under a part on the split screen; without one, the part shares the entry's note. */
   "transaction.split.addNote": undefined;
   "transaction.split.addPart": undefined;

@@ -10,7 +10,7 @@ import { newlyOver, overBudgetIds } from "@/lib/budgetAlert";
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/build/react-navigation/core/usePreventRemove";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { receiptItemsJson, rowIsIncome, rateBetween, accountBalanceMinor, applyReturn, itemsToStore, sharesOf, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, draftToStore, purchaseLinks, recordOwe, listPeople, SELF, type EntryNow, type ShareItem, type SplitPart, type Transaction } from "@kopiyka/core";
+import { receiptItemsJson, rowIsIncome, rateBetween, accountBalanceMinor, applyReturn, itemsToStore, sharesOf, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, draftToStore, purchaseLinks, splitGroup, wholeEntry, recordOwe, listPeople, SELF, type EntryNow, type ShareItem, type SplitPart, type Transaction } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
@@ -50,7 +50,8 @@ export default function TransactionSheet() {
   const p = useLocalSearchParams<Params>();
   const navigation = useNavigation();
   const isNew = p.id === "new";
-  const existing = useMemo(() => (isNew ? null : getRow(db, "transactions", p.id) ?? null), [isNew, p.id]);
+  const group = useMemo(() => (isNew ? [] : splitGroup(db, p.id)), [isNew, p.id]);
+  const existing = useMemo(() => (isNew ? null : wholeEntry(group)), [isNew, group]);
 
   const accounts = useQuery((d) => listRows(d, "accounts", "deleted=0 AND archived=0", [], "sort, name"));
   const [accountId, setAccountId] = useState(existing?.account_id || p.account || getCurrentAccount() || accounts[0]?.id || "");
@@ -88,7 +89,11 @@ export default function TransactionSheet() {
   const [place, setPlace] = useState<string | null>(existing?.place ?? p.place ?? null);
   const [photo, setPhoto] = useState<string | null>(existing?.photo ?? null);
   const [shot, setShot] = useState<string | null>(isNew && p.shot ? p.shot : null);
-  const [parts, setParts] = useState<SplitPart[]>([]);
+  const [parts, setParts] = useState<SplitPart[]>(() => group.slice(1).map((r) => ({
+    id: r.id, amount_minor: Math.abs(r.amount_minor), category_id: r.category_id, tag_ids: jsonIds(r.tag_ids),
+    note: r.notes?.trim() && r.notes.trim() !== group[0]!.notes?.trim() ? r.notes.trim() : null,
+  })));
+  const savedId = useRef<string | null>(null);
   const noteRef = useRef<TextInput>(null);
   const [done, setDoneState] = useState(false);
   const doneRef = useRef(false);
@@ -391,18 +396,24 @@ export default function TransactionSheet() {
     let photoName = photo;
     if (shot) { try { photoName = keepPhoto(shot); if (existing?.photo) releasePhoto(existing.photo, existing.id); } catch { photoName = photo; } }
     else if (existing?.photo && !photo) releasePhoto(existing.photo, existing.id);
+    const keptParts = new Set(partList.flatMap((x) => (x.id ? [x.id] : [])));
+    const dropped = group.slice(1).filter((r) => !keptParts.has(r.id) || !minors);
     mutate((d) => {
+      for (const r of dropped) remove(d, "transactions", r.id);
       const marked = split?.toSplit ?? toSplit;
       const draft = marked ? (split?.draft !== undefined ? split.draft : splitDraftJson) : null;
       const base = { account_id: account.id, date, amount_minor: minor, category_id: cat, debt_id: debtId, payee, notes: (split?.note ?? note).trim() || null, tag_ids: JSON.stringify(tagList), pending: pending ? 1 : 0, lat: coords?.lat ?? null, lon: coords?.lon ?? null, place, photo: photoName, to_split: marked ? 1 as const : 0 as const, split_draft: draft, ...(receipt && !existing?.person_id ? { items: receiptItemsJson(receipt, currency, minor) } : {}), ...(kept ?? own ?? {}) } as const;
       if (!partList.length || !minors) {
         if (existing) {
-          const saved = save(d, "transactions", { ...existing, ...base } as Transaction);
+          const saved = save(d, "transactions", { ...existing, ...base, split_of: null } as Transaction);
+          savedId.current = saved.id;
           if (existing.pending && !saved.pending) learnFromRow(d, saved);
           if (debtId) settleIfPaid(d, debtId, todayLocal());
           return;
         }
-        claimRecurring(d, createTransaction(d, base), { today: todayLocal(), waitDefault: waitDefaultDays() });
+        const made = createTransaction(d, base);
+        savedId.current = made.id;
+        claimRecurring(d, made, { today: todayLocal(), waitDefault: waitDefaultDays() });
         if (debtId) settleIfPaid(d, debtId, todayLocal());
         return;
       }
@@ -414,9 +425,10 @@ export default function TransactionSheet() {
       minors.forEach((magnitude, i) => {
         const money = { amount_minor: magnitude * sign, ...(entered ? { entered_amount_minor: entered[i]!, entered_currency: original!.entered_currency, exchange_rate: original!.exchange_rate } : {}) };
         if (i === 0) {
-          const first = { ...shared, ...money, category_id: cat, debt_id: debtId, tag_ids: JSON.stringify(tagList), to_split: 0 as const, split_draft: null };
+          const first = { ...shared, ...money, category_id: cat, debt_id: debtId, tag_ids: JSON.stringify(tagList), to_split: 0 as const, split_draft: null, split_of: null };
           if (existing) save(d, "transactions", { ...existing, ...first } as Transaction);
           else mainId = createTransaction(d, first).id;
+          savedId.current = mainId;
           return;
         }
         const part = partList[i - 1]!;
@@ -424,7 +436,10 @@ export default function TransactionSheet() {
           createTransaction(d, { ...shared, ...money, pending: 0, category_id: null, tag_ids: "[]", person_id: part.person_id, share_of: mainId, items: itemsToStore(part.items) });
           return;
         }
-        createTransaction(d, { ...shared, ...money, category_id: part.category_id, tag_ids: JSON.stringify(part.tag_ids), ...(part.note?.trim() ? { notes: part.note.trim() } : {}) });
+        const own = { ...shared, ...money, category_id: part.category_id, tag_ids: JSON.stringify(part.tag_ids), ...(part.note?.trim() ? { notes: part.note.trim() } : {}), split_of: mainId };
+        const was = part.id ? getRow(d, "transactions", part.id) : undefined;
+        if (was && !was.deleted) save(d, "transactions", { ...was, ...own } as Transaction);
+        else createTransaction(d, own);
       });
       if (debtId) settleIfPaid(d, debtId, todayLocal());
     });
@@ -438,7 +453,11 @@ export default function TransactionSheet() {
     const over = newlyOver(before, overBudgetIds());
     void Haptics.notificationAsync(over ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success);
     setSaved(true);
-    setTimeout(() => router.back(), SAVED_HOLD_MS);
+    const pages = isNew && parts.some((x) => !x.person_id) ? savedId.current : null;
+    setTimeout(() => {
+      router.back();
+      if (pages) setTimeout(() => router.push({ pathname: "/receipt/[id]", params: { id: pages } }), DISMISS_MS);
+    }, SAVED_HOLD_MS);
   };
   const splitLater = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -463,10 +482,17 @@ export default function TransactionSheet() {
     setParts(r.parts);
     setNote(nextNote);
     if (r.total) { const v = trimNumber(fromMinor(r.total, currency)); setExpr(kind === "expense" ? `−${v}` : String(v)); }
+    splitSaved.current = !r.paidBy && r.parts.some((x) => !x.person_id);
     if (persist({ categoryId: r.main.category_id, tagIds: r.main.tag_ids, parts: r.parts, note: nextNote, toSplit: false, total: r.total, paidBy: r.paidBy, mine: r.mine, mineItems: r.mineItems, owes: r.owes })) setLeave(true);
     else router.back();
   });
-  useEffect(() => { if (leave) dismissTo({ pathname: "/transactions" }); }, [leave]);
+  const splitSaved = useRef(false);
+  useEffect(() => {
+    if (!leave) return;
+    dismissTo({ pathname: "/transactions" });
+    const id = splitSaved.current ? savedId.current : null;
+    if (id) setTimeout(() => router.push({ pathname: "/receipt/[id]", params: { id } }), DISMISS_MS);
+  }, [leave]);
   useEffect(() => {
     if (!saveSoon) return;
     const r = saveSoon;
@@ -516,7 +542,7 @@ export default function TransactionSheet() {
     const shares = sharesOf(db, existing.id);
     const gone = (withShares: boolean) => {
       setDone(true);
-      const rows = [existing, ...(withShares ? shares : [])];
+      const rows = [...(group.length ? group : [existing]), ...(withShares ? shares : [])];
       mutate((d) => { for (const r of rows) remove(d, "transactions", r.id); });
       offerUndo({
         label: t("misc.deleted", { count: rows.length }),
