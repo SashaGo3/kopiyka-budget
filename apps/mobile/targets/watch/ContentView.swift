@@ -175,7 +175,7 @@ struct LogPage: View {
       .buttonStyle(RaisedStyle(face: Tone.card, under: Tone.edge, shape: Capsule(), depth: CGSize(width: 1.5 * k, height: 2 * k)))
       .fixedSize()
       .disabled(accountCount < 2)
-      .padding(.leading, 12 * k).padding(.top, 6 * k)
+      .padding(.leading, 28 * k).padding(.top, 6 * k)
       .ignoresSafeArea(edges: .top)
       .accessibilityLabel(L10n.Watch.History.account + ", " + (account?.name ?? ""))
     }
@@ -749,10 +749,10 @@ struct BudgetsPage: View {
           VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
               Image(systemName: t.symbol).font(.caption2).foregroundStyle(t.isEvent ? .pink : Tone.tint)
-              Text(t.name).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.5)
+              Text(t.name).font(.system(.caption, design: .rounded).weight(.semibold)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if t.limited {
-              Text(L10n.Budget.left(amount: Tone.secret(KPFormat.money(t.remaining, t.currency, decimals: 0)))).font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit().foregroundStyle(t.remaining < 0 ? Tone.red : Color.primary)
+              Text(L10n.Budget.left(amount: Tone.secret(KPFormat.money(t.remaining, t.currency, decimals: 0)))).font(.system(.headline, design: .rounded).weight(.bold)).monospacedDigit().foregroundStyle(t.remaining < 0 ? Tone.red : Color.primary)
               BudgetGauge(ratio: t.ratio, tint: t.remaining < 0 ? Tone.red : t.ratio > 0.85 ? Tone.orange : t.isEvent ? .pink : Tone.tint)
             } else {
               Text(L10n.Budget.spent(amount: Tone.secret(KPFormat.money(t.spent, t.currency, decimals: 0)))).font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
@@ -772,16 +772,18 @@ struct BudgetsPage: View {
       if let s = snapshot, !s.budgets.isEmpty {
         Section {
           ForEach(s.budgets) { b in
-            VStack(alignment: .leading, spacing: 4) {
-              Text(b.name).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
-              Text(L10n.Budget.left(amount: Tone.secret(KPFormat.money(b.remaining, b.currency, decimals: 0)))).font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit().foregroundStyle(b.remaining < 0 ? Tone.red : Color.primary)
+            VStack(alignment: .leading, spacing: 5) {
+              Text(b.name).font(.system(.caption, design: .rounded).weight(.semibold)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+              Text(L10n.Budget.left(amount: Tone.secret(KPFormat.money(b.remaining, b.currency, decimals: 0)))).font(.system(.headline, design: .rounded).weight(.bold)).monospacedDigit()
+                .foregroundStyle(b.remaining < 0 ? Tone.red : Color.primary).lineLimit(1).minimumScaleFactor(0.6)
               BudgetGauge(ratio: b.ratio, tint: b.remaining < 0 ? Tone.red : b.ratio > 0.85 ? Tone.orange : Tone.green)
             }
+            .padding(.vertical, 4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.Watch.Budgets.budgetA11y(name: b.name, amount: KPFormat.money(b.remaining, b.currency, decimals: 0)))
           }
         } header: {
-          Text(s.month).lineLimit(1).minimumScaleFactor(0.7)
+          Text(s.month).font(.system(.caption2, design: .rounded).weight(.semibold)).fixedSize(horizontal: false, vertical: true)
         }
       } else if snapshot?.trip == nil {
         Text(session.hasData ? L10n.Watch.Budgets.empty : L10n.Watch.syncOnce).font(.footnote).foregroundStyle(.secondary)
@@ -795,9 +797,14 @@ struct BudgetGauge: View {
   let ratio: Double
   let tint: Color
   var body: some View {
-    Gauge(value: min(max(ratio, 0), 1)) { EmptyView() }
-      .gaugeStyle(.linearCapacity).tint(tint)
-      .accessibilityHidden(true)
+    GeometryReader { g in
+      ZStack(alignment: .leading) {
+        Capsule().fill(tint.opacity(0.22))
+        Capsule().fill(tint).frame(width: max(6, g.size.width * min(max(ratio, 0), 1)))
+      }
+    }
+    .frame(height: 6)
+    .accessibilityHidden(true)
   }
 }
 
@@ -815,13 +822,19 @@ struct StatusPage: View {
       HStack {
         Spacer(minLength: 0)
         Button { session.refresh(force: true) } label: {
-          HStack(spacing: 8) {
-            if session.loading { ProgressView().controlSize(.small) } else { Image(systemName: "arrow.triangle.2.circlepath").font(.title3) }
-            Text(session.loading ? L10n.Watch.Status.refreshing : L10n.Watch.Status.refresh).font(.body.weight(.semibold))
+          ZStack {
+            HStack(spacing: 6) {
+              Image(systemName: "arrow.triangle.2.circlepath").font(.body.weight(.semibold))
+              Text(L10n.Watch.Status.refresh).font(.system(.body, design: .rounded).weight(.semibold)).lineLimit(1).fixedSize()
+            }
+            .opacity(session.loading ? 0 : 1)
+            if session.loading { ProgressView().controlSize(.small).tint(Tone.onTint) }
           }
-          .padding(.horizontal, 14).frame(minHeight: 40)
+          .padding(.horizontal, 16).frame(minHeight: 40)
         }
         .raisedAction().disabled(session.loading).fixedSize()
+        .animation(.easeOut(duration: 0.15), value: session.loading)
+        .accessibilityLabel(session.loading ? L10n.Watch.Status.refreshing : L10n.Watch.Status.refresh)
         .accessibilityHint(L10n.Watch.Status.refreshHint)
         Spacer(minLength: 0)
       }
