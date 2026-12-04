@@ -37,6 +37,11 @@ export function dayLabel(iso: string, today = todayLocal()): string {
   return d.toLocaleDateString(getLocale(), { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 }
 
+export function fullDayLabel(iso: string): string {
+  const d = new Date(iso.slice(0, 10) + "T12:00:00");
+  return d.toLocaleDateString(getLocale(), { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+}
+
 export function dayChipLabel(iso: string, today = todayLocal()): string {
   const day = iso.slice(0, 10);
   if (day === today) return t("common.today");

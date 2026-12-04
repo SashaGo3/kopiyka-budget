@@ -1902,6 +1902,8 @@ export interface Messages {
   "photo.read.dayA11y": { day: string | number };
   /** Tab under the full-screen photo: the receipt's lines. */
   "photo.read.items": { count: number };
+  /** Warning under a read receipt's total when its lines do not add up to it. */
+  "photo.read.itemsSum": { amount: string | number };
   /** Beside the account chip when the receipt cannot be converted into the account's currency yet. */
   "photo.read.noRate": { currency: string | number };
   "photo.read.noText": undefined;
@@ -1909,8 +1911,16 @@ export interface Messages {
   "photo.read.noteTotal": { amount: string | number };
   /** Receipt sheet, a receipt in another currency: the account chip. */
   "photo.read.payA11y": { account: string | number };
+  /** VoiceOver label of the minus button on a misread receipt line. */
+  "photo.read.remove": { name: string | number };
+  /** VoiceOver label of the button that undoes removing a receipt line. */
+  "photo.read.restore": { name: string | number };
   /** Tab under the full-screen photo: the text read from it. */
   "photo.read.text": undefined;
+  /** VoiceOver label of the read receipt's total, which can be corrected. */
+  "photo.read.totalA11y": { amount: string | number };
+  /** Title of the amount sheet that corrects a misread receipt total. */
+  "photo.read.totalTitle": undefined;
   "photo.read.uncategorized": undefined;
   "photo.read.zoomA11y": undefined;
   "photo.remove": undefined;

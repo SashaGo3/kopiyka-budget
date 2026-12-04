@@ -276,6 +276,13 @@ enum KPFormat {
   static let iso8601 = ISO8601DateFormatter()
   private static let iso8601Fractional: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f }()
   static func parseIso(_ s: String) -> Date? { iso8601.date(from: s) ?? iso8601Fractional.date(from: s) }
+  static func fullDay(_ day: String) -> String {
+    guard let d = dayParser.date(from: day) else { return day }
+    let shown = localized.day.string(from: d)
+    let year = Calendar.current.component(.year, from: d)
+    return year == Calendar.current.component(.year, from: Date()) ? shown : "\(shown) \(year)"
+  }
+
   static func dayLabel(_ day: String) -> String {
     guard let d = dayParser.date(from: day) else { return day }
     if Calendar.current.isDateInToday(d) { return L10n.Common.today }

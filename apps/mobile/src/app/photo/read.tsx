@@ -6,7 +6,9 @@ import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { archivedCategoryIds, cachedRateFor, folderIds, formatMinor, fromMinor, listRows, payAccountFor, rateOrFallback, receiptPlan, toMinor } from "@kopiyka/core";
 import { db } from "@/db";
-import { Tap, accountIcon, ButtonText } from "@/components/ui";
+import { Tap, accountIcon, ButtonText, cardCell } from "@/components/ui";
+import { Segmented } from "@/kit/Segmented";
+import { Raised } from "@/kit/Raised";
 import { useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { usePhotoReading } from "@/lib/photoText";
@@ -15,12 +17,12 @@ import { copyToClipboard } from "@/lib/device";
 import { acctName, catName } from "@/lib/names";
 import { itemsNote } from "@/lib/receiptFill";
 import { dayChipLabel, todayLocal } from "@/lib/dates";
-import { C, Fonts, R, S, Type, themed } from "@/constants/theme";
+import { C, Extrude, Fonts, R, S, Type, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 import type { AmountPick } from "@/app/pick/amount";
 import type { PhotoSplit } from "@/app/photo/view";
 
-type ItemEdit = { price?: number; category_id?: string | null; tag_ids?: string[]; note?: string | null };
+type ItemEdit = { price?: number; category_id?: string | null; tag_ids?: string[]; note?: string | null; removed?: boolean };
 
 export default function PhotoRead() {
   const p = useLocalSearchParams<{ uri: string; split?: string; total?: string; currency?: string; category?: string; date?: string; account?: string }>();
@@ -45,8 +47,9 @@ export default function PhotoRead() {
 
   const [edits, setEdits] = useState<Map<number, ItemEdit>>(new Map());
   const [day, setDay] = useState<string | null>(null);
+  const [totalFix, setTotalFix] = useState<number | null>(null);
   const [readFor, setReadFor] = useState(uri);
-  if (readFor !== uri) { setReadFor(uri); setEdits(new Map()); setDay(null); setTab(null); }
+  if (readFor !== uri) { setReadFor(uri); setEdits(new Map()); setDay(null); setTab(null); setTotalFix(null); }
   const edit = (indices: number[], change: ItemEdit) => setEdits((cur) => {
     const n = new Map(cur);
     for (const i of indices) n.set(i, { ...n.get(i), ...change });
@@ -54,6 +57,10 @@ export default function PhotoRead() {
   });
 
   const price = (i: number) => edits.get(i)?.price ?? items[i]?.price ?? 0;
+  const gone = (i: number) => !!edits.get(i)?.removed;
+  const total = totalFix ?? parse?.total ?? 0;
+  const itemsSum = items.reduce((a, _, i) => a + (gone(i) ? 0 : price(i)), 0);
+  const adds = !items.length || Math.abs(itemsSum - total) < 0.005;
   const assigned = useMemo(() => items.map((_, i) => {
     const e = edits.get(i);
     if (e && "category_id" in e) return e.category_id ?? null;
@@ -72,7 +79,7 @@ export default function PhotoRead() {
       return {
         cat: k, indices, color: c?.color ?? "#8e8e93",
         header: keys.length === 1 && k === null ? null : c ? catName(c) : t("photo.read.uncategorized"),
-        sum: indices.reduce((a, i) => a + (edits.get(i)?.price ?? items[i]?.price ?? 0), 0),
+        sum: indices.reduce((a, i) => a + (edits.get(i)?.removed ? 0 : edits.get(i)?.price ?? items[i]?.price ?? 0), 0),
       };
     });
   }, [items, assigned, byId, edits]);
@@ -128,15 +135,20 @@ export default function PhotoRead() {
   usePickResult<string>(dayKey, (v: string) => setDay(v));
   const openDay = () => router.push({ pathname: "/pick/date", params: { key: dayKey, selected: shownDay } });
 
+  const [totalKey] = useState(() => newPickKey("receipttotal"));
+  usePickResult<number>(totalKey, (v: number) => setTotalFix(fromMinor(v, itemCurrency)));
+  const openTotal = () => router.push({ pathname: "/pick/amount", params: { key: totalKey, title: t("photo.read.totalTitle"), currency: itemCurrency, value: String(toMinor(total, itemCurrency)) } });
   const entryTotal = Number(p.total) > 0 ? Number(p.total)
-    : parse && p.currency && (!parse.currency || parse.currency === p.currency) ? toMinor(parse.total, p.currency) : 0;
+    : parse && p.currency && (!parse.currency || parse.currency === p.currency) ? toMinor(total, p.currency) : 0;
   const canContinue = !!p.split && !!parse;
   const go = () => {
     if (!p.split || !parse) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const sorted = items.map((_, i) => ({ price: price(i), category_id: assigned[i] ?? null }));
-    const plan = receiptPlan(sorted, parse.total, entryTotal, p.category || null);
-    const inGroup = (cat: string | null) => items.map((_, i) => i).filter((i) => plan.rowOf[i] === cat);
+    const kept = items.map((_, i) => i).filter((i) => !gone(i));
+    const sorted = kept.map((i) => ({ price: price(i), category_id: assigned[i] ?? null }));
+    const plan = receiptPlan(sorted, total, entryTotal, p.category || null);
+    const rowOf = new Map(kept.map((i, k) => [i, plan.rowOf[k]]));
+    const inGroup = (cat: string | null) => kept.filter((i) => rowOf.get(i) === cat);
     const noteOf = (cat: string | null) => itemsNote(inGroup(cat).map((i) => {
       const n = edits.get(i)?.note;
       return { name: n ? `${items[i]!.name} (${n})` : items[i]!.name, price: price(i) };
@@ -172,8 +184,17 @@ export default function PhotoRead() {
                   <SymbolView name="calendar" size={13} tintColor={C.tint} />
                   <Text style={styles.dayText}>{dayChipLabel(shownDay)}</Text>
                 </Tap>
-                <Text style={styles.total}>{money(parse.total)} {itemCurrency}</Text>
+                <Tap onPress={openTotal} style={styles.day} accessibilityRole="button" accessibilityLabel={t("photo.read.totalA11y", { amount: `${money(total)} ${itemCurrency}` })}>
+                  <Text style={[styles.totalText, totalFix !== null && { color: C.tint }]}>{money(total)} {itemCurrency}</Text>
+                  <SymbolView name="pencil" size={11} tintColor={C.tertiary} />
+                </Tap>
               </View>
+              {!adds ? (
+                <View style={styles.warn}>
+                  <SymbolView name="exclamationmark.triangle.fill" size={13} tintColor={C.orange} />
+                  <Text style={styles.warnText}>{t("photo.read.itemsSum", { amount: `${money(itemsSum)} ${itemCurrency}` })}</Text>
+                </View>
+              ) : null}
               {askAccount ? (
                 <View style={styles.meta}>
                   <Tap onPress={openPay} style={styles.day} accessibilityRole="button" accessibilityLabel={t("photo.read.payA11y", { account: acctName(payAccount) ?? "" })}>
@@ -181,30 +202,27 @@ export default function PhotoRead() {
                     <Text style={styles.dayText}>{acctName(payAccount)}</Text>
                     <SymbolView name="chevron.down" size={11} tintColor={C.tertiary} />
                   </Tap>
-                  {cross ? <Text style={styles.total}>{payRate ? `≈ ${formatMinor(toMinor(parse.total * payRate, payCurrency), payCurrency)} ${payCurrency}` : t("photo.read.noRate", { currency: payCurrency })}</Text> : null}
+                  {cross ? <Text style={styles.total}>{payRate ? `≈ ${formatMinor(toMinor(total * payRate, payCurrency), payCurrency)} ${payCurrency}` : t("photo.read.noRate", { currency: payCurrency })}</Text> : null}
                 </View>
               ) : null}
             </View>
             {canContinue ? (
-              <Tap onPress={go} style={styles.go} accessibilityRole="button" accessibilityLabel={t("photo.read.continue")}>
+              <Raised onPress={go} tone="accent" size="control" radius={R.pill} haptic="light" style={styles.go} accessibilityRole="button" accessibilityLabel={t("photo.read.continue")}>
                 <ButtonText style={styles.goText}>{t("photo.read.continue")}</ButtonText>
-              </Tap>
+              </Raised>
             ) : null}
           </View>
         ) : null}
         {items.length || (busy && reading.lines.length) ? (
           <View style={styles.tabs}>
             {items.length ? (
-              <>
-                <Tap onPress={() => setTab("items")} style={[styles.seg, tab === "items" && styles.segOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === "items" }} accessibilityLabel={t("photo.read.items", { count: items.length })}>
-                  <ButtonText style={styles.segText}>{t("photo.read.items", { count: items.length })}</ButtonText>
-                </Tap>
-                <Tap onPress={() => setTab("text")} style={[styles.seg, tab === "text" && styles.segOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === "text" }} accessibilityLabel={t("photo.read.text")}>
-                  <ButtonText style={styles.segText}>{t("photo.read.text")}</ButtonText>
-                </Tap>
-              </>
-            ) : null}
-            <View style={{ flex: 1 }} />
+              <View style={{ flex: 1 }}>
+                <Segmented value={tab} onChange={setTab} options={[
+                  { value: "items", label: t("photo.read.items", { count: items.length }) },
+                  { value: "text", label: t("photo.read.text") },
+                ]} />
+              </View>
+            ) : <View style={{ flex: 1 }} />}
             {busy ? <ActivityIndicator size="small" /> : null}
           </View>
         ) : null}
@@ -233,18 +251,25 @@ export default function PhotoRead() {
                   <Text style={styles.groupSum}>{money(g.sum)}</Text>
                 </Tap>
               ) : null}
-              {g.indices.map((i) => {
+              {g.indices.map((i, n) => {
                 const it = items[i]!;
                 const e = edits.get(i);
+                const removed = gone(i);
                 return (
-                  <Tap key={i} onPress={() => openItem(i)} style={styles.item} accessibilityRole="button" accessibilityLabel={`${it.name}, ${money(price(i))} ${itemCurrency}`}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={styles.itemName}>{it.name}</Text>
-                      {e?.tag_ids?.length ? <Text style={styles.itemMeta}>{e.tag_ids.map((x) => `#${tagRows.get(x)?.name ?? ""}`).join(" ")}</Text> : null}
-                      {e?.note ? <Text style={styles.itemMeta}>{e.note}</Text> : null}
-                    </View>
-                    <Text style={[styles.price, e?.price !== undefined && { color: C.tint }]}>{money(price(i))}{cross ? <Text style={styles.priceCur}> {itemCurrency}</Text> : null}</Text>
-                  </Tap>
+                  <View key={i} style={[cardCell(n, g.indices.length), styles.itemRow]}>
+                    <Tap onPress={() => openItem(i)} disabled={removed} style={[styles.item, removed && styles.removed]} accessibilityRole="button" accessibilityLabel={`${it.name}, ${money(price(i))} ${itemCurrency}`}>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={[styles.itemName, removed && styles.struck]}>{it.name}</Text>
+                        {e?.tag_ids?.length ? <Text style={styles.itemMeta}>{e.tag_ids.map((x) => `#${tagRows.get(x)?.name ?? ""}`).join(" ")}</Text> : null}
+                        {e?.note ? <Text style={styles.itemMeta}>{e.note}</Text> : null}
+                      </View>
+                      <Text style={[styles.price, e?.price !== undefined && { color: C.tint }, removed && styles.struck]}>{money(price(i))}{cross ? <Text style={styles.priceCur}> {itemCurrency}</Text> : null}</Text>
+                    </Tap>
+                    <Tap onPress={() => edit([i], { removed: !removed })} hitSlop={8} style={styles.remove} accessibilityRole="button"
+                      accessibilityLabel={removed ? t("photo.read.restore", { name: it.name }) : t("photo.read.remove", { name: it.name })}>
+                      <SymbolView name={removed ? "arrow.uturn.backward.circle.fill" : "minus.circle.fill"} size={22} tintColor={removed ? C.tint : C.tertiary} />
+                    </Tap>
+                  </View>
                 );
               })}
             </View>
@@ -299,23 +324,27 @@ const styles = themed(() => StyleSheet.create({
   meta: { flexDirection: "row", alignItems: "center", gap: S.md },
   day: { flexDirection: "row", alignItems: "center", gap: S.xs + 2, paddingHorizontal: S.md, paddingVertical: S.xs + 2, minHeight: 32, flexShrink: 1, borderRadius: R.pill, backgroundColor: C.fill },
   dayText: { ...Type.callout, fontWeight: "600", color: C.tint, flexShrink: 1 },
-  total: { color: C.secondary, fontSize: 15, fontVariant: ["tabular-nums"], flexShrink: 1 },
-  priceCur: { color: C.secondary, fontSize: 13 },
-  go: { paddingHorizontal: S.lg + 2, paddingVertical: S.sm, minHeight: 44, borderRadius: R.pill, backgroundColor: C.tint, justifyContent: "center" },
+  total: { ...Type.footnote, color: C.secondary, fontVariant: ["tabular-nums"], flexShrink: 1 },
+  totalText: { ...Type.callout, color: C.label, fontVariant: ["tabular-nums"], flexShrink: 1 },
+  warn: { flexDirection: "row", alignItems: "center", gap: S.xs + 2 },
+  warnText: { ...Type.footnote, color: C.orange, flexShrink: 1 },
+  itemRow: { flexDirection: "row", alignItems: "center", paddingRight: S.md },
+  remove: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  removed: { opacity: 0.4 },
+  struck: { textDecorationLine: "line-through" },
+  priceCur: { ...Type.footnote, color: C.secondary },
+  go: { alignSelf: "flex-start", minHeight: 44, paddingHorizontal: S.lg, paddingVertical: S.sm, justifyContent: "center", marginRight: Extrude.control.x, marginBottom: Extrude.control.y },
   goText: { ...Type.headline, color: C.onTint },
-  tabs: { flexDirection: "row", alignItems: "center", gap: S.xs, paddingTop: S.sm },
-  seg: { paddingHorizontal: S.md + 2, paddingVertical: S.xs + 2, minHeight: 36, borderRadius: R.pill, justifyContent: "center" },
-  segOn: { backgroundColor: C.fill },
-  segText: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "600" },
-  empty: { color: C.secondary, fontSize: 15, paddingVertical: S.xl, textAlign: "center" },
-  group: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: S.lg, paddingBottom: 4, paddingHorizontal: S.lg },
+  tabs: { flexDirection: "row", alignItems: "center", gap: S.md },
+  empty: { ...Type.body, color: C.secondary, paddingVertical: S.xl, textAlign: "center" },
+  group: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingTop: S.lg, paddingBottom: S.sm, paddingHorizontal: S.xl, minHeight: 44 },
   groupText: { ...Type.section, color: C.secondary, flex: 1 },
-  groupSum: { color: C.secondary, fontSize: 13, fontVariant: ["tabular-nums"] },
+  groupSum: { ...Type.footnote, color: C.secondary, fontVariant: ["tabular-nums"] },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  item: { flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: 11, paddingHorizontal: S.lg },
-  itemName: { fontFamily: Fonts.rounded, color: C.label, fontSize: 17 },
-  itemMeta: { color: C.secondary, fontSize: 13 },
-  price: { fontFamily: Fonts.rounded, color: C.label, fontSize: 17, fontVariant: ["tabular-nums"] },
+  item: { flex: 1, flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: S.md, paddingLeft: S.lg, minHeight: 52 },
+  itemName: { ...Type.body, fontFamily: Fonts.rounded, color: C.label },
+  itemMeta: { ...Type.footnote, color: C.secondary },
+  price: { ...Type.body, fontFamily: Fonts.rounded, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
   paper: { marginHorizontal: S.lg, marginTop: S.sm, paddingVertical: S.lg, paddingHorizontal: S.lg, borderRadius: R.md, backgroundColor: C.card, gap: 2 },
   row: { flexDirection: "row", gap: S.md },
   mono: { color: C.label, fontFamily: Fonts.mono, fontSize: 13, lineHeight: 19 },
@@ -323,5 +352,5 @@ const styles = themed(() => StyleSheet.create({
   bold: { fontFamily: Fonts.rounded, fontWeight: "700" },
   rule: { borderBottomWidth: 1, borderStyle: "dashed", borderColor: C.tertiary, marginVertical: 6 },
   copy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "center", paddingHorizontal: S.lg, paddingVertical: S.sm, minHeight: 36, borderRadius: R.pill, backgroundColor: C.fill, marginTop: S.md },
-  copyText: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600" },
+  copyText: { ...Type.callout, fontFamily: Fonts.rounded, color: C.tint },
 }));

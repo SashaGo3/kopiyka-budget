@@ -6,6 +6,11 @@
   },
   "remove": "Remove photo",
   "read": {
+    "itemsSum": { "message": "Items add up to {amount}", "note": "Warning under a read receipt's total when its lines do not add up to it." },
+    "remove": { "message": "Remove {name}", "note": "VoiceOver label of the minus button on a misread receipt line." },
+    "restore": { "message": "Bring back {name}", "note": "VoiceOver label of the button that undoes removing a receipt line." },
+    "totalA11y": { "message": "Total {amount}. Change", "note": "VoiceOver label of the read receipt's total, which can be corrected." },
+    "totalTitle": { "message": "Receipt total", "note": "Title of the amount sheet that corrects a misread receipt total." },
     "zoomA11y": "Photo. Pinch or double-tap to zoom.",
     "payA11y": { "message": "Paid from {account}. Change account", "note": "Receipt sheet, a receipt in another currency: the account chip." },
     "noRate": { "message": "No {currency} rate yet", "note": "Beside the account chip when the receipt cannot be converted into the account's currency yet." },

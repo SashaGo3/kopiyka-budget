@@ -6,7 +6,7 @@ import { dismissTo, freshNonce } from "@/lib/nav";
 import { nextDay } from "@/lib/filters";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
-import { formatMinor, getRow, jsonIds, listPeople, receiptParts, shareItems, sharesOf, shopName, splitByReceipt } from "@kopiyka/core";
+import { formatMinor, fromMinor, getRow, listRows, jsonIds, listPeople, receiptParts, shareItems, sharesOf, shopName, splitByReceipt } from "@kopiyka/core";
 import { BigButton, CategoryIcon, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
 import { IconButton } from "@/kit/IconButton";
@@ -18,7 +18,7 @@ import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { acctName, catName } from "@/lib/names";
 import { rowText } from "@/lib/rowText";
-import { dayLabel, humanDayTime, timeLabel } from "@/lib/dates";
+import { fullDayLabel, humanDayTime, timeLabel } from "@/lib/dates";
 import { keepPhoto, photoUri } from "@/lib/photos";
 import { takePhoto } from "@/lib/camera";
 import { snapshotView } from "@/lib/bridge";
@@ -30,6 +30,7 @@ export default function ReceiptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const ids = useQuery((db) => receiptParts(db, id), [id]);
   const [current, setCurrent] = useState(id);
+  const [sharing, setSharing] = useState(false);
   const shown = ids.includes(current) ? current : ids[0] ?? id;
   const tx = useQuery((db) => { const r = getRow(db, "transactions", shown); return r && !r.deleted ? r : null; }, [shown]);
   useEffect(() => { if (tx === null) router.back(); }, [tx]);
@@ -60,9 +61,12 @@ export default function ReceiptScreen() {
     target.current = tx.id;
     router.push({ pathname: "/photo/view", params: { uri, split: splitKey, total: String(-tx.amount_minor), currency, category: tx.category_id ?? "", date: tx.date.slice(0, 10), account: tx.account_id } });
   };
-  const edit = () => router.push({ pathname: "/transaction/[id]", params: { id: tx.id } });
+  const edit = () => router.push(tx.transfer_id ? { pathname: "/transfer/[id]", params: { id: tx.transfer_id } } : { pathname: "/transaction/[id]", params: { id: tx.id } });
   const share = async () => {
+    setSharing(true);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const url = await snapshotView(`receipt-${tx.id}`);
+    setSharing(false);
     if (!url) { Alert.alert(t("transaction.receipt.shareFailed")); return; }
     void Share.share({ url });
   };
@@ -75,7 +79,7 @@ export default function ReceiptScreen() {
             accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
             onAccessibilityAction={(e) => goTo(page + (e.nativeEvent.actionName === "increment" ? 1 : -1))}>
             <Pager page={page} count={ids.length} onPage={goTo}>
-              {(width) => ids.map((x) => <View key={x} style={{ width }}><ReceiptPage id={x} /></View>)}
+              {(width) => ids.map((x) => <View key={x} style={{ width }}><ReceiptPage id={x} sharing={sharing} /></View>)}
             </Pager>
             <View style={styles.dots}>
               {ids.map((x, i) => (
@@ -86,7 +90,7 @@ export default function ReceiptScreen() {
               ))}
             </View>
           </View>
-        ) : <ReceiptPage id={shown} />
+        ) : <ReceiptPage id={shown} sharing={sharing} />
       }
       bottom={
         <View style={[styles.actions, styles.actionsRow]}>
@@ -99,7 +103,59 @@ export default function ReceiptScreen() {
   );
 }
 
-function ReceiptPage({ id }: { id: string }) {
+function TransferPage({ transferId, sharing }: { transferId: string; sharing: boolean }) {
+  const legs = useQuery((db) => {
+    const rows = listRows(db, "transactions", "deleted=0 AND transfer_id=?", [transferId]);
+    const out = rows.find((l) => l.amount_minor < 0) ?? rows[0];
+    const into = rows.find((l) => l !== out);
+    if (!out) return null;
+    return { out, into, from: getRow(db, "accounts", out.account_id), to: into ? getRow(db, "accounts", into.account_id) : undefined };
+  }, [transferId]);
+  if (!legs) return null;
+  const { out, into, from, to } = legs;
+  const fromCur = from?.currency ?? "", toCur = to?.currency ?? fromCur;
+  const sent = Math.abs(out.amount_minor), received = into ? Math.abs(into.amount_minor) : sent;
+  const rate = fromCur !== toCur && sent > 0 ? fromMinor(received, toCur) / fromMinor(sent, fromCur) : null;
+  const note = [out.notes, into?.notes].map((x) => x?.trim()).find(Boolean) ?? null;
+  const bank = [out.bank_note, into?.bank_note].map((x) => x?.trim()).find(Boolean) ?? null;
+  return (
+    <View style={styles.wrap} testID={`receipt-${out.id}`} collapsable={false}>
+      <View style={styles.paper}>
+        <View style={styles.head}>
+          <View style={styles.transferIcon}><SymbolView name="arrow.left.arrow.right" size={22} tintColor={C.tint} weight="semibold" /></View>
+          <Text style={styles.title} accessibilityRole="header">{t("transfer.title")}</Text>
+          <Text style={styles.when}>{[fullDayLabel(out.date.slice(0, 10)), timeLabel(out.date)].filter(Boolean).join(" · ")}</Text>
+        </View>
+        <Perforation />
+        <Line label={t("transfer.from")}>{acctName(from) ?? ""}</Line>
+        <Line label={t("transfer.sent")}>{`${formatMinor(sent, fromCur)} ${fromCur}`}</Line>
+        <Perforation />
+        <Line label={t("transfer.to")}>{acctName(to) ?? ""}</Line>
+        <Line label={t("transfer.received")}>{`${formatMinor(received, toCur)} ${toCur}`}</Line>
+        {rate ? <Line label={t("transfer.rate.label")}>{t("transfer.rate.line", { from: fromCur, to: toCur, rate: trimRate(rate) })}</Line> : null}
+        {note && !sharing ? <Block label={t("transaction.receipt.note")}>{note}</Block> : null}
+        {bank && !sharing ? <Block label={t("transaction.receipt.bank")} mono>{bank}</Block> : null}
+        <Perforation />
+        <View style={styles.totalRow} accessible accessibilityLabel={`${t("transaction.receipt.total")}, ${formatMinor(sent, fromCur)} ${fromCur}`}>
+          <Text style={styles.totalLabel}>{t("transaction.receipt.total")}</Text>
+          <Text style={styles.total} maxFontSizeMultiplier={1.4} adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1}>
+            {formatMinor(sent, fromCur)}<Text style={styles.totalCurrency}> {fromCur}</Text>
+          </Text>
+        </View>
+        {out.pending && !sharing ? <View style={styles.marks}><Mark icon="clock" color={C.orange}>{t("transaction.receipt.pending")}</Mark></View> : null}
+      </View>
+      <Teeth />
+    </View>
+  );
+}
+
+function ReceiptPage({ id, sharing }: { id: string; sharing: boolean }) {
+  const transferId = useQuery((db) => getRow(db, "transactions", id)?.transfer_id ?? null, [id]);
+  if (transferId) return <TransferPage transferId={transferId} sharing={sharing} />;
+  return <EntryPage id={id} sharing={sharing} />;
+}
+
+function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
   const data = useQuery((db) => {
     const tx = getRow(db, "transactions", id);
     if (!tx || tx.deleted) return null;
@@ -134,7 +190,7 @@ function ReceiptPage({ id }: { id: string }) {
   ]);
   const payee = tx.payee?.trim() || null;
   const day = tx.date.slice(0, 10);
-  const dayText = dayLabel(day);
+  const dayText = fullDayLabel(day);
   const showShop = payee ? () => offer(t("transaction.receipt.ask.shop", { name: shopName(payee) }), t("transaction.receipt.ask.shopAction"),
     { pathname: "/search", params: { q: payee, name: shopName(payee), nonce: freshNonce() } }) : undefined;
   const showDay = () => offer(t("transaction.receipt.ask.day", { day: humanDayTime(day) }), t("transaction.receipt.ask.dayAction"),
@@ -197,7 +253,7 @@ function ReceiptPage({ id }: { id: string }) {
         {owner ? <Line label={t("transaction.receipt.whose")}>{owner.name}</Line> : null}
         {debtPerson ? <Line label={t("transaction.receipt.debt")}>{debtPerson.name}</Line> : null}
         <Quiet onPress={showCategory} hint={t("transaction.receipt.ask.categoryHint")}><Line label={t("transaction.receipt.category")}>{catLine}</Line></Quiet>
-        <Line label={t("transaction.receipt.account")}>{acctName(account) ?? ""}</Line>
+        {sharing ? null : <Line label={t("transaction.receipt.account")}>{acctName(account) ?? ""}</Line>}
         {original ? <Line label={t("transaction.receipt.charged")}>{original}</Line> : null}
         {tags.length ? (
           <View style={styles.line}>
@@ -205,8 +261,8 @@ function ReceiptPage({ id }: { id: string }) {
             <View style={styles.tags}>{tags.map((g) => <Quiet key={g.id} onPress={() => showTag(g)} hint={t("transaction.receipt.ask.tagHint")}><TagPill name={g.name} color={g.color} /></Quiet>)}</View>
           </View>
         ) : null}
-        {note ? <Block label={t("transaction.receipt.note")}>{note}</Block> : null}
-        {tx.bank_note?.trim() ? <Block label={t("transaction.receipt.bank")} mono>{tx.bank_note.trim()}</Block> : null}
+        {note && !sharing ? <Block label={t("transaction.receipt.note")}>{note}</Block> : null}
+        {tx.bank_note?.trim() && !sharing ? <Block label={t("transaction.receipt.bank")} mono>{tx.bank_note.trim()}</Block> : null}
         <Perforation />
         <View style={styles.totalRow} accessible accessibilityLabel={`${t("transaction.receipt.total")}, ${formatMinor(tx.amount_minor, currency)} ${currency}`}>
           <Text style={styles.totalLabel}>{t("transaction.receipt.total")}</Text>
@@ -215,7 +271,7 @@ function ReceiptPage({ id }: { id: string }) {
             <Text style={styles.totalCurrency}> {currency}</Text>
           </Text>
         </View>
-        {tx.pending || tx.recurring_id || tx.photo ? (
+        {!sharing && (tx.pending || tx.recurring_id || tx.photo) ? (
           <View style={styles.marks}>
             {tx.pending ? <Mark icon="clock" color={C.orange}>{t("transaction.receipt.pending")}</Mark> : null}
             {tx.recurring_id ? <Mark icon="repeat">{t("transaction.receipt.recurring")}</Mark> : null}
@@ -286,6 +342,7 @@ function Teeth() {
 
 const TOOTH = 12;
 const styles = themed(() => StyleSheet.create({
+  transferIcon: { width: 48, height: 48, borderRadius: R.md, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   wrap: { paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.sm, backgroundColor: C.bgGrouped },
   paper: { backgroundColor: C.card, borderTopLeftRadius: R.card, borderTopRightRadius: R.card, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.md },
   head: { alignItems: "center", gap: S.xs, paddingBottom: S.md },

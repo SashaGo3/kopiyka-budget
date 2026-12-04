@@ -124,7 +124,7 @@ struct EntryView: View {
   @Environment(\.dismiss) private var dismiss
 
   var found: (day: String, item: WatchSession.HistoryItem)? {
-    for d in session.historyDays { if let i = d.rows.first(where: { $0.id == id }) { return (d.label, i) } }
+    for d in session.historyDays { if let i = d.rows.first(where: { $0.id == id }) { return (KPFormat.fullDay(d.id), i) } }
     return nil
   }
 

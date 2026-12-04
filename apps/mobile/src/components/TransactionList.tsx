@@ -380,7 +380,7 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
       onTouchMove={(e) => mode.drag.current?.move(e.nativeEvent.pageY)}
       onTouchEnd={() => mode.drag.current?.end()} onTouchCancel={() => mode.drag.current?.end()}>
     <Pressable
-      onPress={() => mode.on.current ? onToggle?.(tx.id) : router.push(tx.transfer_id ? { pathname: "/transfer/[id]", params: { id: tx.transfer_id } }
+      onPress={() => mode.on.current ? onToggle?.(tx.id) : router.push(tx.transfer_id ? (tx.pending ? { pathname: "/transfer/[id]", params: { id: tx.transfer_id } } : { pathname: "/receipt/[id]", params: { id: tx.id } })
         : tx.person_id ? (tx.share_of ? { pathname: "/shares/[id]", params: { id: tx.share_of } } : { pathname: "/person/[id]", params: { id: tx.person_id } }) 
         : tx.pending ? { pathname: "/transaction/[id]", params: { id: tx.id } } : { pathname: "/receipt/[id]", params: { id: tx.id } })}
       onLongPress={onSelect ? () => {
