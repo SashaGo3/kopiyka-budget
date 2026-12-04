@@ -1852,6 +1852,9 @@ export interface Messages {
   "people.split.youName": undefined;
   /** Header over your own part when a friend paid the bill. */
   "people.split.youOwe": { name: string | number };
+  /** Title of the amount sheet for your own share of a bill split with friends. */
+  "people.split.yourPart": undefined;
+  "people.split.yourPartA11y": { amount: string | number; currency: string | number };
   "people.toSplit.empty": undefined;
   "people.toSplit.emptyHint": undefined;
   /** Header button on the split screen: save the entry marked to split later. */

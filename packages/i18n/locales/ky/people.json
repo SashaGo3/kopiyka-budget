@@ -9,6 +9,8 @@
     "contactsFailed": "Контакттерди ачууга мүмкүн болгон жок."
   },
   "split": {
+    "yourPart": "Сиздин үлүшүңүз",
+    "yourPartA11y": "Сиздин үлүшүңүз: {amount} {currency}. Сумманы жазуу үчүн басыңыз.",
     "withFriends": "Достор менен бөлүү",
     "withEvent": "Бөлүү: {names}",
     "you": "Сеники",

@@ -22,12 +22,18 @@ export function itemsOf(bill: BillItem[], holder: Holder, extra: ShareItem[] = [
   return [...bill.filter((b) => b.holder === holder).map((b) => ({ name: b.name, amount_minor: b.amount_minor })), ...extra];
 }
 
-export function shareBill(total: number, bill: BillItem[], friends: BillFriend[], ownParts = 0): BillShares | null {
-  const mine = sum(itemsOf(bill, ME));
+export function shareBill(total: number, bill: BillItem[], friends: BillFriend[], ownParts = 0, mineFixed: number | null = null): BillShares | null {
+  const mine = mineFixed ?? sum(itemsOf(bill, ME));
   const theirs = friends.map((f) => f.fixed ?? sum(itemsOf(bill, f.person_id, f.items)));
   const pool = total - ownParts - mine - theirs.reduce((a, b) => a + b, 0);
   if (pool < 0) return null;
   const equal = friends.filter((f) => f.fixed === null).length;
+  if (mineFixed !== null) {
+    if (!equal) return pool === 0 ? { me: mine, friends: theirs, pool: 0, ways: 0 } : null;
+    const split = divideShares(pool, Array.from({ length: equal }, () => 1));
+    let k = 0;
+    return { me: mine, friends: friends.map((f, i) => (f.fixed !== null ? f.fixed : theirs[i]! + split[k++]!)), pool, ways: equal };
+  }
   const shares = divideShares(pool, [1, ...Array.from({ length: equal }, () => 1)]);
   let n = 1;
   return {
@@ -50,6 +56,7 @@ export interface SplitDraft {
   friends: BillFriend[];
   bill: BillItem[];
   payer: string | null;
+  mine?: number | null;
 }
 
 export function splitDraft(json: string | null | undefined): SplitDraft | null {
@@ -62,7 +69,8 @@ export function splitDraft(json: string | null | undefined): SplitDraft | null {
     const bill = v.bill.filter((b): b is BillItem => !!b && typeof b.name === "string" && Number.isInteger(b.amount_minor) && typeof b.holder === "string")
       .map((b, i) => ({ key: typeof b.key === "string" ? b.key : `b${i}`, name: b.name, amount_minor: b.amount_minor, holder: b.holder }));
     const payer = typeof v.payer === "string" && friends.some((f) => f.person_id === v.payer) ? v.payer : null;
-    return friends.length || bill.length ? { friends, bill, payer } : null;
+    const mine = Number.isInteger(v.mine) && (v.mine as number) >= 0 ? v.mine as number : null;
+    return friends.length || bill.length ? { friends, bill, payer, ...(mine !== null ? { mine } : {}) } : null;
   } catch { return null; }
 }
 

@@ -21,6 +21,12 @@ describe("sharing a bill", () => {
     expect(s).toMatchObject({ me: 3000, friends: [7000] });
     expect(shareBill(10000, [item("x", 20000, ME)], [{ person_id: "a", fixed: null, items: [] }])).toBeNull();
   });
+  test("your own typed amount stands, and the friends without one share the rest", () => {
+    const two = [{ person_id: "a", fixed: null, items: [] }, { person_id: "b", fixed: null, items: [] }];
+    expect(shareBill(10000, [], two, 0, 2000)).toMatchObject({ me: 2000, friends: [4000, 4000] });
+    expect(shareBill(10000, [], [{ person_id: "a", fixed: 7000, items: [] }], 0, 3000)).toMatchObject({ me: 3000, friends: [7000] });
+    expect(shareBill(10000, [], [{ person_id: "a", fixed: 7000, items: [] }], 0, 1000)).toBeNull();
+  });
   test("a receipt's lines are measured against its total, so a foreign one still adds up", () => {
     expect(billFromReceipt([{ name: "A", price: 10 }, { name: "B", price: 30 }], 40, 16000)).toEqual([
       { name: "A", amount_minor: 4000 }, { name: "B", amount_minor: 12000 }]);

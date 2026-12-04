@@ -83,7 +83,7 @@ export const Keypad = memo(function Keypad({ value, onChange, extra, extra2, all
                   tone={extra.active && !extra.color ? "accent" : "plain"}
                   style={[styles.key, short, styles.extra, extra2 && { flex: 1 }, extra.active && (extra.color ? [styles.extraActive, { borderColor: extra.color }] : styles.extraActive)]}>
                   <SymbolView name={extra.icon} size={17} tintColor={extra.active ? extra.color ?? C.onTint : C.tint} />
-                  <ButtonText fit={3} style={[styles.extraText, extra.active && { color: extra.color ?? C.onTint }]} maxFontSizeMultiplier={1.3}>{extra.label}</ButtonText>
+                  <ButtonText fit={2} style={[styles.extraText, extra.active && { color: extra.color ?? C.onTint }]} maxFontSizeMultiplier={1.15}>{extra.label}</ButtonText>
                 </Raised>
               );
               if (!extra2) return main;
@@ -166,7 +166,7 @@ const styles = themed(() => StyleSheet.create({
   dotText: { fontFamily: Fonts.rounded, color: C.onTint, fontWeight: "700" },
   extra: { flex: 2.08, flexDirection: "row", borderWidth: 1.5, borderStyle: "dashed", borderColor: C.tint, gap: S.xs, paddingHorizontal: S.sm },
   extraActive: { borderStyle: "solid" },
-  extraText: { ...Type.callout, color: C.tint, fontWeight: "600", flexShrink: 1 },
+  extraText: { ...Type.callout, lineHeight: 18, color: C.tint, fontWeight: "600", flexShrink: 1 },
   small: { flex: 0, width: 50, borderWidth: 1.5, borderStyle: "dashed", borderColor: C.tint, flexDirection: "row", gap: 2 },
   smallActive: { borderStyle: "solid" },
   smallBadge: { fontFamily: Fonts.rounded, fontSize: 13, fontWeight: "700", color: C.tint },

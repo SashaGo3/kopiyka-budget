@@ -1337,6 +1337,8 @@ const catalog: Catalog = {
   "people.split.youLower": "you",
   "people.split.youName": "You",
   "people.split.youOwe": ["You owe ",[0,"name"]],
+  "people.split.yourPart": "Your part",
+  "people.split.yourPartA11y": ["Your part: ",[0,"amount"]," ",[0,"currency"],". Tap to type an amount."],
   "people.toSplit.empty": "Nothing to split",
   "people.toSplit.emptyHint": "Mark a payment with “Split later” on its entry, and it waits here.",
   "people.toSplit.later": "Later",

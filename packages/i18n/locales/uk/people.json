@@ -9,6 +9,8 @@
     "contactsFailed": "Не вдалося відкрити контакти."
   },
   "split": {
+    "yourPart": "Твоя частина",
+    "yourPartA11y": "Твоя частина: {amount} {currency}. Торкнись, щоб ввести суму.",
     "withFriends": "Поділити з друзями",
     "withEvent": "Поділити: {names}",
     "you": "Твоє",

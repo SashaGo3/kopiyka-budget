@@ -1337,6 +1337,8 @@ const catalog: Catalog = {
   "people.split.youLower": "сен",
   "people.split.youName": "Сен",
   "people.split.youOwe": [[0,"name"]," сага карыз"],
+  "people.split.yourPart": "Сиздин үлүшүңүз",
+  "people.split.yourPartA11y": ["Сиздин үлүшүңүз: ",[0,"amount"]," ",[0,"currency"],". Сумманы жазуу үчүн басыңыз."],
   "people.toSplit.empty": "Бөлө турган эч нерсе жок",
   "people.toSplit.emptyHint": "Төлөмдү «Кийин бөлүөм» деп белгиле, ал ушул жерде сакталат.",
   "people.toSplit.later": "Кийин",

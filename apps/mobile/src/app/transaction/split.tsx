@@ -72,6 +72,7 @@ export default function SplitEditor() {
   });
   const [bill, setBill] = useState<BillItem[]>(() => draft?.bill ?? []);
   const [payer, setPayer] = useState<string | null>(() => (p.payer === "1" ? draft?.payer ?? null : null));
+  const [mineFixed, setMineFixed] = useState<number | null>(() => draft?.mine ?? null);
   const reading = usePhotoReading(draft?.bill.length ? null : p.photo);
   const seeded = useRef(!!draft?.bill.length);
   useEffect(() => {
@@ -81,9 +82,10 @@ export default function SplitEditor() {
     setBill(billFromReceipt(r.items, r.total, total).map((it, i) => ({ ...it, key: `b${i}`, holder: ALL })));
   }, [reading.parse]); // eslint-disable-line react-hooks/exhaustive-deps
   const moveItem = useCallback((key: string, to: Holder) => setBill((list) => list.map((b) => (b.key === key ? { ...b, holder: to } : b))), []);
-  const exit = useDiscardGuard(useDirty([tip, main, rows.map(({ key: _k, ...part }) => part), friends.map(({ key: _k, ...f }) => f), bill.map((b) => b.holder), payer]));
+  const exit = useDiscardGuard(useDirty([tip, main, rows.map(({ key: _k, ...part }) => part), friends.map(({ key: _k, ...f }) => f), bill.map((b) => b.holder), payer, mineFixed]));
 
-  const keys = useMemo(() => ({ cat: newPickKey("scat"), tags: newPickKey("stags"), amt: newPickKey("samt"), people: newPickKey("speople"), famt: newPickKey("sfamt"), items: newPickKey("sitems"), tip: newPickKey("stip"), note: newPickKey("snote") }), []);
+  const keys = useMemo(() => ({ cat: newPickKey("scat"), tags: newPickKey("stags"), amt: newPickKey("samt"), people: newPickKey("speople"), famt: newPickKey("sfamt"), items: newPickKey("sitems"), tip: newPickKey("stip"), note: newPickKey("snote"), mine: newPickKey("smine") }), []);
+  usePickResult<number>(keys.mine, useCallback((v: number) => setMineFixed(Math.abs(v)), []));
   usePickResult<number>(keys.tip, useCallback((v: number) => setTip(Math.abs(v) - Math.abs(Number(p.total) || 0)), [p.total]));
   const editingFriend = useRef<string | null>(null);
   const patchFriend = useCallback((change: (f: Friend) => Friend) => {
@@ -134,7 +136,8 @@ export default function SplitEditor() {
   const eventPeople = useQuery((d) => budgetPeople(activeTrip(d)?.people).filter((id) => people.has(id)), [people]);
 
   const lines = friends.length ? bill : [];
-  const shares = shareBill(total, lines, friends, rows.reduce((a, r) => a + r.amount_minor, 0));
+  const ownParts = rows.reduce((a, r) => a + r.amount_minor, 0);
+  const shares = shareBill(total, lines, friends, ownParts, friends.length ? mineFixed : null);
   const owed = shares?.friends ?? null;
   const friendItems = (f: Friend) => itemsOf(lines, f.person_id, f.items);
   const friendParts: SplitPart[] = owed ? friends.map((f, i) => ({ amount_minor: owed[i]!, category_id: null, tag_ids: [], person_id: f.person_id, items: friendItems(f) })) : [];
@@ -153,7 +156,7 @@ export default function SplitEditor() {
     ? payer ? t("people.split.paidNoteLine", { name: personName(payer), total: money2(total), list: `${list}, ${t("people.split.youLower")} ${money2(shares!.me)}` })
       : t("people.split.noteLine", { list })
     : null;
-  const draftNow: SplitDraft = { friends: friends.map(({ key: _k, ...f }) => f), bill, payer };
+  const draftNow: SplitDraft = { friends: friends.map(({ key: _k, ...f }) => f), bill, payer, ...(mineFixed !== null ? { mine: mineFixed } : {}) };
   const done = () => exit(() => resolvePick(p.key, payer && shares
     ? { main, parts: [], noteLine, paidBy: payer, mine: shares.me, mineItems: itemsOf(lines, ME), ...(tip ? { total } : {}),
       owes: friends.map((f, i) => ({ person_id: f.person_id, amount_minor: owed?.[i] ?? 0, items: friendItems(f) })).filter((o) => o.person_id !== payer && o.amount_minor > 0) } satisfies SplitResult
@@ -175,9 +178,9 @@ export default function SplitEditor() {
   const openFriendAmount = (f: Friend, amount: number) => {
     editingFriend.current = f.key;
     const others = friends.filter((x) => x.key !== f.key);
-    const pool = total - rows.reduce((a, r) => a + r.amount_minor, 0) - itemsOf(lines, ME).reduce((a, it) => a + it.amount_minor, 0)
+    const pool = total - ownParts - (mineFixed ?? itemsOf(lines, ME).reduce((a, it) => a + it.amount_minor, 0))
       - others.reduce((a, x) => a + (x.fixed ?? friendItems(x).reduce((b, it) => b + it.amount_minor, 0)), 0);
-    const ways = 1 + others.filter((x) => x.fixed === null).length;
+    const ways = (mineFixed === null ? 1 : 0) + others.filter((x) => x.fixed === null).length;
     router.push({ pathname: "/pick/split-amount", params: {
       key: keys.famt, title: t("people.split.howMuch", { name: personName(f.person_id) }), currency, value: String(amount),
       available: String(Math.max(pool, 0)), max: String(Math.max(pool - ways, 0)),
@@ -189,6 +192,15 @@ export default function SplitEditor() {
     router.push({ pathname: "/pick/items", params: { key: keys.items, name: personName(f.person_id), currency, items: JSON.stringify(f.items) } });
   };
 
+  const openMine = () => {
+    const others = friends.reduce((a, x) => a + (x.fixed ?? friendItems(x).reduce((b, it) => b + it.amount_minor, 0)), 0);
+    const pool = total - ownParts - others;
+    const ways = 1 + friends.filter((x) => x.fixed === null).length;
+    router.push({ pathname: "/pick/split-amount", params: {
+      key: keys.mine, title: t("people.split.yourPart"), currency, value: String(shares?.me ?? 0),
+      available: String(Math.max(pool, 0)), max: String(Math.max(pool, 0)), pool: String(pool), ways: String(ways),
+    } });
+  };
   const openAmount = (row: Row) => {
     editing.current = row.key;
     const available = Math.max(rest + row.amount_minor, 0);
@@ -303,10 +315,25 @@ export default function SplitEditor() {
                 ) : null}
                 {friends.length && mineLines.length ? <BillChips items={mineLines} /> : null}
               </View>
-              <View style={styles.right}>
-                {money(rest, false, rest <= 0)}
-                {rows.length && !friends.length ? <Text style={styles.caption}>{t("transaction.split.rest")}</Text> : null}
-              </View>
+              {friends.length ? (
+                <View style={styles.right}>
+                  <Tap onPress={openMine} hitSlop={8} accessibilityRole="button"
+                    accessibilityLabel={t("people.split.yourPartA11y", { amount: formatMinor(shares?.me ?? 0, currency), currency })}>
+                    {money(shares?.me ?? 0, !shares)}
+                  </Tap>
+                  {mineFixed !== null ? (
+                    <Tap onPress={() => setMineFixed(null)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("people.split.equalA11y")} style={styles.equal}>
+                      <Text style={styles.caption}>{t("people.split.fixed")}</Text>
+                      <SymbolView name="equal.circle" size={13} tintColor={C.tint} />
+                    </Tap>
+                  ) : null}
+                </View>
+              ) : (
+                <View style={styles.right}>
+                  {money(rest, false, rest <= 0)}
+                  {rows.length ? <Text style={styles.caption}>{t("transaction.split.rest")}</Text> : null}
+                </View>
+              )}
               <View style={styles.remove} />
             </View>
 

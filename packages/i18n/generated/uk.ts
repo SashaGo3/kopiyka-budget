@@ -1337,6 +1337,8 @@ const catalog: Catalog = {
   "people.split.youLower": "ти",
   "people.split.youName": "Ти",
   "people.split.youOwe": ["Твій борг: ",[0,"name"]],
+  "people.split.yourPart": "Твоя частина",
+  "people.split.yourPartA11y": ["Твоя частина: ",[0,"amount"]," ",[0,"currency"],". Торкнись, щоб ввести суму."],
   "people.toSplit.empty": "Немає чого ділити",
   "people.toSplit.emptyHint": "Познач платіж «Поділю потім» у його записі — і він чекатиме тут.",
   "people.toSplit.later": "Потім",

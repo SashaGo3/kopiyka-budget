@@ -16,6 +16,8 @@
     "contactsFailed": "Contacts could not be opened."
   },
   "split": {
+    "yourPart": { "message": "Your part", "note": "Title of the amount sheet for your own share of a bill split with friends." },
+    "yourPartA11y": "Your part: {amount} {currency}. Tap to type an amount.",
     "withFriends": {
       "message": "Split with friends",
       "note": "Button on the split screen.",
