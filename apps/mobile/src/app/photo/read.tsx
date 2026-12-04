@@ -207,9 +207,11 @@ export default function PhotoRead() {
               ) : null}
             </View>
             {canContinue ? (
+              <View style={styles.goSlot}>
               <Raised onPress={go} tone="accent" size="control" radius={R.pill} haptic="light" style={styles.go} accessibilityRole="button" accessibilityLabel={t("photo.read.continue")}>
-                <ButtonText style={styles.goText}>{t("photo.read.continue")}</ButtonText>
+                <ButtonText fit={1} style={styles.goText} maxFontSizeMultiplier={1.3}>{t("photo.read.continue")}</ButtonText>
               </Raised>
+              </View>
             ) : null}
           </View>
         ) : null}
@@ -333,7 +335,8 @@ const styles = themed(() => StyleSheet.create({
   removed: { opacity: 0.4 },
   struck: { textDecorationLine: "line-through" },
   priceCur: { ...Type.footnote, color: C.secondary },
-  go: { alignSelf: "flex-start", minHeight: 44, paddingHorizontal: S.lg, paddingVertical: S.sm, justifyContent: "center", marginRight: Extrude.control.x, marginBottom: Extrude.control.y },
+  goSlot: { flexShrink: 0, alignSelf: "flex-start", flexDirection: "row", alignItems: "flex-start" },
+  go: { paddingHorizontal: S.lg, paddingVertical: S.md, justifyContent: "center", marginRight: Extrude.control.x, marginBottom: Extrude.control.y },
   goText: { ...Type.headline, color: C.onTint },
   tabs: { flexDirection: "row", alignItems: "center", gap: S.md },
   empty: { ...Type.body, color: C.secondary, paddingVertical: S.xl, textAlign: "center" },
