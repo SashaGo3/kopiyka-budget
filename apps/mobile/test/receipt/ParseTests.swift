@@ -126,5 +126,21 @@ check(KPReceiptText.foldDiscounts([.init(name: "Vintersaga", price: 30), .init(n
 let biedronka = ["Jeronimo Martins", "PARAGON FISKALNY", "Masło 1 x7,99 7,99C", "Rabat -2,00C", "Chleb 1 x4,50 4,50C", "SPRZEDAŻ OPODATKOWANA C 10,49", "SUMA PLN 10,49"]
 check(KPReceiptText.fiscal(lines: biedronka)?.items.map(\.price), [5.99, 4.5], "rabat no longer ends the item list")
 
+let ikeaPhone = [
+  "IKEA RETAIL SP, Z,0.0.", "UL. CZEKOLADOWA 5A", "NIP 5270103385  nr : 475762", "PARAGON  FISKALNY",
+  "70588704 KAFFEREP wilg ciast  1 ×16,00 16,00C",
+  "70644291 VINTERSAGA żelk 200  2 x15,00 30,00A  -7,50A",
+  "OPUST Druga sztuka -50%",
+  "20374927 KAFFEREP cias. imb.  1 x22,00 22,00C",
+  "SPRZEDAŻ OPODATKOWANA A  22,50", "SUMA PTU  6,02", "SUMA PLN  60,50",
+]
+check(KPReceiptText.isFiscal(ikeaPhone), true, "double space in the heading")
+check(KPReceiptText.fiscal(lines: ikeaPhone)?.items.map(\.price), [16.0, 22.5, 22.0], "item and its discount on one line")
+check(KPReceiptText.fiscal(lines: ikeaPhone)?.items.map(\.name), ["KAFFEREP wilg ciast", "VINTERSAGA żelk 200", "KAFFEREP cias. imb."], "names of glued lines")
+check(KPReceiptText.heuristic(lines: ikeaPhone).items.map(\.price), [16.0, 22.5, 22.0], "heuristic: item and its discount on one line")
+check(KPReceiptText.heuristic(lines: ikeaPhone).items.map(\.name), ["KAFFEREP wilg ciast", "VINTERSAGA żelk 200", "KAFFEREP cias. imb."], "heuristic names without the quantity")
+
+check(KPReceiptText.fiscal(lines: ikeaPhone + ["ROZLICZENIE PŁATNOŚCI  00,50 PLN"])?.paid, nil, "paid below the total is a misread")
+
 print(failures == 0 ? "OK" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

@@ -42,7 +42,20 @@ enum KPReceiptText {
   }
   static func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased() }
 
-  static func isFiscal(_ lines: [String]) -> Bool { lines.contains { isHeader(fold($0)) } }
+  static func isFiscal(_ lines: [String]) -> Bool { lines.contains { isHeader(key($0)) } }
+  static let gluedDiscount = try! NSRegularExpression(pattern: #"^(.*\d[.,]\d{2}[A-Ga-g]?)\s+(-\s?\d{1,6}[.,]\d{2}[A-Ga-g]?\.?)\s*$"#)
+  static func unglue(_ lines: [String]) -> [String] {
+    lines.flatMap { l -> [String] in
+      guard let m = gluedDiscount.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+            let a = Range(m.range(at: 1), in: l), let b = Range(m.range(at: 2), in: l),
+            let price = trailingPrice(String(l[a])), price > 0 else { return [l] }
+      return [String(l[a]), String(l[b])]
+    }
+  }
+  static func itemName(_ raw: String) -> String {
+    if let m = quantity.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)), let r = Range(m.range, in: raw) { return String(raw[..<r.lowerBound]).trimmingCharacters(in: .whitespaces) }
+    return raw.replacingOccurrences(of: #"\s*-?\d{1,6}[.,]\d{2}.*$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+  }
   static func isHeader(_ low: String) -> Bool { low.contains("paragon fiskalny") || low.contains("niefiskalny") }
 
   static func key(_ s: String) -> String {
@@ -51,7 +64,8 @@ enum KPReceiptText {
 
   static let quantity = try! NSRegularExpression(pattern: #"(^|\s)[\dIl]+(?:[.,]\d+)?\s*(?:sz\p{L}?|kg|x|×|\*)|(^|\s)\d+[.,]\d+\s?[^\s\d.,]\s?(?=\d)|\s+x\s*\d"#, options: [.caseInsensitive])
 
-  static func fiscal(lines: [String]) -> Parse? {
+  static func fiscal(lines raw: [String]) -> Parse? {
+    let lines = unglue(raw)
     let low = lines.map(key)
     guard let head = low.firstIndex(where: isHeader) else { return nil }
     let endMarkers = ["sprzedaz", "sp.op", "sp. op", "ptu ", "kwota ptu", "suma", "razem", "opakowania", "kaucja", "do zaplaty", "rozliczenie"]
@@ -96,7 +110,7 @@ enum KPReceiptText {
     if total == nil, !items.isEmpty { total = items.reduce(0) { $0 + $1.price } }
     guard let t = total, t > 0 else { return nil }
     return Parse(merchant: merchantName(in: Array(lines.prefix(head))), total: t, currency: "PLN", date: date(in: lines), items: items,
-                 paid: paid.flatMap { abs($0 - t) > 0.004 ? $0 : nil }, category_id: nil, category_name: nil, summary: "", method: "fiscal", text: "")
+                 paid: paid.flatMap { $0 - t > 0.004 ? $0 : nil }, category_id: nil, category_name: nil, summary: "", method: "fiscal", text: "")
   }
 
   static func merchantName(in header: [String]) -> String {
@@ -138,7 +152,8 @@ enum KPReceiptText {
     return t.isEmpty ? "Receipt" : t
   }
 
-  static func heuristic(lines: [String]) -> Parse {
+  static func heuristic(lines raw: [String]) -> Parse {
+    let lines = unglue(raw)
     let lower = lines.map(fold)
     var total: Double = 0
     for (i, l) in lower.enumerated() where totalWords.contains(where: { l.contains($0) }) {
@@ -153,7 +168,7 @@ enum KPReceiptText {
       if isDiscount(l) { if let v = numbers(l).last { discounted(&items, by: abs(v)) }; continue }
       if skipWords.contains(where: { low.contains($0) }) { continue }
       guard let p = trailingPrice(l) ?? lineTotal(l) ?? numbers(l).last, p > 0, p <= total || total == 0 else { continue }
-      let name = l.replacingOccurrences(of: #"\s*-?\d{1,6}[.,]\d{2}.*$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+      let name = itemName(l)
       if name.count >= 3, name.rangeOfCharacter(from: .letters) != nil { items.append(Item(name: prettyName(name), price: p)) }
     }
     let merchant = lines.first { l in l.count >= 3 && l.rangeOfCharacter(from: .letters) != nil && numbers(l).isEmpty && !skipWords.contains(where: { fold(l).contains($0) }) } ?? "Receipt"

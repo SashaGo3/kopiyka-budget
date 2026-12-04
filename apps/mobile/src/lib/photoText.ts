@@ -9,7 +9,7 @@ export type PhotoReading = {
   cats: (string | null)[];
 };
 
-const VERSION = 5;
+const VERSION = 6;
 const IDLE: PhotoReading = { status: "reading", lines: [], parse: null, cats: [] };
 const state = new Map<string, PhotoReading>();
 const listeners = new Map<string, Set<() => void>>();
