@@ -89,7 +89,7 @@ enum KPScrollTop {
 }
 
 @MainActor
-enum KPSnapshot {
+enum KPViewPicture {
   static func run(_ id: String) -> String? {
     let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
     guard let view = windows.lazy.compactMap({ find($0, id) }).first, view.bounds.width > 0, view.bounds.height > 0 else { return nil }

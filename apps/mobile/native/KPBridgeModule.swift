@@ -144,7 +144,7 @@ final class KPBridgeModule: Module {
       DispatchQueue.main.async { promise.resolve(KPScrollTop.run()) }
     }
     AsyncFunction("snapshotView") { (id: String, promise: Promise) in
-      DispatchQueue.main.async { promise.resolve(KPSnapshot.run(id)) }
+      DispatchQueue.main.async { promise.resolve(KPViewPicture.run(id)) }
     }
     Function("copyToClipboard") { (text: String) in KPDevice.copy(text) }
     Function("locales") { () -> [String: Any] in KPDevice.locales() }
