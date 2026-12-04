@@ -3632,6 +3632,30 @@
         }
       }
     },
+    "native.watch.history.category" : {
+      "comment" : "Small label on the watch's read-only receipt of an entry.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категорія"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория"
+          }
+        }
+      }
+    },
     "native.watch.history.empty" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3747,6 +3771,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Жайы"
+          }
+        }
+      }
+    },
+    "native.watch.history.tags" : {
+      "comment" : "Small label on the watch's read-only receipt of an entry.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теги"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тегдер"
+          }
+        }
+      }
+    },
+    "native.watch.history.total" : {
+      "comment" : "Label beside the amount at the bottom of the watch's read-only receipt.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разом"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жалпы"
           }
         }
       }

@@ -129,8 +129,7 @@ struct LogPage: View {
 
         Button { nav.path = NavigationPath([QuickStep.category]) } label: {
           HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(shown)
-              .font(.system(size: 34 * k * min(1, 6 / CGFloat(max(shown.count, 1))), weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+            AmountText(text: draft.text, decimals: KPFormat.decimals(account?.currency ?? ""), size: 34 * k, ready: ready)
               .layoutPriority(1)
             Spacer(minLength: 0)
             if ready {
@@ -280,13 +279,14 @@ struct AccountPickView: View {
       } label: {
         HStack {
           VStack(alignment: .leading, spacing: 1) {
-            Text(a.name).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(a.name).font(Look.title(.body)).fixedSize(horizontal: false, vertical: true)
             Text(Tone.secret(KPFormat.money(a.balance, a.currency))).font(.caption2).foregroundStyle(.secondary).monospacedDigit()
           }
           Spacer(minLength: 4)
-          if a.id == current { Image(systemName: "checkmark").font(.body.weight(.bold)).foregroundStyle(Tone.tint) }
+          if a.id == current { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Tone.tint) }
         }
       }
+      .cardRow()
       .accessibilityAddTraits(a.id == current ? .isSelected : [])
     }
     .navigationTitle(L10n.Watch.History.account)
@@ -325,10 +325,17 @@ struct CategoryPickView: View {
     return [hit] + ranked.filter { $0.id != s }
   }
 
+  var amountLabel: String {
+    (draft.income ? "+" : "−") + KPFormat.money(draft.value, draft.account?.currency ?? session.state.defaultAccount?.currency ?? "")
+  }
+
   var body: some View {
     let near = kind == "expense" ? session.suggestedCategoryId : nil
     List {
       if noteRow {
+        Text(amountLabel).font(Look.number(.title3)).lineLimit(1).minimumScaleFactor(0.5)
+          .foregroundStyle(draft.income ? Tone.green : Color.primary)
+          .frame(maxWidth: .infinity, alignment: .leading).plainRow()
         TextFieldLink(prompt: Text(L10n.Watch.Category.notePrompt)) {
           HStack(spacing: 8) {
             Image(systemName: draft.note.isEmpty ? "mic.fill" : "text.alignleft").font(.body).foregroundStyle(.secondary).frame(width: 30)
@@ -336,15 +343,17 @@ struct CategoryPickView: View {
               .foregroundStyle(draft.note.isEmpty ? Color.secondary : Color.primary)
           }
         } onSubmit: { draft.note = $0 }
+        .cardRow()
         .accessibilityHint(L10n.Watch.Category.noteHint)
       }
       if items.isEmpty { Text(L10n.Watch.Category.empty).foregroundStyle(.secondary) }
       ForEach(items) { c in
-        CategoryRow(category: c, near: c.id == near) { pick(c) }
+        CategoryRow(category: c, near: c.id == near) { pick(c) }.cardRow()
       }
       Button { pick(nil) } label: {
-        HStack(spacing: 8) { CategoryIconView(category: nil); Text(L10n.Watch.Category.none).font(.body).foregroundStyle(.secondary) }
+        HStack(spacing: 8) { CategoryIconView(category: nil); Text(L10n.Watch.Category.none).font(Look.title(.body)).foregroundStyle(.secondary) }
       }
+      .cardRow()
       .accessibilityHint(L10n.Watch.Category.noneHint)
     }
     .navigationTitle(L10n.Watch.Category.title)
@@ -360,7 +369,7 @@ struct CategoryRow: View {
       HStack(spacing: 8) {
         CategoryIconView(category: category)
         VStack(alignment: .leading, spacing: 1) {
-          Text(category.name).font(.body).lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
+          Text(category.name).font(Look.title(.body)).lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
           HStack(spacing: 4) {
             if near { Image(systemName: "location.fill").font(.footnote.weight(.semibold)).foregroundStyle(.secondary) }
             Text(category.parent_name ?? L10n.Watch.Category.folder).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -396,19 +405,20 @@ struct TagsPickView: View {
         HStack(spacing: 8) {
           Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Tone.green)
           VStack(alignment: .leading, spacing: 1) {
-            Text(tripTag == nil ? L10n.Watch.Tags.none : tripIsEvent ? L10n.Watch.Tags.eventOnly : L10n.Watch.Tags.tripOnly).font(.body.weight(.semibold))
+            Text(tripTag == nil ? L10n.Watch.Tags.none : tripIsEvent ? L10n.Watch.Tags.eventOnly : L10n.Watch.Tags.tripOnly).font(Look.title(.body))
             Text(amountLabel).font(.caption2).foregroundStyle(.secondary)
           }
         }
       }
+      .cardRow()
       .accessibilityLabel(L10n.Watch.Tags.none)
       .accessibilityHint(saveLabel)
       .handGestureShortcut(.primaryAction, isEnabled: chosen.isEmpty)
       if category != nil && !first.isEmpty {
-        Section(L10n.Watch.Tags.usedWith(category: category!.name)) { ForEach(first) { r in tagRow(r) } }
-        if !rest.isEmpty { Section(L10n.Watch.Tags.other) { ForEach(rest) { r in tagRow(r) } } }
+        Section { ForEach(first) { r in tagRow(r) } } header: { SectionLabel(text: L10n.Watch.Tags.usedWith(category: category!.name)) }
+        if !rest.isEmpty { Section { ForEach(rest) { r in tagRow(r) } } header: { SectionLabel(text: L10n.Watch.Tags.other) } }
       } else {
-        Section(L10n.Watch.Tags.title) { ForEach(ranked) { r in tagRow(r) } }
+        Section { ForEach(ranked) { r in tagRow(r) } } header: { SectionLabel(text: L10n.Watch.Tags.title) }
       }
     }
     .navigationTitle(L10n.Watch.Tags.title)
@@ -435,12 +445,13 @@ struct TagsPickView: View {
     let on = chosen.contains(r.tag.id)
     Button { toggle(r.tag.id) } label: {
       HStack {
-        Text(r.tag.name).font(.body).lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
+        Text(r.tag.name).font(Look.title(.body)).lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
         Spacer()
-        Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Tone.green : Color.secondary)
+        Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Tone.tint : Color.secondary)
           .contentTransition(.symbolEffect(.replace))
       }
     }
+    .cardRow()
     .accessibilityLabel(r.tag.name)
     .accessibilityValue(on ? L10n.Watch.Tags.selected : L10n.Watch.Tags.notSelected)
     .accessibilityHint(on ? L10n.Watch.Tags.hintRemove : L10n.Watch.Tags.hintAdd)
@@ -470,7 +481,7 @@ struct PendingPage: View {
       } else {
         VStack(spacing: 8) {
           Text(L10n.Watch.Pending.count(count: session.pending.count))
-            .font(.system(.headline, design: .rounded)).foregroundStyle(Tone.orange)
+            .font(Look.number(.headline)).foregroundStyle(Tone.orange)
             .contentTransition(.numericText()).frame(maxWidth: .infinity)
           Button { nav.later = []; nav.checkNext(after: nil) } label: {
             Label(L10n.Watch.Pending.start, systemImage: "checkmark.circle")
@@ -482,6 +493,7 @@ struct PendingPage: View {
         ForEach(session.pending) { p in
           Button { nav.later = []; nav.path.append(QuickStep.check(p.id)) } label: { HistoryRow(item: p.item).equatable() }
             .buttonStyle(.plain)
+            .cardRow()
         }
       }
     }
@@ -544,8 +556,9 @@ struct CheckView: View {
         }
         if !item.transfer {
           Button { nav.path.append(QuickStep.approveCategory(id)) } label: {
-            Label(L10n.Watch.Pending.other, systemImage: "square.grid.2x2").font(.footnote.weight(.semibold))
+            Label(L10n.Watch.Pending.other, systemImage: "square.grid.2x2").font(Look.title(.footnote))
           }
+          .cardRow()
           if p.current == nil {
             Button { done { session.approve(id) } } label: { Label(L10n.Watch.Pending.asIs, systemImage: "checkmark").font(.footnote) }
           }
@@ -579,6 +592,7 @@ struct CheckView: View {
         }
       }
     }
+    .cardRow()
     .accessibilityLabel(([title] + names).joined(separator: ", "))
   }
 }
@@ -592,283 +606,29 @@ struct HistoryPage: View {
       if let p = session.problem {
         Label(p, systemImage: "exclamationmark.triangle.fill").font(.footnote.weight(.semibold))
           .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 7)
-          .background(Color.orange.opacity(0.25), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+          .background(Tone.orange.opacity(0.25), in: RoundedRectangle(cornerRadius: Look.radius, style: .continuous))
           .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
       }
       if session.historyDays.isEmpty {
-        Text(session.hasData ? L10n.Watch.History.empty : L10n.Watch.syncOnce).font(.footnote).foregroundStyle(.secondary)
+        Text(session.hasData ? L10n.Watch.History.empty : L10n.Watch.syncOnce).font(.footnote).foregroundStyle(.secondary).plainRow()
       }
       ForEach(session.historyDays) { d in
-        Section(d.label) {
+        Section {
           ForEach(d.rows) { item in
             Button { nav.path.append(QuickStep.entry(item.id)) } label: { HistoryRow(item: item).equatable() }
               .buttonStyle(.plain)
+              .cardRow()
               .swipeActions(edge: .leading, allowsFullSwipe: false) {
                 if item.pending && !item.queued {
                   Button { session.approve(item.id); WKInterfaceDevice.current().play(.success) } label: { Label(L10n.Watch.History.approve, systemImage: "checkmark") }.tint(Tone.green)
                 }
               }
           }
-        }
+        } header: { SectionLabel(text: d.label) }
       }
     }
     .modifier(PageBar())
     .refreshable { session.refresh(force: true) }
-  }
-}
-
-struct EntryView: View {
-  let id: String
-  @EnvironmentObject var session: WatchSession
-  @EnvironmentObject var nav: WatchNav
-  @Environment(\.dismiss) private var dismiss
-
-  var item: WatchSession.HistoryItem? { session.historyDays.lazy.flatMap(\.rows).first { $0.id == id } }
-
-  var body: some View {
-    if let item {
-      List {
-        VStack(alignment: .leading, spacing: 3) {
-          Text(item.amount).font(.system(.title2, design: .rounded).weight(.semibold)).monospacedDigit()
-            .foregroundStyle(item.transfer ? Color.secondary : item.income ? Tone.green : Color.primary)
-            .lineLimit(1).minimumScaleFactor(0.6)
-          Text(item.title).font(.footnote.weight(.semibold)).lineLimit(3)
-          Text([item.path, item.time].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
-          if item.pending { Label(L10n.Watch.History.pendingLabel, systemImage: "hourglass").font(.caption2.weight(.semibold)).foregroundStyle(.orange) }
-          if !item.tags.isEmpty { TagPills(tags: item.tags) }
-        }
-        .listRowBackground(Color.clear)
-        .accessibilityElement(children: .combine)
-
-        if item.pending && !item.queued {
-          Button { session.approve(id); WKInterfaceDevice.current().play(.success); dismiss() } label: {
-            Label(L10n.Watch.History.approve, systemImage: "checkmark.circle.fill")
-          }
-          .raisedAction()
-          .handGestureShortcut(.primaryAction)
-          .listRowBackground(Color.clear)
-          if !item.transfer {
-            Button { nav.path.append(QuickStep.approveCategory(id)) } label: { Label(L10n.Watch.History.approveAs, systemImage: "folder") }
-          }
-        }
-        if item.transfer {
-          Text(L10n.Watch.History.transferOnPhone).font(.footnote).foregroundStyle(.secondary).listRowBackground(Color.clear)
-        }
-        if !item.account.isEmpty { EntryDetail(label: L10n.Watch.History.account, value: item.account) }
-        if let o = item.original { EntryDetail(label: L10n.Watch.History.original, value: o) }
-        if let n = item.note, n != item.title { EntryDetail(label: L10n.Watch.History.note, value: n) }
-        if let b = item.bankNote, b != item.title { EntryDetail(label: L10n.Watch.History.bankNote, value: b) }
-        if item.place != nil || (item.lat != nil && item.lon != nil) {
-          VStack(alignment: .leading, spacing: 4) {
-            Text(L10n.Watch.History.place).font(.caption2).foregroundStyle(.secondary)
-            if let p = item.place { Text(p).font(.footnote) }
-            if let lat = item.lat, let lon = item.lon {
-              let at = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-              Map(initialPosition: .camera(MapCamera(centerCoordinate: at, distance: 800)), interactionModes: []) {
-                Marker(item.place ?? "", systemImage: item.icon, coordinate: at).tint(item.color.map(Color.hex) ?? .gray)
-              }
-              .frame(height: 110)
-              .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            }
-          }
-          .accessibilityElement(children: .combine)
-        }
-      }
-    } else {
-      Color.clear.onAppear { dismiss() }
-    }
-  }
-}
-
-struct EntryDetail: View {
-  let label: String
-  let value: String
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(label).font(.caption2).foregroundStyle(.secondary)
-      Text(value).font(.footnote)
-    }
-    .accessibilityElement(children: .combine)
-  }
-}
-
-struct HistoryRow: View, Equatable {
-  let item: WatchSession.HistoryItem
-
-  var body: some View {
-    HStack(alignment: .top, spacing: 8) {
-      if item.transfer {
-        ZStack { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.gray.opacity(0.22)); Image(systemName: "arrow.left.arrow.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.gray) }
-          .frame(width: 28, height: 28).accessibilityHidden(true)
-      } else {
-        CategoryIconView(symbol: item.icon, hex: item.color, size: 28)
-      }
-      VStack(alignment: .leading, spacing: 2) {
-        Text(item.title).font(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-          Text(item.amount).font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(item.transfer ? Color.secondary : item.income ? Tone.green : Color.primary)
-          Spacer(minLength: 4)
-          if item.queued { Image(systemName: "clock").font(.caption2).foregroundStyle(.orange) }
-          if item.pending { Image(systemName: "hourglass").font(.caption2).foregroundStyle(.secondary) }
-        }
-        Text(item.path).font(.caption2).foregroundStyle(item.queued ? Tone.orange : .secondary).fixedSize(horizontal: false, vertical: true)
-        if !item.tags.isEmpty { TagPills(tags: item.tags) }
-      }
-    }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(item.accessibility)
-  }
-}
-
-struct TagPills: View {
-  let tags: [WatchSession.TagChip]
-  var body: some View {
-    HStack(spacing: 3) {
-      ForEach(tags) { t in
-        let color = Color.hex(KPTagColor.hex(t.name, t.color))
-        Text(t.name)
-          .font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6).allowsTightening(true)
-          .padding(.horizontal, 5).padding(.vertical, 1.5)
-          .background(color.opacity(0.22), in: Capsule())
-          .foregroundStyle(color)
-      }
-    }
-    .padding(.top, 1)
-  }
-}
-
-struct BudgetsPage: View {
-  @EnvironmentObject var session: WatchSession
-  var snapshot: KPSnapshot? { session.state.snapshot }
-
-  var body: some View {
-    List {
-      if let t = snapshot?.trip {
-        Section(t.isEvent ? L10n.Watch.Budgets.event : L10n.Watch.Budgets.travel) {
-          VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-              Image(systemName: t.symbol).font(.caption2).foregroundStyle(t.isEvent ? .pink : Tone.tint)
-              Text(t.name).font(.system(.caption, design: .rounded).weight(.semibold)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            if t.limited {
-              Text(L10n.Budget.left(amount: Tone.secret(KPFormat.money(t.remaining, t.currency, decimals: 0)))).font(.system(.headline, design: .rounded).weight(.bold)).monospacedDigit().foregroundStyle(t.remaining < 0 ? Tone.red : Color.primary)
-              BudgetGauge(ratio: t.ratio, tint: t.remaining < 0 ? Tone.red : t.ratio > 0.85 ? Tone.orange : t.isEvent ? .pink : Tone.tint)
-            } else {
-              Text(L10n.Budget.spent(amount: Tone.secret(KPFormat.money(t.spent, t.currency, decimals: 0)))).font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
-            }
-            Text(t.allowance.map { "\(t.dayLabel) · " + L10n.Budget.perDay(amount: Tone.secret(KPFormat.money(max(0, $0), t.currency, decimals: 0))) } ?? t.dayLabel).font(.caption2).foregroundStyle(.secondary)
-          }
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(!t.limited
-            ? (t.isEvent
-              ? L10n.Watch.Budgets.eventSpentA11y(name: t.name, amount: KPFormat.money(t.spent, t.currency, decimals: 0), day: t.dayLabel)
-              : L10n.Watch.Budgets.travelSpentA11y(name: t.name, amount: KPFormat.money(t.spent, t.currency, decimals: 0), day: t.dayLabel))
-            : t.isEvent
-            ? L10n.Watch.Budgets.eventA11y(name: t.name, amount: KPFormat.money(t.remaining, t.currency, decimals: 0), day: t.dayLabel)
-            : L10n.Watch.Budgets.travelA11y(name: t.name, amount: KPFormat.money(t.remaining, t.currency, decimals: 0), day: t.dayLabel))
-        }
-      }
-      if let s = snapshot, !s.budgets.isEmpty {
-        Section {
-          ForEach(s.budgets) { b in
-            VStack(alignment: .leading, spacing: 5) {
-              Text(b.name).font(.system(.caption, design: .rounded).weight(.semibold)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-              Text(L10n.Budget.left(amount: Tone.secret(KPFormat.money(b.remaining, b.currency, decimals: 0)))).font(.system(.headline, design: .rounded).weight(.bold)).monospacedDigit()
-                .foregroundStyle(b.remaining < 0 ? Tone.red : Color.primary).lineLimit(1).minimumScaleFactor(0.6)
-              BudgetGauge(ratio: b.ratio, tint: b.remaining < 0 ? Tone.red : b.ratio > 0.85 ? Tone.orange : Tone.green)
-            }
-            .padding(.vertical, 4)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.Watch.Budgets.budgetA11y(name: b.name, amount: KPFormat.money(b.remaining, b.currency, decimals: 0)))
-          }
-        } header: {
-          Text(s.month).font(.system(.caption2, design: .rounded).weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-        }
-      } else if snapshot?.trip == nil {
-        Text(session.hasData ? L10n.Watch.Budgets.empty : L10n.Watch.syncOnce).font(.footnote).foregroundStyle(.secondary)
-      }
-    }
-    .modifier(PageBar())
-  }
-}
-
-struct BudgetGauge: View {
-  let ratio: Double
-  let tint: Color
-  var body: some View {
-    GeometryReader { g in
-      ZStack(alignment: .leading) {
-        Capsule().fill(tint.opacity(0.22))
-        Capsule().fill(tint).frame(width: max(6, g.size.width * min(max(ratio, 0), 1)))
-      }
-    }
-    .frame(height: 6)
-    .accessibilityHidden(true)
-  }
-}
-
-struct StatusPage: View {
-  @EnvironmentObject var session: WatchSession
-
-  var updatedAt: String {
-    guard let d = KPFormat.parseIso(session.state.generated_at) else { return L10n.Watch.Status.never }
-    let t = KPFormat.timePrinter.string(from: d)
-    return Calendar.current.isDateInToday(d) ? t : KPFormat.dayLabel(String(session.state.generated_at.prefix(10))) + " " + t
-  }
-
-  var body: some View {
-    List {
-      HStack {
-        Spacer(minLength: 0)
-        Button { session.refresh(force: true) } label: {
-          ZStack {
-            HStack(spacing: 6) {
-              Image(systemName: "arrow.triangle.2.circlepath").font(.body.weight(.semibold))
-              Text(L10n.Watch.Status.refresh).font(.system(.body, design: .rounded).weight(.semibold)).lineLimit(1).fixedSize()
-            }
-            .opacity(session.loading ? 0 : 1)
-            if session.loading { ProgressView().controlSize(.small).tint(Tone.onTint) }
-          }
-          .padding(.horizontal, 16).frame(minHeight: 40)
-        }
-        .raisedAction().disabled(session.loading).fixedSize()
-        .animation(.easeOut(duration: 0.15), value: session.loading)
-        .accessibilityLabel(session.loading ? L10n.Watch.Status.refreshing : L10n.Watch.Status.refresh)
-        .accessibilityHint(L10n.Watch.Status.refreshHint)
-        Spacer(minLength: 0)
-      }
-      .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-
-      Section(L10n.Watch.Status.title) {
-        StatusRow(icon: session.reachable ? "iphone" : "iphone.slash", tint: session.reachable ? .green : .orange,
-                  title: session.reachable ? L10n.Watch.Status.connected : L10n.Watch.Status.unreachable,
-                  detail: session.reachable ? L10n.Watch.Status.connectedDetail : L10n.Watch.Status.unreachableDetail)
-        StatusRow(icon: "clock.arrow.circlepath", tint: .secondary, title: L10n.Watch.Status.data, detail: updatedAt)
-        StatusRow(icon: session.queued.isEmpty ? "checkmark.circle" : "tray.full", tint: session.queued.isEmpty ? .green : .orange,
-                  title: session.queued.isEmpty ? L10n.Watch.Status.nothingWaiting : L10n.Watch.Status.waiting(count: session.queued.count),
-                  detail: session.queued.isEmpty ? L10n.Watch.Status.nothingWaitingDetail : L10n.Watch.Status.waitingDetail)
-        if let w = session.lastWrite {
-          StatusRow(icon: w.ok ? "checkmark.circle" : "xmark.octagon", tint: w.ok ? .green : .red, title: w.text,
-                    detail: L10n.Watch.Status.lastEntry)
-        }
-      }
-    }
-    .modifier(PageBar())
-  }
-}
-
-struct StatusRow: View {
-  let icon: String; let tint: Color; let title: String; let detail: String
-  var body: some View {
-    HStack(alignment: .top, spacing: 8) {
-      Image(systemName: icon).font(.body).foregroundStyle(tint).frame(width: 22)
-      VStack(alignment: .leading, spacing: 1) {
-        Text(title).font(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-        Text(detail).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-      }
-    }
-    .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: "\(title). \(detail)"))
   }
 }
 

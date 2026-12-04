@@ -120,6 +120,9 @@ enum WatchShot {
       path.append(QuickStep.tags(KPRank.categories(s.categories, kind: "expense").first?.id))
       nav.path = path
     case "history": nav.page = 1
+    case "entry":
+      nav.page = 1
+      if let first = WatchSession.shared.historyDays.first?.rows.first { nav.path = NavigationPath([QuickStep.entry(first.id)]) }
     case "budgets": nav.page = 2
     case "status": nav.page = 3
     case "pending": nav.page = 4

@@ -169,11 +169,14 @@
   <string name="native_watch_history_approve">Підтвердити</string>
   <string name="native_watch_history_approveAs">Обрати категорію</string>
   <string name="native_watch_history_bankNote">Від банку</string>
+  <string name="native_watch_history_category">Категорія</string>
   <string name="native_watch_history_empty">Сьогодні й учора нічого.</string>
   <string name="native_watch_history_note">Нотатка</string>
   <string name="native_watch_history_original">Списано</string>
   <string name="native_watch_history_pendingLabel">Очікує</string>
   <string name="native_watch_history_place">Розташування</string>
+  <string name="native_watch_history_tags">Теги</string>
+  <string name="native_watch_history_total">Разом</string>
   <string name="native_watch_history_transferOnPhone">Перекази змінюй на iPhone.</string>
   <string name="native_watch_history_waiting">Чекає на iPhone</string>
   <string name="native_watch_income">Дохід</string>

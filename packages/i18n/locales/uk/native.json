@@ -197,7 +197,10 @@
       "waiting": "Чекає на iPhone",
       "a11yWaiting": "чекає на iPhone",
       "a11yTags": "теги {list}",
-      "a11yAt": "о {time}"
+      "a11yAt": "о {time}",
+      "category": "Категорія",
+      "tags": "Теги",
+      "total": "Разом"
     },
     "write": {
       "approved": "Підтверджено",

@@ -558,6 +558,9 @@
         "note": "Small label above where the entry was made, over a small map.",
         "max": 18
       },
+      "category": { "message": "Category", "note": "Small label on the watch's read-only receipt of an entry.", "max": 18 },
+      "tags": { "message": "Tags", "note": "Small label on the watch's read-only receipt of an entry.", "max": 18 },
+      "total": { "message": "Total", "note": "Label beside the amount at the bottom of the watch's read-only receipt.", "max": 12 },
       "pendingLabel": {
         "message": "Pending",
         "note": "Under the amount on an entry still in the Pending queue.",

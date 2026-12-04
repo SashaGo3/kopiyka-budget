@@ -197,7 +197,10 @@
       "waiting": "iPhone күтүлүүдө",
       "a11yWaiting": "iPhone күтүлүүдө",
       "a11yTags": "тегдер {list}",
-      "a11yAt": "{time} саатта"
+      "a11yAt": "{time} саатта",
+      "category": "Категория",
+      "tags": "Тегдер",
+      "total": "Жалпы"
     },
     "write": {
       "approved": "Ырасталды",

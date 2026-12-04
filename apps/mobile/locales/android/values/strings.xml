@@ -159,11 +159,14 @@
   <string name="native_watch_history_approve">Approve</string>
   <string name="native_watch_history_approveAs">Set category</string>
   <string name="native_watch_history_bankNote">From the bank</string>
+  <string name="native_watch_history_category">Category</string>
   <string name="native_watch_history_empty">Nothing today or yesterday.</string>
   <string name="native_watch_history_note">Note</string>
   <string name="native_watch_history_original">Charged</string>
   <string name="native_watch_history_pendingLabel">Pending</string>
   <string name="native_watch_history_place">Place</string>
+  <string name="native_watch_history_tags">Tags</string>
+  <string name="native_watch_history_total">Total</string>
   <string name="native_watch_history_transferOnPhone">Change transfers on your iPhone.</string>
   <string name="native_watch_history_waiting">Waiting for iPhone</string>
   <string name="native_watch_income">Income</string>

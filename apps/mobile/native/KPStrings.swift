@@ -441,6 +441,9 @@ enum L10n {
       /// Small label above what the bank notification said about the payment.
       /// "From the bank"
       static var bankNote: String { KPL.string("native.watch.history.bankNote") }
+      /// Small label on the watch's read-only receipt of an entry.
+      /// "Category"
+      static var category: String { KPL.string("native.watch.history.category") }
       /// "Nothing today or yesterday."
       static var empty: String { KPL.string("native.watch.history.empty") }
       /// Small label above the person's own note on an entry's page.
@@ -455,6 +458,12 @@ enum L10n {
       /// Small label above where the entry was made, over a small map.
       /// "Place"
       static var place: String { KPL.string("native.watch.history.place") }
+      /// Small label on the watch's read-only receipt of an entry.
+      /// "Tags"
+      static var tags: String { KPL.string("native.watch.history.tags") }
+      /// Label beside the amount at the bottom of the watch's read-only receipt.
+      /// "Total"
+      static var total: String { KPL.string("native.watch.history.total") }
       /// On a transfer, which the watch cannot approve with a category.
       /// "Change transfers on your iPhone."
       static var transferOnPhone: String { KPL.string("native.watch.history.transferOnPhone") }

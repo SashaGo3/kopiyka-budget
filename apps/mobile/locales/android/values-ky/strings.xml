@@ -159,11 +159,14 @@
   <string name="native_watch_history_approve">Ырастатуу</string>
   <string name="native_watch_history_approveAs">Категорияны танда</string>
   <string name="native_watch_history_bankNote">Банктан</string>
+  <string name="native_watch_history_category">Категория</string>
   <string name="native_watch_history_empty">Бүгүн жана кечээ эч нерсе жок.</string>
   <string name="native_watch_history_note">Эскертүү</string>
   <string name="native_watch_history_original">Алынган сумма</string>
   <string name="native_watch_history_pendingLabel">Күтүүдө</string>
   <string name="native_watch_history_place">Жайы</string>
+  <string name="native_watch_history_tags">Тегдер</string>
+  <string name="native_watch_history_total">Жалпы</string>
   <string name="native_watch_history_transferOnPhone">Которууларды iPhone-дон өзгөрт.</string>
   <string name="native_watch_history_waiting">iPhone күтүлүүдө</string>
   <string name="native_watch_income">Киреше</string>
