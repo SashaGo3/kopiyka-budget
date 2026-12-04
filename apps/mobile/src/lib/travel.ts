@@ -1,4 +1,4 @@
-import { activeTrip, addPastTrip, nameWithDay, endTrip, getRow, startTrip, tripKind, tripStats, type Budget, type PastTrip, type StartTrip, type TripKind, type TripStats } from "@kopiyka/core";
+import { activeTrip, addPastTrip, nameWithDay, endTrip, getRow, startTrip, tripKind, tripStarted, tripStats, tripTime, type Budget, type PastTrip, type StartTrip, type TripKind, type TripStats } from "@kopiyka/core";
 import { HIDDEN, isPrivate } from "@/lib/privacy";
 import type { SFSymbol } from "expo-symbols";
 import { db } from "@/db";
@@ -26,7 +26,7 @@ export function addPastTravel(p: PastTrip) { return mutate((d) => addPastTrip(d,
 export function tripLine(s: TripStats): string {
   const fmt = (m: number) => (isPrivate() ? HIDDEN : (m / 100).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, " "));
   const spent = s.limited ? t("travel.line.spent", { spent: fmt(s.spent_minor), limit: fmt(s.limit_minor), currency: s.currency }) : t("travel.line.spentNoLimit", { spent: fmt(s.spent_minor), currency: s.currency });
-  const day = s.active && s.budget.starts > todayLocal() ? t("travel.line.startsOn", { date: humanDayTime(s.budget.starts) })
+  const day = s.active && !tripStarted(s.budget, todayLocal()) ? t("travel.line.startsOn", { date: humanDayTime(s.budget.starts, tripTime(s.budget.start_time)) })
     : s.days_left ? t("travel.line.dayOf", { day: s.day, days: s.days }) : t("travel.line.day", { day: s.day });
   return `${tripName(s)} · ${spent} · ${day}`;
 }

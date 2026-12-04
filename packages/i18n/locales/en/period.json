@@ -17,6 +17,7 @@
     "hint": "Choose an account or group"
   },
   "calendar": {
+    "jumpHint": "Choose a month and year",
     "previous": "Previous month",
     "next": "Next month"
   },

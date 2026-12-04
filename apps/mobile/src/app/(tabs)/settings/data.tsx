@@ -1,25 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
-import { Alert } from "@/kit/Dialog";
-import { Stack, router, useFocusEffect } from "expo-router";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
+import { Stack, router } from "expo-router";
 import { File, Paths } from "expo-file-system";
-import { eraseAll, exportBackupJson, exportGeneric, listRows } from "@kopiyka/core";
+import * as Haptics from "expo-haptics";
+import * as DocumentPicker from "expo-document-picker";
+import { MIGRATION_PROMPT, eraseAll, exportBackupJson, exportGeneric, importBackup, listRows, type ImportMode } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
-import { newPickKey, usePickResult } from "@/store/pick";
 import { Card, Footnote, Row, SectionHeader, ToggleRow } from "@/components/ui";
 import { C, themed } from "@/constants/theme";
 import { todayLocal } from "@/lib/dates";
-import { BACKUP_POLICY, applyRetention, backupNow, backupWhen, joinList, lastBackupLine, mirrorPhotos, photoBackupState, pullFromCloud, setBackupEnabled, setSyncEnabled, useBackupState, type PhotoBackupState } from "@/lib/backup";
+import { backupNow, importSummary, joinList, lastBackupLine, setBackupEnabled, useBackupState } from "@/lib/backup";
 import { bundleFile, importBundle } from "@/lib/bundle";
 import { errorText } from "@/lib/errors";
-import * as DocumentPicker from "expo-document-picker";
-import type { ImportMode } from "@kopiyka/core";
-import { BACKUP_KEEP_DAYS_OPTIONS, getBackupKeepDays, setBackupKeepDays } from "@/lib/settings";
-import { pickAndImport } from "@/lib/importers";
+import { copyToClipboard } from "@/lib/device";
+import { JSON_TYPES } from "@/lib/importers";
 import { t } from "@/i18n";
 
-type ExportKind = "backup" | "generic";
+type ExportKind = "backup" | "bundle" | "generic";
+
+const ZIP_TYPES = ["public.zip-archive", "application/zip"];
 
 function countList(parts: [number, (count: number) => string][]): string {
   return joinList(parts.filter(([n]) => n > 0).map(([n, say]) => say(n)));
@@ -28,33 +29,13 @@ function countList(parts: [number, (count: number) => string][]): string {
 export default function DataScreen() {
   const [busy, setBusy] = useState(false);
   const backup = useBackupState();
-  const lastLine = lastBackupLine(backup.last?.at);
-  const kept = { last: lastLine, count: backup.count };
+  const last = lastBackupLine(backup.last?.at);
   const backupSubtitle = !backup.supported ? t("data.needsNative")
     : backup.error ? t("data.icloud.failed", { error: backup.error })
     : backup.busy ? t("data.icloud.backingUp")
     : !backup.enabled ? t("data.icloud.off")
-    : backup.icloud ? (backup.dirty ? t("data.icloud.statePending", kept) : t("data.icloud.state", kept))
-    : backup.dirty ? t("data.icloud.statePendingLocal", kept) : t("data.icloud.stateLocal", kept);
-  const runBackup = async () => {
-    const f = await backupNow();
-    const size = ((f?.size ?? 0) / 1024).toFixed(0);
-    if (f) Alert.alert(t("data.icloud.backedUp"), backup.icloud ? t("data.icloud.backedUpICloud", { name: f.name, size }) : t("data.icloud.backedUpLocal", { name: f.name, size }));
-    else if (!backup.supported) Alert.alert(t("data.backupsNeedNative"));
-  };
-  const syncSubtitle = !backup.supported ? t("data.needsNative")
-    : !backup.sync ? t("data.icloud.mergeOff")
-    : !backup.icloud ? t("data.icloud.mergeNoICloud")
-    : backup.syncing ? t("data.icloud.merging")
-    : backup.lastSync
-      ? (backup.lastSync.rows ? t("data.icloud.merged", { count: backup.lastSync.rows, when: backupWhen(backup.lastSync.at) }) : t("data.icloud.mergedNothing", { when: backupWhen(backup.lastSync.at) }))
-      : t("data.icloud.mergeWhen");
-  const checkNow = async () => {
-    const rows = await pullFromCloud("manual");
-    Alert.alert(rows ? t("data.icloud.mergedTitle") : t("data.icloud.nothingNewTitle"), rows
-      ? t("data.icloud.mergedMessage", { count: rows })
-      : t("data.icloud.nothingNewMessage"));
-  };
+    : !backup.icloud ? t("data.icloud.localOnly", { last })
+    : backup.dirty ? t("data.icloud.waiting", { last }) : t("data.icloud.upToDate", { last });
 
   const counts = useQuery((d) => ({
     tx: d.get<{ n: number }>(`SELECT COUNT(*) AS n FROM transactions WHERE deleted=0`)?.n ?? 0,
@@ -77,92 +58,71 @@ export default function DataScreen() {
     { text: t("data.reset.erase"), style: "destructive", onPress: () => setTimeout(confirmReset, 350) },
   ]);
 
-  const keepDays = useQuery(() => getBackupKeepDays());
-  const keepKey = useMemo(() => newPickKey("backupkeepdays"), []);
-  usePickResult<string>(keepKey, useCallback((v: string) => { setBackupKeepDays(Number(v)); void applyRetention(); }, []));
-  const pickKeepDays = () => router.push({ pathname: "/pick/option", params: { key: keepKey, title: t("data.icloud.keep"), selected: String(keepDays),
-    options: JSON.stringify(BACKUP_KEEP_DAYS_OPTIONS.map((n) => ({ value: String(n), label: n >= 30 && n % 30 === 0 ? t("data.icloud.keepMonths", { days: n, months: n / 30 }) : t("data.icloud.keepDays", { count: n }) }))) } });
 
-  const [photos, setPhotos] = useState<PhotoBackupState | null>(null);
-  const refreshPhotos = useCallback(() => { void photoBackupState().then(setPhotos).catch(() => setPhotos(null)); }, []);
-  useEffect(refreshPhotos, [refreshPhotos]);
-  useFocusEffect(refreshPhotos);
-  const photoLine = !photos || !photos.local ? t("data.icloud.photosNone")
-    : !photos.icloud ? t("data.icloud.photosNoICloud", { count: photos.local })
-    : photos.pending ? t("data.icloud.photosPending", { done: photos.local - photos.pending, total: photos.local, left: photos.pending })
-    : t("data.icloud.photosAll", { count: photos.local });
-
+  const share = async (uri: string, name: string, mimeType: string, UTI: string) => {
+    const Sharing = require("expo-sharing") as typeof import("expo-sharing"); // eslint-disable-line @typescript-eslint/no-require-imports
+    await Sharing.shareAsync(uri, { mimeType, UTI, dialogTitle: name });
+  };
   const exportAs = async (kind: ExportKind) => {
     setBusy(true);
     try {
       const day = todayLocal();
+      if (kind === "bundle") {
+        const { file } = bundleFile(day);
+        await share(file.uri, file.name, "application/zip", "public.zip-archive");
+        return;
+      }
       const [text, name, mime, uti] = kind === "backup"
         ? [exportBackupJson(db), `Kopiyka-backup-${day}.json`, "application/json", "public.json"]
         : [exportGeneric(db), `Kopiyka-${day}.csv`, "text/csv", "public.comma-separated-values-text"];
       const f = new File(Paths.cache, name);
       f.write(text);
-      const Sharing = require("expo-sharing") as typeof import("expo-sharing"); // eslint-disable-line @typescript-eslint/no-require-imports
-      await Sharing.shareAsync(f.uri, { mimeType: mime, UTI: uti, dialogTitle: name });
+      await share(f.uri, name, mime, uti);
     } catch (e) { Alert.alert(t("data.export.failed"), (e as Error).message); }
     finally { setBusy(false); }
   };
-
-  const exportBundle = async () => {
-    setBusy(true);
-    try {
-      const { file, photos, size } = bundleFile(todayLocal());
-      const Sharing = require("expo-sharing") as typeof import("expo-sharing"); // eslint-disable-line @typescript-eslint/no-require-imports
-      await Sharing.shareAsync(file.uri, { mimeType: "application/zip", UTI: "public.zip-archive", dialogTitle: file.name });
-      if (__DEV__) console.log(`[bundle] ${file.name} ${(size / 1024).toFixed(0)} KB, ${photos} photos`);
-    } catch (e) { Alert.alert(t("data.export.failed"), (e as Error).message); }
-    finally { setBusy(false); }
+  const chooseExport = () => {
+    const kinds: ExportKind[] = ["backup", "bundle", "generic"];
+    ActionSheetIOS.showActionSheetWithOptions({
+      title: t("data.export.choose"),
+      message: t("data.export.hint", { transactions: counts.tx, accounts: counts.accounts }),
+      options: [t("data.export.json"), t("data.export.bundle"), t("data.export.csv"), t("common.cancel")],
+      cancelButtonIndex: kinds.length,
+    }, (i) => { if (i < kinds.length) void exportAs(kinds[i]!); });
   };
 
-  const importBundleFile = async (mode: ImportMode) => {
+  const importFile = async (mode: ImportMode) => {
     setBusy(true);
     try {
-      const picked = await DocumentPicker.getDocumentAsync({ type: ["public.zip-archive", "application/zip"], copyToCacheDirectory: true, multiple: false });
+      const picked = await DocumentPicker.getDocumentAsync({ type: [...JSON_TYPES, ...ZIP_TYPES], copyToCacheDirectory: true, multiple: false });
       const asset = picked.assets?.[0];
       if (picked.canceled || !asset) return;
-      const ok = await new Promise<boolean>((resolve) => Alert.alert(mode === "replace" ? t("data.import.bundleReplaceTitle") : t("data.import.bundleTitle"),
-        mode === "replace" ? t("data.import.bundleReplace", { name: asset.name }) : t("data.import.bundleMerge", { name: asset.name }),
-        [{ text: t("common.cancel"), style: "cancel", onPress: () => resolve(false) }, { text: mode === "replace" ? t("data.import.replaceButton") : t("data.import.confirm"), style: mode === "replace" ? "destructive" : "default", onPress: () => resolve(true) }]));
+      const zip = /\.zip$/i.test(asset.name) || !!asset.mimeType?.includes("zip");
+      const replace = mode === "replace";
+      const body = zip
+        ? (replace ? t("data.import.bundleReplace", { name: asset.name }) : t("data.import.bundleMerge", { name: asset.name }))
+        : (replace ? t("data.import.confirmReplace", { name: asset.name }) : t("data.import.confirmMerge", { name: asset.name }));
+      const ok = await ask(replace ? (zip ? t("data.import.bundleReplaceTitle") : t("data.import.replace")) : (zip ? t("data.import.bundleTitle") : t("data.import.confirmTitle")), body,
+        replace ? t("data.import.replaceButton") : t("data.import.confirm"), replace);
       if (!ok) return;
-      const safety = mode === "replace" ? await backupNow("before-replace") : null;
-      const { summary } = importBundle(new File(asset.uri).bytesSync(), mode);
-      Alert.alert(t("data.import.bundleDone"), safety ? t("data.import.savedAs", { summary, name: safety.name }) : summary);
-      refreshPhotos();
-    } catch (e) { Alert.alert(t("data.import.failed"), errorText(e)); }
+      const safety = replace ? await backupNow("before-replace") : null;
+      if (replace && !safety && backup.supported && !await ask(t("data.import.noCopyTitle"), t("data.import.noCopyMessage"), t("data.import.replaceAnyway"), true)) return;
+      const summary = zip
+        ? importBundle(new File(asset.uri).bytesSync(), mode).summary
+        : importSummary(mutate((d) => importBackup(d, new File(asset.uri).textSync(), { mode })), mode);
+      Alert.alert(replace ? t("data.import.replacedTitle") : zip ? t("data.import.bundleDone") : t("data.import.done"),
+        safety ? t("data.import.replacedSavedAs", { summary, name: safety.name }) : summary);
+    } catch (e) { Alert.alert(mode === "replace" ? t("data.import.replaceFailed") : t("data.import.failed"), errorText(e)); }
     finally { setBusy(false); }
   };
 
-  const importAs = async () => {
-    setBusy(true);
-    try {
-      const summary = await pickAndImport();
-      if (summary) Alert.alert(t("data.import.done"), summary);
-    } catch (e) { Alert.alert(t("data.import.failed"), errorText(e)); }
-    finally { setBusy(false); }
+  const copyPrompt = () => {
+    if (!copyToClipboard(MIGRATION_PROMPT)) return;
+    void Haptics.selectionAsync();
+    Alert.alert(t("data.import.aiCopied"), t("data.import.aiCopiedMessage"));
   };
 
-  const replaceEverything = async () => {
-    setBusy(true);
-    try {
-      const safety = await backupNow("before-replace");
-      if (!safety && backup.supported) {
-        const go = await new Promise<boolean>((resolve) => Alert.alert(t("data.import.noCopyTitle"),
-          t("data.import.noCopyMessage"),
-          [{ text: t("common.cancel"), style: "cancel", onPress: () => resolve(false) }, { text: t("data.import.replaceAnyway"), style: "destructive", onPress: () => resolve(true) }]));
-        if (!go) return;
-      }
-      const summary = await pickAndImport({ mode: "replace" });
-      if (!summary) return;
-      Alert.alert(t("data.import.replacedTitle"), safety ? t("data.import.replacedSavedAs", { summary, name: safety.name }) : summary);
-    } catch (e) { Alert.alert(t("data.import.replaceFailed"), errorText(e)); }
-    finally { setBusy(false); refreshPhotos(); }
-  };
-
-  const off = busy ? undefined : (fn: () => Promise<void>) => () => void fn();
+  const off = busy ? undefined : (fn: () => Promise<void> | void) => () => void fn();
   return (
     <>
       <Stack.Screen options={{ title: t("data.title") }} />
@@ -170,48 +130,33 @@ export default function DataScreen() {
         <SectionHeader>{t("data.icloud.section")}</SectionHeader>
         <Card raised>
           <ToggleRow icon="icloud" iconColor="#0A84FF" title={t("data.icloud.backUp")} subtitle={backupSubtitle} value={backup.enabled && backup.supported} onChange={setBackupEnabled} />
-          <Row icon="arrow.clockwise.icloud" iconColor="#0A84FF" title={backup.busy ? t("data.icloud.backingUp") : t("data.icloud.backUpNow")} onPress={backup.busy || !backup.supported ? undefined : () => void runBackup()} style={styles.divider} />
-          <ToggleRow icon="arrow.triangle.2.circlepath" iconColor="#5E5CE6" title={t("data.icloud.merge")} subtitle={syncSubtitle} value={backup.sync && backup.supported} onChange={setSyncEnabled} style={styles.divider} />
-          {backup.sync && backup.supported ? (
-            <Row icon="icloud.and.arrow.down" iconColor="#5E5CE6" title={backup.syncing ? t("data.icloud.merging") : t("data.icloud.checkNow")} onPress={backup.syncing ? undefined : () => void checkNow()} style={styles.divider} />
-          ) : null}
           <Row icon="clock.arrow.circlepath" iconColor="#30D158" title={t("data.icloud.restore")} subtitle={backup.count ? t("data.icloud.restoreCount", { count: backup.count, today: backup.today }) : t("data.icloud.restoreNone")} onPress={() => router.push("/settings/backups")} style={styles.divider} />
-          <Row icon="photo.on.rectangle" iconColor="#FF9F0A" title={t("data.icloud.photos")} subtitle={photoLine}
-            onPress={!photos?.pending || !photos.icloud || backup.busy ? undefined : () => { void mirrorPhotos(500).then(refreshPhotos); }} style={styles.divider} />
-          <Row icon="square.stack.3d.up" iconColor="#0A84FF" title={t("data.icloud.keep")} subtitle={t("data.icloud.keepState", { days: keepDays, files: backup.count })} onPress={pickKeepDays} style={styles.divider} />
+          <Row icon="gearshape" iconColor="#8E8E93" title={t("data.icloud.options")} subtitle={t("data.icloud.optionsSubtitle")} onPress={() => router.push("/settings/sync")} style={styles.divider} />
         </Card>
-        <Footnote more={t("data.icloud.policyMore", { perDay: BACKUP_POLICY.perDay })}>{t("data.icloud.policyShort")}</Footnote>
-        <Footnote more={t("data.icloud.mergeMore")}>{t("data.icloud.mergeShort")}</Footnote>
+        <Footnote>{t("data.icloud.policyShort")}</Footnote>
 
-        <SectionHeader>{t("data.export.section")}</SectionHeader>
+        <SectionHeader>{t("data.import.transfer")}</SectionHeader>
         <Card raised>
-          <Row icon="square.and.arrow.up" title={t("data.export.json")} subtitle={t("data.export.jsonSubtitle")} onPress={off?.(() => exportAs("backup"))} />
-          <Row icon="doc.zipper" iconColor="#5E5CE6" title={t("data.export.bundle")} subtitle={photos?.local ? t("data.export.bundleSubtitleCount", { count: photos.local }) : t("data.export.bundleSubtitle")} onPress={off?.(exportBundle)} style={styles.divider} />
-          <Row icon="tablecells" iconColor="#FF9F0A" title={t("data.export.csv")} subtitle={t("data.export.csvSubtitle")} onPress={off?.(() => exportAs("generic"))} style={styles.divider} />
+          <Row icon="square.and.arrow.up" title={t("data.export.all")} subtitle={t("data.export.allSubtitle")} onPress={off?.(chooseExport)} />
+          <Row icon="square.and.arrow.down" iconColor="#30D158" title={t("data.import.file")} subtitle={t("data.import.fileSubtitle")} onPress={off?.(() => importFile("merge"))} style={styles.divider} />
+          <Row icon="sparkles" iconColor="#5E5CE6" title={t("data.import.ai")} subtitle={t("data.import.aiSubtitle")} onPress={off?.(copyPrompt)} style={styles.divider} />
         </Card>
-        <Footnote>{t("data.export.hint", { transactions: counts.tx, accounts: counts.accounts })}</Footnote>
-
-        <SectionHeader>{t("data.import.section")}</SectionHeader>
-        <Card raised>
-          <Row icon="square.and.arrow.down" iconColor="#30D158" title={t("data.import.json")} subtitle={t("data.import.jsonSubtitle")} onPress={off?.(() => importAs())} />
-          <Row icon="doc.zipper" iconColor="#5E5CE6" title={t("data.import.bundle")} subtitle={t("data.import.bundleSubtitle")} onPress={off?.(() => importBundleFile("merge"))} style={styles.divider} />
-          <Row icon="arrow.triangle.2.circlepath" iconColor="#FF3B30" title={t("data.import.replace")} destructive
-            subtitle={t("data.import.replaceSubtitle")}
-            onPress={off ? () => Alert.alert(t("data.import.replaceFrom"), t("data.import.replaceFromMessage"), [
-              { text: t("common.cancel"), style: "cancel" },
-              { text: t("data.import.replaceBundle"), onPress: () => void importBundleFile("replace") },
-              { text: t("data.import.replaceJson"), onPress: () => void replaceEverything() },
-            ]) : undefined} style={styles.divider} />
-        </Card>
-        <Footnote more={t("data.import.hintMore")}>{t("data.import.hintShort")}</Footnote>
 
         <SectionHeader>{t("data.reset.section")}</SectionHeader>
         <Card raised>
-          <Row icon="trash" iconColor="#FF3B30" title={t("data.reset.title")} subtitle={t("data.reset.subtitle")} destructive onPress={resetAll} />
+          <Row icon="arrow.triangle.2.circlepath" iconColor="#FF3B30" title={t("data.import.replace")} destructive subtitle={t("data.import.replaceSubtitle")} onPress={off?.(() => importFile("replace"))} />
+          <Row icon="trash" iconColor="#FF3B30" title={t("data.reset.title")} subtitle={t("data.reset.subtitle")} destructive onPress={resetAll} style={styles.divider} />
         </Card>
       </ScrollView>
     </>
   );
+}
+
+function ask(title: string, message: string, action: string, destructive: boolean): Promise<boolean> {
+  return new Promise((resolve) => Alert.alert(title, message, [
+    { text: t("common.cancel"), style: "cancel", onPress: () => resolve(false) },
+    { text: action, style: destructive ? "destructive" : "default", onPress: () => resolve(true) },
+  ]));
 }
 
 const styles = themed(() => StyleSheet.create({

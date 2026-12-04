@@ -67,8 +67,8 @@ const styles = themed(() => StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: S.md },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 52 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  name: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
-  amount: { width: 96, fontSize: 17, color: C.label, textAlign: "right", fontVariant: ["tabular-nums"], minHeight: 44 },
+  name: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
+  amount: { fontFamily: Fonts.rounded, width: 96, fontSize: 17, color: C.label, textAlign: "right", fontVariant: ["tabular-nums"], minHeight: 44 },
   addText: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.tint },
   total: { fontSize: 13, color: C.secondary, textAlign: "center", fontVariant: ["tabular-nums"] },
 }));

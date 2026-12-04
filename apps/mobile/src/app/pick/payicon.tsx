@@ -7,7 +7,7 @@ import { SymbolView, type SFSymbol } from "expo-symbols";
 import { ICON_CATALOG, guessLogo, searchIcons, searchLogos, type Logo } from "@kopiyka/core";
 import { resolvePick } from "@/store/pick";
 import { LogoTile } from "@/components/PaymentIcon";
-import { C, R, S, themed, Type } from "@/constants/theme";
+import { C, R, S, themed, Type, Fonts } from "@/constants/theme";
 import { domainOf, domainsIn, siteIcon } from "@/lib/siteIcon";
 import { iconFromPhotos } from "@/lib/iconImage";
 import { t } from "@/i18n";
@@ -155,7 +155,7 @@ const styles = themed(() => StyleSheet.create({
   input: {},
   optRow: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 40, marginBottom: S.xs },
   optIcon: { width: 28, height: 28, borderRadius: R.sm, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
-  optText: { flex: 1, fontSize: 17, color: C.label },
+  optText: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label },
   hint: { fontSize: 13, color: C.secondary },
   headRow: { flexDirection: "row", alignItems: "center", gap: S.sm, marginTop: S.sm, marginBottom: S.xs },
   group: { ...Type.section, color: C.secondary },

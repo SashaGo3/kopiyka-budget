@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { ICON_CATALOG, ICON_GROUPS, searchIcons, type CatalogIcon, type IconGroup } from "@kopiyka/core";
 import { resolvePick } from "@/store/pick";
-import { C, R, S, themed, Type } from "@/constants/theme";
+import { C, R, S, themed, Type, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 
 const COLS = 6;
@@ -92,7 +92,7 @@ const styles = themed(() => StyleSheet.create({
   input: {},
   autoRow: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 44, marginBottom: S.sm },
   autoIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
-  autoText: { flex: 1, fontSize: 17, color: C.label },
+  autoText: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label },
   group: { ...Type.section, color: C.secondary, marginTop: S.sm, marginBottom: S.xs },
   row: { flexDirection: "row", gap: S.sm },
   cell: { flex: 1, aspectRatio: 1, maxWidth: 48, minHeight: 48, borderRadius: R.md, backgroundColor: C.card, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent", marginBottom: S.sm },

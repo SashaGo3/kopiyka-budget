@@ -27,8 +27,9 @@ describe("press", () => {
     expect(raisedRoles("danger")).toEqual({ face: "red", under: "edge", text: "onTint" });
   });
 
-  test("the switch knob ends where the track does", () => {
-    expect(SWITCH.pad * 2 + SWITCH.knob + SWITCH.travel).toBe(SWITCH.width);
+  test("the switch knob and its edge end where the track does", () => {
+    expect(SWITCH.pad * 2 + SWITCH.knob + SWITCH.depth + SWITCH.travel).toBe(SWITCH.width);
+    expect(SWITCH.knob + SWITCH.depth).toBeLessThanOrEqual(SWITCH.height - SWITCH.pad * 2);
   });
 });
 

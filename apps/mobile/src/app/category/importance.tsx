@@ -175,7 +175,7 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.md, minHeight: 46 },
   folderRow: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.separator, paddingBottom: 6, marginBottom: 2 },
   child: { paddingLeft: S.md + 14 },
-  name: { flex: 1, fontSize: 17, color: C.label },
+  name: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label },
   all: { fontSize: 13, color: C.secondary, fontWeight: "400" },
   looseHead: { fontFamily: Fonts.rounded, fontSize: 13, color: C.tertiary, fontWeight: "600", paddingHorizontal: S.md, paddingTop: 4, paddingBottom: 2 },
   none: { color: C.tertiary, fontSize: 15, textAlign: "center", paddingHorizontal: S.xl, paddingVertical: S.xxl },

@@ -7,7 +7,7 @@ import { useQuery } from "@/store";
 import { catName } from "@/lib/names";
 import { resolvePick } from "@/store/pick";
 import { PickCheck, PickerHeader, PickerSections, Tap } from "@/components/ui";
-import { C, R, S, themed, Type } from "@/constants/theme";
+import { C, R, S, themed, Type, Fonts } from "@/constants/theme";
 import { getLanguage, t } from "@/i18n";
 
 export default function PickTypes() {
@@ -60,6 +60,6 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 46 },
   icon: { width: 28, height: 28, borderRadius: R.sm, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   text: { flex: 1, paddingVertical: 6 },
-  name: { fontSize: 17, color: C.label },
+  name: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   also: { fontSize: 13, color: C.secondary, marginTop: 1 },
 }));

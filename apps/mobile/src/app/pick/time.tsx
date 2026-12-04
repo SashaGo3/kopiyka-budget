@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "@/i18n";
 
 export default function PickTime() {
-  const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
+  const { key, selected, clear } = useLocalSearchParams<{ key: string; selected?: string; clear?: string }>();
   const [time, setTime] = useState(selected && /^\d{2}:\d{2}$/.test(selected) ? selected : "09:00");
   const insets = useSafeAreaInsets();
   const pick = (v: string) => { resolvePick(key, v); router.back(); };
@@ -18,8 +18,9 @@ export default function PickTime() {
     <View style={{ backgroundColor: C.bgGrouped, paddingTop: S.xl, paddingBottom: Math.max(insets.bottom, S.md), gap: S.md }}>
       <TimeWheel value={time} onChange={setTime} />
       <ChipRow>
+        {clear ? <Chip icon="sun.max" label={clear} active={!selected} onPress={() => pick("")} /> : null}
         <Chip label={t("pick.time.now")} onPress={() => pick(now())} />
-        {["08:00", "09:00", "12:00", "18:00", "20:00", "22:00"].map((h) => <Chip key={h} label={h} active={h === time} onPress={() => pick(h)} />)}
+        {["08:00", "09:00", "12:00", "18:00", "20:00", "22:00"].map((h) => <Chip key={h} label={h} active={h === time && (!clear || !!selected)} onPress={() => pick(h)} />)}
       </ChipRow>
       <BigButton label={t("pick.time.use", { time })} onPress={() => pick(time)} />
     </View>

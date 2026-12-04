@@ -22,6 +22,9 @@ import { getLogSpot, setLogSpot } from "@/lib/settings";
 import { useQuery } from "@/store";
 import { useTiltLean } from "@/kit/tilt";
 import { t } from "@/i18n";
+import { LogMenu, type Anchor, type LogMenuItem } from "@/components/LogMenu";
+import { freshNonce } from "@/lib/nav";
+import { tripLook } from "@/lib/travel";
 
 export function BottomBar({ children, above, style, visible = true }: { children: ReactNode; above?: ReactNode; style?: StyleProp<ViewStyle>; visible?: boolean }) {
   const { width } = useWindowDimensions();
@@ -73,18 +76,20 @@ export function useScrollHide(): { visible: boolean; onScroll: (e: NativeSynthet
 }
 
 export function LogButton({ account }: { account?: string } = {}) {
-  const scan = async () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const shot = await takePhoto();
-    if (shot) router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", shot, ...(account ? { account } : {}) } });
-  };
+  const anchorRef = useRef<View>(null);
+  const menu = useLogMenu(account);
+  const more = () => measure(anchorRef.current, menu.show);
   return (
-    <Raised onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", ...(account ? { account } : {}) } })}
-      onLongPress={() => void scan()} haptic="light" tone="accent" size="hero" radius={R.pill}
-      style={[styles.fab, isPad ? { width: PAD_BUTTON_WIDTH } : styles.fabPhone]} accessibilityRole="button" accessibilityLabel={t("ui.logA11y")} accessibilityHint={t("ui.logHint")}>
-      <SymbolView name="plus" size={20} tintColor={C.onTint} weight="bold" />
-      <ButtonText fit={1} style={styles.text} maxFontSizeMultiplier={1.4}>{t("ui.log")}</ButtonText>
-    </Raised>
+    <View ref={anchorRef} collapsable={false}>
+      <Raised onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", ...(account ? { account } : {}) } })}
+        onLongPress={more} haptic="light" tone="accent" size="hero" radius={R.pill}
+        style={[styles.fab, isPad ? { width: PAD_BUTTON_WIDTH } : styles.fabPhone]} accessibilityRole="button" accessibilityLabel={t("ui.logA11y")} accessibilityHint={t("ui.logHint")}
+        accessibilityActions={[{ name: "more", label: t("ui.logMenu.open") }]} onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "more") more(); }}>
+        <SymbolView name="plus" size={20} tintColor={C.onTint} weight="bold" />
+        <ButtonText fit={1} style={styles.text} maxFontSizeMultiplier={1.4}>{t("ui.log")}</ButtonText>
+      </Raised>
+      {menu.anchor ? <LogMenu anchor={menu.anchor} items={menu.items} title={t("ui.logMenu.title")} onClose={menu.close} /> : null}
+    </View>
   );
 }
 
@@ -157,38 +162,56 @@ export function Floating({ visible, onDrag, onLift, children }: { visible: boole
   );
 }
 
+export function useLogMenu(account?: string): { items: LogMenuItem[]; anchor: Anchor | null; show: (a: Anchor) => void; close: () => void } {
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const items: LogMenuItem[] = [
+    { key: "event", icon: "party.popper", color: tripLook("event").color, label: t("ui.logMenu.event"), onPress: () => router.push({ pathname: "/travel/start", params: { kind: "event" } }) },
+    { key: "trip", icon: "airplane", color: tripLook("trip").color, label: t("ui.logMenu.trip"), onPress: () => router.push("/travel/start") },
+    { key: "debt", icon: "arrow.left.arrow.right.circle", label: t("ui.logMenu.debt"), onPress: () => router.push({ pathname: "/settings/debts", params: { add: freshNonce() } }) },
+    { key: "scan", icon: "doc.text.viewfinder", label: t("ui.logMenu.scan"), onPress: () => void (async () => {
+      const shot = await takePhoto();
+      if (shot) router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", shot, ...(account ? { account } : {}) } });
+    })() },
+  ];
+  const show = useCallback((a: Anchor) => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setAnchor(a); }, []);
+  const close = useCallback(() => setAnchor(null), []);
+  return { items, anchor, show, close };
+}
+
+function measure(v: View | null, then: (a: Anchor) => void) {
+  v?.measureInWindow((x, y, w, h) => then({ x, y, w, h }));
+}
+
 export function FloatingLog({ visible, account, onDrag }: { visible: boolean; account?: string; onDrag?: (dragging: boolean) => void }) {
   const hold = useSharedValue(0);
   const lean = useTiltLean();
+  const anchorRef = useRef<View>(null);
+  const menu = useLogMenu(account);
   const holdStart = () => { hold.value = withDelay(HOLD_QUIET, withTiming(1, { duration: HOLD_SHOW, easing: Easing.out(Easing.quad) })); };
   const holdEnd = () => { cancelAnimation(hold); hold.value = withTiming(0, { duration: 140 }); };
   const ring = useAnimatedStyle(() => ({ opacity: hold.value, transform: [{ scale: 1 + 0.28 * hold.value }] }));
   const plusIcon = useAnimatedStyle(() => ({ transform: [{ rotate: `${hold.value * 45}deg` }] }));
-  const bubble = useAnimatedStyle(() => ({ opacity: hold.value, transform: [{ translateY: (1 - hold.value) * S.lg }, { scale: 0.7 + 0.3 * hold.value }] }));
   return (
-    <Floating visible={visible} onDrag={onDrag} onLift={holdEnd}>
-      {({ settled, moveActions }) => {
-        const open = () => { if (settled()) router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", ...(account ? { account } : {}) } }); };
-        const scan = async () => {
-          if (!settled()) return;
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          const shot = await takePhoto();
-          if (shot) router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", shot, ...(account ? { account } : {}) } });
-        };
-        return (
-          <>
-            <Reanimated.View pointerEvents="none" style={[styles.holdRing, ring]} />
-            <Reanimated.View pointerEvents="none" style={[styles.holdBubble, bubble]}>
-              <SymbolView name="doc.text.viewfinder" size={26} tintColor={C.onTint} weight="semibold" />
-            </Reanimated.View>
-            <Raised onPressIn={holdStart} onPressOut={holdEnd} onPress={open} onLongPress={() => void scan()} delayLongPress={HOLD_QUIET + HOLD_SHOW} underMotion={lean} haptic="light" tone="accent" size="hero" radius={R.pill} style={styles.logRound}
-              accessibilityRole="button" accessibilityLabel={t("ui.logA11y")} accessibilityHint={t("ui.logHint")} {...moveActions}>
-              <Reanimated.View style={plusIcon}><SymbolView name="plus" size={28} tintColor={C.onTint} weight="bold" /></Reanimated.View>
-            </Raised>
-          </>
-        );
-      }}
-    </Floating>
+    <>
+      <Floating visible={visible} onDrag={onDrag} onLift={holdEnd}>
+        {({ settled, moveActions }) => {
+          const open = () => { if (settled()) router.push({ pathname: "/transaction/[id]", params: { id: "new", kind: "expense", ...(account ? { account } : {}) } }); };
+          const more = () => { if (settled()) measure(anchorRef.current, menu.show); };
+          return (
+            <View ref={anchorRef} collapsable={false}>
+              <Reanimated.View pointerEvents="none" style={[styles.holdRing, ring]} />
+              <Raised onPressIn={holdStart} onPressOut={holdEnd} onPress={open} onLongPress={more} delayLongPress={HOLD_QUIET + HOLD_SHOW} underMotion={lean} haptic="light" tone="accent" size="hero" radius={R.pill} style={styles.logRound}
+                accessibilityRole="button" accessibilityLabel={t("ui.logA11y")} accessibilityHint={t("ui.logHint")}
+                accessibilityActions={[{ name: "more", label: t("ui.logMenu.open") }, ...moveActions.accessibilityActions]}
+                onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "more") more(); else moveActions.onAccessibilityAction(e); }}>
+                <Reanimated.View style={plusIcon}><SymbolView name="plus" size={28} tintColor={C.onTint} weight="bold" /></Reanimated.View>
+              </Raised>
+            </View>
+          );
+        }}
+      </Floating>
+      {menu.anchor ? <LogMenu anchor={menu.anchor} items={menu.items} title={t("ui.logMenu.title")} onClose={menu.close} /> : null}
+    </>
   );
 }
 
@@ -211,7 +234,6 @@ const SETTLE = { damping: 26, stiffness: 260, overshootClamping: true } as const
 const LOG_EDGE = 20;
 const HOLD_QUIET = 160;
 const HOLD_SHOW = 420;
-const HOLD_BUBBLE = 52;
 
 export function BarButton({ icon, label, onPress, onLongPress, active, a11y, a11yHint, color, wide, primary }: { icon: SFSymbol; label?: string; onPress: () => void; onLongPress?: () => void; active?: boolean; a11y: string; a11yHint?: string; color?: ColorValue; wide?: boolean; primary?: boolean }) {
   if (primary) return (
@@ -248,7 +270,6 @@ const styles = themed(() => StyleSheet.create({
   fabPhone: { flexGrow: 1 },
   logSpot: { position: "absolute", left: 0, top: 0 },
   logRound: { width: LOG_SIZE, height: LOG_SIZE, alignItems: "center", justifyContent: "center" },
-  holdBubble: { position: "absolute", left: (LOG_SIZE - HOLD_BUBBLE) / 2, bottom: LOG_SIZE + S.lg, width: HOLD_BUBBLE, height: HOLD_BUBBLE, borderRadius: R.pill, backgroundColor: C.tint, alignItems: "center", justifyContent: "center" },
   holdRing: { position: "absolute", left: 0, top: 0, width: LOG_SIZE, height: LOG_SIZE, borderRadius: R.pill, borderWidth: 3, borderColor: C.tint },
   primaryPhone: { paddingHorizontal: 24, minHeight: 52 },
   floatingAction: { maxWidth: 280 },

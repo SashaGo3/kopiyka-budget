@@ -2,7 +2,7 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 import * as SplashScreen from "expo-splash-screen";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-SplashScreen.setOptions({ fade: true, duration: 120 });
+SplashScreen.setOptions({ fade: true, duration: 260 });
 
 let revealed = false;
 function reveal() {

@@ -86,11 +86,11 @@ export default function TravelStart() {
     nameRef.current?.blur();
     router.push({ pathname: "/travel/dates", params: { key, name: finalName, currency, amount: String(limitless ? 0 : toMinor(value!, currency)), kind, ...(past ? { past: "1" } : {}) } });
   };
-  usePickResult<{ start: string; end: string }>(key, useCallback(({ start, end }: { start: string; end: string }) => {
+  usePickResult<{ start: string; end: string; startTime?: string | null; endTime?: string | null }>(key, useCallback(({ start, end, startTime, endTime }: { start: string; end: string; startTime?: string | null; endTime?: string | null }) => {
     const over = end < todayLocal();
     try {
       const trip = { name: finalName, kind, currency, amount_minor: limitless ? 0 : toMinor(value ?? 0, currency), starts: start, ends: end, people };
-      const { tag } = over ? addPastTravel(trip) : startTravel(trip);
+      const { tag } = over ? addPastTravel(trip) : startTravel({ ...trip, start_time: startTime ?? null, end_time: endTime ?? null });
       const range = over ? { from: start, to: nextDay(end) } : {};
       exit(() => {
         router.dismiss(2);

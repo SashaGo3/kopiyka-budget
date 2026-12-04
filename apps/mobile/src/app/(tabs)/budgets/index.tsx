@@ -2,6 +2,7 @@ import { Fragment, useCallback, useMemo, useState, type ReactNode } from "react"
 import { HIDDEN, isPrivate, secretMinor, usePrivate } from "@/lib/privacy";
 import { IconButton, ownHeaderItems } from "@/kit/IconButton";
 import { useTabBarScroll } from "@/kit/tabBarMotion";
+import { useTabGesture } from "@/kit/tabGestures";
 import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Collapsible } from "@/components/Collapsible";
@@ -13,7 +14,7 @@ import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { OwedCard } from "@/components/OwedCard";
 import { AmountPill, Card, CategoryIcon, CategoryIconStack, Empty, Money, PressCard, ProgressBar, SectionHeader, StatPair, Tap, ButtonText, useLargeText, AppearList } from "@/components/ui";
-import { PeriodPill } from "@/components/PeriodPill";
+import { PeriodPill, periodBar } from "@/components/PeriodPill";
 import { TripCard } from "@/components/TripCard";
 import { ScopePill } from "@/components/ScopePill";
 import { C, R, S, themed, Fonts } from "@/constants/theme";
@@ -69,6 +70,8 @@ export default function BudgetsScreen() {
   const keys = useMemo(() => ({ scope: newPickKey("scope"), month: newPickKey("month") }), []);
   usePickResult<string>(keys.scope, useCallback((v: string) => setBudgetScope(v === "all" ? "" : v), []));
   usePickResult<string>(keys.month, useCallback((d: string) => setPeriod(periodContaining(`${d.slice(0, 8)}${String(Math.min(getPeriodStartDay(), 28)).padStart(2, "0")}`)), [setPeriod]));
+  const addBudget = () => router.push({ pathname: "/budget/edit", params: { id: "new", ...(budgetAccount ? { account: budgetAccount } : {}) } });
+  useTabGesture("budgets", "long", addBudget);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const pickScope = () => router.push({ pathname: "/pick/option", params: { key: keys.scope, title: t("budgets.scopePicker"), options: JSON.stringify(scopeOptions(accounts)), selected: scope || "all" } });
 
@@ -190,7 +193,7 @@ export default function BudgetsScreen() {
               </Reanimated.View>
             );
           })}
-          <Tap onPress={() => router.push({ pathname: "/budget/edit", params: { id: "new", ...(budgetAccount ? { account: budgetAccount } : {}) } })} style={styles.addRow} accessibilityRole="button" accessibilityLabel={budgetAccount ? t("budgets.addFor", { account: scopeName }) : t("budgets.add")}>
+          <Tap onPress={addBudget} style={styles.addRow} accessibilityRole="button" accessibilityLabel={budgetAccount ? t("budgets.addFor", { account: scopeName }) : t("budgets.add")}>
             <SymbolView name="plus.circle" size={18} tintColor={C.tint} />
             <ButtonText style={styles.addText}>{budgetAccount ? t("budgets.addFor", { account: scopeName }) : t("budgets.add")}</ButtonText>
           </Tap>
@@ -289,10 +292,10 @@ const ROW_OUT = FadeOut.duration(150);
 const styles = themed(() => StyleSheet.create({
   addRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginHorizontal: S.lg, minHeight: 48 },
   addText: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 15, fontWeight: "600" },
-  pills: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.xs },
+  pills: periodBar,
   noteRow: { flexDirection: "row", alignItems: "center", gap: S.sm },
   note: { marginHorizontal: S.lg, marginTop: S.md, backgroundColor: C.card, borderRadius: R.card, padding: S.md },
-  noteText: { color: C.label, fontSize: 15 },
+  noteText: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15 },
   budget: { marginHorizontal: S.lg, marginBottom: S.md, padding: S.lg, gap: S.sm },
   budgetHead: { flexDirection: "row", alignItems: "center", gap: S.sm },
   budgetName: { fontFamily: Fonts.rounded, flexShrink: 1, fontSize: 17, fontWeight: "600", color: C.label },
@@ -301,12 +304,12 @@ const styles = themed(() => StyleSheet.create({
   celebrateText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600", color: C.green },
   childAmt: { fontSize: 15, color: C.secondary },
   spendRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, minHeight: 46 },
-  spendName: { flex: 1, fontSize: 17, color: C.label },
+  spendName: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label },
   totalName: { fontFamily: Fonts.rounded, fontWeight: "600" },
   totalAmt: { fontFamily: Fonts.rounded, fontWeight: "700" },
   ratesWarn: { color: C.orange, fontSize: 12, paddingHorizontal: S.xl, paddingTop: S.xs },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   children: { backgroundColor: C.bgGrouped, paddingVertical: 4, paddingLeft: S.lg + 36, paddingRight: S.lg },
   childRow: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 40 },
-  childText: { flex: 1, fontSize: 15, color: C.label },
+  childText: { fontFamily: Fonts.rounded, flex: 1, fontSize: 15, color: C.label },
 }));

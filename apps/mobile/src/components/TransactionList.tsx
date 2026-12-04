@@ -437,7 +437,7 @@ const styles = themed(() => StyleSheet.create({
   pendingBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3, backgroundColor: C.orange },
   text: { flex: 1, minWidth: 0, gap: 2 },
   transferIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 17, color: C.label },
+  title: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   sub: { fontSize: 13, color: C.secondary },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 2 },
   right: { alignItems: "flex-end", gap: 4 },

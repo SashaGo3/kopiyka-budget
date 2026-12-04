@@ -36,9 +36,11 @@ export interface PhotoSplit {
   account_id?: string;
   date?: string;
   basis?: number;
-  parts: { category_id: string; amount_minor: number; note?: string; tag_ids?: string[] }[];
+  parts: { category_id: string; amount_minor: number; note?: string; tag_ids?: string[]; lines?: { name: string; price: number }[] }[];
   note?: string;
   tag_ids?: string[];
+  lines?: { name: string; price: number }[];
+  currency?: string;
 }
 
 export default function PhotoView() {

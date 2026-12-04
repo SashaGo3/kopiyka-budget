@@ -178,11 +178,11 @@ const styles = themed(() => StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: S.md, paddingHorizontal: S.lg, minHeight: 56 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   lineText: { flex: 1, gap: 2 },
-  lineTitle: { fontSize: 17, color: C.label },
+  lineTitle: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   lineSub: { fontSize: 13, lineHeight: 18, color: C.secondary },
   lineRight: { alignItems: "flex-end", gap: 2 },
   lineMoney: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600" },
   after: { fontSize: 12, color: C.tertiary, fontVariant: ["tabular-nums"] },
   plain: { minHeight: 48, justifyContent: "center", paddingHorizontal: S.lg },
-  plainText: { fontSize: 17, color: C.tint },
+  plainText: { fontFamily: Fonts.rounded, fontSize: 17, color: C.tint },
 }));

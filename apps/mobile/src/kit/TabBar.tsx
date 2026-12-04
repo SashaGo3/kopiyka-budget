@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Reanimated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
+import Reanimated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,12 +12,14 @@ import { C, Extrude, Fonts, R, S, themed } from "@/constants/theme";
 import { ClearOfSides } from "@/components/ui";
 import { PageFade } from "@/components/PageFade";
 import { ButtonText } from "./ButtonText";
-import { TAB_SWITCH_MS, setTabBarDown, tabBarDown } from "./tabBarMotion";
+import { TAB_SWITCH_MS, isTabBarDown, setTabBarDown, tabBarDown } from "./tabBarMotion";
+import { TAB_HOLD_MS, currentTabTap, fireTabGesture, type LastTap } from "./tabGestures";
+import { scrollToTop } from "@/lib/bridge";
 import { TAB_BAR, TAB_BAR_HEIGHT, tabAt, tabBarBottom, tabBarClearance, tabOffsets, tabSlots } from "./press";
 import { perfStart } from "@/lib/perf";
 import { TiltSource, useTiltLean } from "./tilt";
 
-export interface TabItem { name: string; label: string; icon: SFSymbol; iconOn: SFSymbol; badge?: number }
+export interface TabItem { name: string; label: string; icon: SFSymbol; iconOn: SFSymbol; badge?: number; holdLabel?: string }
 
 const FADE_ABOVE = S.lg;
 const MOVE = { duration: TAB_SWITCH_MS, easing: Easing.out(Easing.cubic) };
@@ -83,6 +85,23 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
     if (navigation.getState().index === i) { void Haptics.selectionAsync(); return; }
     select(i);
   }, [navigation, select, setOver]);
+  const lastTap = useRef<LastTap | null>(null);
+  const tapCurrent = useCallback((i: number) => {
+    const route = navigation.getState().routes[i];
+    if (!route) return;
+    const r = currentTabTap(isTabBarDown(), lastTap.current, route.name, Date.now());
+    lastTap.current = r.last;
+    if (r.action === "expand") { setTabBarDown(false); void Haptics.selectionAsync(); return; }
+    if (r.action === "double") { void Haptics.selectionAsync(); if (!fireTabGesture(route.name, "double")) void scrollToTop(); }
+  }, [navigation]);
+  const holdTab = useCallback((i: number) => {
+    const route = navigation.getState().routes[i];
+    if (!route) return;
+    lastTap.current = null;
+    setTabBarDown(false);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    fireTabGesture(route.name, "long");
+  }, [navigation]);
   const land = useCallback((i: number) => { if (navigation.getState().index !== i) select(i); setOver(null); }, [navigation, select, setOver]);
 
   useEffect(() => {
@@ -163,7 +182,7 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
                   const item = items.find((it) => it.name === route.name);
                   if (!item) return null;
                   return <TabButton key={route.key} item={item} on={shown === i} current={state.index === i} width={slots[i]} sink={state.index === i ? sink : undefined}
-                    reduced={reduced} onSelect={() => select(i)} onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })} />;
+                    reduced={reduced} onSelect={() => select(i)} onCurrent={() => tapCurrent(i)} onHold={() => holdTab(i)} />;
                 })}
               </View>
             </GestureDetector>
@@ -174,11 +193,13 @@ export const TabBar = memo(function TabBar({ state, navigation, items }: BottomT
   );
 });
 
-function TabButton({ item, on, current, width, sink, reduced, onSelect, onLongPress }: { item: TabItem; on: boolean; current: boolean; width?: number; sink?: SharedValue<number>; reduced: boolean; onSelect: () => void; onLongPress: () => void }) {
+function TabButton({ item, on, current, width, sink, reduced, onSelect, onCurrent, onHold }: { item: TabItem; on: boolean; current: boolean; width?: number; sink?: SharedValue<number>; reduced: boolean; onSelect: () => void; onCurrent: () => void; onHold: () => void }) {
   const pressed = useSharedValue(0);
+  const hold = useSharedValue(0);
   const press = useRef<{ began: boolean; wasCurrent: boolean }>({ began: false, wasCurrent: false });
+  const holdable = !!item.holdLabel;
   const icon = useAnimatedStyle(() => ({
-    transform: [{ translateY: tabBarDown.value * TAB_BAR.labelShift }, { scale: 1 - 0.1 * pressed.get() }],
+    transform: [{ translateY: tabBarDown.value * TAB_BAR.labelShift }, { scale: 1 - 0.1 * pressed.get() + 0.22 * hold.get() }],
   }));
   const labels = useAnimatedStyle(() => ({ opacity: 1 - tabBarDown.value }));
   const down = (v: number, ms: number) => {
@@ -186,9 +207,32 @@ function TabButton({ item, on, current, width, sink, reduced, onSelect, onLongPr
     pressed.set(withTiming(to, { duration: ms }));
     if (sink) sink.set(withTiming(to, { duration: ms }));
   };
+  const pressIn = () => {
+    press.current = { began: true, wasCurrent: current };
+    down(1, 90);
+    if (holdable && !reduced) hold.set(withDelay(140, withTiming(1, { duration: TAB_HOLD_MS - 140, easing: Easing.in(Easing.quad) })));
+    if (!current) onSelect();
+  };
+  const pressOut = () => {
+    down(0, 160);
+    hold.set(withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) }));
+  };
+  const tap = () => {
+    const p = press.current;
+    press.current = { began: false, wasCurrent: false };
+    if (!p.began) { if (current) onCurrent(); else onSelect(); return; }
+    if (p.wasCurrent) onCurrent();
+  };
+  const longPress = () => {
+    press.current = { began: false, wasCurrent: false };
+    hold.set(withTiming(0, { duration: 240, easing: Easing.out(Easing.cubic) }));
+    onHold();
+  };
   return (
-    <Pressable onPressIn={() => { press.current = { began: true, wasCurrent: current }; down(1, 90); if (!current) onSelect(); }} onPressOut={() => down(0, 160)} onPress={() => { const p = press.current; press.current = { began: false, wasCurrent: false }; if (!p.began || p.wasCurrent) onSelect(); }} onLongPress={onLongPress}
+    <Pressable onPressIn={pressIn} onPressOut={pressOut} onPress={tap} onLongPress={holdable ? longPress : undefined} delayLongPress={TAB_HOLD_MS}
       accessibilityRole="tab" accessibilityLabel={item.badge ? `${item.label}, ${item.badge}` : item.label} accessibilityState={{ selected: current }}
+      accessibilityActions={item.holdLabel ? [{ name: "longpress", label: item.holdLabel }] : undefined}
+      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "longpress") { if (!current) onSelect(); onHold(); } }}
       style={[styles.item, width ? { width } : styles.itemFlex]}>
       <Reanimated.View style={icon}>
         <SymbolView name={on ? item.iconOn : item.icon} size={22} tintColor={on ? C.onTint : C.secondary} />

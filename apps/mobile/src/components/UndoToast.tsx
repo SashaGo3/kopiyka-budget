@@ -66,7 +66,7 @@ const styles = themed(() => StyleSheet.create({
   shadow: { borderRadius: R.xl },
   toast: { flexDirection: "row", alignItems: "center", gap: S.md, paddingLeft: S.lg, paddingRight: S.sm, minHeight: 52, borderRadius: R.pill },
   solid: { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
-  label: { flex: 1, fontSize: 15, color: C.label },
+  label: { fontFamily: Fonts.rounded, flex: 1, fontSize: 15, color: C.label },
   button: { minHeight: 44, minWidth: 64, alignItems: "center", justifyContent: "center", paddingHorizontal: S.md },
   buttonText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "700", color: C.tint },
 }));

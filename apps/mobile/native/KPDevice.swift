@@ -49,3 +49,41 @@ enum KPDevice {
       .joined(separator: ", ")
   }
 }
+
+@MainActor
+enum KPScrollTop {
+  static func run() -> Bool {
+    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+    guard let window = windows.first(where: \.isKeyWindow) ?? windows.first else { return false }
+    let screen = window.bounds
+    var best: (UIScrollView, CGFloat)?
+    func shown(_ v: UIView) -> Bool {
+      var cur: UIView? = v
+      while let c = cur { if c.isHidden || c.alpha < 0.01 { return false }; cur = c.superview }
+      return true
+    }
+    func walk(_ v: UIView) {
+      if let sv = v as? UIScrollView, !(sv is UITextView), sv.scrollsToTop, sv.window === window {
+        let frame = sv.convert(sv.bounds, to: window).intersection(screen)
+        let area = frame.isNull ? 0 : frame.width * frame.height
+        if frame.width >= screen.width * 0.6, area >= screen.width * screen.height * 0.4, area > (best?.1 ?? 0), shown(sv) { best = (sv, area) }
+      }
+      for s in v.subviews { walk(s) }
+    }
+    func navigation(of v: UIView) -> UINavigationController? {
+      var r: UIResponder? = v
+      while let n = r { if let vc = n as? UIViewController, let nav = vc.navigationController { return nav }; r = n.next }
+      return nil
+    }
+    walk(window)
+    guard let sv = best?.0 else { return false }
+    var top = -sv.adjustedContentInset.top
+    if let nav = navigation(of: sv), nav.navigationBar.prefersLargeTitles, nav.topViewController?.navigationItem.largeTitleDisplayMode != .never,
+       nav.navigationBar.frame.height < 80 {
+      top -= 52
+    }
+    if abs(sv.contentOffset.y - top) < 1 { return false }
+    sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: top), animated: true)
+    return true
+  }
+}

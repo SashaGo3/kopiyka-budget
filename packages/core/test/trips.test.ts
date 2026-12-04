@@ -238,3 +238,35 @@ describe("events", () => {
     expect(nameWithDay("", "22 Nov 2026")).toBe("22 Nov 2026");
   });
 });
+
+describe("a trip's start and end times", () => {
+  const trip = (start_time: string | null, end_time: string | null) => {
+    const db = openBunDb(); migrate(db);
+    const { budget, tag } = startTrip(db, { name: "Lviv", currency: "PLN", amount_minor: 0, starts: "2026-12-10", ends: "2026-12-12", start_time, end_time });
+    return { db, budget, tag };
+  };
+
+  test("nothing is tagged before the start time on the first day", () => {
+    const { db, tag } = trip("18:00", null);
+    expect(activeTripTagId(db, "2026-12-09", "23:00")).toBeNull();
+    expect(activeTripTagId(db, "2026-12-10", "17:59")).toBeNull();
+    expect(activeTripTagId(db, "2026-12-10", "18:00")).toBe(tag.id);
+    expect(activeTripTagId(db, "2026-12-11", "01:00")).toBe(tag.id);
+  });
+
+  test("the end time on the last day ends it, and the sweep writes the end then", () => {
+    const { db, budget, tag } = trip(null, "10:00");
+    expect(activeTripTagId(db, "2026-12-12", "09:59")).toBe(tag.id);
+    expect(endFinishedTrips(db, "2026-12-12", "09:59")).toBe(0);
+    expect(activeTripTagId(db, "2026-12-12", "10:00")).toBeNull();
+    expect(endFinishedTrips(db, "2026-12-12", "10:00")).toBe(1);
+    expect(getRow(db, "budgets", budget.id)?.ended).toBe("2026-12-12");
+  });
+
+  test("without times a trip runs whole days, as before", () => {
+    const { db, tag } = trip(null, null);
+    expect(activeTripTagId(db, "2026-12-10", "00:00")).toBe(tag.id);
+    expect(activeTripTagId(db, "2026-12-12", "23:59")).toBe(tag.id);
+    expect(endFinishedTrips(db, "2026-12-12", "23:59")).toBe(0);
+  });
+});

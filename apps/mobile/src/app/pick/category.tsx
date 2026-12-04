@@ -169,11 +169,11 @@ const styles = themed(() => StyleSheet.create({
   headerRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.xs },
   header: { ...Type.section, color: C.secondary, flexShrink: 1 },
   noIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
-  name: { fontSize: 17, color: C.label },
+  name: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   folderRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 },
   folder: { fontSize: 12, color: C.secondary },
   empty: { color: C.tertiary, fontSize: 15, textAlign: "center", paddingTop: S.xl },
   back: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: S.xl, paddingTop: S.lg },
-  backText: { color: C.tint, fontSize: 17 },
+  backText: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 17 },
   debtTitle: { fontFamily: Fonts.rounded, fontSize: 22, fontWeight: "700", color: C.label, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.sm },
 }));

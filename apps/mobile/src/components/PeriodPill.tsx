@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { SymbolView } from "expo-symbols";
-import { C, Fonts, R, themed } from "@/constants/theme";
+import { C, Fonts, R, S, themed } from "@/constants/theme";
 import { IconButton } from "@/kit/IconButton";
 import { Raised } from "@/kit/Raised";
 import type { Period } from "@/lib/period";
@@ -27,6 +27,8 @@ export function PeriodPill({ period, onPrev, onNext, onReset, onPick, disabled }
     </View>
   );
 }
+
+export const periodBar = { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.md } as const;
 
 const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, paddingRight: 3, paddingBottom: 4 },

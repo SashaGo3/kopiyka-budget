@@ -16,10 +16,11 @@ const SEARCH_DEBOUNCE_MS = 350;
 
 export default function PickLocation() {
   const { AppleMaps } = require("expo-maps") as typeof import("expo-maps"); // eslint-disable-line @typescript-eslint/no-require-imports
-  const { key, lat, lon } = useLocalSearchParams<{ key: string; lat?: string; lon?: string }>();
+  const { key, lat, lon, view, place: named } = useLocalSearchParams<{ key: string; lat?: string; lon?: string; view?: string; place?: string }>();
+  const readOnly = view === "1";
   const initial = lat && lon ? { lat: Number(lat), lon: Number(lon) } : null;
   const [coords, setCoords] = useState<Coords | null>(initial);
-  const [place, setPlace] = useState<string | null>(null);
+  const [place, setPlace] = useState<string | null>(named ?? null);
   const home = getHomeLocation();
   const [camera, setCameraState] = useState<Coords>(initial ?? (home ? { lat: home.lat, lon: home.lon } : { lat: 20, lon: 0 }));
   const [zoom, setZoom] = useState(initial || home ? 15 : 1);
@@ -32,13 +33,14 @@ export default function PickLocation() {
   const [chosen, setChosen] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initial) return;
+    if (initial || readOnly) return;
     void (async () => { if (await ensureLocationPermission()) { const c = await quickLocation(); if (c) { setCoords(c); setCamera(c); } } })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let alive = true;
     if (!coords) { setPlace(null); return; } // eslint-disable-line react-hooks/set-state-in-effect -- the name lookup below is async; these are its no-lookup answers
     if (chosen) { setPlace(chosen); return; }
+    if (readOnly && named) return;
     void placeName(coords).then((n) => { if (alive) setPlace(n); });
     return () => { alive = false; };
   }, [coords?.lat, coords?.lon, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -82,8 +84,10 @@ export default function PickLocation() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bgGrouped }}>
-      <ModalHeader title={t("pick.location.title")} left={{ label: t("common.cancel"), onPress: () => { Keyboard.dismiss(); router.back(); } }} right={{ label: t("common.done"), onPress: done }} />
-      {PLACE_SEARCH_AVAILABLE ? (
+      {readOnly
+        ? <ModalHeader title={t("pick.location.viewTitle")} right={{ label: t("common.done"), onPress: () => router.back() }} />
+        : <ModalHeader title={t("pick.location.title")} left={{ label: t("common.cancel"), onPress: () => { Keyboard.dismiss(); router.back(); } }} right={{ label: t("common.done"), onPress: done }} />}
+      {PLACE_SEARCH_AVAILABLE && !readOnly ? (
         <Field icon="magnifyingglass" wrapStyle={styles.search} value={query} onChangeText={type} placeholder={t("pick.location.search")} style={styles.input}
           autoCorrect={false} returnKeyType="search" clearButtonMode="while-editing" accessibilityLabel={t("pick.location.search")}
           trailing={searching ? <ActivityIndicator size="small" color={C.tertiary} /> : null} />
@@ -94,8 +98,8 @@ export default function PickLocation() {
           cameraPosition={{ coordinates: { latitude: camera.lat, longitude: camera.lon }, zoom }}
           markers={coords ? [{ coordinates: { latitude: coords.lat, longitude: coords.lon }, title: place ?? t("pick.location.here"), tintColor: "#FF375F" }] : []}
           uiSettings={{ myLocationButtonEnabled: false, compassEnabled: false }}
-          properties={{ isMyLocationEnabled: true }}
-          onMapClick={(e) => { if (e.coordinates.latitude != null && e.coordinates.longitude != null) tapMap({ lat: e.coordinates.latitude, lon: e.coordinates.longitude }); }}
+          properties={{ isMyLocationEnabled: !readOnly }}
+          onMapClick={(e) => { if (readOnly) return; if (e.coordinates.latitude != null && e.coordinates.longitude != null) tapMap({ lat: e.coordinates.latitude, lon: e.coordinates.longitude }); }}
         />
         {hits.length ? (
           <View style={styles.results}>
@@ -118,11 +122,11 @@ export default function PickLocation() {
       </View>
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, S.md) }]}>
         <Text style={styles.place}>{coords ? `📍 ${place ?? `${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}`}` : t("pick.location.tapMap")}</Text>
-        <View style={styles.row}>
+        {readOnly ? null : <View style={styles.row}>
           <Tap onPress={() => void here()} style={styles.btn} accessibilityRole="button" accessibilityLabel={t("pick.location.currentA11y")}><SymbolView name="location.fill" size={16} tintColor={C.tint} /><ButtonText style={styles.btnText}>{t("pick.location.current")}</ButtonText></Tap>
           {coords ? <Tap onPress={() => { setChosen(null); setCoords(null); }} style={styles.btn} accessibilityRole="button" accessibilityLabel={t("pick.location.removeA11y")}><SymbolView name="xmark" size={14} tintColor={C.red} /><ButtonText style={[styles.btnText, { color: C.red }]}>{t("pick.location.remove")}</ButtonText></Tap> : null}
           <Tap onPress={done} style={[styles.btn, styles.primary]} accessibilityRole="button" accessibilityLabel={t("pick.location.use")}><ButtonText style={[styles.btnText, { color: C.onTint }]}>{t("pick.location.use")}</ButtonText></Tap>
-        </View>
+        </View>}
       </View>
     </View>
   );
@@ -133,7 +137,7 @@ const styles = themed(() => StyleSheet.create({
   input: {},
   results: { position: "absolute", left: S.md, right: S.md, top: 0, maxHeight: 260, borderRadius: R.card, backgroundColor: C.card, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   hit: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.md, paddingVertical: 10, minHeight: 48 },
-  hitName: { fontSize: 17, color: C.label },
+  hitName: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   hitSub: { fontSize: 13, color: C.secondary },
   none: { color: C.tertiary, fontSize: 15, padding: S.md, textAlign: "center" },
   bottom: { paddingHorizontal: S.md, paddingTop: S.md, gap: S.sm, backgroundColor: C.bgGrouped },

@@ -94,6 +94,6 @@ const styles = themed(() => StyleSheet.create({
   folder: { marginTop: S.sm },
   child: { paddingLeft: S.xl + 12 },
   noIcon: { width: 28, height: 28, borderRadius: R.sm, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
-  name: { flex: 1, fontSize: 17, color: C.label },
+  name: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label },
   all: { fontSize: 13, color: C.secondary, fontWeight: "400" },
 }));

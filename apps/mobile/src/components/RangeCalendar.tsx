@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { Tap } from "@/components/ui";
 import * as Haptics from "expo-haptics";
 import { IconButton } from "@/kit/IconButton";
+import { MonthJump } from "@/kit/MonthJump";
+import { MonthTitle } from "@/kit/MonthTitle";
 import { Surface } from "@/kit/Surface";
 import { C, Fonts, R, S, themed } from "@/constants/theme";
 import { humanDayTime, monthBounds, shiftMonth } from "@/lib/dates";
@@ -32,6 +34,7 @@ export function RangeCalendar({ start, end, onChange, maxStart, maxEnd }: {
 }) {
   const [month, setMonth] = useState(() => monthBounds(end ?? start).start);
   const weeks = monthWeeks(month);
+  const [jump, setJump] = useState(false);
 
   const tap = (d: string) => {
     void Haptics.selectionAsync();
@@ -43,10 +46,11 @@ export function RangeCalendar({ start, end, onChange, maxStart, maxEnd }: {
   return (
     <Surface style={styles.wrap}>
       <View style={styles.head}>
-        <IconButton icon="chevron.left" size={36} label={t("period.calendar.previous")} onPress={() => setMonth(shiftMonth(month, -1))} />
-        <Text style={styles.month}>{monthBounds(month).label}</Text>
-        <IconButton icon="chevron.right" size={36} label={t("period.calendar.next")} onPress={() => setMonth(shiftMonth(month, 1))} />
+        <View style={jump && styles.hidden} pointerEvents={jump ? "none" : "auto"}><IconButton icon="chevron.left" size={36} label={t("period.calendar.previous")} onPress={() => setMonth(shiftMonth(month, -1))} /></View>
+        <MonthTitle label={monthBounds(month).label} open={jump} onPress={() => setJump((j) => !j)} />
+        <View style={jump && styles.hidden} pointerEvents={jump ? "none" : "auto"}><IconButton icon="chevron.right" size={36} label={t("period.calendar.next")} onPress={() => setMonth(shiftMonth(month, 1))} /></View>
       </View>
+      {jump ? <MonthJump month={month} onPick={(m) => { setMonth(m); setJump(false); }} /> : <>
       <View style={styles.week}>
         {weekdays().map((w, i) => <Text key={i} style={styles.weekday}>{w}</Text>)}
       </View>
@@ -73,6 +77,7 @@ export function RangeCalendar({ start, end, onChange, maxStart, maxEnd }: {
           })}
         </View>
       ))}
+      </>}
     </Surface>
   );
 }
@@ -80,14 +85,14 @@ export function RangeCalendar({ start, end, onChange, maxStart, maxEnd }: {
 const styles = themed(() => StyleSheet.create({
   wrap: { marginHorizontal: S.lg, paddingHorizontal: S.sm, paddingVertical: S.md, gap: 2 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: S.xs, paddingBottom: S.sm },
-  month: { fontSize: 17, fontFamily: Fonts.rounded, fontWeight: "800", color: C.label },
+  hidden: { opacity: 0 },
   week: { flexDirection: "row" },
   weekday: { fontFamily: Fonts.rounded, flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: C.tertiary, paddingBottom: 4 },
   cell: { flex: 1, height: 44, alignItems: "center", justifyContent: "center" },
   band: { position: "absolute", top: 4, bottom: 4, backgroundColor: C.tint, opacity: 0.18 },
   dot: { width: 36, height: 36, borderRadius: R.pill, alignItems: "center", justifyContent: "center" },
   dotOn: { backgroundColor: C.tint },
-  dayText: { fontSize: 17, color: C.label, fontVariant: ["tabular-nums"] },
+  dayText: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label, fontVariant: ["tabular-nums"] },
   dayInside: { fontFamily: Fonts.rounded, color: C.tint, fontWeight: "600" },
   dayOn: { fontFamily: Fonts.rounded, color: C.onTint, fontWeight: "700" },
 }));

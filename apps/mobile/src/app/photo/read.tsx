@@ -142,10 +142,12 @@ export default function PhotoRead() {
       return { name: n ? `${items[i]!.name} (${n})` : items[i]!.name, price: price(i) };
     }), itemCurrency);
     const tagsOf = (cat: string | null) => [...new Set(inGroup(cat).flatMap((i) => edits.get(i)?.tag_ids ?? []))];
+    const linesOf = (cat: string | null) => inGroup(cat).map((i) => ({ name: items[i]!.name, price: price(i) }));
     resolvePick(p.split, {
       category_id: plan.category_id, note: noteOf(plan.category_id), tag_ids: tagsOf(plan.category_id), date: shownDay, basis: plan.basis,
+      lines: linesOf(plan.category_id), currency: itemCurrency,
       ...(askAccount && payId ? { account_id: payId } : {}),
-      parts: plan.parts.map((x) => ({ ...x, note: noteOf(x.category_id), tag_ids: tagsOf(x.category_id) })),
+      parts: plan.parts.map((x) => ({ ...x, note: noteOf(x.category_id), tag_ids: tagsOf(x.category_id), lines: linesOf(x.category_id) })),
     } satisfies PhotoSplit);
   };
 
@@ -311,9 +313,9 @@ const styles = themed(() => StyleSheet.create({
   groupSum: { color: C.secondary, fontSize: 13, fontVariant: ["tabular-nums"] },
   dot: { width: 8, height: 8, borderRadius: 4 },
   item: { flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: 11, paddingHorizontal: S.lg },
-  itemName: { color: C.label, fontSize: 17 },
+  itemName: { fontFamily: Fonts.rounded, color: C.label, fontSize: 17 },
   itemMeta: { color: C.secondary, fontSize: 13 },
-  price: { color: C.label, fontSize: 17, fontVariant: ["tabular-nums"] },
+  price: { fontFamily: Fonts.rounded, color: C.label, fontSize: 17, fontVariant: ["tabular-nums"] },
   paper: { marginHorizontal: S.lg, marginTop: S.sm, paddingVertical: S.lg, paddingHorizontal: S.lg, borderRadius: R.md, backgroundColor: C.card, gap: 2 },
   row: { flexDirection: "row", gap: S.md },
   mono: { color: C.label, fontFamily: Fonts.mono, fontSize: 13, lineHeight: 19 },

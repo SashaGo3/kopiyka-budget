@@ -272,7 +272,7 @@ const styles = themed(() => StyleSheet.create({
   gap: { paddingTop: S.lg },
   descBox: { paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: S.sm, gap: S.xs },
   descLabel: { ...Type.footnote, color: C.secondary },
-  desc: { minHeight: 44, fontSize: 17, color: C.label, paddingVertical: S.xs },
+  desc: { fontFamily: Fonts.rounded, minHeight: 44, fontSize: 17, color: C.label, paddingVertical: S.xs },
   right: { flexDirection: "row", alignItems: "center", gap: S.sm },
   rowIcon: { width: 30, height: 30, borderRadius: R.sm, alignItems: "center", justifyContent: "center" },
   swatch: { width: 24, height: 24, borderRadius: R.pill },

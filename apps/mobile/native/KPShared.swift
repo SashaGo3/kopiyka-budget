@@ -417,14 +417,26 @@ enum KPStore {
 
   static func activeTripTagId(_ db: OpaquePointer) -> String? {
     var stmt: OpaquePointer?
-    guard sqlite3_prepare_v2(db, "SELECT tag_id, starts, ends FROM budgets WHERE deleted=0 AND period='once' AND tag_id IS NOT NULL AND ended IS NULL ORDER BY starts DESC, rowid DESC LIMIT 1", -1, &stmt, nil) == SQLITE_OK else { return nil }
+    let timed = hasColumn(db, "budgets", "start_time")
+    let sql = "SELECT tag_id, starts, ends\(timed ? ", start_time, end_time" : "") FROM budgets WHERE deleted=0 AND period='once' AND tag_id IS NOT NULL AND ended IS NULL ORDER BY starts DESC, rowid DESC LIMIT 1"
+    guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return nil }
     defer { sqlite3_finalize(stmt) }
     guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
-    let t = str(stmt, 0), ends = str(stmt, 2)
+    let t = str(stmt, 0), starts = str(stmt, 1), ends = str(stmt, 2)
+    let startAt = timed ? tripTime(str(stmt, 3)) : nil, endAt = timed ? tripTime(str(stmt, 4)) : nil
     let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
-    let today = f.string(from: Date())
-    guard !t.isEmpty, str(stmt, 1) <= today, ends.isEmpty || today <= ends else { return nil }
-    return t
+    let now = Date()
+    let today = f.string(from: now)
+    f.dateFormat = "HH:mm"
+    let clock = f.string(from: now)
+    guard !t.isEmpty else { return nil }
+    let started = starts == today ? (startAt.map { clock >= $0 } ?? true) : starts < today
+    let over = ends.isEmpty ? false : ends == today ? (endAt.map { clock >= $0 } ?? false) : ends < today
+    return started && !over ? t : nil
+  }
+
+  private static func tripTime(_ v: String) -> String? {
+    v.range(of: #"^([01]\d|2[0-3]):[0-5]\d$"#, options: .regularExpression) != nil ? v : nil
   }
 
   static func accounts() -> [AccountRef] {

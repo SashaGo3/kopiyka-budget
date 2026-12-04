@@ -181,6 +181,7 @@ export default function RootLayout() {
           <Stack.Screen name="pick/people" options={picker} />
           <Stack.Screen name="pick/items" options={modal} />
           <Stack.Screen name="pick/accounts" options={picker} />
+          <Stack.Screen name="pick/values" options={picker} />
           <Stack.Screen name="pick/categories" options={picker} />
           <Stack.Screen name="pick/types" options={picker} />
           <Stack.Screen name="pick/transaction" options={picker} />

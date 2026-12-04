@@ -229,6 +229,9 @@
     "empty": "Empty"
   },
   "month": {
+    "chooseYear": "Choose a year",
+    "earlierYears": "Earlier years",
+    "laterYears": "Later years",
     "previousYear": "Previous year",
     "nextYear": "Next year",
     "thisMonth": "This month"
@@ -244,6 +247,16 @@
       "message": "Text",
       "note": "Default title of the text entry sheet."
     }
+  },
+  "values": {
+    "noMatch": "Nothing matches “{q}”.",
+    "shops": "Shops",
+    "places": "Places",
+    "searchShops": "Search shops",
+    "searchPlaces": "Search places",
+    "noShops": "No shops yet. They come from your payments and bank notifications.",
+    "noPlaces": "No places yet. A payment gets one when it is saved with a location.",
+    "count": { "message": "{count, plural, one {# payment} other {# payments}}", "note": "Under a shop or place in the filter picker." }
   },
   "tags": {
     "title": "Tags",
@@ -267,6 +280,7 @@
   },
   "location": {
     "title": "Location",
+    "viewTitle": "Where it was",
     "search": "Search for a place",
     "here": {
       "message": "Here",

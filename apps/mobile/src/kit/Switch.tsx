@@ -33,8 +33,8 @@ const K = SWITCH.knob;
 const styles = themed(() => StyleSheet.create({
   track: { width: SWITCH.width, height: SWITCH.height, borderRadius: SWITCH.height / 2, backgroundColor: C.fill2, justifyContent: "center", paddingHorizontal: SWITCH.pad },
   fill: { borderRadius: SWITCH.height / 2, backgroundColor: C.tint },
-  knobWrap: { width: K, height: K },
-  knobUnder: { position: "absolute", left: 1.5, top: 2, width: K, height: K, borderRadius: K / 2, backgroundColor: C.edge },
-  knob: { width: K, height: K, borderRadius: K / 2, backgroundColor: C.card },
+  knobWrap: { width: K + SWITCH.depth, height: K + SWITCH.depth },
+  knobUnder: { position: "absolute", left: SWITCH.depth, top: SWITCH.depth, width: K, height: K, borderRadius: K / 2, backgroundColor: C.edge },
+  knob: { width: K, height: K, borderRadius: K / 2, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   disabled: { opacity: 0.4 },
 }));

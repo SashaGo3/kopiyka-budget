@@ -6,7 +6,7 @@ import { useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { BigButton, Card, Chip, ChipRow, ModalHeader, Row, SectionHeader, Segmented } from "@/components/ui";
 import { C, S, themed } from "@/constants/theme";
-import { ALL_TIME, EMPTY_FILTER, filterChips, prevDay, typeLabel, type TxFilter, type TxType } from "@/lib/filters";
+import { ALL_TIME, EMPTY_FILTER, filterChips, groupShops, prevDay, typeLabel, wholeYear, yearRange, type TxFilter, type TxType } from "@/lib/filters";
 import type { SFSymbol } from "expo-symbols";
 import { currentPeriod, shiftPeriod } from "@/lib/period";
 import { humanDayTime, monthBounds, shiftMonth, todayLocal } from "@/lib/dates";
@@ -26,16 +26,29 @@ export default function FilterScreen() {
   const trips = useQuery((db) => listTrips(db));
   const tripTags = new Set(trips.map((x) => x.tag_id));
   const trip = trips.find((x) => f.tags.includes(x.tag_id ?? ""));
-  const keys = useMemo(() => ({ from: newPickKey("ffrom"), to: newPickKey("fto"), acc: newPickKey("facc"), cat: newPickKey("fcat"), tag: newPickKey("ftag"), trip: newPickKey("ftrip") }), []);
+  const keys = useMemo(() => ({ from: newPickKey("ffrom"), to: newPickKey("fto"), acc: newPickKey("facc"), cat: newPickKey("fcat"), tag: newPickKey("ftag"), trip: newPickKey("ftrip"), year: newPickKey("fyear"), shop: newPickKey("fshop"), place: newPickKey("fplace") }), []);
   usePickResult<string>(keys.trip, (tag: string) => setF((s) => ({
     ...s, tags: [...s.tags.filter((x) => !tripTags.has(x)), ...(tag === "any" ? [] : [tag])],
     ...(tag !== "any" && !s.from && !s.to ? { from: ALL_TIME } : {}),
   })));
+  usePickResult<string>(keys.year, useCallback((y: string) => setF((s) => ({ ...s, ...yearRange(Number(y)) })), []));
+  const firstYear = useQuery((db) => Number(db.get<{ d: string | null }>(`SELECT MIN(date) AS d FROM transactions WHERE deleted=0`)?.d?.slice(0, 4)) || Number(todayLocal().slice(0, 4)));
+  const pickedYear = wholeYear(f.from, f.to);
+  const pickYear = () => {
+    const last = Number(todayLocal().slice(0, 4));
+    const years = Array.from({ length: Math.max(last - firstYear + 1, 1) }, (_, i) => last - i);
+    router.push({ pathname: "/pick/option", params: { key: keys.year, title: t("pick.month.chooseYear"), selected: pickedYear ? String(pickedYear) : "",
+      options: JSON.stringify(years.map((y) => ({ value: String(y), label: String(y), icon: "calendar", color: null }))) } });
+  };
   usePickResult<string>(keys.from, useCallback((d: string) => setF((s) => ({ ...s, from: d })), []));
   usePickResult<string>(keys.to, useCallback((d: string) => { const [y, m, dd] = d.split("-").map(Number) as [number, number, number]; const next = new Date(Date.UTC(y, m - 1, dd + 1)).toISOString().slice(0, 10); setF((s) => ({ ...s, to: next })); }, []));
   usePickResult<string[]>(keys.acc, useCallback((ids: string[]) => setF((s) => ({ ...s, accounts: ids })), []));
   usePickResult<string[]>(keys.cat, useCallback((ids: string[]) => setF((s) => ({ ...s, categories: ids })), []));
   usePickResult<string[]>(keys.tag, useCallback((ids: string[]) => setF((s) => ({ ...s, tags: ids })), []));
+  usePickResult<string[]>(keys.shop, useCallback((v: string[]) => setF((s) => ({ ...s, payees: v })), []));
+  usePickResult<string[]>(keys.place, useCallback((v: string[]) => setF((s) => ({ ...s, places: v })), []));
+  const shops = [...groupShops(f.payees ?? []).keys()];
+  const places = f.places ?? [];
   const apply = () => { resolvePick(key, f); router.back(); };
   const cur = currentPeriod(), prev = shiftPeriod(cur, -1);
   const month = monthBounds(todayLocal()), lastMonth = monthBounds(shiftMonth(month.start, -1));
@@ -86,6 +99,7 @@ export default function FilterScreen() {
             <Chip label={t("transactions.filter.thisMonth")} active={is(month.start, month.end)} onPress={() => range(month.start, month.end)} />
             <Chip label={t("transactions.filter.lastMonth")} active={is(lastMonth.start, lastMonth.end)} onPress={() => range(lastMonth.start, lastMonth.end)} />
             <Chip label={t("transactions.filter.thisYear")} active={is(year, null)} onPress={() => range(year, null)} />
+            <Chip icon="calendar" trailing="chevron.down" label={pickedYear ? String(pickedYear) : t("transactions.filter.pickYear")} active={pickedYear !== null} onPress={pickYear} />
             <Chip label={t("transactions.range.allTime")} active={is(ALL_TIME, null)} onPress={() => range(ALL_TIME, null)} />
           </ChipRow>
           <ChipRow>
@@ -98,6 +112,10 @@ export default function FilterScreen() {
           <Row icon="creditcard" title={t("transactions.filter.accounts")} subtitle={list(f.accounts, names.accounts, t("transactions.filter.anyAccount"), t("transactions.filter.account"))} onPress={() => router.push({ pathname: "/pick/accounts", params: { key: keys.acc, selected: f.accounts.join(",") } })} />
           <Row icon="folder" iconColor="#FF9F0A" title={t("transactions.filter.categories")} subtitle={list(f.categories, names.categories, t("transactions.filter.anyCategory"), t("transactions.filter.category"))} onPress={() => router.push({ pathname: "/pick/categories", params: { key: keys.cat, selected: f.categories.join(",") } })} style={styles.divider} />
           <Row icon="number" iconColor="#5E5CE6" title={t("transactions.filter.tags")} subtitle={list(f.tags, names.tags, t("transactions.filter.anyTag"), t("transactions.filter.tag"))} onPress={() => router.push({ pathname: "/pick/tags", params: { key: keys.tag, selected: f.tags.join(",") } })} style={styles.divider} />
+          <Row icon="storefront" iconColor="#30B0C7" title={t("transactions.filter.shops")} subtitle={shops.length ? shops.join(", ") : t("transactions.filter.anyShop")} style={styles.divider}
+            onPress={() => router.push({ pathname: "/pick/values", params: { key: keys.shop, kind: "payee", selected: JSON.stringify(f.payees ?? []) } })} />
+          <Row icon="mappin.and.ellipse" iconColor="#FF375F" title={t("transactions.filter.places")} subtitle={places.length ? places.join(", ") : t("transactions.filter.anyPlace")} style={styles.divider}
+            onPress={() => router.push({ pathname: "/pick/values", params: { key: keys.place, kind: "place", selected: JSON.stringify(places) } })} />
           {trips.length ? (
             <Row icon="airplane" iconColor="#0A84FF" title={t("transactions.filter.travel")} subtitle={trip ? names.tags.get(trip.tag_id ?? "") ?? t("transactions.filter.travel") : t("transactions.filter.anyTravel")} style={styles.divider}
               onPress={() => router.push({ pathname: "/pick/option", params: { key: keys.trip, title: t("transactions.filter.travel"), selected: trip?.tag_id ?? "any", options: JSON.stringify([

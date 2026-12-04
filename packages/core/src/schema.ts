@@ -161,6 +161,10 @@ export const MIGRATIONS: string[][] = [
     `ALTER TABLE debts ADD COLUMN category_id TEXT`,
     ...debtPeopleSql(),
   ],
+  [
+    `ALTER TABLE budgets ADD COLUMN start_time TEXT`,
+    `ALTER TABLE budgets ADD COLUMN end_time TEXT`,
+  ],
 ];
 
 const ADD_COLUMN = /^\s*ALTER TABLE (\w+) ADD COLUMN (\w+)/i;

@@ -41,7 +41,7 @@ export function splitPlacement(style: ViewStyle | undefined | null): { outer: Vi
   return { outer: outer as ViewStyle, face: face as ViewStyle };
 }
 
-export const SWITCH = { width: 51, height: 31, knob: 27, pad: 2, travel: 51 - 27 - 2 * 2, ms: 180 } as const;
+export const SWITCH = { width: 51, height: 31, knob: 25, pad: 2, depth: 2, travel: 51 - 25 - 2 * 2 - 2, ms: 180 } as const;
 
 export const TAB_BAR = { pad: 5, itemHeight: 54, maxWidth: 480, downShift: 14, downScale: 0.86, labelShift: 8, labelPad: 10, minSlot: 56 } as const;
 

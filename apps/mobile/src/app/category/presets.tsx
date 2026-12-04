@@ -6,7 +6,7 @@ import { CATEGORY_PRESET, missingPresets, presetDescription, presetKey, presetNa
 import { db } from "@/db";
 import { mutate } from "@/store";
 import { PickCheck, PickerHeader, PickerSections, Tap } from "@/components/ui";
-import { C, R, S, themed, Type } from "@/constants/theme";
+import { C, R, S, themed, Type, Fonts } from "@/constants/theme";
 import { getLanguage, t } from "@/i18n";
 
 export default function AddPresets() {
@@ -48,7 +48,7 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52 },
   icon: { width: 28, height: 28, borderRadius: R.sm, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   text: { flex: 1, paddingVertical: 6 },
-  name: { fontSize: 17, color: C.label },
+  name: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   hint: { fontSize: 13, color: C.secondary, marginTop: 1 },
   empty: { fontSize: 15, color: C.secondary, textAlign: "center", padding: S.xl },
 }));

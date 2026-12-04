@@ -160,11 +160,11 @@ const styles = themed(() => StyleSheet.create({
   name: { fontFamily: Fonts.rounded, flexShrink: 1, fontSize: 17, fontWeight: "600", color: C.label },
   big: { fontFamily: Fonts.rounded, fontSize: 30, fontWeight: "700", color: C.label },
   sub: { fontSize: 13, color: C.secondary },
-  line: { fontSize: 15, color: C.label, marginTop: 2 },
+  line: { fontFamily: Fonts.rounded, fontSize: 15, color: C.label, marginTop: 2 },
   amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   hint: { color: C.secondary, fontSize: 13, paddingHorizontal: S.xl, marginTop: S.sm },
   empty: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl },
   headerText: { paddingHorizontal: 12, paddingVertical: 6 },
-  headerLink: { color: C.tint, fontSize: 17 },
+  headerLink: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 17 },
 }));

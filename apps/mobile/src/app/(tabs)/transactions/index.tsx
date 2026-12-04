@@ -15,7 +15,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { TX_SORTS, TransactionList, sortIsFlat, sortRows, useTransactions, type TxSort } from "@/components/TransactionList";
 import { BarButton, BottomBar, FloatingLog, LogButton, useScrollHide } from "@/components/BottomBar";
 import { isPad } from "@/constants/layout";
-import { PeriodPill } from "@/components/PeriodPill";
+import { PeriodPill, periodBar } from "@/components/PeriodPill";
 import { TripCard } from "@/components/TripCard";
 import { ScopePill } from "@/components/ScopePill";
 import { ButtonText, Chip, Empty, Money, StatPair, Tap } from "@/components/ui";
@@ -30,18 +30,18 @@ import { getBudgetScope, setBudgetScope, waitDefaultDays } from "@/lib/settings"
 import { scopeAccount, scopeAccountIds, scopeLabel, scopeOptions } from "@/lib/scope";
 import { markBooted } from "@/lib/boot";
 import { DISMISS_MS } from "@/lib/nav";
+import { useTabGesture } from "@/kit/tabGestures";
 import { t } from "@/i18n";
 import { usePrivate } from "@/lib/privacy";
 import { acctName, catNameById } from "@/lib/names";
 import { useSearchIds } from "@/lib/search";
 
-const DOUBLE_PRESS_MS = 400;
 
 const NO_ACCOUNTS: string[] = [];
 
 const perList = (m: Map<string, number>) => [...m].map(([currency, minor]) => ({ currency, minor }));
 
-type Params = { category?: string; tag?: string; name?: string; from?: string; to?: string; accounts?: string; type?: TxType; nonce?: string };
+type Params = { category?: string; tag?: string; q?: string; name?: string; from?: string; to?: string; accounts?: string; type?: TxType; nonce?: string };
 
 const SORT_ICON: Record<TxSort, SFSymbol> = { date: "calendar", oldest: "calendar.badge.clock", amount: "arrow.down.to.line", smallest: "arrow.up.to.line", name: "textformat" };
 
@@ -70,7 +70,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const scopeAccounts = useQuery((db) => scopeAccountIds(scope, listRows(db, "accounts", "deleted=0")), [scope]);
   const accounts = useQuery((db) => listRows(db, "accounts", "deleted=0 AND archived=0", [], "sort, name"));
   const inScope = isSearch ? NO_ACCOUNTS : scopeAccounts;
-  const fromParams = useCallback((): TxFilter => ({ ...EMPTY_FILTER, categories: p.category ? [p.category] : [], tags: p.tag ? [p.tag] : [], accounts: p.accounts ? p.accounts.split(",").filter(Boolean) : p.tag ? [] : inScope, type: p.type ?? null, from: p.from ?? null, to: p.to ?? null }), [p.category, p.tag, p.accounts, p.type, p.from, p.to, inScope]);
+  const fromParams = useCallback((): TxFilter => ({ ...EMPTY_FILTER, q: p.q ?? "", categories: p.category ? [p.category] : [], tags: p.tag ? [p.tag] : [], accounts: p.accounts ? p.accounts.split(",").filter(Boolean) : p.tag ? [] : inScope, type: p.type ?? null, from: p.from ?? null, to: p.to ?? null }), [p.q, p.category, p.tag, p.accounts, p.type, p.from, p.to, inScope]);
   const [filter, setFilter] = useState<TxFilter>(fromParams);
   const [sort, setSort] = useState<TxSort>("date");
   const [sortGen, setSortGen] = useState(0);
@@ -83,7 +83,6 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
     else setFilter((f) => ({ ...f, accounts: inScope }));
   }
   const navigation = useNavigation();
-  const lastTabPress = useRef(0);
   const onScreen = useRef({ filter, sort });
   useEffect(() => { onScreen.current = { filter, sort }; }, [filter, sort]);
   const shown = useRef({ filter, period, sort: "date" as TxSort });
@@ -98,24 +97,26 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
     setFilter((f) => ({ ...EMPTY_FILTER, q: f.q, accounts: inScope }));
     setSort("date"); setSortGen((g) => g + 1);
   }, []);
-  const resetNow = useCallback(() => {
+  const resetNow = useCallback((full = false) => {
     const inScope = isSearch ? NO_ACCOUNTS : scopeAccountIds(getBudgetScope(), listRows(db, "accounts", "deleted=0"));
     const { filter: f, period: per, sort: sortWas } = shown.current;
     const count = activeCount(f, { accounts: inScope, period: isSearch ? null : per });
     const scopeWas = getBudgetScope();
     const scoped = !isSearch && !!scopeWas, month = !isSearch && per.start !== currentPeriod().start;
-    if (!count && !scoped && !month) return false;
+    if (!count && !scoped && !month && sortWas === "date") return false;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (count) clearFilters(inScope); else showEverything();
+    const everything = full || !count;
+    if (everything && !isSearch) showEverything(); else clearFilters(inScope);
     offerUndo({
-      label: count ? t("transactions.reset.cleared", { count }) : t("transactions.reset.defaults"),
+      label: !count || (everything && (scoped || month)) ? t("transactions.reset.defaults") : t("transactions.reset.cleared", { count }),
       undo: () => {
-        if (!count) { setBudgetScope(scopeWas); setPeriod(per); }
+        if (everything && !isSearch) { setBudgetScope(scopeWas); setPeriod(per); }
         setFilter(f); setSort(sortWas); setSortGen((g) => g + 1);
       },
     });
     return true;
   }, [clearFilters, showEverything, isSearch, setPeriod]);
+  useTabGesture("transactions", "long", isSearch ? null : () => resetNow(true));
   useEffect(() => {
     const tabs = navigation.getParent();
     if (!tabs || isSearch) return;
@@ -124,20 +125,13 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
     return tabNav.addListener("tabPress", () => {
       const st = tabNav.getState();
       if (st.routes[st.index]?.name === "transactions" && !navigation.isFocused()) return;
-      if (navigation.isFocused()) {
-        const now = Date.now();
-        const twice = now - lastTabPress.current < DOUBLE_PRESS_MS;
-        lastTabPress.current = twice ? 0 : now;
-        if (!twice) return;
-        resetNow();
-        return;
-      }
+      if (navigation.isFocused()) return;
       const fresh = { ...EMPTY_FILTER, accounts: scoped() };
       if (sameFilter(onScreen.current.filter, fresh) && onScreen.current.sort === "date") return;
       setFilter(fresh);
       setSort("date"); setSortGen((g) => g + 1);
     });
-  }, [navigation, resetNow, isSearch]);
+  }, [navigation, isSearch]);
   const keys = useMemo(() => ({ filter: newPickKey("filter"), month: newPickKey("month"), scope: newPickKey("scope"), cat: newPickKey("mcat"), tags: newPickKey("mtags"), date: newPickKey("mdate"), note: newPickKey("mnote"), bulk: newPickKey("mbulk") }), []);
   usePickResult<TxFilter>(keys.filter, useCallback((f: TxFilter) => setFilter(f), []));
   usePickResult<string>(keys.scope, useCallback((v: string) => setBudgetScope(v === "all" ? "" : v), []));
@@ -259,7 +253,12 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
         setSelected((s) => (s ? null : s));
       });
   }, [navigation, isSearch]);
-  const typing = isSearch && !p.category && !p.tag;
+  const typing = isSearch && !p.category && !p.tag && !p.q && !p.from;
+  useEffect(() => {
+    if (!isSearch || !p.q) return;
+    const id = setTimeout(() => searchRef.current?.setText(p.q!), 0);
+    return () => clearTimeout(id);
+  }, [isSearch, p.q, p.nonce]);
   useEffect(() => {
     if (!typing) return;
     return (navigation as unknown as { addListener: (type: "transitionEnd", cb: (e: { data: { closing: boolean } }) => void) => () => void })
@@ -320,7 +319,8 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   );
   const range = tripTag && filter.from === ALL_TIME && !filter.to ? "" : filter.from || filter.to ? rangeLabel(filter.from, filter.to) : filter.upcoming ? t("transactions.upcoming") : "";
   const named = p.name && p.category && filter.categories.includes(p.category) ? catNameById(p.category, p.name) ?? p.name
-    : p.name && p.tag && filter.tags.includes(p.tag) ? p.name : "";
+    : p.name && p.tag && filter.tags.includes(p.tag) ? p.name
+    : p.name && p.q && filter.q === p.q ? p.name : "";
   const tripName = useQuery((d) => (tripTag ? getRow(d, "tags", tripTag)?.name ?? t("transactions.travel") : ""), [tripTag]);
   const customTitle = [named || tripName, range].filter(Boolean).join(" · ");
   const showInTrip = (category?: string | null) => {
@@ -340,7 +340,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
         unstable_headerRightItems: ownHeaderItems(selecting ? headerButton(t("common.done"), () => setSelected(null), true)
           : isSearch ? null
           : <IconButton icon="magnifyingglass" label={t("transactions.searchTitle")} size={36} flat onPress={() => router.push("/search")} />),
-        headerSearchBarOptions: isSearch ? { ref: searchRef, placeholder: t("transactions.searchPlaceholder"), hideWhenScrolling: false, autoFocus: typing,
+        headerSearchBarOptions: isSearch ? { ref: searchRef, hideNavigationBar: false, placeholder: t("transactions.searchPlaceholder"), hideWhenScrolling: false, autoFocus: typing,
           onChangeText: (e) => { const text = e?.nativeEvent?.text ?? ""; setFilter((f) => (f.q === text ? f : { ...f, q: text })); },
           onCancelButtonPress: () => setFilter((f) => (f.q ? { ...f, q: "" } : f)) } : undefined }} />
       <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null)} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
@@ -355,7 +355,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} style={selecting && styles.inert}
             pointerEvents={selecting ? "none" : "auto"} keyboardShouldPersistTaps="handled">
             {rows.length || n ? <Chip raised icon="line.3.horizontal.decrease" label={n ? t("transactions.bar.filters", { count: n }) : t("transactions.bar.filter")} active={n > 0} compact onPress={openFilter}
-              onLongPress={resetNow} a11yLabel={n ? t("transactions.bar.filtersActiveA11y", { count: n }) : t("transactions.bar.filtersA11y")} a11yHint={t("transactions.bar.filtersHint")} /> : null}
+              onLongPress={() => resetNow()} a11yLabel={n ? t("transactions.bar.filtersActiveA11y", { count: n }) : t("transactions.bar.filtersA11y")} a11yHint={t("transactions.bar.filtersHint")} /> : null}
             {rows.length > 1 ? <Chip raised icon={SORT_ICON[sort]} trailing="chevron.down" label={t(`transactions.sort.${sort}`)} active={sort !== "date"} compact onPress={openSort}
               a11yLabel={t("transactions.sort.a11y", { sort: t(`transactions.sort.${sort}`) })} /> : null}
             {chips.map((c) => <Chip raised key={c.key} icon={c.icon as SFSymbol} trailing="xmark" label={c.label} compact onPress={() => setFilter(c.without)}
@@ -438,7 +438,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
 const styles = themed(() => StyleSheet.create({
   inert: { opacity: 0.4 },
   strip: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: S.xs },
-  pills: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.xs },
+  pills: periodBar,
   trip: { paddingTop: S.sm },
   banner: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.md, paddingHorizontal: S.md, paddingVertical: S.md, minHeight: 56 },
   orangeWash: { backgroundColor: C.orangeSoft, borderRadius: R.card },
@@ -447,7 +447,7 @@ const styles = themed(() => StyleSheet.create({
   pendingTitle: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },
   pendingSub: { fontSize: 13, color: C.secondary },
   pendingSum: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700", color: C.orange },
-  headerLink: { color: C.tint, fontSize: 17 },
+  headerLink: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 17 },
   headerText: { paddingHorizontal: 12, paddingVertical: 6 },
   perDay: { flexDirection: "row", alignItems: "baseline", alignContent: "center", flexWrap: "wrap", columnGap: S.sm, paddingHorizontal: S.xl, paddingVertical: S.md, minHeight: 44 },
   perDayAmt: { ...Type.title3 },

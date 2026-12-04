@@ -6,7 +6,7 @@ import { mutate } from "@/store";
 import { importSummary } from "@/lib/backup";
 import { t } from "@/i18n";
 
-const JSON_TYPES = ["public.json", "application/json", "public.plain-text", "text/plain"];
+export const JSON_TYPES = ["public.json", "application/json", "public.plain-text", "text/plain"];
 
 export async function pickAndImport(opts: { confirm?: boolean; mode?: ImportMode } = {}): Promise<string | null> {
   const replace = opts.mode === "replace";

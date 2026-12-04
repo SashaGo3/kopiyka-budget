@@ -37,13 +37,36 @@ export function carriedTagIds(tagIds: readonly string[], skip: ReadonlySet<strin
   return tagIds.filter((id) => !skip.has(id));
 }
 
-export function activeTripTagId(db: SqlDriver, today = todayLocalDay()): string | null {
-  const trip = activeTrip(db);
-  return trip && trip.starts <= today && (!trip.ends || today <= trip.ends) ? trip.tag_id ?? null : null;
+export function localTime(d: Date = new Date()): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-export function withTripTag(db: SqlDriver, tagIds: string[], today?: string): string[] {
-  const t = activeTripTagId(db, today);
+export function tripTime(v: string | null | undefined): string | null {
+  return v && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null;
+}
+
+type TripClock = Pick<Budget, "starts" | "ends" | "start_time" | "end_time">;
+
+export function tripStarted(b: TripClock, today = todayLocalDay(), now = localTime()): boolean {
+  if (b.starts !== today) return b.starts < today;
+  const at = tripTime(b.start_time);
+  return !at || now >= at;
+}
+
+export function tripOver(b: TripClock, today = todayLocalDay(), now = localTime()): boolean {
+  if (!b.ends) return false;
+  if (b.ends !== today) return b.ends < today;
+  const at = tripTime(b.end_time);
+  return !!at && now >= at;
+}
+
+export function activeTripTagId(db: SqlDriver, today = todayLocalDay(), now = localTime()): string | null {
+  const trip = activeTrip(db);
+  return trip && tripStarted(trip, today, now) && !tripOver(trip, today, now) ? trip.tag_id ?? null : null;
+}
+
+export function withTripTag(db: SqlDriver, tagIds: string[], today?: string, now?: string): string[] {
+  const t = activeTripTagId(db, today, now);
   return t && !tagIds.includes(t) ? [...tagIds, t] : tagIds;
 }
 
@@ -55,6 +78,8 @@ export interface StartTrip {
   amount_minor: number;
   starts?: string;
   ends: string;
+  start_time?: string | null;
+  end_time?: string | null;
   today?: string;
 }
 
@@ -65,7 +90,7 @@ export function startTrip(db: SqlDriver, p: StartTrip): { budget: Budget; tag: T
   return db.transaction(() => {
     const tag = listRows(db, "tags", "deleted=0 AND lower(name)=lower(?)", [name])[0] ?? createTag(db, { name, color: tagColorFor(p.kind) });
     const starts = p.starts ?? todayLocalDay(p.today);
-    const budget = createBudget(db, { tag_id: tag.id, period: "once", kind: p.kind ?? "trip", currency: p.currency, amount_minor: p.amount_minor, starts, ends: p.ends < starts ? starts : p.ends, account_id: null, category_id: null, people: p.people?.length ? JSON.stringify(p.people) : null });
+    const budget = createBudget(db, { tag_id: tag.id, period: "once", kind: p.kind ?? "trip", currency: p.currency, amount_minor: p.amount_minor, starts, ends: p.ends < starts ? starts : p.ends, account_id: null, category_id: null, people: p.people?.length ? JSON.stringify(p.people) : null, start_time: tripTime(p.start_time), end_time: tripTime(p.end_time) });
     return { budget, tag };
   });
 }
@@ -85,8 +110,8 @@ export function addPastTrip(db: SqlDriver, p: PastTrip): { budget: Budget; tag: 
   });
 }
 
-export function endFinishedTrips(db: SqlDriver, today = todayLocalDay()): number {
-  const over = listRows(db, "budgets", `${TRIP_WHERE} AND ended IS NULL AND ends IS NOT NULL AND ends < ?`, [today]);
+export function endFinishedTrips(db: SqlDriver, today = todayLocalDay(), now = localTime()): number {
+  const over = listRows(db, "budgets", `${TRIP_WHERE} AND ended IS NULL AND ends IS NOT NULL AND ends <= ?`, [today]).filter((b) => tripOver(b, today, now));
   for (const b of over) save(db, "budgets", { ...b, ended: b.ends! < b.starts ? b.starts : b.ends });
   return over.length;
 }

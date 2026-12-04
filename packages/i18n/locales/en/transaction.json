@@ -110,6 +110,9 @@
     "deleteTitle": "Delete transaction?"
   },
   "receipt": {
+    "part": { "message": "Part {n} of {total}", "note": "Page of a receipt split into several entries; swipe or tap a dot." },
+    "scan": { "message": "Scan receipt", "note": "Button beside Edit on a saved expense: photograph its receipt to add what was bought." },
+    "ask": {"shop": "Show every payment to {name}?", "shopAction": "Show payments", "shopHint": "Shows every payment to this shop", "day": "Show everything from {day}?", "dayAction": "Show that day", "dayHint": "Shows everything from this day", "tag": "Show everything tagged #{name}?", "tagAction": "Show transactions", "tagHint": "Shows everything with this tag", "placeHint": "Shows the place on a map", "category": "Show everything in {name}?", "categoryAction": "Show transactions", "categoryHint": "Shows everything in this category"},
     "items": "{count, plural, one {What was bought · # item} other {What was bought · # items}}",
     "total": "Total",
     "category": "Category",

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Collapsible } from "@/components/Collapsible";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { getRow, tripKind, tripStats, type Budget } from "@kopiyka/core";
+import { getRow, tripKind, tripStarted, tripStats, tripTime, type Budget } from "@kopiyka/core";
 import { db } from "@/db";
 import { useQuery } from "@/store";
 import { AmountPill, CategoryIcon, Money, ProgressBar, Tap } from "@/components/ui";
@@ -30,7 +30,7 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
   const ratio = s.limit_minor > 0 ? Math.min(1, s.spent_minor / s.limit_minor) : 0;
   const show = (category?: string | null) => onShow ? onShow(category) : router.push({ pathname: "/transactions", params: { tag: budget.tag_id ?? "", name: tripTitle, ...(category !== undefined ? { category: category ?? "none" } : {}), from: "0000", nonce: freshNonce() } });
   const cats = new Map(s.by_category.map((c) => [c.category_id, c.category_id ? getRow(db, "categories", c.category_id) : null]));
-  const when = s.active && budget.starts > today ? t("travel.card.startsOn", { date: humanDayTime(budget.starts) })
+  const when = s.active && !tripStarted(budget, today) ? t("travel.card.startsOn", { date: humanDayTime(budget.starts, tripTime(budget.start_time)) })
     : s.active
     ? (s.days_left ? t("travel.card.dayOf", { day: s.day, days: s.days }) : t("travel.card.dayPlanned", { day: s.day, date: humanDayTime(budget.ends ?? budget.starts) }))
     : t("travel.card.span", { from: humanDayTime(budget.starts, null, undefined, true), to: humanDayTime(budget.ended ?? budget.ends ?? budget.starts, null, undefined, true), count: s.days });
@@ -114,6 +114,6 @@ const styles = themed(() => StyleSheet.create({
   verdictText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600" },
   share: { fontSize: 13, color: C.tertiary, fontVariant: ["tabular-nums"] },
   child: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator, marginTop: 4 },
-  childName: { flex: 1, fontSize: 15, color: C.label },
+  childName: { fontFamily: Fonts.rounded, flex: 1, fontSize: 15, color: C.label },
   childAmt: { fontSize: 15, color: C.secondary },
 }));

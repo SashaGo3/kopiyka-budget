@@ -35,6 +35,7 @@ type Bridge = {
   signalThemeColors(): Promise<void>;
   finishNativeWrite(request: string, ok: boolean, error: string | null, reply: Record<string, unknown>): void;
   backgroundWorkDone(): void;
+  scrollToTop?(): Promise<boolean>;
   addListener(event: "externalChange", cb: () => void): { remove(): void };
   addListener(event: "nativeWrite", cb: (w: NativeWrite) => void): { remove(): void };
 };
@@ -53,6 +54,11 @@ export async function setThemeColors(id: string, signal: boolean): Promise<void>
     native.setThemeColors(id);
     if (signal) await native.signalThemeColors();
   } catch { }
+}
+
+export async function scrollToTop(): Promise<boolean> {
+  if (Platform.OS !== "ios" || typeof native?.scrollToTop !== "function") return false;
+  try { return await native.scrollToTop(); } catch { return false; }
 }
 
 export function setNativeLanguage(code: string): void {

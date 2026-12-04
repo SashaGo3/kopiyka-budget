@@ -343,7 +343,7 @@ const styles = themed(() => StyleSheet.create({
   hint: { color: C.secondary, fontSize: 13, paddingHorizontal: S.xl, marginTop: S.sm },
   budgetRow: { paddingHorizontal: S.lg, paddingVertical: S.md, gap: 6 },
   budgetTop: { flexDirection: "row", alignItems: "center", gap: S.sm },
-  rowName: { flex: 1, fontSize: 17, color: C.label },
+  rowName: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label },
   rowSub: { fontSize: 13, color: C.secondary },
   arrows: { flexDirection: "row", alignItems: "center", gap: S.sm },
   arrowCount: { ...Type.footnote, color: C.secondary, fontVariant: ["tabular-nums"] },

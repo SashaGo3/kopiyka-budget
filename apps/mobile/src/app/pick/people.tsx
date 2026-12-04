@@ -9,7 +9,7 @@ import { mutate, useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { PickerHeader, PickerList, Tap } from "@/components/ui";
 import { PersonAvatar } from "@/components/PersonAvatar";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 
 export default function PickPeople() {
@@ -91,6 +91,6 @@ const styles = themed(() => StyleSheet.create({
   search: { marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs },
   input: {},
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52 },
-  name: { flex: 1, fontSize: 17, color: C.label },
+  name: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label },
   empty: { fontSize: 15, color: C.secondary, textAlign: "center", padding: S.xl },
 }));

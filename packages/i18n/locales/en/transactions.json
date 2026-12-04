@@ -230,6 +230,7 @@
     "thisMonth": "This month",
     "lastMonth": "Last month",
     "thisYear": "This year",
+    "pickYear": "Pick a year",
     "from": "From {day}",
     "fromEmpty": "From",
     "to": "To {day}",
@@ -243,6 +244,10 @@
     "category": "Category",
     "tags": "Tags",
     "anyTag": "Any tag",
+    "shops": "Shops",
+    "anyShop": "Any shop",
+    "places": "Places",
+    "anyPlace": "Any place",
     "tag": {
       "message": "tag",
       "note": "Stands in for a tag that has been deleted."

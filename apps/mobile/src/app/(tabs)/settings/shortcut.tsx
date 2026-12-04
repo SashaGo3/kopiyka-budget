@@ -94,7 +94,7 @@ const styles = themed(() => StyleSheet.create({
   step: { flexDirection: "row", alignItems: "flex-start", gap: S.md, paddingHorizontal: S.lg, paddingVertical: S.md },
   num: { width: 24, height: 24, borderRadius: R.sm, backgroundColor: C.tint, alignItems: "center", justifyContent: "center" },
   numText: { fontFamily: Fonts.rounded, color: C.onTint, fontSize: 13, fontWeight: "600" },
-  stepTitle: { color: C.label, fontSize: 17 },
+  stepTitle: { fontFamily: Fonts.rounded, color: C.label, fontSize: 17 },
   stepSub: { color: C.secondary, fontSize: 13, marginTop: 2, lineHeight: 18 },
   picsContent: { gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.xs, paddingBottom: S.lg },
   pic: { width: PIC_W, height: PIC_H, borderRadius: R.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator },

@@ -152,7 +152,7 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   head: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.md, paddingTop: 10, paddingBottom: 8 },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontSize: 17, color: C.label },
+  title: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   sub: { fontSize: 13, color: C.secondary },
   actions: { flexDirection: "row", alignItems: "stretch", gap: 1, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
 }));

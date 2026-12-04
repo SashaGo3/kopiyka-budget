@@ -123,6 +123,8 @@ export interface Budget extends Synced {
   account_id: string | null;
   ends: string | null;
   ended: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
 }
 
 export type InsightKind = "savings_goal" | "account_balance" | "free_money" | "days_to_salary" | "checklist" | "subscriptions" | "upcoming" | "regular" | "recurring_spend" | "values" | "safety_buffer" | "safe_to_spend" | "month_vs_usual" | "one_offs" | "top_shops" | "spending_map" | "forecast" | "custom";

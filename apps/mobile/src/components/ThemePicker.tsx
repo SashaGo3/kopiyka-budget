@@ -151,7 +151,7 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   previews: { flexDirection: "row", gap: S.sm },
   nameBox: { flex: 1 },
-  name: { fontSize: 17, color: C.label },
+  name: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   nameOver: { position: "absolute", left: 0, top: 0 },
   nameOn: { fontFamily: Fonts.rounded, fontWeight: "600" },
 }));

@@ -73,7 +73,7 @@ const styles = themed(() => StyleSheet.create({
   search: { marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs },
   input: {},
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.lg, minHeight: 56, paddingVertical: 6 },
-  name: { fontSize: 17, color: C.label },
+  name: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   sub: { fontSize: 12, color: C.secondary },
   change: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   before: { fontSize: 13, color: C.tertiary, fontVariant: ["tabular-nums"], textDecorationLine: "line-through" },

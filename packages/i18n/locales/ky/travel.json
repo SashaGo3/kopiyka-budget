@@ -66,6 +66,11 @@
     "enterBudget": "Бюджетти киргиз"
   },
   "dates": {
+    "startTime": "Башталуу убактысы",
+    "startAt": "{time} баштап",
+    "endTime": "Аяктоо убактысы",
+    "endAt": "{time} чейин",
+    "wholeDay": "Күнү бою",
     "title": "{kind, select, event {Окуянын даталары} other {Саякаттын даталары}}",
     "whenIsName": "{name} качан болот?",
     "whenWasName": "«{name}» качан болду?",

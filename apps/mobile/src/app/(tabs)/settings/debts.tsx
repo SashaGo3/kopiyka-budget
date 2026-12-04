@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ActionSheetIOS } from "@/kit/Dialog";
 import { FloatingAction, useScrollHide } from "@/components/BottomBar";
-import { Stack, router } from "expo-router";
+import { Stack, router, useLocalSearchParams } from "expo-router";
 import { formatMinor, listBetween, listPeople, owingCounts, pairBalances, personBalances, recordOwe, settleUpPlan, type PairBalance, type Person, type PersonBalance } from "@kopiyka/core";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { mutate, useQuery } from "@/store";
@@ -44,6 +44,13 @@ export default function DebtsSettings() {
       if (mode) router.push({ pathname: "/debt/edit", params: { id: "new", mode } });
     });
   };
+  const { add: asked } = useLocalSearchParams<{ add?: string }>();
+  const answered = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!asked || answered.current === asked) return;
+    const id = setTimeout(() => { answered.current = asked; add(); }, 450);
+    return () => clearTimeout(id);
+  }, [asked]);
   const fewer = data.plan.length < data.pairs.length;
 
   return (

@@ -81,6 +81,15 @@ for a receipt in another currency, the charged amount shared out in proportion t
 parts carry their lines in their notes instead. The entry's note takes only the shop's name; before
 2026-12-03 it took every line and the total, and those notes are left as they are.
 
+A saved expense without lines can take them later: Scan receipt beside Edit on the read-only entry
+(`app/receipt/[id].tsx`) opens the receipt sorter (`photo/read`, on the entry's own photo if it has
+one), and `splitByReceipt` (`packages/core/src/scanSplit.ts`) writes the answer. One category: the
+entry gains its lines and the photo, and nothing else moves. Several: the entry keeps its id and the
+first category's share (rule 11), and each other category becomes a new entry sharing its account,
+date, payee, note, place, photo and trip tag, each with its own lines in `items`. The read-only sheet
+pages between the parts through the photo they share (`receiptParts`: live rows on that account
+holding the same file name, in the order they were written); nothing else links them.
+
 One name can be held by **more than one row**: the parts of a split share the receipt that was
 photographed once (rule 11). So deleting a row is not a reason to delete its photo — `photoInUse`
 (`packages/core/src/repo.ts`) asks whether any live row still points at the file, and only the last
@@ -119,6 +128,13 @@ below holds for both, word for word: the kind changes the app's words, icon and 
 party popper) and the calendar's default of one day, never a number. Read it through `tripKind`;
 Settings → Trips & Events starts either, and only one of the two runs at a time. A backup from before
 v20 has no `kind` and is not in `ROW_DEFAULTS`, so it leaves the phone's answer alone.
+
+A trip or an event may also have **times** (v30): `budgets.start_time` and `end_time`, `HH:MM` or
+NULL for the whole day, read through `tripStarted` / `tripOver` (`packages/core/src/trips.ts`, and the
+Swift copy in `KPShared.activeTripTagId`, which checks for the columns). Before `start_time` on its
+first day nothing is tagged and the card says when it starts; from `end_time` on its last day
+nothing is tagged and the sweep ends it. Set on the dates sheet, only for one not over yet. Not in
+`ROW_DEFAULTS`: a backup from before v30 leaves the phone's times alone.
 
 A trip or an event may have **no limit**: `amount_minor = 0` means "only count what was spent", read
 through `tripLimited` — `tripStats` then reports `limited: false` with no remaining, allowance or

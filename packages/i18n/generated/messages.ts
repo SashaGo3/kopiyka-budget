@@ -615,10 +615,13 @@ export interface Messages {
   "data.diagnostics.shareFailed": undefined;
   "data.diagnostics.title": undefined;
   "data.diagnostics.version": undefined;
+  "data.export.all": undefined;
+  "data.export.allSubtitle": undefined;
   "data.export.bundle": undefined;
   "data.export.bundleSubtitle": undefined;
   /** count is how many receipt photos there are. */
   "data.export.bundleSubtitleCount": { count: number };
+  "data.export.choose": undefined;
   "data.export.csv": undefined;
   "data.export.csvSubtitle": undefined;
   "data.export.failed": undefined;
@@ -645,6 +648,8 @@ export interface Messages {
   "data.icloud.keepMonths": { days: string | number; months: number };
   /** How long backups are kept, and how many files there are. */
   "data.icloud.keepState": { days: number; files: number };
+  /** As upToDate, when iCloud Drive is off on the phone. */
+  "data.icloud.localOnly": { last: string | number };
   "data.icloud.merge": undefined;
   /** Unfolds under mergeShort. */
   "data.icloud.mergeMore": undefined;
@@ -663,6 +668,8 @@ export interface Messages {
   "data.icloud.nothingNewMessage": undefined;
   "data.icloud.nothingNewTitle": undefined;
   "data.icloud.off": undefined;
+  "data.icloud.options": undefined;
+  "data.icloud.optionsSubtitle": undefined;
   "data.icloud.photos": undefined;
   /** count is how many receipt photos. */
   "data.icloud.photosAll": { count: string | number };
@@ -688,6 +695,14 @@ export interface Messages {
   "data.icloud.statePending": { last: string | number; count: string | number };
   /** As state, with changes pending and without iCloud. */
   "data.icloud.statePendingLocal": { last: string | number; count: string | number };
+  /** Under Back up to iCloud; last is "Last backup Today at 19:21". */
+  "data.icloud.upToDate": { last: string | number };
+  /** As upToDate, with newer changes. */
+  "data.icloud.waiting": { last: string | number };
+  "data.import.ai": undefined;
+  "data.import.aiCopied": undefined;
+  "data.import.aiCopiedMessage": undefined;
+  "data.import.aiSubtitle": undefined;
   "data.import.bundle": undefined;
   "data.import.bundleDone": undefined;
   /** name is the picked file's name. */
@@ -707,6 +722,8 @@ export interface Messages {
   "data.import.confirmTitle": undefined;
   "data.import.done": undefined;
   "data.import.failed": undefined;
+  "data.import.file": undefined;
+  "data.import.fileSubtitle": undefined;
   /** Unfolds under hintShort. */
   "data.import.hintMore": undefined;
   /** Footnote under the import rows; the ⓘ unfolds hintMore. */
@@ -732,6 +749,7 @@ export interface Messages {
   /** summary is what the import did; name is the safety backup's file name. */
   "data.import.savedAs": { summary: string | number; name: string | number };
   "data.import.section": undefined;
+  "data.import.transfer": undefined;
   /** when is "Today at 19:21" or "22 Sep at 19:21". */
   "data.lastBackup": { when: string | number };
   /** Joins list items before the last one. */
@@ -1843,6 +1861,7 @@ export interface Messages {
   "people.toSplit.markedA11y": undefined;
   /** Screen of payments marked to be split later. */
   "people.toSplit.title": undefined;
+  "period.calendar.jumpHint": undefined;
   "period.calendar.next": undefined;
   "period.calendar.previous": undefined;
   /** currencies is a list of codes, "USD, PLN". */
@@ -2060,6 +2079,10 @@ export interface Messages {
   "pick.location.tapMap": undefined;
   "pick.location.title": undefined;
   "pick.location.use": undefined;
+  "pick.location.viewTitle": undefined;
+  "pick.month.chooseYear": undefined;
+  "pick.month.earlierYears": undefined;
+  "pick.month.laterYears": undefined;
   "pick.month.nextYear": undefined;
   "pick.month.previousYear": undefined;
   "pick.month.thisMonth": undefined;
@@ -2107,6 +2130,15 @@ export interface Messages {
   "pick.transaction.searchA11y": undefined;
   "pick.transaction.title": undefined;
   "pick.transaction.uncategorized": undefined;
+  /** Under a shop or place in the filter picker. */
+  "pick.values.count": { count: number };
+  "pick.values.noMatch": { q: string | number };
+  "pick.values.noPlaces": undefined;
+  "pick.values.noShops": undefined;
+  "pick.values.places": undefined;
+  "pick.values.searchPlaces": undefined;
+  "pick.values.searchShops": undefined;
+  "pick.values.shops": undefined;
   /** Name of the first account, set up in onboarding (DATA.md rule 17: shown translated until renamed). Not a category. */
   "preset.account.name": undefined;
   /** The group every account is in until given another (DATA.md rule 17). Not a category. */
@@ -2679,6 +2711,10 @@ export interface Messages {
   /** categories is a comma-separated list of category names. */
   "settingsLists.tags.usesOnly": { count: number; categories: string | number };
   "tabs.budgets": undefined;
+  /** VoiceOver action on the Insights tab: the same as holding it. */
+  "tabs.hold.insights": undefined;
+  /** VoiceOver action on the Transactions tab: the same as holding it (filters cleared, current month, all accounts). */
+  "tabs.hold.transactions": undefined;
   "tabs.insights": undefined;
   "tabs.settings": undefined;
   "tabs.transactions": undefined;
@@ -2902,14 +2938,31 @@ export interface Messages {
   "transaction.entry.unsavedPhoto.body": undefined;
   "transaction.entry.unsavedPhoto.removed": undefined;
   "transaction.receipt.account": undefined;
+  "transaction.receipt.ask.category": { name: string | number };
+  "transaction.receipt.ask.categoryAction": undefined;
+  "transaction.receipt.ask.categoryHint": undefined;
+  "transaction.receipt.ask.day": { day: string | number };
+  "transaction.receipt.ask.dayAction": undefined;
+  "transaction.receipt.ask.dayHint": undefined;
+  "transaction.receipt.ask.placeHint": undefined;
+  "transaction.receipt.ask.shop": { name: string | number };
+  "transaction.receipt.ask.shopAction": undefined;
+  "transaction.receipt.ask.shopHint": undefined;
+  "transaction.receipt.ask.tag": { name: string | number };
+  "transaction.receipt.ask.tagAction": undefined;
+  "transaction.receipt.ask.tagHint": undefined;
   "transaction.receipt.bank": undefined;
   "transaction.receipt.category": undefined;
   "transaction.receipt.charged": undefined;
   "transaction.receipt.items": { count: number };
   "transaction.receipt.note": undefined;
+  /** Page of a receipt split into several entries; swipe or tap a dot. */
+  "transaction.receipt.part": { n: string | number; total: string | number };
   "transaction.receipt.pending": undefined;
   "transaction.receipt.photo": undefined;
   "transaction.receipt.recurring": undefined;
+  /** Button beside Edit on a saved expense: photograph its receipt to add what was bought. */
+  "transaction.receipt.scan": undefined;
   "transaction.receipt.tags": undefined;
   "transaction.receipt.total": undefined;
   /** Under a part on the split screen; without one, the part shares the entry's note. */
@@ -3007,6 +3060,8 @@ export interface Messages {
   "transactions.filter.any": undefined;
   "transactions.filter.anyAccount": undefined;
   "transactions.filter.anyCategory": undefined;
+  "transactions.filter.anyPlace": undefined;
+  "transactions.filter.anyShop": undefined;
   "transactions.filter.anyTag": undefined;
   "transactions.filter.anyTravel": undefined;
   "transactions.filter.categories": undefined;
@@ -3024,10 +3079,13 @@ export interface Messages {
   "transactions.filter.oneOff": undefined;
   "transactions.filter.pending": undefined;
   "transactions.filter.period": undefined;
+  "transactions.filter.pickYear": undefined;
+  "transactions.filter.places": undefined;
   "transactions.filter.recurring": undefined;
   "transactions.filter.recurringHint": undefined;
   "transactions.filter.removeA11y": { name: string | number };
   "transactions.filter.selectedMonth": undefined;
+  "transactions.filter.shops": undefined;
   "transactions.filter.show": undefined;
   "transactions.filter.sortA11y": undefined;
   "transactions.filter.source": undefined;
@@ -3243,6 +3301,10 @@ export interface Messages {
   /** amounts is a list like "12.00 THB, 5.00 USD". */
   "travel.card.unconverted": { amounts: string | number };
   "travel.dates.add": undefined;
+  /** The chip once an end time is set. */
+  "travel.dates.endAt": { time: string | number };
+  /** Chip on the dates sheet: an optional hour it ends on its last day. */
+  "travel.dates.endTime": undefined;
   /** Calendar hint for an event: one tap is a one-day event. */
   "travel.dates.hintEvent": undefined;
   "travel.dates.hintPast": undefined;
@@ -3257,6 +3319,10 @@ export interface Messages {
   /** from/to are "22 Sep". */
   "travel.dates.span": { from: string | number; to: string | number; count: number };
   "travel.dates.start": { kind: "event" | (string & {}) };
+  /** The chip once a start time is set; time is "18:00". */
+  "travel.dates.startAt": { time: string | number };
+  /** Chip on the dates sheet: an optional hour the trip or event starts on its first day. */
+  "travel.dates.startTime": undefined;
   "travel.dates.tapLast": undefined;
   "travel.dates.tapLastCalendar": undefined;
   "travel.dates.title": { kind: "event" | (string & {}) };
@@ -3264,6 +3330,8 @@ export interface Messages {
   "travel.dates.whenIsName": { name: string | number };
   "travel.dates.whenWas": undefined;
   "travel.dates.whenWasName": { name: string | number };
+  /** In the time picker opened from a trip date: no time, the whole day counts. */
+  "travel.dates.wholeDay": undefined;
   /** Length of a trip. */
   "travel.days": { count: number };
   "travel.error.nameRequired": undefined;
@@ -3368,6 +3436,12 @@ export interface Messages {
   "ui.log": undefined;
   "ui.logA11y": undefined;
   "ui.logHint": undefined;
+  "ui.logMenu.debt": undefined;
+  "ui.logMenu.event": undefined;
+  "ui.logMenu.open": undefined;
+  "ui.logMenu.scan": undefined;
+  "ui.logMenu.title": undefined;
+  "ui.logMenu.trip": undefined;
   "ui.logMove.down": undefined;
   "ui.logMove.left": undefined;
   "ui.logMove.right": undefined;

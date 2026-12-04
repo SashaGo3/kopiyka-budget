@@ -66,6 +66,11 @@
     "enterBudget": "Введи бюджет"
   },
   "dates": {
+    "startTime": "Час початку",
+    "startAt": "З {time}",
+    "endTime": "Час завершення",
+    "endAt": "До {time}",
+    "wholeDay": "Увесь день",
     "title": "{kind, select, event {Дати події} other {Дати подорожі}}",
     "whenIsName": "Коли «{name}»?",
     "whenWasName": "Коли було «{name}»?",

@@ -67,6 +67,11 @@
     "enterBudget": "Enter the budget"
   },
   "dates": {
+    "startTime": { "message": "Start time", "note": "Chip on the dates sheet: an optional hour the trip or event starts on its first day." },
+    "startAt": { "message": "From {time}", "note": "The chip once a start time is set; time is \"18:00\"." },
+    "endTime": { "message": "End time", "note": "Chip on the dates sheet: an optional hour it ends on its last day." },
+    "endAt": { "message": "Until {time}", "note": "The chip once an end time is set." },
+    "wholeDay": { "message": "Whole day", "note": "In the time picker opened from a trip date: no time, the whole day counts." },
     "title": "{kind, select, event {Event dates} other {Travel dates}}",
     "whenIsName": { "message": "When is {name}?" },
     "whenWasName": { "message": "When was {name}?" },

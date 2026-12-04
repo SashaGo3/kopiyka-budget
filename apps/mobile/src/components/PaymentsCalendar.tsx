@@ -119,7 +119,7 @@ const styles = themed(() => StyleSheet.create({
   dot: { width: 34, height: 34, borderRadius: R.pill, alignItems: "center", justifyContent: "center" },
   dotOn: { backgroundColor: C.tint },
   dotToday: { borderWidth: 1.5, borderColor: C.tint },
-  dayText: { fontSize: 17, color: C.label, fontVariant: ["tabular-nums"] },
+  dayText: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label, fontVariant: ["tabular-nums"] },
   dayQuiet: { color: C.secondary },
   dayToday: { fontFamily: Fonts.rounded, color: C.tint, fontWeight: "700" },
   dayOn: { fontFamily: Fonts.rounded, color: C.onTint, fontWeight: "700" },

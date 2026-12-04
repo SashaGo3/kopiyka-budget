@@ -1,20 +1,105 @@
-import { useEffect, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { router, useLocalSearchParams, type Href } from "expo-router";
+import { Alert } from "@/kit/Dialog";
+import { dismissTo, freshNonce } from "@/lib/nav";
+import { nextDay } from "@/lib/filters";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { formatMinor, getRow, jsonIds, shareItems, shopName } from "@kopiyka/core";
+import * as Haptics from "expo-haptics";
+import { formatMinor, getRow, jsonIds, receiptParts, shareItems, shopName, splitByReceipt } from "@kopiyka/core";
 import { BigButton, CategoryIcon, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
+import { IconButton } from "@/kit/IconButton";
 import { C, Fonts, R, S, Type, textDepth, themed } from "@/constants/theme";
-import { useQuery } from "@/store";
+import { db } from "@/db";
+import { mutate, useQuery } from "@/store";
+import { newPickKey, usePickResult } from "@/store/pick";
 import { acctName, catName } from "@/lib/names";
 import { rowText } from "@/lib/rowText";
-import { dayLabel, timeLabel } from "@/lib/dates";
-import { photoUri } from "@/lib/photos";
+import { dayLabel, humanDayTime, timeLabel } from "@/lib/dates";
+import { keepPhoto, photoUri } from "@/lib/photos";
+import { takePhoto } from "@/lib/camera";
+import { closePhotoViewer } from "@/lib/photoShown";
+import type { PhotoSplit } from "@/app/photo/view";
 import { t } from "@/i18n";
 
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const ids = useQuery((db) => receiptParts(db, id), [id]);
+  const [current, setCurrent] = useState(id);
+  const shown = ids.includes(current) ? current : ids[0] ?? id;
+  const tx = useQuery((db) => { const r = getRow(db, "transactions", shown); return r && !r.deleted ? r : null; }, [shown]);
+  useEffect(() => { if (tx === null) router.back(); }, [tx]);
+
+  const [width, setWidth] = useState(0);
+  const pager = useRef<ScrollView>(null);
+  const page = Math.max(0, ids.indexOf(shown));
+  const onLayout = (e: LayoutChangeEvent) => { const w = Math.round(e.nativeEvent.layout.width); if (w && w !== width) setWidth(w); };
+  useEffect(() => { if (width) pager.current?.scrollTo({ x: page * width, animated: false }); }, [width]); // eslint-disable-line react-hooks/exhaustive-deps
+  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = ids[Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width))];
+    if (next && next !== shown) { setCurrent(next); void Haptics.selectionAsync(); }
+  };
+  const goTo = (i: number) => { const next = ids[i]; if (!next) return; setCurrent(next); pager.current?.scrollTo({ x: i * width, animated: true }); };
+
+  const splitKey = useMemo(() => newPickKey("rcptsplit"), []);
+  const shot = useRef<string | null>(null);
+  const target = useRef(shown);
+  usePickResult<PhotoSplit>(splitKey, (r: PhotoSplit) => {
+    let name: string | null = null;
+    if (shot.current) { try { name = keepPhoto(shot.current); } catch { name = null; } }
+    mutate((d) => splitByReceipt(d, target.current, {
+      category_id: r.category_id, basis: r.basis, lines: r.lines ?? [], tag_ids: r.tag_ids, currency: r.currency ?? null,
+      parts: r.parts.map((x) => ({ category_id: x.category_id, amount_minor: x.amount_minor, lines: x.lines ?? [], tag_ids: x.tag_ids })),
+    }, name));
+    closePhotoViewer();
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  });
+  if (!tx) return null;
+  const currency = getRow(db, "accounts", tx.account_id)?.currency ?? "";
+  const scannable = !shareItems(tx.items).length && tx.amount_minor < 0 && !tx.transfer_id && !tx.person_id && !tx.debt_id;
+  const scan = async () => {
+    const uri = tx.photo ? photoUri(tx.photo) : await takePhoto();
+    if (!uri) return;
+    shot.current = tx.photo ? null : uri;
+    target.current = tx.id;
+    router.push({ pathname: "/photo/view", params: { uri, split: splitKey, total: String(-tx.amount_minor), currency, category: tx.category_id ?? "", date: tx.date.slice(0, 10), account: tx.account_id } });
+  };
+  const edit = () => router.push({ pathname: "/transaction/[id]", params: { id: tx.id } });
+
+  return (
+    <SheetFrame
+      top={
+        ids.length > 1 ? (
+          <View onLayout={onLayout}>
+            <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={settle}
+              accessibilityRole="adjustable" accessibilityLabel={t("transaction.receipt.part", { n: page + 1, total: ids.length })}
+              accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+              onAccessibilityAction={(e) => goTo(page + (e.nativeEvent.actionName === "increment" ? 1 : -1))}>
+              {ids.map((x) => <View key={x} style={{ width: width || undefined }}><ReceiptPage id={x} /></View>)}
+            </ScrollView>
+            <View style={styles.dots}>
+              {ids.map((x, i) => (
+                <Tap key={x} onPress={() => goTo(i)} hitSlop={10} accessibilityRole="button" accessibilityState={{ selected: i === page }}
+                  accessibilityLabel={t("transaction.receipt.part", { n: i + 1, total: ids.length })}>
+                  <View style={[styles.dot, i === page && styles.dotOn]} />
+                </Tap>
+              ))}
+            </View>
+          </View>
+        ) : <ReceiptPage id={shown} />
+      }
+      bottom={
+        <View style={[styles.actions, scannable && styles.actionsRow]}>
+          {scannable ? <IconButton icon="doc.text.viewfinder" label={t("transaction.receipt.scan")} size={52} onPress={() => void scan()} style={styles.scan} /> : null}
+          <View style={styles.grow}><BigButton label={t("common.edit")} onPress={edit} /></View>
+        </View>
+      }
+    />
+  );
+}
+
+function ReceiptPage({ id }: { id: string }) {
   const data = useQuery((db) => {
     const tx = getRow(db, "transactions", id);
     if (!tx || tx.deleted) return null;
@@ -24,7 +109,6 @@ export default function ReceiptScreen() {
     const tags = jsonIds(tx.tag_ids).map((tid) => getRow(db, "tags", tid)).filter((x): x is NonNullable<typeof x> => !!x && !x.deleted);
     return { tx, account, cat, parent, tags };
   }, [id]);
-  useEffect(() => { if (data === null) router.back(); }, [data]);
   if (!data) return null;
   const { tx, account, cat, parent, tags } = data;
   const currency = account?.currency ?? "";
@@ -39,71 +123,96 @@ export default function ReceiptScreen() {
   const original = tx.entered_currency && tx.entered_currency !== currency && tx.entered_amount_minor
     ? `${formatMinor(Math.abs(tx.entered_amount_minor), tx.entered_currency)} ${tx.entered_currency}${tx.exchange_rate ? ` · 1 ${tx.entered_currency} = ${trimRate(1 / tx.exchange_rate)} ${currency}` : ""}` : null;
   const items = shareItems(tx.items);
-  const edit = () => router.push({ pathname: "/transaction/[id]", params: { id: tx.id } });
+  const offer = (question: string, action: string, href: Href) => Alert.alert(question, undefined, [
+    { text: t("common.cancel"), style: "cancel" },
+    { text: action, onPress: () => dismissTo(href) },
+  ]);
+  const payee = tx.payee?.trim() || null;
+  const day = tx.date.slice(0, 10);
+  const dayText = dayLabel(day);
+  const showShop = payee ? () => offer(t("transaction.receipt.ask.shop", { name: shopName(payee) }), t("transaction.receipt.ask.shopAction"),
+    { pathname: "/search", params: { q: payee, name: shopName(payee), nonce: freshNonce() } }) : undefined;
+  const showDay = () => offer(t("transaction.receipt.ask.day", { day: humanDayTime(day) }), t("transaction.receipt.ask.dayAction"),
+    { pathname: "/search", params: { from: day, to: nextDay(day), nonce: freshNonce() } });
+  const showTag = (g: { id: string; name: string }) => offer(t("transaction.receipt.ask.tag", { name: g.name }), t("transaction.receipt.ask.tagAction"),
+    { pathname: "/search", params: { tag: g.id, name: g.name, nonce: freshNonce() } });
+  const showCategory = cat ? () => offer(t("transaction.receipt.ask.category", { name: catName(cat) }), t("transaction.receipt.ask.categoryAction"),
+    { pathname: "/search", params: { category: cat.id, name: catName(cat), nonce: freshNonce() } }) : undefined;
+  const showPlace = tx.lat != null && tx.lon != null
+    ? () => router.push({ pathname: "/pick/location", params: { key: "", view: "1", lat: String(tx.lat), lon: String(tx.lon), ...(tx.place ? { place: tx.place } : null) } }) : undefined;
+
 
   return (
-    <SheetFrame
-      top={
-        <View style={styles.wrap}>
-          <View style={styles.paper}>
-            <View style={styles.head}>
-              <CategoryIcon name={cat ? catName(cat) : title} icon={cat?.icon ?? parent?.icon} color={cat?.color ?? parent?.color} size={48} />
-              <Text style={styles.title} accessibilityRole="header">{title}</Text>
-              {shop ? <Text style={styles.shop}>{shop}</Text> : null}
-              <Text style={styles.when}>{[dayLabel(tx.date.slice(0, 10)), timeLabel(tx.date)].filter(Boolean).join(" · ")}</Text>
-              {tx.place ? <Text style={styles.when}>{tx.place}</Text> : null}
-            </View>
-            <Perforation />
-            {items.length ? (
-              <>
-                <Text style={styles.label}>{t("transaction.receipt.items", { count: items.length })}</Text>
-                {items.map((it, i) => (
-                  <View key={`${i}:${it.name}`} style={styles.item} accessible accessibilityLabel={`${it.name}, ${formatMinor(it.amount_minor, currency)} ${currency}`}>
-                    <Text style={styles.itemName}>{it.name}</Text>
-                    <Text style={styles.itemAmount}>{formatMinor(it.amount_minor, currency)}</Text>
-                  </View>
-                ))}
-                <Perforation />
-              </>
-            ) : null}
-            <Line label={t("transaction.receipt.category")}>{catLine}</Line>
-            <Line label={t("transaction.receipt.account")}>{acctName(account) ?? ""}</Line>
-            {original ? <Line label={t("transaction.receipt.charged")}>{original}</Line> : null}
-            {tags.length ? (
-              <View style={styles.line}>
-                <Text style={styles.label}>{t("transaction.receipt.tags")}</Text>
-                <View style={styles.tags}>{tags.map((g) => <TagPill key={g.id} name={g.name} color={g.color} />)}</View>
+    <View style={styles.wrap}>
+      <View style={styles.paper}>
+        <View style={styles.head}>
+          <CategoryIcon name={cat ? catName(cat) : title} icon={cat?.icon ?? parent?.icon} color={cat?.color ?? parent?.color} size={48} />
+          <Quiet onPress={shop ? undefined : showShop} hint={t("transaction.receipt.ask.shopHint")}>
+            <Text style={styles.title} accessibilityRole="header">{title}</Text>
+          </Quiet>
+          {shop ? <Quiet onPress={showShop} hint={t("transaction.receipt.ask.shopHint")}><Text style={styles.shop}>{shop}</Text></Quiet> : null}
+          <Quiet onPress={showDay} hint={t("transaction.receipt.ask.dayHint")}>
+            <Text style={styles.when}>{[dayText, timeLabel(tx.date)].filter(Boolean).join(" · ")}</Text>
+          </Quiet>
+          {tx.place || showPlace ? (
+            <Quiet onPress={showPlace} hint={t("transaction.receipt.ask.placeHint")}>
+              <Text style={styles.when}>{tx.place || t("pick.location.viewTitle")}</Text>
+            </Quiet>
+          ) : null}
+        </View>
+        <Perforation />
+        {items.length ? (
+          <>
+            <Text style={styles.label}>{t("transaction.receipt.items", { count: items.length })}</Text>
+            {items.map((it, i) => (
+              <View key={`${i}:${it.name}`} style={styles.item} accessible accessibilityLabel={`${it.name}, ${formatMinor(it.amount_minor, currency)} ${currency}`}>
+                <Text style={styles.itemName}>{it.name}</Text>
+                <Text style={styles.itemAmount}>{formatMinor(it.amount_minor, currency)}</Text>
               </View>
-            ) : null}
-            {note ? <Block label={t("transaction.receipt.note")}>{note}</Block> : null}
-            {tx.bank_note?.trim() ? <Block label={t("transaction.receipt.bank")} mono>{tx.bank_note.trim()}</Block> : null}
+            ))}
             <Perforation />
-            <View style={styles.totalRow} accessible accessibilityLabel={`${t("transaction.receipt.total")}, ${formatMinor(tx.amount_minor, currency)} ${currency}`}>
-              <Text style={styles.totalLabel}>{t("transaction.receipt.total")}</Text>
-              <Text style={[styles.total, { color: income ? C.green : C.label }]} maxFontSizeMultiplier={1.4} adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1}>
-                {income ? "+" : tx.amount_minor < 0 ? "−" : ""}{formatMinor(Math.abs(tx.amount_minor), currency)}
-                <Text style={styles.totalCurrency}> {currency}</Text>
-              </Text>
-            </View>
-            {tx.pending || tx.recurring_id || tx.photo ? (
-              <View style={styles.marks}>
-                {tx.pending ? <Mark icon="clock" color={C.orange}>{t("transaction.receipt.pending")}</Mark> : null}
-                {tx.recurring_id ? <Mark icon="repeat">{t("transaction.receipt.recurring")}</Mark> : null}
-                {tx.photo ? (
-                  <Tap onPress={() => router.push({ pathname: "/photo/view", params: { uri: photoUri(tx.photo!), date: tx.date.slice(0, 10) } })} hitSlop={8}
-                    accessibilityRole="button" accessibilityLabel={t("transaction.receipt.photo")}>
-                    <Mark icon="camera" color={C.tint}>{t("transaction.receipt.photo")}</Mark>
-                  </Tap>
-                ) : null}
-              </View>
+          </>
+        ) : null}
+        <Quiet onPress={showCategory} hint={t("transaction.receipt.ask.categoryHint")}><Line label={t("transaction.receipt.category")}>{catLine}</Line></Quiet>
+        <Line label={t("transaction.receipt.account")}>{acctName(account) ?? ""}</Line>
+        {original ? <Line label={t("transaction.receipt.charged")}>{original}</Line> : null}
+        {tags.length ? (
+          <View style={styles.line}>
+            <Text style={styles.label}>{t("transaction.receipt.tags")}</Text>
+            <View style={styles.tags}>{tags.map((g) => <Quiet key={g.id} onPress={() => showTag(g)} hint={t("transaction.receipt.ask.tagHint")}><TagPill name={g.name} color={g.color} /></Quiet>)}</View>
+          </View>
+        ) : null}
+        {note ? <Block label={t("transaction.receipt.note")}>{note}</Block> : null}
+        {tx.bank_note?.trim() ? <Block label={t("transaction.receipt.bank")} mono>{tx.bank_note.trim()}</Block> : null}
+        <Perforation />
+        <View style={styles.totalRow} accessible accessibilityLabel={`${t("transaction.receipt.total")}, ${formatMinor(tx.amount_minor, currency)} ${currency}`}>
+          <Text style={styles.totalLabel}>{t("transaction.receipt.total")}</Text>
+          <Text style={[styles.total, { color: income ? C.green : C.label }]} maxFontSizeMultiplier={1.4} adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1}>
+            {income ? "+" : tx.amount_minor < 0 ? "−" : ""}{formatMinor(Math.abs(tx.amount_minor), currency)}
+            <Text style={styles.totalCurrency}> {currency}</Text>
+          </Text>
+        </View>
+        {tx.pending || tx.recurring_id || tx.photo ? (
+          <View style={styles.marks}>
+            {tx.pending ? <Mark icon="clock" color={C.orange}>{t("transaction.receipt.pending")}</Mark> : null}
+            {tx.recurring_id ? <Mark icon="repeat">{t("transaction.receipt.recurring")}</Mark> : null}
+            {tx.photo ? (
+              <Tap onPress={() => router.push({ pathname: "/photo/view", params: { uri: photoUri(tx.photo!), date: tx.date.slice(0, 10) } })} hitSlop={8}
+                accessibilityRole="button" accessibilityLabel={t("transaction.receipt.photo")}>
+                <Mark icon="camera" color={C.tint}>{t("transaction.receipt.photo")}</Mark>
+              </Tap>
             ) : null}
           </View>
-          <Teeth />
-        </View>
-      }
-      bottom={<View style={styles.actions}><BigButton label={t("common.edit")} onPress={edit} /></View>}
-    />
+        ) : null}
+      </View>
+      <Teeth />
+    </View>
   );
+}
+
+function Quiet({ onPress, hint, children }: { onPress?: () => void; hint: string; children: ReactNode }) {
+  if (!onPress) return <>{children}</>;
+  return <Tap onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityHint={hint}>{children}</Tap>;
 }
 
 function trimRate(r: number): string { return String(Number(r.toFixed(4))); }
@@ -181,5 +290,11 @@ const styles = themed(() => StyleSheet.create({
   markText: { ...Type.footnote, fontFamily: Fonts.rounded, fontWeight: "600" },
   teeth: { flexDirection: "row", height: TOOTH / 2 + 1, overflow: "hidden", justifyContent: "center" },
   tooth: { width: TOOTH, height: TOOTH, backgroundColor: C.card, transform: [{ rotate: "45deg" }], marginTop: -TOOTH / 2 - 1, marginHorizontal: (TOOTH * 1.414 - TOOTH) / 2 },
+  dots: { flexDirection: "row", justifyContent: "center", gap: S.sm, paddingTop: S.md },
+  dot: { width: 7, height: 7, borderRadius: R.pill, backgroundColor: C.fill },
+  dotOn: { backgroundColor: C.tint },
   actions: { paddingHorizontal: S.lg },
+  actionsRow: { flexDirection: "row", alignItems: "center" },
+  scan: { marginLeft: S.lg },
+  grow: { flex: 1 },
 }));

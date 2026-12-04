@@ -4,7 +4,7 @@ import Reanimated, { Easing, FadeIn, FadeOut, Keyframe, SlideInDown, SlideOutDow
 import { FullWindowOverlay } from "react-native-screens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { C, Fonts, R, S, Type, themed } from "@/constants/theme";
+import { C, Fonts, R, S, SCRIM, Type, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 import { ButtonText } from "./ButtonText";
 import { Raised, raisedText } from "./Raised";
@@ -138,7 +138,7 @@ function SheetBody({ req, finish }: { req: Extract<DialogRequest, { kind: "sheet
 }
 
 const styles = themed(() => StyleSheet.create({
-  scrim: { backgroundColor: "rgba(0,0,0,0.38)" },
+  scrim: { backgroundColor: SCRIM },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: S.xl },
   alertWrap: { width: "100%", maxWidth: 340 },
   alert: { paddingHorizontal: S.xl, paddingTop: S.xl, paddingBottom: S.lg, gap: S.sm },

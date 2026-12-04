@@ -10,6 +10,10 @@ export const tabBarDown = makeMutable(0);
 
 let down = false;
 
+export function isTabBarDown(): boolean {
+  return down;
+}
+
 export function setTabBarDown(next: boolean, reduced: boolean = reduceMotion()): void {
   if (next === down) return;
   down = next;

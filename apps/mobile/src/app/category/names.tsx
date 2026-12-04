@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { mutate } from "@/store";
 import { CategoryIcon, Chip, ChipRow, ModalHeader, ScreenNote } from "@/components/ui";
 import { orderedCategories } from "@/lib/names";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { getLanguage, LANGUAGES, t } from "@/i18n";
 
@@ -68,5 +68,5 @@ const styles = themed(() => StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: S.sm },
   original: { flex: 1, color: C.secondary, fontSize: 15 },
   chips: { marginHorizontal: -S.md },
-  input: { color: C.label, fontSize: 17, paddingVertical: S.xs },
+  input: { fontFamily: Fonts.rounded, color: C.label, fontSize: 17, paddingVertical: S.xs },
 }));
