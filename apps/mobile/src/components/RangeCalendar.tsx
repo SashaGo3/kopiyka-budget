@@ -8,6 +8,7 @@ import { MonthTitle } from "@/kit/MonthTitle";
 import { Surface } from "@/kit/Surface";
 import { C, Fonts, R, S, themed } from "@/constants/theme";
 import { humanDayTime, monthBounds, shiftMonth } from "@/lib/dates";
+import { rangeTap } from "@/lib/rangeTap";
 import { getLocale, t } from "@/i18n";
 
 export function weekdays(): string[] {
@@ -38,9 +39,8 @@ export function RangeCalendar({ start, end, onChange, maxStart, maxEnd }: {
 
   const tap = (d: string) => {
     void Haptics.selectionAsync();
-    if (end === null && d >= start) { onChange(start, d); return; }
-    if (maxStart && d > maxStart) { onChange(start, d < start ? start : d); return; }
-    onChange(d, null);
+    const [a, b] = rangeTap(start, end, d, maxStart);
+    onChange(a, b);
   };
 
   return (

@@ -273,7 +273,7 @@
       "note": "Section shown while searching: tags set up for a different category than the entry's."
     },
     "travel": {
-      "message": "Trips & Events",
+      "message": "Events",
       "note": "Section of trip tags."
     },
     "empty": "No tags yet. Type a name above to create one."

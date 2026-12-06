@@ -171,7 +171,7 @@
     "usesAny": "{count, plural, one {# use} other {# uses}} · any category",
     "usesArchived": "{count, plural, one {# use} other {# uses}} · archived",
     "travel": {
-      "message": "Trips & Events",
+      "message": "Events",
       "note": "Row at the foot of Settings → Tags and the title of the page it opens: tags made by travel mode, one per trip or event."
     },
     "travelNote": "Made for you by each trip or event, and put on everything bought on it.",

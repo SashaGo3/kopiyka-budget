@@ -34,7 +34,7 @@
     "youOwe": { "message": "{open} · you owe {amount}", "note": "open is the \"3 open\" message; amount is money with its currency code." }
   },
   "travel": {
-    "title": "Trips & Events",
+    "title": "Events",
     "on": { "message": "On · {trip}", "note": "Travel mode is running; trip is a short line about the trip (name, days left, spent)." },
     "onPlanned": { "message": "On · {trip} · planned until {date}", "note": "The trip's last planned day has come; date is \"22 Sep\"." },
     "off": "Trips, birthdays, weddings — money kept out of the month"

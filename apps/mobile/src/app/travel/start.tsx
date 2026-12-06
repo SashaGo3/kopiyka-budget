@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { activeTrip, countryCurrency, formatMinor, listPeople, rateOrFallback, toMinor, type TripKind } from "@kopiyka/core";
 import { SymbolView } from "expo-symbols";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
@@ -21,9 +21,8 @@ import { t } from "@/i18n";
 import { useSheetFit } from "@/lib/sheetFit";
 
 export default function TravelStart() {
-  const p = useLocalSearchParams<{ kind?: TripKind }>();
   const [past] = useState(() => !!activeTrip(db));
-  const kind: TripKind = p.kind === "event" ? "event" : "trip";
+  const kind: TripKind = "event";
   const [currency, setCurrency] = useState(tripCurrency);
   const [localCur, setLocalCur] = useState<string | null>(null);
   const [chosen, setChosen] = useState(false);
@@ -35,7 +34,7 @@ export default function TravelStart() {
   usePickResult<string[]>(peopleKey, setPeople);
   const names = useMemo(() => { const all = new Map(listPeople(db).map((x) => [x.id, x.name])); return people.map((id) => all.get(id)).filter(Boolean).join(", "); }, [people]);
   const [city, setCity] = useState<string | null>(null);
-  const placeCity = kind === "trip" && !past ? city : null;
+  const placeCity = !past ? city : null;
   const placeholder = placeCity ?? (past ? t("travel.start.wherePast", { kind }) : t("travel.start.where", { kind }));
   const nameRef = useRef<TextInput>(null);
   const [expr, setExpr] = useState("");

@@ -11,8 +11,8 @@ export function tripLimited(b: Pick<Budget, "amount_minor">): boolean {
   return b.amount_minor > 0;
 }
 
-export function tripKind(b: { kind?: string | null } | null | undefined): TripKind {
-  return b?.kind === "event" ? "event" : "trip";
+export function tripKind(_b?: { kind?: string | null } | null): TripKind {
+  return "event";
 }
 
 export function activeTrip(db: SqlDriver): Budget | null {
@@ -90,7 +90,7 @@ export function startTrip(db: SqlDriver, p: StartTrip): { budget: Budget; tag: T
   return db.transaction(() => {
     const tag = listRows(db, "tags", "deleted=0 AND lower(name)=lower(?)", [name])[0] ?? createTag(db, { name, color: tagColorFor(p.kind) });
     const starts = p.starts ?? todayLocalDay(p.today);
-    const budget = createBudget(db, { tag_id: tag.id, period: "once", kind: p.kind ?? "trip", currency: p.currency, amount_minor: p.amount_minor, starts, ends: p.ends < starts ? starts : p.ends, account_id: null, category_id: null, people: p.people?.length ? JSON.stringify(p.people) : null, start_time: tripTime(p.start_time), end_time: tripTime(p.end_time) });
+    const budget = createBudget(db, { tag_id: tag.id, period: "once", kind: "event", currency: p.currency, amount_minor: p.amount_minor, starts, ends: p.ends < starts ? starts : p.ends, account_id: null, category_id: null, people: p.people?.length ? JSON.stringify(p.people) : null, start_time: tripTime(p.start_time), end_time: tripTime(p.end_time) });
     return { budget, tag };
   });
 }
@@ -105,7 +105,7 @@ export function addPastTrip(db: SqlDriver, p: PastTrip): { budget: Budget; tag: 
   const ends = p.ends < p.starts ? p.starts : p.ends;
   return db.transaction(() => {
     const tag = listRows(db, "tags", "deleted=0 AND lower(name)=lower(?)", [name])[0] ?? createTag(db, { name, color: tagColorFor(p.kind) });
-    const budget = createBudget(db, { tag_id: tag.id, period: "once", kind: p.kind ?? "trip", currency: p.currency, amount_minor: p.amount_minor, starts: p.starts, ends, ended: ends, account_id: null, category_id: null, people: p.people?.length ? JSON.stringify(p.people) : null });
+    const budget = createBudget(db, { tag_id: tag.id, period: "once", kind: "event", currency: p.currency, amount_minor: p.amount_minor, starts: p.starts, ends, ended: ends, account_id: null, category_id: null, people: p.people?.length ? JSON.stringify(p.people) : null });
     return { budget, tag };
   });
 }

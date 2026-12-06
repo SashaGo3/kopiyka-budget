@@ -12,6 +12,7 @@ import { humanDayTime, todayLocal } from "@/lib/dates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { prevDay } from "@/lib/filters";
+import { daysTap } from "@/lib/rangeTap";
 import { t } from "@/i18n";
 
 export default function TravelDates() {
@@ -40,8 +41,8 @@ export default function TravelDates() {
   const amount = Number(p.amount) || 0;
   const pick = (s: string, e: string | null) => {
     if (kind === "event" && e === null) {
-      if (end === start && s > start && (!maxDay || s <= maxDay)) { setEnd(s); return; }
-      setStart(s); setEnd(s); return;
+      const [a, b] = daysTap(start, end, s, maxDay);
+      setStart(a); setEnd(b); return;
     }
     setStart(s); setEnd(e);
   };

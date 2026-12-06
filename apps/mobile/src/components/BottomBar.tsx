@@ -165,8 +165,7 @@ export function Floating({ visible, onDrag, onLift, children }: { visible: boole
 export function useLogMenu(account?: string): { items: LogMenuItem[]; anchor: Anchor | null; show: (a: Anchor) => void; close: () => void } {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const items: LogMenuItem[] = [
-    { key: "event", icon: "party.popper", color: tripLook("event").color, label: t("ui.logMenu.event"), onPress: () => router.push({ pathname: "/travel/start", params: { kind: "event" } }) },
-    { key: "trip", icon: "airplane", color: tripLook("trip").color, label: t("ui.logMenu.trip"), onPress: () => router.push("/travel/start") },
+    { key: "event", icon: "party.popper", color: tripLook("event").color, label: t("ui.logMenu.event"), onPress: () => router.push("/travel/start") },
     { key: "debt", icon: "arrow.left.arrow.right.circle", label: t("ui.logMenu.debt"), onPress: () => router.push({ pathname: "/settings/debts", params: { add: freshNonce() } }) },
     { key: "scan", icon: "doc.text.viewfinder", label: t("ui.logMenu.scan"), onPress: () => void (async () => {
       const shot = await takePhoto();

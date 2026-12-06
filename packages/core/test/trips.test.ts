@@ -209,13 +209,14 @@ describe("events", () => {
     expect(Math.abs(row!.spent_minor)).toBe(0);
   });
 
-  test("a trip from before kinds existed, or one saved without a kind, is a trip", () => {
+  test("since 1.1.4 everything is an event: a new one is written as one, and an old trip reads as one without being rewritten", () => {
     const { db } = seed();
     const { budget } = startTrip(db, { name: "Rome", currency: "EUR", amount_minor: 1, ends: "2026-09-14", today: "2026-09-08" });
-    expect(getRow(db, "budgets", budget.id)!.kind).toBe("trip");
-    expect(tripKind({ kind: null })).toBe("trip");
-    expect(tripKind({ kind: "something-newer" })).toBe("trip");
-    expect(tripKind(addPastTrip(db, { name: "Party", kind: "event", currency: "EUR", amount_minor: 1, starts: "2026-05-01", ends: "2026-05-01" }).budget)).toBe("event");
+    expect(getRow(db, "budgets", budget.id)!.kind).toBe("event");
+    const old = createBudget(db, { currency: "EUR", amount_minor: 1, starts: "2026-05-01", period: "once", kind: "trip" });
+    expect(tripKind(getRow(db, "budgets", old.id))).toBe("event");
+    expect(getRow(db, "budgets", old.id)!.kind).toBe("trip");
+    expect(tripKind({ kind: null })).toBe("event");
   });
 
   test("renaming a trip renames its tag in place; a name another tag has is refused", () => {

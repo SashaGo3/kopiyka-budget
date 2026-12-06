@@ -80,7 +80,7 @@
     "usedWith": "Акыркы убакта {categories} менен",
     "usesAny": "{count, plural, one {# операция} other {# операция}} · каалаган категория",
     "usesArchived": "{count, plural, one {# операция} other {# операция}} · архивде",
-    "travel": "Саякаттар жана окуялар",
+    "travel": "Окуялар",
     "travelNote": "Ар бир саякат же окуя үчүн өзүнчө тег түзүлүп, ал жерде сатып алынган бардык нерселерге белгиленет.",
     "usesKind": "{kind, select, event {Окуя} other {Саякат}} · {count, plural, one {# операция} other {# операция}}",
     "count": "{count, plural, one {# тег} other {# тег}}",

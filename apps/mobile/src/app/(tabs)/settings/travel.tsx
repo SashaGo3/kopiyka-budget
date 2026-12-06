@@ -1,11 +1,11 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { listTrips } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { Card, Row, ScreenNote, SectionHeader } from "@/components/ui";
 import { TripCard } from "@/components/TripCard";
 import { tripLook } from "@/lib/travel";
-import { C, S, themed } from "@/constants/theme";
+import { S } from "@/constants/theme";
 import { t } from "@/i18n";
 
 export default function TravelSettings() {
@@ -25,9 +25,8 @@ export default function TravelSettings() {
           </>
         ) : null}
         <Card raised style={{ marginTop: S.lg }}>
-          <Row icon={tripLook("trip").icon} iconColor={tripLook("trip").color} title={t("travel.settings.start")} subtitle={active ? t("travel.settings.addHintRunning") : t("travel.settings.startHint")} onPress={() => router.push("/travel/start")} />
-          <Row icon={tripLook("event").icon} iconColor={tripLook("event").color} title={t("travel.settings.startEvent")} subtitle={active ? t("travel.settings.addHintRunning") : t("travel.settings.startEventHint")} style={styles.divider}
-            onPress={() => router.push({ pathname: "/travel/start", params: { kind: "event" } })} />
+          <Row icon={tripLook("event").icon} iconColor={tripLook("event").color} title={t("travel.settings.startEvent")} subtitle={active ? t("travel.settings.addHintRunning") : t("travel.settings.startEventHint")}
+            onPress={() => router.push("/travel/start")} />
         </Card>
         {past.length ? <SectionHeader>{t("travel.settings.history")}</SectionHeader> : null}
         {past.map((x) => <View key={x.id}><TripCard budget={x} compact onPress={() => openTrip(x.id)} /></View>)}
@@ -35,7 +34,3 @@ export default function TravelSettings() {
     </>
   );
 }
-
-const styles = themed(() => StyleSheet.create({
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-}));

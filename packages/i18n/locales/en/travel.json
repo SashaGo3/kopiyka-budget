@@ -118,7 +118,7 @@
     "save": "Tap to save"
   },
   "settings": {
-    "title": "Trips & Events",
+    "title": "Events",
     "noteShort": { "message": "While a trip or an event is on, new expenses get its tag and count towards its budget.", "note": "Note on the Trips & Events screen; the ⓘ unfolds noteMore." },
     "noteMore": { "message": "In any currency. None of it touches your monthly budgets.", "note": "Unfolds under noteShort." },
     "now": { "message": "Now", "note": "Section header above the trip that is running." },

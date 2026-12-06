@@ -80,7 +80,7 @@
     "usedWith": "Останнім часом із: {categories}",
     "usesAny": "{count, plural, one {# транзакція} few {# транзакції} many {# транзакцій} other {# транзакції}} · будь-яка категорія",
     "usesArchived": "{count, plural, one {# транзакція} few {# транзакції} many {# транзакцій} other {# транзакції}} · в архіві",
-    "travel": "Подорожі та події",
+    "travel": "Події",
     "travelNote": "Кожна подорож чи подія створює свій тег і ставить його на все, що на ній куплено.",
     "usesKind": "{kind, select, event {Подія} other {Подорож}} · {count, plural, one {# транзакція} few {# транзакції} many {# транзакцій} other {# транзакції}}",
     "count": "{count, plural, one {# тег} few {# теги} many {# тегів} other {# тега}}",
