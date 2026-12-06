@@ -236,11 +236,20 @@ export default function SplitEditor() {
   );
   const mainIcon = catIcon(main.category_id);
 
+  const dockAvatar = (holder: string) => {
+    const person = people.get(holder);
+    if (person) return <PersonAvatar person={person} size={40} />;
+    return (
+      <View style={styles.dockIcon}>
+        <SymbolView name={holder === ALL ? "person.3.fill" : "person.fill"} size={holder === ALL ? 20 : 18} tintColor={C.onTint} />
+      </View>
+    );
+  };
   const mineLines = lines.filter((b) => b.holder === ME);
   const sharedLines = lines.filter((b) => b.holder === ALL);
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bgGrouped }}>
-    <BillDrag currency={currency} onMove={moveItem}>
+    <BillDrag currency={currency} onMove={moveItem} avatar={dockAvatar}>
       <ModalHeader title={t("transaction.split.title")} left={{ label: t("common.cancel"), onPress: () => router.back() }}
         right={{ label: t("people.toSplit.later"), onPress: () => exit(() => resolvePick(p.key, { main, parts: [], later: true, draft: draftNow } satisfies SplitResult)) }} />
       {p.photo ? (
@@ -314,7 +323,6 @@ export default function SplitEditor() {
                   {main.note ? <Text style={styles.noteText} numberOfLines={3}>{main.note}</Text> : <Text style={styles.tagHint}>{t("transaction.split.addNote")}</Text>}
                 </Tap>
                 ) : null}
-                {friends.length && mineLines.length ? <BillChips items={mineLines} /> : null}
               </View>
               {friends.length ? (
                 <View style={styles.right}>
@@ -337,6 +345,7 @@ export default function SplitEditor() {
               )}
               <View style={styles.remove} />
             </View>
+            {friends.length && mineLines.length ? <View style={styles.lines}><BillChips items={mineLines} /></View> : null}
 
             {rows.map((r, i) => {
               const icon = catIcon(r.category_id);
@@ -406,7 +415,6 @@ export default function SplitEditor() {
                       <Text style={styles.catText}>{name}</Text>
                       {f.items.length ? <Text style={styles.itemsText}>{f.items.map((it) => it.name).join(", ")}</Text> : null}
                       {payer === f.person_id ? <Text style={styles.caption}>{t("people.split.paidAll")}</Text> : null}
-                      <BillChips items={theirLines} />
                     </View>
                     <View style={styles.right}>
                       {money(amount, !amount)}
@@ -423,6 +431,7 @@ export default function SplitEditor() {
                       <SymbolView name={f.items.length ? "basket.fill" : "basket"} size={19} tintColor={f.items.length ? C.onTint : C.tint} />
                     </Tap>
                   </Pressable>
+                  {theirLines.length ? <View style={styles.lines}><BillChips items={theirLines} /></View> : null}
                   </Zone>
                 );
               })}
@@ -453,6 +462,8 @@ function Zone({ holder, label, children }: { holder: Holder; label: string; chil
 }
 
 const styles = themed(() => StyleSheet.create({
+  dockIcon: { width: 40, height: 40, borderRadius: R.pill, alignItems: "center", justifyContent: "center", backgroundColor: C.tint },
+  lines: { paddingLeft: 30 + S.md, paddingBottom: S.xs },
   zoneOn: { borderRadius: R.card, backgroundColor: C.fill },
   zoneCard: { paddingVertical: S.md, gap: S.sm },
   shareLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 44, marginTop: S.sm },

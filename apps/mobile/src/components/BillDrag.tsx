@@ -1,18 +1,21 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SymbolView } from "expo-symbols";
 import { ActionSheetIOS } from "@/kit/Dialog";
 import * as Haptics from "expo-haptics";
-import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
-import { formatMinor, type BillItem, type Holder } from "@kopiyka/core";
-import { C, Elevation, R, S, Type, themed } from "@/constants/theme";
+import { ALL, formatMinor, type BillItem, type Holder } from "@kopiyka/core";
+import { C, Elevation, Fonts, R, S, Type, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 
 interface Zone { holder: Holder; label: string; view: View | null }
+type Rect = { x: number; y: number; w: number; h: number };
 interface Ctx {
   register: (holder: Holder, label: string) => (v: View | null) => void;
-  lift: (item: BillItem, x: number, y: number, relX: number, relY: number, chip: View | null) => void;
+  lift: (item: BillItem, x: number, y: number, relX: number, relY: number, row: View | null) => void;
   hover: (x: number, y: number) => void;
   drop: (x: number, y: number) => void;
   cancel: () => void;
@@ -25,14 +28,29 @@ interface Ctx {
 }
 const DragCtx = createContext<Ctx | null>(null);
 
-export function BillDrag({ currency, onMove, children }: { currency: string; onMove: (key: string, to: Holder) => void; children: ReactNode }) {
+const FLOAT_W = 220;
+const PER_ROW = 5;
+
+function targetWidth(screen: number, count: number): number {
+  const room = Math.min(screen, 600) - S.lg * 2;
+  const n = Math.min(count, PER_ROW);
+  return Math.min(96, Math.floor((room - S.sm * (n - 1)) / n));
+}
+
+export function BillDrag({ currency, onMove, avatar, children }: {
+  currency: string; onMove: (key: string, to: Holder) => void; avatar: (holder: Holder) => ReactNode; children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const zones = useRef(new Map<Holder, Zone>());
-  const rects = useRef(new Map<Holder, { x: number; y: number; w: number; h: number }>());
+  const rects = useRef(new Map<Holder, Rect>());
+  const docked = useRef(new Map<Holder, Rect>());
   const root = useRef<View>(null);
   const ox = useSharedValue(0), oy = useSharedValue(0);
   const delta = useRef({ x: 0, y: 0 });
   const [lifted, setLifted] = useState<BillItem | null>(null);
   const [over, setOver] = useState<Holder | null>(null);
+  const [dock, setDock] = useState<{ holder: Holder; label: string }[]>([]);
   const x = useSharedValue(0), y = useSharedValue(0);
 
   const register = useCallback((holder: Holder, label: string) => (v: View | null) => {
@@ -40,49 +58,90 @@ export function BillDrag({ currency, onMove, children }: { currency: string; onM
   }, []);
   const hit = (px: number, py: number): Holder | null => {
     const mx = px - delta.current.x, my = py - delta.current.y;
-    for (const [holder, r] of rects.current) if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) return holder;
+    const inside = (r: Rect) => mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h;
+    for (const [holder, r] of docked.current) if (inside(r)) return holder;
+    for (const [holder, r] of rects.current) if (inside(r)) return holder;
     return null;
   };
-  const lift = useCallback((item: BillItem, px: number, py: number, relX: number, relY: number, chip: View | null) => {
-    chip?.measureInWindow((cx, cy) => {
+  const targets = useCallback(() => {
+    const all = [...zones.current.values()];
+    return [...all.filter((z) => z.holder === ALL), ...all.filter((z) => z.holder !== ALL)];
+  }, []);
+  const lift = useCallback((item: BillItem, px: number, py: number, relX: number, relY: number, row: View | null) => {
+    row?.measureInWindow((cx, cy) => {
       delta.current = { x: px - relX - cx, y: py - relY - cy };
       root.current?.measureInWindow((wx, wy) => { ox.set(wx + delta.current.x); oy.set(wy + delta.current.y); });
     });
     rects.current.clear();
+    docked.current.clear();
     for (const z of zones.current.values()) z.view?.measureInWindow((zx, zy, w, h) => rects.current.set(z.holder, { x: zx, y: zy, w, h }));
     x.set(px); y.set(py);
+    setDock(targets().map((z) => ({ holder: z.holder, label: z.label })));
     setLifted(item);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  }, [x, y, ox, oy]);
+  }, [x, y, ox, oy, targets]);
   const hover = useCallback((px: number, py: number) => {
     const h = hit(px, py);
     setOver((cur) => { if (h !== cur && h) void Haptics.selectionAsync(); return h; });
   }, []);
   const drop = useCallback((px: number, py: number) => {
     const h = hit(px, py);
-    setLifted((item) => { if (item && h && h !== item.holder) onMove(item.key, h); return null; });
+    setLifted((item) => {
+      if (item && h && h !== item.holder) { onMove(item.key, h); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }
+      return null;
+    });
     setOver(null);
   }, [onMove]);
   const cancel = useCallback(() => { setLifted(null); setOver(null); }, []);
   const choose = useCallback((item: BillItem) => {
-    const options = [...zones.current.values()].filter((z) => z.holder !== item.holder);
+    const options = targets().filter((z) => z.holder !== item.holder);
     ActionSheetIOS.showActionSheetWithOptions(
       { title: item.name, options: [...options.map((z) => z.label), t("common.cancel")], cancelButtonIndex: options.length },
       (i) => { if (i < options.length) onMove(item.key, options[i]!.holder); });
-  }, [onMove]);
-  const follow = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - ox.value - 60 }, { translateY: y.value - oy.value - 40 }] }));
+  }, [onMove, targets]);
+  const follow = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - ox.value - FLOAT_W / 2 }, { translateY: y.value - oy.value - 124 }] }));
   const value = useMemo(() => ({ register, lift, hover, drop, cancel, choose, over, lifted: lifted?.key ?? null, currency, x, y }), [register, lift, hover, drop, cancel, choose, over, lifted, currency, x, y]);
   return (
     <DragCtx.Provider value={value}>
       <View ref={root} style={{ flex: 1 }} collapsable={false}>
         {children}
         {lifted ? (
+          <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} pointerEvents="none"
+            style={[styles.dock, { paddingBottom: Math.max(insets.bottom, S.lg) }]}>
+            <Text style={styles.dockTitle}>{t("people.bill.dropOn")}</Text>
+            <View style={styles.targets}>
+              {dock.map((z) => {
+                const here = z.holder === lifted.holder;
+                const on = over === z.holder && !here;
+                return (
+                  <DockTarget key={z.holder} onMeasure={here ? undefined : (r) => docked.current.set(z.holder, r)}
+                    style={[styles.target, { width: targetWidth(width, dock.length) }, on && styles.targetOn, here && styles.targetHere]}>
+                    {avatar(z.holder)}
+                    <Text style={styles.targetName}>{z.label}</Text>
+                    {here ? <Text style={styles.targetNote}>{t("people.bill.here")}</Text> : null}
+                  </DockTarget>
+                );
+              })}
+            </View>
+          </Animated.View>
+        ) : null}
+        {lifted ? (
           <Animated.View pointerEvents="none" style={[styles.float, follow]}>
-            <ChipFace item={lifted} currency={currency} raised />
+            <RowFace item={lifted} currency={currency} raised />
           </Animated.View>
         ) : null}
       </View>
     </DragCtx.Provider>
+  );
+}
+
+function DockTarget({ onMeasure, style, children }: { onMeasure?: (r: Rect) => void; style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const ref = useRef<View>(null);
+  return (
+    <View ref={ref} collapsable={false} style={style}
+      onLayout={() => ref.current?.measureInWindow((x, y, w, h) => onMeasure?.({ x, y, w, h }))}>
+      {children}
+    </View>
   );
 }
 
@@ -92,7 +151,7 @@ export function useDropZone(holder: Holder, label: string): { attach: (v: View |
   return { attach, active: !!ctx && ctx.over === holder && !!ctx.lifted };
 }
 
-export function BillChip({ item }: { item: BillItem }) {
+function BillRow({ item, first }: { item: BillItem; first: boolean }) {
   const ctx = useContext(DragCtx)!;
   const { lift, hover, drop, cancel, choose, x, y } = ctx;
   const [self, setSelf] = useState<View | null>(null);
@@ -107,32 +166,42 @@ export function BillChip({ item }: { item: BillItem }) {
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
       <View ref={setSelf} collapsable={false} accessible accessibilityRole="button" accessibilityLabel={t("people.bill.itemA11y", { name: item.name, amount: `${formatMinor(item.amount_minor, ctx.currency)} ${ctx.currency}` })}
         accessibilityHint={t("people.bill.itemHint")} accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={() => ctx.choose(item)}
-        style={{ opacity: ctx.lifted === item.key ? 0.3 : 1 }}>
-        <ChipFace item={item} currency={ctx.currency} />
+        style={[!first && styles.divider, { opacity: ctx.lifted === item.key ? 0.3 : 1 }]}>
+        <RowFace item={item} currency={ctx.currency} />
       </View>
     </GestureDetector>
   );
 }
 
-function ChipFace({ item, currency, raised }: { item: BillItem; currency: string; raised?: boolean }) {
+function RowFace({ item, currency, raised }: { item: BillItem; currency: string; raised?: boolean }) {
   return (
-    <View style={[styles.chip, raised && styles.raised]}>
+    <View style={[styles.row, raised && styles.raised]}>
       <Text style={styles.name}>{item.name}</Text>
       <Text style={styles.amount}>{formatMinor(item.amount_minor, currency)}</Text>
+      <SymbolView name="line.3.horizontal" size={14} tintColor={C.tertiary} />
     </View>
   );
 }
 
 export function BillChips({ items }: { items: BillItem[] }) {
   if (!items.length) return null;
-  return <View style={styles.wrap}>{items.map((it) => <BillChip key={it.key} item={it} />)}</View>;
+  return <View>{items.map((it, i) => <BillRow key={it.key} item={it} first={i === 0} />)}</View>;
 }
 
 const styles = themed(() => StyleSheet.create({
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: S.xs + 2 },
-  chip: { flexDirection: "row", alignItems: "baseline", gap: S.xs + 2, minHeight: 36, paddingHorizontal: S.md, paddingVertical: S.xs + 2, borderRadius: R.pill, backgroundColor: C.fill, maxWidth: 280 },
-  raised: { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
-  name: { ...Type.callout, color: C.label, flexShrink: 1 },
-  amount: { ...Type.footnote, color: C.secondary, fontVariant: ["tabular-nums"] },
+  row: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 44, paddingVertical: S.sm },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
+  raised: { width: FLOAT_W, paddingHorizontal: S.md, borderRadius: R.md, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
+  name: { ...Type.body, color: C.label, flex: 1 },
+  amount: { ...Type.body, color: C.secondary, fontVariant: ["tabular-nums"] },
   float: { position: "absolute", left: 0, top: 0, zIndex: 100 },
+  dock: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 90, paddingTop: S.md, paddingHorizontal: S.lg, gap: S.sm,
+    backgroundColor: C.card, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.line },
+  dockTitle: { ...Type.footnote, color: C.secondary, textAlign: "center" },
+  targets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: S.sm },
+  target: { minHeight: 84, alignItems: "center", justifyContent: "center", gap: S.xs, padding: S.xs, borderRadius: R.card, backgroundColor: C.fill, borderWidth: 2, borderColor: "transparent" },
+  targetOn: { backgroundColor: C.card, borderColor: C.tint, transform: [{ scale: 1.08 }] },
+  targetHere: { opacity: 0.4 },
+  targetName: { ...Type.caption, fontFamily: Fonts.rounded, color: C.label, textAlign: "center" },
+  targetNote: { ...Type.caption2, color: C.secondary, textAlign: "center" },
 }));

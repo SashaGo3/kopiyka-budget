@@ -1218,6 +1218,8 @@ const catalog: Catalog = {
   "people.between.pays": [[0,"debtor"]," → ",[0,"creditor"]," ",[0,"amount"]],
   "people.between.tapToPay": "Tap when paid back",
   "people.between.title": "Between others",
+  "people.bill.dropOn": "Drop on whoever had it",
+  "people.bill.here": "Now",
   "people.bill.hint": "Hold a line and drag it to whoever had it, or tap it.",
   "people.bill.itemA11y": [[0,"name"],", ",[0,"amount"]],
   "people.bill.itemHint": "Choose whose it was",

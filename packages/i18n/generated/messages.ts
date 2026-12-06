@@ -1647,6 +1647,10 @@ export interface Messages {
   "people.between.tapToPay": undefined;
   /** Section header: what friends owe each other. */
   "people.between.title": undefined;
+  /** Title of the bar of people shown while a receipt line is dragged. */
+  "people.bill.dropOn": undefined;
+  /** Under the person or group a dragged receipt line is with now. */
+  "people.bill.here": undefined;
   /** Under the shared receipt lines. */
   "people.bill.hint": undefined;
   /** VoiceOver label of a receipt line chip. */

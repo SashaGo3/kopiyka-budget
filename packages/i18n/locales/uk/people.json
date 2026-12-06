@@ -136,7 +136,9 @@
     "share": "Поділитися розрахунком",
     "shareTitle": "Рахунок",
     "paidBy": "Платить {name}",
-    "sharedPart": "спільне {amount}"
+    "sharedPart": "спільне {amount}",
+    "dropOn": "Перетягни до того, хто брав",
+    "here": "Зараз"
   },
   "shares": {
     "title": "Друзі в покупці",

@@ -1218,6 +1218,8 @@ const catalog: Catalog = {
   "people.between.pays": [[0,"debtor"]," → ",[0,"creditor"]," ",[0,"amount"]],
   "people.between.tapToPay": "Торкнись, коли повернуть",
   "people.between.title": "Між іншими",
+  "people.bill.dropOn": "Перетягни до того, хто брав",
+  "people.bill.here": "Зараз",
   "people.bill.hint": "Затисни позицію й перетягни до того, хто її брав, або торкнися.",
   "people.bill.itemA11y": [[0,"name"],", ",[0,"amount"]],
   "people.bill.itemHint": "Обрати, чия вона",
