@@ -1947,6 +1947,8 @@ export interface Messages {
   "photo.read.remove": { name: string | number };
   /** VoiceOver action on a receipt line that changes its name. */
   "photo.read.rename": undefined;
+  /** Button on the receipt reader: forget what was read from this photo and read it from scratch. */
+  "photo.read.reread": undefined;
   /** VoiceOver label of the button that undoes removing a receipt line. */
   "photo.read.restore": { name: string | number };
   /** Tab under the full-screen photo: the text read from it. */

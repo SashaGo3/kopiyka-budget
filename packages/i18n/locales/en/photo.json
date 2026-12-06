@@ -31,6 +31,7 @@
     "noText": "No text found in this photo.",
     "copyAll": "Copy all",
     "copied": "Copied",
+    "reread": { "message": "Read again", "note": "Button on the receipt reader: forget what was read from this photo and read it from scratch." },
     "uncategorized": "No category",
     "noteTotal": {
       "message": "Total {amount}",

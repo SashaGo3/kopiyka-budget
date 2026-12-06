@@ -1395,6 +1395,7 @@ const catalog: Catalog = {
   "photo.read.priceHint": "Баасын, категориясын же тегдерин өзгөрт",
   "photo.read.remove": [[0,"name"]," алып салуу"],
   "photo.read.rename": "Атын өзгөрт",
+  "photo.read.reread": "Кайра окуу",
   "photo.read.restore": [[0,"name"]," кайтаруу"],
   "photo.read.text": "Текст",
   "photo.read.totalA11y": ["Жалпы ",[0,"amount"],". Өзгөртүү"],

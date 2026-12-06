@@ -72,6 +72,15 @@ export function readPhoto(uri: string | null | undefined): void {
   })();
 }
 
+export function rereadPhoto(uri: string | null | undefined): void {
+  if (!uri) return;
+  const key = keyOf(uri);
+  if (running.has(key)) return;
+  try { const f = cacheFile(key); if (f.exists) f.delete(); } catch { }
+  publish(key, { ...IDLE });
+  readPhoto(uri);
+}
+
 export function usePhotoReading(uri: string | null | undefined): PhotoReading {
   const key = uri ? keyOf(uri) : "";
   return useSyncExternalStore(

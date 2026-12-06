@@ -1395,6 +1395,7 @@ const catalog: Catalog = {
   "photo.read.priceHint": "Change the price, category or tags",
   "photo.read.remove": ["Remove ",[0,"name"]],
   "photo.read.rename": "Rename",
+  "photo.read.reread": "Read again",
   "photo.read.restore": ["Bring back ",[0,"name"]],
   "photo.read.text": "Text",
   "photo.read.totalA11y": ["Total ",[0,"amount"],". Change"],

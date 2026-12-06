@@ -11,7 +11,7 @@ import { Segmented } from "@/kit/Segmented";
 import { Raised } from "@/kit/Raised";
 import { useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
-import { usePhotoReading } from "@/lib/photoText";
+import { rereadPhoto, usePhotoReading } from "@/lib/photoText";
 import { setReadSheetUp, useShownPhoto } from "@/lib/photoShown";
 import { copyToClipboard } from "@/lib/device";
 import { acctName, catName } from "@/lib/names";
@@ -208,6 +208,14 @@ export default function PhotoRead() {
     setTimeout(() => setCopied(false), 1500);
   };
 
+  const reread = () => { rereadPhoto(uri); setEdits(new Map()); setAdded([]); setDay(null); setTab(null); setTotalFix(null); };
+  const rereadButton = busy ? null : (
+    <Tap onPress={reread} style={styles.copy} accessibilityRole="button" accessibilityLabel={t("photo.read.reread")}>
+      <SymbolView name="arrow.clockwise" size={14} tintColor={C.tint} />
+      <ButtonText style={styles.copyText}>{t("photo.read.reread")}</ButtonText>
+    </Tap>
+  );
+
   const nothing = reading.status === "failed" || (reading.status === "done" && !reading.lines.length);
   return (
     <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, S.lg) + S.lg }} stickyHeaderIndices={[0]}>
@@ -268,16 +276,19 @@ export default function PhotoRead() {
       </View>
 
       {nothing ? (
-        <Text style={styles.empty}>{t("photo.read.noText")}</Text>
+        <View><Text style={styles.empty}>{t("photo.read.noText")}</Text>{rereadButton}</View>
       ) : !reading.lines.length ? (
         <ActivityIndicator size="large" style={{ paddingVertical: S.xxl }} />
       ) : tab === "text" || !items.length ? (
         <View>
           <ReceiptText lines={reading.lines} />
+          <View style={styles.actions}>
           <Tap onPress={copyAll} style={styles.copy} accessibilityRole="button" accessibilityLabel={copied ? t("photo.read.copied") : t("photo.read.copyAll")}>
             <SymbolView name={copied ? "checkmark" : "doc.on.doc"} size={14} tintColor={C.tint} />
             <ButtonText style={styles.copyText}>{copied ? t("photo.read.copied") : t("photo.read.copyAll")}</ButtonText>
           </Tap>
+          {rereadButton}
+          </View>
           {!items.length ? addRow : null}
         </View>
       ) : (
@@ -318,6 +329,7 @@ export default function PhotoRead() {
             </View>
           ))}
           {addRow}
+          {rereadButton}
         </View>
       )}
     </ScrollView>
@@ -396,6 +408,7 @@ const styles = themed(() => StyleSheet.create({
   center: { textAlign: "center" },
   bold: { fontFamily: Fonts.rounded, fontWeight: "700" },
   rule: { borderBottomWidth: 1, borderStyle: "dashed", borderColor: C.tertiary, marginVertical: 6 },
+  actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: S.sm },
   copy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "center", paddingHorizontal: S.lg, paddingVertical: S.sm, minHeight: 36, borderRadius: R.pill, backgroundColor: C.fill, marginTop: S.md },
   nameTap: { alignSelf: "flex-start" },
   add: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 52, marginHorizontal: S.lg, marginTop: S.md, paddingHorizontal: S.lg, borderRadius: R.card, backgroundColor: C.card },
