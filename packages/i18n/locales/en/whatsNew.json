@@ -7,7 +7,8 @@
   "improved": "Improved",
   "fixed": "Fixed",
   "notes": {
-   "v1_1_4": {
+   "v1_2_0": {
+     "themes": "New colours for the cats' themes: Pusik in white with his blue-grey eyes, Siriusia in taupe with her olive-gold ones, Una in the teal, crimson and gold of her hat, and Limonek joins Tadeusz and Kastuś. Text is crisper in every theme, light and dark.",
      "debtsLedger": "Debts are one list of people: who owes whom, what each friend has paid back, and debts between two friends settled in the fewest payments. A friend who paid the whole bill becomes a debt, not an expense.",
      "eventsOnly": "Trips are events now, whether it is a birthday, a wedding or a week in Rome. A new one gets its dates in its name, and its page shows its transactions in one tap.",
      "splitOne": "A split is one entry: edit its parts together, page through them on the receipt, or join them back into one.",

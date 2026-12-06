@@ -209,7 +209,7 @@ describe("events", () => {
     expect(Math.abs(row!.spent_minor)).toBe(0);
   });
 
-  test("since 1.1.4 everything is an event: a new one is written as one, and an old trip reads as one without being rewritten", () => {
+  test("since 1.2.0 everything is an event: a new one is written as one, and an old trip reads as one without being rewritten", () => {
     const { db } = seed();
     const { budget } = startTrip(db, { name: "Rome", currency: "EUR", amount_minor: 1, ends: "2026-09-14", today: "2026-09-08" });
     expect(getRow(db, "budgets", budget.id)!.kind).toBe("event");

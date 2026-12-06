@@ -123,7 +123,7 @@ which would have silently suppressed every other budget of that currency in `fre
 in step with `scopedBudget` before every save.
 
 An **event** — a birthday party, a wedding, a week in Rome — is the same row a trip was, with
-`budgets.kind = 'event'` (v20). Since 1.1.4 there are only events: everything new is written as
+`budgets.kind = 'event'` (v20). Since 1.2.0 there are only events: everything new is written as
 one, and `tripKind` reads every row as one, a `'trip'` or NULL from before included, without
 rewriting it (no `updated_at` moves, rule 15's lesson). The code keeps the word *trip* for the
 mechanism; everything below holds for events word for word. Only one runs at a time. A backup from
@@ -669,7 +669,7 @@ holds the name, so an older build reads it. A debt between two friends carries t
   `updated_at` 1, so two phones that fold the same debt make the same person and any real edit wins
   a merge. It runs in the migration and after every import (`debtPeopleSql`), and moves no
   `updated_at` on the debts.
-- **Friend groups are gone** (1.1.4): a couple is one person named "Ola & Max". `people.group_id`
+- **Friend groups are gone** (1.2.0): a couple is one person named "Ola & Max". `people.group_id`
   stays in the table and in backups, and nothing reads it.
 - **None of the v29 columns is in `ROW_DEFAULTS`**: a backup from before leaves the phone's alone,
   and an older build ignores them (and shows a debt between friends as one of yours).
@@ -825,7 +825,7 @@ still add up to what left the account.
   into their share's `items`.
 - **A friend may have paid.** Then nothing left your account and nothing is written on one: your
   part and every other friend's are debts owed to the payer (rule 19). Rows with
-  `source = "paid-by"` are what builds before 1.1.4 wrote instead (your part as an expense, and a row
+  `source = "paid-by"` are what builds before 1.2.0 wrote instead (your part as an expense, and a row
   of theirs going in); they are still read and counted as before.
 - **A repayment belongs to a purchase.** Money back from a friend (`source = "repay"`, positive) and
   you paying one back (`"repay"`, negative) carry `share_of` = the oldest purchase still open that way

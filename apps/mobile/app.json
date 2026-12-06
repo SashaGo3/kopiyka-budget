@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kopiyka",
     "slug": "kopiyka",
-    "version": "1.1.4",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kopiyka",
@@ -60,7 +60,7 @@
           "iCloud.dev.kopiyka"
         ]
       },
-      "buildNumber": "148"
+      "buildNumber": "149"
     },
     "android": {
       "package": "dev.kopiyka.app",
