@@ -282,7 +282,8 @@ same key and values, so a phone that hid income is private now, but `1` also dra
 balance, budget amount and forecast as dots and drops the entry sheet's balance line. Single entries
 stay readable. Nothing is written for it but the key. `log_spot` joined the same day: where the
 round Log button stands, one of six spots (`left|center|right` × `low|high`, `apps/mobile/src/lib/logSpot.ts`),
-anything else reading as `right-low`. `backup.test.ts` pins the list so the
+anything else reading as `right-low`. `show_per_day` joined on 2026-12-06: `0` hides what can be spent a day from
+the top of Transactions; absent or anything else shows it. `backup.test.ts` pins the list so the
 next drift shows up in a diff.
 
 Keys are deliberately excluded when they describe *this install* rather than your data:

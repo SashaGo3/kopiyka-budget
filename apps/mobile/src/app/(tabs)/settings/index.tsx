@@ -14,7 +14,7 @@ import { APP_MARKETING_VERSION, APP_VERSION, privacyPolicyUrl, termsUrl } from "
 import { releasesToRead } from "@/lib/whatsNew";
 import { AUTOMATION_MIN_IOS, AUTOMATION_SUPPORTED } from "@/constants/features";
 import { lastBackupLine, useBackupState } from "@/lib/backup";
-import { getLocationEnabled, getShowBalance, setShowBalance } from "@/lib/settings";
+import { getLocationEnabled, getShowBalance, getShowPerDay, setShowBalance, setShowPerDay } from "@/lib/settings";
 import { locationStatus } from "@/lib/location";
 import { eventIcon, tripLine, tripLook, useActiveTrip, useTripStats } from "@/lib/travel";
 import { dayMonth, humanDayTime } from "@/lib/dates";
@@ -32,7 +32,7 @@ export default function SettingsScreen() {
   const priv = usePrivate();
   const theme = useTheme();
   const backup = useBackupState();
-  const prefs = useQuery(() => ({ startDay: getPeriodStartDay(), location: getLocationEnabled(), showBalance: getShowBalance() }));
+  const prefs = useQuery(() => ({ startDay: getPeriodStartDay(), location: getLocationEnabled(), showBalance: getShowBalance(), showPerDay: getShowPerDay() }));
   const counts = useQuery((db) => {
     const balances = personBalances(db);
     const debtCurrencies = new Set(balances.map((b) => b.currency));
@@ -132,6 +132,7 @@ export default function SettingsScreen() {
           <Row icon="location" iconColor="#34C759" title={t("settings.section.location")} onPress={() => router.push("/settings/location")} style={styles.divider}
             subtitle={perm.loc === "denied" ? t("settings.location.denied") : prefs.location && perm.loc === "granted" ? t("settings.location.on") : t("settings.location.off")} />
           <ToggleRow icon="eye" iconColor="#0A84FF" title={t("settings.showBalance.title")} subtitle={prefs.showBalance ? t("settings.showBalance.on") : t("settings.showBalance.off")} value={prefs.showBalance} onChange={setShowBalance} style={styles.divider} />
+          <ToggleRow icon="calendar.badge.clock" iconColor="#34C759" title={t("settings.showPerDay.title")} subtitle={prefs.showPerDay ? t("settings.showPerDay.on") : t("settings.showPerDay.off")} value={prefs.showPerDay} onChange={setShowPerDay} style={styles.divider} />
           <ToggleRow icon="eye.slash" iconColor="#8E8E93" title={t("settings.private.title")} subtitle={priv ? t("settings.private.on") : t("settings.private.off")} value={priv} onChange={setPrivate} style={styles.divider} />
         </Card>
         <SectionHeader>{t("settings.section.dataAutomation")}</SectionHeader>

@@ -2521,6 +2521,9 @@ export interface Messages {
   "settings.showBalance.off": undefined;
   "settings.showBalance.on": undefined;
   "settings.showBalance.title": undefined;
+  "settings.showPerDay.off": undefined;
+  "settings.showPerDay.on": undefined;
+  "settings.showPerDay.title": undefined;
   "settings.startDay.anyDay": undefined;
   /** Row subtitle when the budget month starts on the 1st. */
   "settings.startDay.calendar": undefined;
@@ -3319,6 +3322,8 @@ export interface Messages {
   "travel.backfill.whatWas": undefined;
   /** A past one: which of those days' expenses were part of it. */
   "travel.backfill.whatWasName": { name: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.aDay": undefined;
   "travel.card.byCategory": undefined;
   /** VoiceOver; name is a category, trip the trip's or event's name. */
   "travel.card.categoryLabel": { name: string | number; trip: string | number };
@@ -3326,6 +3331,8 @@ export interface Messages {
   /** A trip that has outrun its planned last day; date is "22 Sep". */
   "travel.card.dayPlanned": { day: string | number; date: string | number };
   "travel.card.exact": undefined;
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.fold": undefined;
   "travel.card.hideSpent": undefined;
   /** VoiceOver label of the card's head. */
   "travel.card.label": { kind: "event" | (string & {}); name: string | number; amount: string | number };
@@ -3341,6 +3348,8 @@ export interface Messages {
   "travel.card.over": undefined;
   /** Verdict of a finished trip. */
   "travel.card.overPlan": { amount: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.overShort": undefined;
   /** Spending per day against the planned pace. */
   "travel.card.pace": { amount: string | number; planned: string | number };
   /** A finished trip with no budget limit: what it cost per day. */
@@ -3353,12 +3362,18 @@ export interface Messages {
   "travel.card.spent": { spent: string | number; limit: string | number; currency: string | number };
   /** Under a trip or event that has no budget limit. */
   "travel.card.spentNoLimit": { spent: string | number; currency: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.spentShort": undefined;
   /** Beside the big number on a running trip or event with no budget limit. */
   "travel.card.spentSoFar": undefined;
   /** On the card of a trip or event set up ahead; date is "20 Sep". */
   "travel.card.startsOn": { date: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.todayShort": undefined;
   /** amounts is a list like "12.00 THB, 5.00 USD". */
   "travel.card.unconverted": { amounts: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.unfold": undefined;
   "travel.dates.add": undefined;
   /** The chip once an end time is set. */
   "travel.dates.endAt": { time: string | number };

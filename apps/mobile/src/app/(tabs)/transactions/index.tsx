@@ -27,7 +27,7 @@ import { todayLocal } from "@/lib/dates";
 import { anchorDay, currentPeriod, getPeriodStartDay, getSelectedPeriod, periodContaining, shiftPeriod, usePeriod, type Period } from "@/lib/period";
 import { ENTER_WINDOW_MS, listKey, slideDirection } from "@/lib/listMotion";
 import { getBaseCurrency, useRates } from "@/lib/rates";
-import { getBudgetScope, setBudgetScope, waitDefaultDays } from "@/lib/settings";
+import { getBudgetScope, getShowPerDay, setBudgetScope, waitDefaultDays } from "@/lib/settings";
 import { scopeAccount, scopeAccountIds, scopeLabel, scopeOptions } from "@/lib/scope";
 import { markBooted } from "@/lib/boot";
 import { DISMISS_MS } from "@/lib/nav";
@@ -176,6 +176,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   }, []);
   const toSplit = useQuery((d) => toSplitQueue(d).length, []);
   const nowPeriod = period.start === currentPeriod().start;
+  const showPerDay = useQuery(() => getShowPerDay());
   const perDay = useQuery((d) => (nowPeriod ? daysToSalary(d, { today: anchorDay(period), startDay: getPeriodStartDay(), accountIds: scopeAccounts, budgetAccount: scopeAccount(scope) }) : null),
     [nowPeriod, period.start, scope, scopeAccounts.join(",")]);
   const perCurrency = useMemo(() => {
@@ -367,7 +368,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
               a11yLabel={t("transactions.filter.removeA11y", { name: c.label })} />)}
             {chips.length > 1 ? <Chip raised label={t("transactions.filter.clearAll")} compact onPress={() => setFilter({ ...EMPTY_FILTER, accounts: inScope })} /> : null}
           </ScrollView>
-          {perDaySum && perDay && !tripTag && !isSearch ? (
+          {perDaySum && perDay && showPerDay && !tripTag && !isSearch ? (
             <Tap onPress={() => router.navigate("/budgets")} style={styles.perDay} accessibilityRole="button"
               accessibilityLabel={t("transactions.perDay.a11y", { amount: `${formatMinor(perDaySum.totals[0]!.minor, perDaySum.currency)} ${perDaySum.currency}`, count: perDay.days })}>
               <Money secret minor={perDaySum.totals[0]!.minor} currency={perDaySum.currency} approx={perDaySum.totals[0]!.approx} maxScale={1.4}
@@ -420,7 +421,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
               <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
             </Raised>
           ) : null}
-          {shownTrip ? <View style={[styles.trip, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"}><TripCard budget={shownTrip} onShow={tripTag === shownTrip.tag_id ? showInTrip : undefined} /></View> : null}
+          {shownTrip ? <View style={[styles.trip, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"}><TripCard budget={shownTrip} foldable={!tripTag} onShow={tripTag === shownTrip.tag_id ? showInTrip : undefined} /></View> : null}
         </>
       } />
       <BottomBar visible={selecting ? chosen.length > 0 : visible && !isSearch}>

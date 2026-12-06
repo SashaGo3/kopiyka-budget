@@ -62,6 +62,11 @@
     "on": "Totals, balances and income are hidden: safe to show",
     "off": "Show every total and balance"
   },
+  "showPerDay": {
+    "title": "Show daily amount",
+    "on": "What you can spend a day sits above the month's totals",
+    "off": "Hidden on Transactions"
+  },
   "showBalance": {
     "title": "Show balance when logging",
     "on": "The new-entry sheet opens with the balance before and after",

@@ -14,7 +14,7 @@ describe("backup", () => {
       "appearance", "backup_keep_days", "base_currency", "budget_scope", "budgets_sections", "category_names_seen", "category_order", "current_account",
       "hide_income", "home_lat", "home_lon", "home_place", "insight_hints_dismissed", "language", "location_allow", "location_enabled", "location_ignore", "log_spot",
       "pending_reminder", "period_start_day", "recurring_dismissed", "recurring_notify_days_before", "recurring_wait", "recurring_wait_days",
-      "shortcut_notify", "show_balance", "theme",
+      "shortcut_notify", "show_balance", "show_per_day", "theme",
     ]);
     for (const k of ["device_id", "last_pulled_seq", "onboarded"]) expect(BACKUP_META_KEYS as readonly string[]).not.toContain(k);
   });
