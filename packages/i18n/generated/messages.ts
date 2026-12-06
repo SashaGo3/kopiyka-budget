@@ -2811,13 +2811,13 @@ export interface Messages {
   "theme.icon.title": undefined;
   /** VoiceOver label of the light-mode preview tile of a theme. */
   "theme.light": undefined;
-  /** A theme named after a cat called Una: soft lavender and pastels (the Catppuccin palette). */
+  /** A theme named after a calico cat called Una: grey and white, with the teal, crimson and gold of her embroidered hat. */
   "theme.name.catppuccin": undefined;
-  /** The default theme, graphite grey on off-white (and the reverse in dark mode), named after a cat called Pusik. */
+  /** The default theme, named after a white cat called Pusik: white with his blue-grey eyes. */
   "theme.name.graphite": undefined;
-  /** A theme named after a grey-fawn tabby cat called Siri: warm grey with a terracotta accent. A cat's name, not Apple's assistant. */
+  /** A theme named after a grey-brown tabby cat called Siriusia: warm taupe with her olive-gold eyes. */
   "theme.name.siri": undefined;
-  /** A theme named after two ginger cats, Tadeusz and Kastuś: cream and ginger. Two cats' names joined by 'and'. */
+  /** A theme named after three ginger cats, Tadeusz, Kastuś and Limonek: cream and ginger. */
   "theme.name.tadeusz": undefined;
   /** Settings row and screen title; the colour theme of the app. */
   "theme.title": undefined;

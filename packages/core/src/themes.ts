@@ -27,14 +27,14 @@ export const DEFAULT_THEME: ThemeId = "graphite";
 export const THEMES: Record<ThemeId, Theme> = {
   graphite: {
     id: "graphite",
-    light: { bg: "#EEEDE8", card: "#F8F7F3", text: "#141413", muted: "#6B6B6E", accent: "#2B2B2E", onAccent: "#F3F2EC", border: "#D8D6CF", red: "#FF3B30", green: "#34C759", orange: "#FF9500" },
-    dark: { bg: "#141413", card: "#1F1F1E", text: "#E9E7E0", muted: "#A0A09C", accent: "#E6E3DA", onAccent: "#141413", border: "#2E2E2C", red: "#FF453A", green: "#30D158", orange: "#FF9F0A" },
+    light: { bg: "#EFF1F4", card: "#FFFFFF", text: "#12171E", muted: "#4A5462", accent: "#35658F", onAccent: "#FFFFFF", border: "#D7DBE1", red: "#FF3B30", green: "#34C759", orange: "#FF9500" },
+    dark: { bg: "#0F1217", card: "#1A1F26", text: "#F0F3F7", muted: "#AAB4C1", accent: "#9DC4E8", onAccent: "#0F1217", border: "#2A313B", red: "#FF453A", green: "#30D158", orange: "#FF9F0A" },
   },
   siri: {
     id: "siri",
-    light: { bg: "#EEEAE5", card: "#FAF8F5", text: "#2A2420", muted: "#6B6159", accent: "#A9573F", onAccent: "#FFFFFF", border: "#DCD5CD", red: "#D93A2B", green: "#2E9A4C", orange: "#D9731A",
-      hues: { pink: "#D2607A", blue: "#4F78A8", purple: "#8462A6", yellow: "#C49516", teal: "#2F8C86" } },
-    dark: { bg: "#1A1715", card: "#26221F", text: "#F2ECE6", muted: "#ABA096", accent: "#E8A089", onAccent: "#1A1715", border: "#3A3430", red: "#FF5A4E", green: "#3ED16A", orange: "#FFA040",
+    light: { bg: "#ECE7E0", card: "#FBF9F6", text: "#211B16", muted: "#574B41", accent: "#6F6417", onAccent: "#FFFFFF", border: "#DAD2C8", red: "#D23A2B", green: "#2E8F47", orange: "#C9621C",
+      hues: { pink: "#C25A74", blue: "#476F9C", purple: "#7A5C9B", yellow: "#AE8714", teal: "#2B817B" } },
+    dark: { bg: "#181512", card: "#24201C", text: "#F4EEE6", muted: "#B8AC9F", accent: "#D8C75A", onAccent: "#181512", border: "#38322C", red: "#FF5D4F", green: "#4CD472", orange: "#FF9A45",
       hues: { pink: "#F38CA3", blue: "#86A8DA", purple: "#B69CDB", yellow: "#EBC45A", teal: "#5EC6BB" } },
   },
   tadeusz: {
@@ -46,10 +46,10 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   catppuccin: {
     id: "catppuccin",
-    light: { bg: "#E6E9EF", card: "#EFF1F5", text: "#4C4F69", muted: "#64677E", accent: "#8839EF", onAccent: "#FFFFFF", border: "#CCD0DA", red: "#D20F39", green: "#40A02B", orange: "#FE640B",
-      hues: { blue: "#1E66F5", purple: "#7287FD", pink: "#EA76CB", yellow: "#DF8E1D", teal: "#179299" } },
-    dark: { bg: "#1E1E2E", card: "#313244", text: "#CDD6F4", muted: "#A6ADC8", accent: "#CBA6F7", onAccent: "#1E1E2E", border: "#45475A", red: "#F38BA8", green: "#A6E3A1", orange: "#FAB387",
-      hues: { blue: "#89B4FA", purple: "#B4BEFE", pink: "#F5C2E7", yellow: "#F9E2AF", teal: "#94E2D5" } },
+    light: { bg: "#EEEDEF", card: "#FCFBFB", text: "#1D1820", muted: "#534E58", accent: "#0D737B", onAccent: "#FFFFFF", border: "#D9D6DC", red: "#D0213A", green: "#2F8F3E", orange: "#D06A16",
+      hues: { pink: "#B8235A", yellow: "#C08A14", teal: "#0D737B", blue: "#2660BE", purple: "#6B3D8F" } },
+    dark: { bg: "#15121A", card: "#211C27", text: "#F5EFED", muted: "#B6AEB8", accent: "#5ED1CF", onAccent: "#15121A", border: "#352E3B", red: "#FF5C6E", green: "#5BD27A", orange: "#FFA34A",
+      hues: { pink: "#FF7AA2", yellow: "#F2C14E", teal: "#5ED1CF", blue: "#86AEFF", purple: "#C49BEA" } },
   },
 };
 

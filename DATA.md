@@ -232,7 +232,7 @@ already past v18), and a backup's `language` is applied only when the file's `sc
 pre-release 1.0.3 builds stored it as `kopiyka`, which `themeOf` still reads; 1.1.0 dropped six of
 1.0.3's themes — `solarized`, `gruvbox`, `nord`, `tokyonight`, `rosepine`, `github` — and a phone or
 backup still holding one reads as the default, with nothing rewritten; ids keep their first names, so
-`catppuccin` is the theme now called Una), and a restore
+`catppuccin` is the theme called Una, with her own palette since 1.2.0), and a restore
 that carries one recolours the screens where they are (each screen's content re-mounts; the navigation stays). `appearance` joined on 2026-10-03:
 `light` or `dark` keeps the theme on one side whatever the phone says, `""` (or absent) follows the
 phone. `recurring_dismissed` joined on 2026-10-15: the suggested regular payments a person said no

@@ -26,10 +26,10 @@
     "$comment": "Theme names: every theme is named after a cat. Write the names as they sound.",
     "graphite": {
       "message": "Pusik",
-      "note": "The default theme, graphite grey on off-white (and the reverse in dark mode), named after a cat called Pusik."
+      "note": "The default theme, named after a white cat called Pusik: white with his blue-grey eyes."
     },
-    "siri": { "message": "Siri", "note": "A theme named after a grey-fawn tabby cat called Siri: warm grey with a terracotta accent. A cat's name, not Apple's assistant." },
-    "tadeusz": { "message": "Tadeusz & Kastuś", "note": "A theme named after two ginger cats, Tadeusz and Kastuś: cream and ginger. Two cats' names joined by 'and'." },
-    "catppuccin": { "message": "Una", "note": "A theme named after a cat called Una: soft lavender and pastels (the Catppuccin palette)." }
+    "siri": { "message": "Siriusia", "note": "A theme named after a grey-brown tabby cat called Siriusia: warm taupe with her olive-gold eyes." },
+    "tadeusz": { "message": "Tadeusz, Kastuś & Limonek", "note": "A theme named after three ginger cats, Tadeusz, Kastuś and Limonek: cream and ginger." },
+    "catppuccin": { "message": "Una", "note": "A theme named after a calico cat called Una: grey and white, with the teal, crimson and gold of her embroidered hat." }
   }
 }

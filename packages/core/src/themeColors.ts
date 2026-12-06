@@ -120,10 +120,10 @@ function apart(from: string, to: string, against: string, min: number): string {
 export const TEXT_MIN = { label: 15, secondary: 8.5, tertiary: 6, coloured: 6 } as const;
 export const LABEL_MIN_DARK = 13.5;
 export const TEXT_LC = {
-  label: { lo: 90, hi: 110, loDark: 94, hiDark: 98 },
-  secondary: { lo: 72, hi: 80 },
-  tertiary: { lo: 57, hi: 65 },
-  coloured: { lo: 60, hi: 80, loDark: 50, hiDark: 80 },
+  label: { lo: 92, hi: 110, loDark: 97, hiDark: 104 },
+  secondary: { lo: 80, hi: 88 },
+  tertiary: { lo: 68, hi: 75 },
+  coloured: { lo: 64, hi: 85, loDark: 52, hiDark: 85 },
 } as const;
 export const ICON_MIN = 4.5;
 export const ICON_LC = 60;
