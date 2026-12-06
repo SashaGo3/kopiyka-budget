@@ -832,8 +832,9 @@ still add up to what left the account.
   (`repayTarget`), so they are listed with it (`purchaseLinks`, the `shares/[id]` screen). Coverage is
   oldest first (`coveredRows`), the same rule as the balance. The transaction list leaves out every
   repayment and every `"paid-by"` row (`NOT_REPAYMENT`); they are seen on the purchase and on the
-  friend's page, and deleted there. A friend is never deleted from their page: their rows would be left
-  naming nobody.
+  friend's page, and deleted there. A friend is deleted only when no live row and no debt names them
+  (`removePerson`, `packages/core/src/people.ts`; from their page or by a swipe on Debts), or their rows
+  would be left naming nobody.
 - **`budgets.people`** is who a trip or an event is with (JSON person ids, read through
   `budgetPeople`): the friends the entry sheet offers to split with while it runs.
 - **None of the new columns is in `ROW_DEFAULTS`**: a backup from before v25 leaves the phone's
