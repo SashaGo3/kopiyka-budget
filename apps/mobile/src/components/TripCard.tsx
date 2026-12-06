@@ -10,7 +10,7 @@ import { useQuery } from "@/store";
 import { AmountPill, CategoryIcon, Money, ProgressBar, Tap } from "@/components/ui";
 import { Surface } from "@/kit/Surface";
 import { ExpandButton } from "@/kit/ExpandButton";
-import { C, S, themed, themeHue, themeTone, Fonts } from "@/constants/theme";
+import { C, R, S, Type, themed, themeHue, themeTone, Fonts } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { useRates } from "@/lib/rates";
 import { catName } from "@/lib/names";
@@ -134,23 +134,23 @@ const styles = themed(() => StyleSheet.create({
   card: { marginHorizontal: S.lg, marginBottom: S.md, padding: S.lg, gap: S.sm },
   compact: { marginBottom: S.xs },
   head: { flexDirection: "row", alignItems: "center", gap: S.sm },
-  icon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  name: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },
-  sub: { fontSize: 13, color: C.secondary },
-  warn: { fontSize: 12, color: C.orange },
+  icon: { width: 34, height: 34, borderRadius: R.sm, alignItems: "center", justifyContent: "center" },
+  name: { ...Type.headline, color: C.label },
+  sub: { ...Type.footnote, color: C.secondary },
+  warn: { ...Type.footnote, color: C.orange },
   hero: { flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 2 },
   heroValue: { fontFamily: Fonts.rounded, fontSize: 28, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
-  heroLabel: { fontSize: 15, color: C.secondary, flexShrink: 1 },
+  heroLabel: { ...Type.footnote, color: C.secondary, flexShrink: 1 },
   folds: { paddingBottom: S.sm },
   foldedCard: { paddingVertical: S.md },
   foldedTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: S.sm },
   mini: { alignItems: "flex-end" },
-  miniValue: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  miniValue: { ...Type.headline, fontVariant: ["tabular-nums"] },
   fold: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 44, paddingTop: S.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   verdict: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
-  verdictText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600" },
-  share: { fontSize: 13, color: C.tertiary, fontVariant: ["tabular-nums"] },
+  verdictText: { ...Type.callout },
+  share: { ...Type.footnote, color: C.tertiary, fontVariant: ["tabular-nums"] },
   child: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator, marginTop: 4 },
-  childName: { fontFamily: Fonts.rounded, flex: 1, fontSize: 15, color: C.label },
-  childAmt: { fontSize: 15, color: C.secondary },
+  childName: { ...Type.body, flex: 1, color: C.label },
+  childAmt: { ...Type.body, color: C.secondary },
 }));

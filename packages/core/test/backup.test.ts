@@ -11,7 +11,7 @@ function fresh() { const db = openBunDb(); migrate(db); return db; }
 describe("backup", () => {
   test("carries every preference the app stores, and no identity of the device it came from", () => {
     expect([...BACKUP_META_KEYS].sort()).toEqual([
-      "appearance", "backup_keep_days", "event_card_open", "base_currency", "budget_scope", "budgets_sections", "category_names_seen", "category_order", "current_account",
+      "appearance", "backup_keep_days", "base_currency", "budget_scope", "budgets_sections", "category_names_seen", "category_order", "current_account", "event_card_open",
       "hide_income", "home_lat", "home_lon", "home_place", "insight_hints_dismissed", "language", "location_allow", "location_enabled", "location_ignore", "log_spot",
       "pending_reminder", "period_start_day", "recurring_dismissed", "recurring_notify_days_before", "recurring_wait", "recurring_wait_days",
       "shortcut_notify", "show_balance", "show_per_day", "theme",
