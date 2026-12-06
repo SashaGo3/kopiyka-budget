@@ -367,7 +367,6 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
               a11yLabel={t("transactions.filter.removeA11y", { name: c.label })} />)}
             {chips.length > 1 ? <Chip raised label={t("transactions.filter.clearAll")} compact onPress={() => setFilter({ ...EMPTY_FILTER, accounts: inScope })} /> : null}
           </ScrollView>
-          {shownTrip ? <View style={[styles.trip, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"}><TripCard budget={shownTrip} onShow={tripTag === shownTrip.tag_id ? showInTrip : undefined} /></View> : null}
           {perDaySum && perDay && !tripTag && !isSearch ? (
             <Tap onPress={() => router.navigate("/budgets")} style={styles.perDay} accessibilityRole="button"
               accessibilityLabel={t("transactions.perDay.a11y", { amount: `${formatMinor(perDaySum.totals[0]!.minor, perDaySum.currency)} ${perDaySum.currency}`, count: perDay.days })}>
@@ -421,6 +420,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
               <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
             </Raised>
           ) : null}
+          {shownTrip ? <View style={[styles.trip, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"}><TripCard budget={shownTrip} onShow={tripTag === shownTrip.tag_id ? showInTrip : undefined} /></View> : null}
         </>
       } />
       <BottomBar visible={selecting ? chosen.length > 0 : visible && !isSearch}>

@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { useQuery } from "@/store";
 import { AmountPill, CategoryIcon, Money, ProgressBar, Tap } from "@/components/ui";
 import { Surface } from "@/kit/Surface";
+import { ExpandButton } from "@/kit/ExpandButton";
 import { C, S, themed, themeHue, themeTone, Fonts } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { useRates } from "@/lib/rates";
@@ -41,10 +42,11 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
     : over ? { value: `${fmt(-s.remaining_minor)} ${s.currency}`, label: t("travel.card.over"), color: C.orange }
     : s.allowance_minor !== null ? { value: `${fmt(s.allowance_minor)} ${s.currency}`, label: s.days_left === 1 ? t("travel.card.leftToday") : t("travel.card.perDayLeft", { count: s.days_left ?? 0 }), color: C.label }
     : null;
-  const line = [s.limited ? t("travel.card.spent", { spent: fmt(s.spent_minor), limit: fmt(s.limit_minor), currency: s.currency }) : t("travel.card.spentNoLimit", { spent: fmt(s.spent_minor), currency: s.currency }), s.outside_minor ? t("travel.card.outside", { amount: fmt(s.outside_minor) }) : ""].filter(Boolean).join(" · ");
+  const spentShown = !!hero && !s.limited;
+  const line = [s.limited ? t("travel.card.spent", { spent: fmt(s.spent_minor), limit: fmt(s.limit_minor), currency: s.currency }) : spentShown ? "" : t("travel.card.spentNoLimit", { spent: fmt(s.spent_minor), currency: s.currency }), s.outside_minor ? t("travel.card.outside", { amount: fmt(s.outside_minor) }) : ""].filter(Boolean).join(" · ");
   const plannedPerDay = Math.round(s.limit_minor / s.days);
   return (
-    <Surface style={[styles.card, compact && styles.compact]}>
+    <Surface style={[styles.card, compact && styles.compact, !compact && s.by_category.length > 0 && styles.folds]}>
       <Tap onPress={onPress ?? (() => show())} style={styles.head} accessibilityRole="button" accessibilityLabel={s.limited ? t("travel.card.label", { kind, name: tripTitle, amount: `${fmt(s.remaining_minor)} ${s.currency}` }) : t("travel.card.labelSpent", { kind, name: tripTitle, amount: `${fmt(s.spent_minor)} ${s.currency}` })}>
         <View style={[styles.icon, { backgroundColor: themeHue(look.color) }]}><SymbolView name={look.icon} size={18} tintColor={themeTone(look.color).glyph} /></View>
         <View style={{ flex: 1 }}>
@@ -60,7 +62,7 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
         </View>
       ) : null}
       {s.limited ? <ProgressBar ratio={ratio} color={over || ratio > 0.85 ? C.orange : themeHue(look.color)} /> : null}
-      <Text style={styles.sub}>{line}</Text>
+      {line ? <Text style={styles.sub}>{line}</Text> : null}
       {!compact && !s.active && !s.limited && s.days > 1 ? <Text style={styles.sub}>{t("travel.card.paceOnly", { amount: `${fmt(s.per_day_minor)} ${s.currency}` })}</Text> : null}
       {!compact && !s.active && s.limited ? (
         <View style={styles.verdict}>
@@ -75,10 +77,9 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
       ) : null}
       {s.unconverted.length ? <Text style={styles.warn}>{t("travel.card.unconverted", { amounts: s.unconverted.map((u) => `${secretMinor(u.minor, u.currency)} ${u.currency}`).join(", ") })}</Text> : null}
       {!compact && s.by_category.length ? (
-        <Tap onPress={() => setOpen((v) => !v)} style={styles.fold}
-          accessibilityRole="button" accessibilityLabel={open ? t("travel.card.hideSpent") : t("travel.card.showSpent")} accessibilityState={{ expanded: open }}>
+        <Tap onPress={() => setOpen((v) => !v)} style={styles.fold} accessible={false}>
           <Text style={[styles.sub, { flex: 1 }]}>{t("travel.card.byCategory")}</Text>
-          <SymbolView name={open ? "chevron.up" : "chevron.down"} size={13} tintColor={C.secondary} />
+          <ExpandButton open={open} onPress={() => setOpen((v) => !v)} label={open ? t("travel.card.hideSpent") : t("travel.card.showSpent")} />
         </Tap>
       ) : null}
       {!compact && s.by_category.length ? <Collapsible open={open} lazy>{s.by_category.map((ch) => {
@@ -109,7 +110,8 @@ const styles = themed(() => StyleSheet.create({
   hero: { flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 2 },
   heroValue: { fontFamily: Fonts.rounded, fontSize: 28, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
   heroLabel: { fontSize: 15, color: C.secondary, flexShrink: 1 },
-  fold: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 36, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator, marginTop: 2 },
+  folds: { paddingBottom: S.sm },
+  fold: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 44, paddingTop: S.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   verdict: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
   verdictText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "600" },
   share: { fontSize: 13, color: C.tertiary, fontVariant: ["tabular-nums"] },
