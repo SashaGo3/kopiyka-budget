@@ -1910,6 +1910,10 @@ export interface Messages {
   /** VoiceOver label of the full-screen photo. */
   "photo.attached": undefined;
   "photo.libraryError": undefined;
+  /** Button under a read receipt's lines that adds one the reader missed. */
+  "photo.read.addLine": undefined;
+  /** Same button when the lines add up to less than the total; amount is the difference. */
+  "photo.read.addMissing": { amount: string | number };
   /** Button over a read receipt: save it as the entry, split by the items' categories. Short. */
   "photo.read.continue": undefined;
   "photo.read.copied": undefined;
@@ -1920,6 +1924,10 @@ export interface Messages {
   "photo.read.items": { count: number };
   /** Warning under a read receipt's total when its lines do not add up to it. */
   "photo.read.itemsSum": { amount: string | number };
+  /** Title of the sheet that names or renames a receipt line. */
+  "photo.read.lineName": undefined;
+  /** Name of a receipt line added for the missing amount before it is named. */
+  "photo.read.missingName": undefined;
   /** Beside the account chip when the receipt cannot be converted into the account's currency yet. */
   "photo.read.noRate": { currency: string | number };
   "photo.read.noText": undefined;
@@ -1927,8 +1935,12 @@ export interface Messages {
   "photo.read.noteTotal": { amount: string | number };
   /** Receipt sheet, a receipt in another currency: the account chip. */
   "photo.read.payA11y": { account: string | number };
+  /** VoiceOver hint on a receipt line. */
+  "photo.read.priceHint": undefined;
   /** VoiceOver label of the minus button on a misread receipt line. */
   "photo.read.remove": { name: string | number };
+  /** VoiceOver action on a receipt line that changes its name. */
+  "photo.read.rename": undefined;
   /** VoiceOver label of the button that undoes removing a receipt line. */
   "photo.read.restore": { name: string | number };
   /** Tab under the full-screen photo: the text read from it. */

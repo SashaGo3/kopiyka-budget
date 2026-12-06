@@ -17,12 +17,13 @@ import { copyToClipboard } from "@/lib/device";
 import { acctName, catName } from "@/lib/names";
 import { itemsNote } from "@/lib/receiptFill";
 import { dayChipLabel, todayLocal } from "@/lib/dates";
+import { DISMISS_MS } from "@/lib/nav";
 import { C, Extrude, Fonts, R, S, Type, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 import type { AmountPick } from "@/app/pick/amount";
 import type { PhotoSplit } from "@/app/photo/view";
 
-type ItemEdit = { price?: number; category_id?: string | null; tag_ids?: string[]; note?: string | null; removed?: boolean };
+type ItemEdit = { name?: string; price?: number; category_id?: string | null; tag_ids?: string[]; note?: string | null; removed?: boolean };
 
 export default function PhotoRead() {
   const p = useLocalSearchParams<{ uri: string; split?: string; total?: string; currency?: string; category?: string; date?: string; account?: string }>();
@@ -32,7 +33,8 @@ export default function PhotoRead() {
   useEffect(() => { setReadSheetUp(true); return () => setReadSheetUp(false); }, []);
 
   const parse = reading.parse && reading.parse.total > 0 ? reading.parse : null;
-  const items = useMemo(() => reading.parse?.items ?? [], [reading.parse]);
+  const [added, setAdded] = useState<{ name: string; price: number }[]>([]);
+  const items = useMemo(() => [...(reading.parse?.items ?? []), ...added], [reading.parse, added]);
   const [tabChoice, setTab] = useState<"text" | "items" | null>(null);
   const tab = tabChoice ?? (items.length ? "items" : "text");
   const busy = reading.status === "reading" || reading.status === "text" || reading.status === "items";
@@ -49,17 +51,19 @@ export default function PhotoRead() {
   const [day, setDay] = useState<string | null>(null);
   const [totalFix, setTotalFix] = useState<number | null>(null);
   const [readFor, setReadFor] = useState(uri);
-  if (readFor !== uri) { setReadFor(uri); setEdits(new Map()); setDay(null); setTab(null); setTotalFix(null); }
+  if (readFor !== uri) { setReadFor(uri); setEdits(new Map()); setAdded([]); setDay(null); setTab(null); setTotalFix(null); }
   const edit = (indices: number[], change: ItemEdit) => setEdits((cur) => {
     const n = new Map(cur);
     for (const i of indices) n.set(i, { ...n.get(i), ...change });
     return n;
   });
 
+  const nameOf = (i: number) => edits.get(i)?.name ?? items[i]?.name ?? "";
   const price = (i: number) => edits.get(i)?.price ?? items[i]?.price ?? 0;
   const gone = (i: number) => !!edits.get(i)?.removed;
   const total = totalFix ?? parse?.total ?? 0;
   const itemsSum = items.reduce((a, _, i) => a + (gone(i) ? 0 : price(i)), 0);
+  const missing = items.length ? Math.round((total - itemsSum) * 100) / 100 : 0;
   const adds = !items.length || Math.abs(itemsSum - total) < 0.005;
   const assigned = useMemo(() => items.map((_, i) => {
     const e = edits.get(i);
@@ -113,14 +117,28 @@ export default function PhotoRead() {
   usePickResult<AmountPick>(itemKey, (v: AmountPick) => {
     edit(editing.current, { price: fromMinor(v.minor, itemCurrency), category_id: v.category_id, tag_ids: v.tag_ids, note: v.note ?? null });
   });
-  const openItem = (i: number) => {
-    const it = items[i];
-    if (!it) return;
+  const openItem = (i: number, name = nameOf(i), major = price(i)) => {
     editing.current = [i];
     router.push({ pathname: "/pick/amount", params: {
-      key: itemKey, title: it.name, currency: itemCurrency, value: String(toMinor(price(i), itemCurrency)), kind: "expense",
+      key: itemKey, title: name, currency: itemCurrency, value: String(toMinor(major, itemCurrency)), kind: "expense",
       category: assigned[i] ?? "", tags: (edits.get(i)?.tag_ids ?? []).join(","), note: edits.get(i)?.note ?? "",
     } });
+  };
+  const [nameKey] = useState(() => newPickKey("receiptname"));
+  const naming = useRef<number | "new" | null>(null);
+  usePickResult<string>(nameKey, (v: string) => {
+    const target = naming.current;
+    naming.current = null;
+    if (target === null || !v) return;
+    if (target !== "new") { edit([target], { name: v }); return; }
+    const index = items.length;
+    setAdded((list) => [...list, { name: v, price: 0 }]);
+    setTab("items");
+    setTimeout(() => openItem(index, v, 0), DISMISS_MS);
+  });
+  const rename = (i: number | "new") => {
+    naming.current = i;
+    router.push({ pathname: "/pick/text", params: { key: nameKey, title: t("photo.read.lineName"), value: i === "new" ? "" : nameOf(i) } });
   };
   const [groupKey] = useState(() => newPickKey("receiptgroup"));
   usePickResult<string | null>(groupKey, (v: string | null) => { if (!v?.startsWith("debt:")) edit(editing.current, { category_id: v }); });
@@ -151,10 +169,10 @@ export default function PhotoRead() {
     const inGroup = (cat: string | null) => kept.filter((i) => rowOf.get(i) === cat);
     const noteOf = (cat: string | null) => itemsNote(inGroup(cat).map((i) => {
       const n = edits.get(i)?.note;
-      return { name: n ? `${items[i]!.name} (${n})` : items[i]!.name, price: price(i) };
+      return { name: n ? `${nameOf(i)} (${n})` : nameOf(i), price: price(i) };
     }), itemCurrency);
     const tagsOf = (cat: string | null) => [...new Set(inGroup(cat).flatMap((i) => edits.get(i)?.tag_ids ?? []))];
-    const linesOf = (cat: string | null) => inGroup(cat).map((i) => ({ name: items[i]!.name, price: price(i) }));
+    const linesOf = (cat: string | null) => inGroup(cat).map((i) => ({ name: nameOf(i), price: price(i) }));
     resolvePick(p.split, {
       category_id: plan.category_id, note: noteOf(plan.category_id), tag_ids: tagsOf(plan.category_id), date: shownDay, basis: plan.basis,
       lines: linesOf(plan.category_id), currency: itemCurrency,
@@ -163,6 +181,22 @@ export default function PhotoRead() {
     } satisfies PhotoSplit);
   };
 
+  const addLine = () => {
+    if (missing < 0.005) { rename("new"); return; }
+    const index = items.length;
+    setAdded((list) => [...list, { name: t("photo.read.missingName"), price: missing }]);
+    setTab("items");
+    void Haptics.selectionAsync();
+    naming.current = index;
+    router.push({ pathname: "/pick/text", params: { key: nameKey, title: t("photo.read.lineName"), value: "" } });
+  };
+  const addRow = parse ? (
+    <Tap onPress={addLine} style={styles.add} accessibilityRole="button"
+      accessibilityLabel={missing >= 0.005 ? t("photo.read.addMissing", { amount: `${money(missing)} ${itemCurrency}` }) : t("photo.read.addLine")}>
+      <SymbolView name="plus.circle.fill" size={22} tintColor={C.tint} />
+      <ButtonText style={styles.addText}>{missing >= 0.005 ? t("photo.read.addMissing", { amount: `${money(missing)} ${itemCurrency}` }) : t("photo.read.addLine")}</ButtonText>
+    </Tap>
+  ) : null;
   const [copied, setCopied] = useState(false);
   const copyAll = () => {
     if (!copyToClipboard(reading.lines.join("\n"))) return;
@@ -241,6 +275,7 @@ export default function PhotoRead() {
             <SymbolView name={copied ? "checkmark" : "doc.on.doc"} size={14} tintColor={C.tint} />
             <ButtonText style={styles.copyText}>{copied ? t("photo.read.copied") : t("photo.read.copyAll")}</ButtonText>
           </Tap>
+          {!items.length ? addRow : null}
         </View>
       ) : (
         <View>
@@ -254,21 +289,24 @@ export default function PhotoRead() {
                 </Tap>
               ) : null}
               {g.indices.map((i, n) => {
-                const it = items[i]!;
+                const name = nameOf(i);
                 const e = edits.get(i);
                 const removed = gone(i);
                 return (
                   <View key={i} style={[cardCell(n, g.indices.length), styles.itemRow]}>
-                    <Tap onPress={() => openItem(i)} disabled={removed} style={[styles.item, removed && styles.removed]} accessibilityRole="button" accessibilityLabel={`${it.name}, ${money(price(i))} ${itemCurrency}`}>
+                    <Tap onPress={() => openItem(i)} disabled={removed} style={[styles.item, removed && styles.removed]} accessibilityRole="button" accessibilityLabel={`${name}, ${money(price(i))} ${itemCurrency}`}
+                      accessibilityHint={t("photo.read.priceHint")} accessibilityActions={[{ name: "rename", label: t("photo.read.rename") }]} onAccessibilityAction={() => rename(i)}>
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={[styles.itemName, removed && styles.struck]}>{it.name}</Text>
+                        <Tap onPress={() => rename(i)} disabled={removed} hitSlop={6} style={styles.nameTap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                          <Text style={[styles.itemName, removed && styles.struck, e?.name !== undefined && { color: C.tint }]}>{name}</Text>
+                        </Tap>
                         {e?.tag_ids?.length ? <Text style={styles.itemMeta}>{e.tag_ids.map((x) => `#${tagRows.get(x)?.name ?? ""}`).join(" ")}</Text> : null}
                         {e?.note ? <Text style={styles.itemMeta}>{e.note}</Text> : null}
                       </View>
                       <Text style={[styles.price, e?.price !== undefined && { color: C.tint }, removed && styles.struck]}>{money(price(i))}{cross ? <Text style={styles.priceCur}> {itemCurrency}</Text> : null}</Text>
                     </Tap>
                     <Tap onPress={() => edit([i], { removed: !removed })} hitSlop={8} style={styles.remove} accessibilityRole="button"
-                      accessibilityLabel={removed ? t("photo.read.restore", { name: it.name }) : t("photo.read.remove", { name: it.name })}>
+                      accessibilityLabel={removed ? t("photo.read.restore", { name }) : t("photo.read.remove", { name })}>
                       <SymbolView name={removed ? "arrow.uturn.backward.circle.fill" : "minus.circle.fill"} size={22} tintColor={removed ? C.tint : C.tertiary} />
                     </Tap>
                   </View>
@@ -276,6 +314,7 @@ export default function PhotoRead() {
               })}
             </View>
           ))}
+          {addRow}
         </View>
       )}
     </ScrollView>
@@ -355,5 +394,8 @@ const styles = themed(() => StyleSheet.create({
   bold: { fontFamily: Fonts.rounded, fontWeight: "700" },
   rule: { borderBottomWidth: 1, borderStyle: "dashed", borderColor: C.tertiary, marginVertical: 6 },
   copy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "center", paddingHorizontal: S.lg, paddingVertical: S.sm, minHeight: 36, borderRadius: R.pill, backgroundColor: C.fill, marginTop: S.md },
+  nameTap: { alignSelf: "flex-start" },
+  add: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 52, marginHorizontal: S.lg, marginTop: S.md, paddingHorizontal: S.lg, borderRadius: R.card, backgroundColor: C.card },
+  addText: { ...Type.headline, fontFamily: Fonts.rounded, color: C.tint, flexShrink: 1 },
   copyText: { ...Type.callout, fontFamily: Fonts.rounded, color: C.tint },
 }));

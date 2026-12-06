@@ -19,7 +19,13 @@
     "uncategorized": "Без категорії",
     "noteTotal": "Разом {amount}",
     "continue": "Продовжити",
-    "dayA11y": "Дата чека: {day}. Змінити"
+    "dayA11y": "Дата чека: {day}. Змінити",
+    "addLine": "Додати позицію",
+    "addMissing": "Додати бракуючі {amount}",
+    "lineName": "Що це було",
+    "missingName": "Не прочитано",
+    "rename": "Перейменувати",
+    "priceHint": "Змінити ціну, категорію чи теги"
   },
   "replace": "Замінити фото"
 }

@@ -6,6 +6,12 @@
   },
   "remove": "Remove photo",
   "read": {
+    "addLine": { "message": "Add a line", "note": "Button under a read receipt's lines that adds one the reader missed." },
+    "addMissing": { "message": "Add the missing {amount}", "note": "Same button when the lines add up to less than the total; amount is the difference." },
+    "lineName": { "message": "What was it", "note": "Title of the sheet that names or renames a receipt line." },
+    "missingName": { "message": "Not read", "note": "Name of a receipt line added for the missing amount before it is named." },
+    "rename": { "message": "Rename", "note": "VoiceOver action on a receipt line that changes its name." },
+    "priceHint": { "message": "Change the price, category or tags", "note": "VoiceOver hint on a receipt line." },
     "itemsSum": { "message": "Items add up to {amount}", "note": "Warning under a read receipt's total when its lines do not add up to it." },
     "remove": { "message": "Remove {name}", "note": "VoiceOver label of the minus button on a misread receipt line." },
     "restore": { "message": "Bring back {name}", "note": "VoiceOver label of the button that undoes removing a receipt line." },
