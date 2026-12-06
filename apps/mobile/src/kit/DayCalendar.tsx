@@ -11,6 +11,7 @@ import { MonthJump } from "./MonthJump";
 import { MonthTitle } from "./MonthTitle";
 import { Raised } from "./Raised";
 import { Surface } from "./Surface";
+import { SwipeStep } from "./SwipeStep";
 
 export const DayCalendar = memo(function DayCalendar({ value, onChange, max }: { value: string; onChange: (day: string) => void; max?: string }) {
   const [shown, setShown] = useState({ for: value, month: monthBounds(value).start });
@@ -27,6 +28,7 @@ export const DayCalendar = memo(function DayCalendar({ value, onChange, max }: {
       </View>
       {jump ? <Reanimated.View entering={FadeIn.duration(160)}><MonthJump month={month} onPick={(m) => { setShown({ for: value, month: m }); setJump(false); }} /></Reanimated.View> : <>
       <View style={styles.week}>{weekdays().map((w, i) => <Text key={i} style={styles.weekday}>{w}</Text>)}</View>
+      <SwipeStep onStep={go}>
       <Reanimated.View key={month} entering={FadeIn.duration(160)}>
         {monthWeeks(month).map((w, i) => (
           <View key={i} style={styles.week}>
@@ -54,6 +56,7 @@ export const DayCalendar = memo(function DayCalendar({ value, onChange, max }: {
           </View>
         ))}
       </Reanimated.View>
+      </SwipeStep>
       </>}
     </Surface>
   );

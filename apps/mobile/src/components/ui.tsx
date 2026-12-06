@@ -21,19 +21,20 @@ export function SheetFrame({ top, bottom, onHeight }: { top: ReactNode; bottom: 
   const room = useSheetRoom();
   const sizes = useRef({ top: 0, bottom: 0 });
   const [over, setOver] = useState(false);
-  const measured = (part: "top" | "bottom") => (e: LayoutChangeEvent) => {
-    sizes.current[part] = e.nativeEvent.layout.height;
+  const report = () => {
     const { top: a, bottom: b } = sizes.current;
     if (!a || !b) return;
     setOver(a + b > room);
     onHeight?.(a + b);
   };
+  const onTop = (e: LayoutChangeEvent) => { sizes.current.top = e.nativeEvent.layout.height; report(); };
+  const onBottom = (e: LayoutChangeEvent) => { sizes.current.bottom = e.nativeEvent.layout.height; report(); };
   return (
     <View style={{ backgroundColor: C.bgGrouped, maxHeight: room }}>
       <ScrollView style={styles.sheetTop} scrollEnabled={over} bounces={false} showsVerticalScrollIndicator={over} keyboardShouldPersistTaps="always">
-        <View onLayout={measured("top")}><ClearOfSides>{top}</ClearOfSides></View>
+        <View onLayout={onTop}><ClearOfSides>{top}</ClearOfSides></View>
       </ScrollView>
-      <View onLayout={measured("bottom")} style={{ paddingBottom: Math.max(S.lg, insets.bottom - S.lg), paddingTop: S.md, gap: S.md }}>{bottom}</View>
+      <View onLayout={onBottom} style={{ paddingBottom: Math.max(S.lg, insets.bottom - S.lg), paddingTop: S.md, gap: S.md }}>{bottom}</View>
     </View>
   );
 }
@@ -229,7 +230,7 @@ export function Money({ minor, currency, style, colored, sign, approx, maxScale 
   );
 }
 
-export function ProgressBar({ ratio, color, height = 6 }: { ratio: number; color: string | ColorValue; height?: number }) {
+export function ProgressBar({ ratio, color, height = 10 }: { ratio: number; color: string | ColorValue; height?: number }) {
   const clamped = Math.max(0, Math.min(1, ratio));
   const [anim] = useState(() => new Animated.Value(reduceMotion() ? clamped : 0));
   const [width, setWidth] = useState(0);
@@ -240,8 +241,10 @@ export function ProgressBar({ ratio, color, height = 6 }: { ratio: number; color
   return (
     <View style={{ height, borderRadius: height / 2, backgroundColor: C.fill, overflow: "hidden" }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(ratio * 100) }}>
-      <Animated.View style={{ height, borderRadius: height / 2, backgroundColor: color, width: "100%", opacity: width ? 1 : 0,
-        transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }] }} />
+      <Animated.View style={{ height, borderRadius: height / 2, backgroundColor: C.edge, width: "100%", opacity: width ? 1 : 0,
+        transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }] }}>
+        <View style={{ height: height - Math.max(2, Math.round(height * 0.3)), borderRadius: height / 2, backgroundColor: color }} />
+      </Animated.View>
     </View>
   );
 }
@@ -386,8 +389,8 @@ export function CategoryIconStack({ items, size = 30, max = 3, cutout = C.card }
 }) {
   const shown = items.slice(0, max);
   if (shown.length <= 1) return <CategoryIcon name={shown[0]?.name ?? "?"} icon={shown[0]?.icon} color={shown[0]?.color} size={size} />;
-  const tile = size * 0.78;
-  const step = tile * 0.62;
+  const tile = size * 0.9;
+  const step = tile * 0.55;
   return (
     <View style={{ width: step * (shown.length - 1) + tile, height: size, justifyContent: "center" }}>
       {shown.map((it, i) => {
@@ -395,10 +398,11 @@ export function CategoryIconStack({ items, size = 30, max = 3, cutout = C.card }
         return (
           <View key={`${it.name}-${i}`} style={{
             position: "absolute", left: i * step, width: tile, height: tile, borderRadius: tile * 0.28,
-            backgroundColor: m.color + TILE_ALPHA, alignItems: "center", justifyContent: "center",
-            borderWidth: i ? 1.5 : 0, borderColor: cutout,
+            backgroundColor: cutout, borderWidth: i ? 1.5 : 0, borderColor: cutout, overflow: "hidden",
           }}>
-            <SymbolView name={m.icon as SFSymbol} size={tile * 0.55} tintColor={m.color} />
+            <View style={{ flex: 1, backgroundColor: m.color + TILE_ALPHA, alignItems: "center", justifyContent: "center" }}>
+              <SymbolView name={m.icon as SFSymbol} size={tile * 0.55} tintColor={m.color} />
+            </View>
           </View>
         );
       })}

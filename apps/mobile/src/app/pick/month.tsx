@@ -4,6 +4,7 @@ import { MonthTitle } from "@/kit/MonthTitle";
 import { ButtonText } from "@/components/ui";
 import { IconButton } from "@/kit/IconButton";
 import { Raised } from "@/kit/Raised";
+import { SwipeStep } from "@/kit/SwipeStep";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { resolvePick } from "@/store/pick";
@@ -29,6 +30,8 @@ export default function PickMonth() {
         </View>
         <IconButton icon="chevron.right" label={years === null ? t("pick.month.nextYear") : t("pick.month.laterYears")} onPress={() => (years === null ? setYear((y) => y + 1) : setYears((y) => y! + 12))} />
       </View>
+      <SwipeStep onStep={(dir) => (years === null ? setYear((y) => y + dir) : setYears((y) => y! + 12 * dir))}>
+      <View style={{ gap: S.md }}>
       {years !== null ? (
         <View style={styles.grid}>
           {Array.from({ length: 12 }, (_, i) => years + i).map((y) => {
@@ -56,6 +59,8 @@ export default function PickMonth() {
           );
         })}
       </View>
+      </View>
+      </SwipeStep>
       <Raised flat onPress={() => { resolvePick(key, `${nowMonth}-01`); router.back(); }} radius={R.pill} haptic="light" accessibilityRole="button" accessibilityLabel={t("pick.month.thisMonth")} style={styles.now}>
         <SymbolView name="calendar" size={16} tintColor={C.tint} />
         <ButtonText style={styles.nowText}>{t("pick.month.thisMonth")}</ButtonText>
