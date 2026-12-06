@@ -339,7 +339,8 @@ enum KPReceiptText {
       let first = name.split(separator: " ").first.map(String.init) ?? ""
       let line = lines.first(where: { name.count >= 3 && fold(fixCase($0)).hasPrefix(name) })
         ?? lines.first(where: { first.count >= 3 && fold(fixCase($0)).hasPrefix(first) && numbers($0).contains(where: { abs($0 - item.price) < 0.005 }) })
-      guard let line, let total = lineTotal(line) ?? trailingPrice(line), abs(total - item.price) > 0.004 else { return item }
+      let product = line.flatMap(lineTotal).flatMap { p in numbers(line!).contains(where: { abs($0 - p) < 0.005 }) ? p : nil }
+      guard let line, let total = product ?? trailingPrice(line), abs(total - item.price) > 0.004 else { return item }
       return Item(name: item.name, price: total)
     }
   }

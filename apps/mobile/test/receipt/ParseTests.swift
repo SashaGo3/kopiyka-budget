@@ -147,5 +147,8 @@ check(KPReceiptText.fiscal(lines: deposit)?.total, 61.0, "a bottle deposit after
 check(KPReceiptText.fiscal(lines: deposit)?.paid, nil, "the misread payment sum is not offered once the total is right")
 check(KPReceiptText.fiscal(lines: ikeaPhone + ["Platnosć  61,00"])?.total, 60.5, "without a deposit the payment line does not move the total")
 
+let lidl = ["LIDL", "Rua Augusta 10, Lisboa", "Pasta 500g  0.99", "Eggs 10  2.79", "Olive oil  6.99", "TOTAL EUR  10.77"]
+check(KPReceiptText.reconcile([.init(name: "Pasta 500g", price: 0.99), .init(name: "Eggs 10", price: 2.79), .init(name: "Olive oil", price: 6.99)], lines: lidl).map(\.price), [0.99, 2.79, 6.99], "a weight or a pack size in the name is not a quantity")
+
 print(failures == 0 ? "OK" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
