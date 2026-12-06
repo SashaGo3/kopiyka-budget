@@ -3,7 +3,7 @@ import Animated, { Easing, ReduceMotion, cancelAnimation, useAnimatedStyle, useS
 import { C, R } from "@/constants/theme";
 
 const CARET_HEIGHT = 0.8;
-const CARET_LIFT = 0.19;
+const CARET_LIFT = 0.15;
 
 export function Caret({ size }: { size: number }) {
   const shown = useSharedValue(1);
