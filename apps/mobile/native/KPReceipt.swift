@@ -50,6 +50,7 @@ enum KPReceipt {
         .compactMap { $0 }.map { KPReceiptText.foldDiscounts(KPReceiptText.reconcile($0, lines: lines)) }
       if let fit = others.first(where: { !$0.isEmpty && abs(sum($0) - parse.total) <= 0.02 }) { parse.items = fit }
     }
+    parse.items = KPReceiptText.fitTotal(parse.items, lines: lines, total: parse.total)
     parse.address = KPReceiptText.address(in: lines)
     parse.summary = summary(parse)
     parse.text = lines.joined(separator: "\n")
@@ -66,15 +67,7 @@ enum KPReceipt {
   }
 
   static func recognize(_ cg: CGImage) async throws -> [String] {
-    var req = RecognizeTextRequest()
-    req.recognitionLevel = .accurate
-    req.usesLanguageCorrection = true
-    req.automaticallyDetectsLanguage = true
-    let obs = try await req.perform(on: cg)
-    return KPReceiptText.rows(obs.compactMap { o in
-      guard let t = o.topCandidates(1).first?.string.trimmingCharacters(in: .whitespaces), !t.isEmpty else { return nil }
-      return KPReceiptText.Box(text: t, topLeft: o.topLeft.cgPoint, topRight: o.topRight.cgPoint, bottomLeft: o.bottomLeft.cgPoint, bottomRight: o.bottomRight.cgPoint)
-    })
+    try await KPReceiptText.recognize(cg)
   }
 
 

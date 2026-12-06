@@ -1,4 +1,7 @@
 import Foundation
+import CoreImage
+import CoreImage.CIFilterBuiltins
+import Vision
 
 enum KPReceiptText {
   struct Item: Codable, Equatable { let name: String; let price: Double }
@@ -36,7 +39,26 @@ enum KPReceiptText {
     return s.isEmpty ? nil : s[s.count / 2]
   }
 
-  static func rows(_ boxes: [Box]) -> [String] {
+  static func upright(_ boxes: [Box], size: CGSize) -> [Box] {
+    let w = max(size.width, 1), h = max(size.height, 1)
+    func angle(_ b: Box) -> CGFloat {
+      let dy: CGFloat = (b.topRight.y - b.topLeft.y) * h
+      let dx: CGFloat = (b.topRight.x - b.topLeft.x) * w
+      return atan2(dy, dx)
+    }
+    let angles = boxes.filter { $0.text.count >= 4 }.map(angle)
+    guard let a = median(angles), abs(a) > .pi / 9 else { return boxes }
+    let c = cos(a), s = sin(a)
+    let nw = abs(w * c) + abs(h * s), nh = abs(w * s) + abs(h * c)
+    func turn(_ p: CGPoint) -> CGPoint {
+      let x: CGFloat = p.x * w, y: CGFloat = p.y * h
+      return CGPoint(x: (x * c + y * s) / nw, y: (y * c - x * s) / nh)
+    }
+    return boxes.map { Box(text: $0.text, topLeft: turn($0.topLeft), topRight: turn($0.topRight), bottomLeft: turn($0.bottomLeft), bottomRight: turn($0.bottomRight)) }
+  }
+
+  static func rows(_ input: [Box], size: CGSize = CGSize(width: 1, height: 1)) -> [String] {
+    let boxes = upright(input, size: size)
     let tilt = median(boxes.filter { $0.width > $0.height * 4 }.compactMap(\.slope)) ?? 0
     let level: (Box) -> CGFloat = { b in b.mid.y - tilt * b.mid.x }
     var grouped: [[Box]] = []
@@ -45,13 +67,70 @@ enum KPReceiptText {
       else { grouped.append([b]) }
     }
     let text = grouped.map { $0.sorted { $0.minX < $1.minX }.map(\.text).joined(separator: "  ") }
-    guard isFiscal(text) else { return text }
+    let fiscalText = isFiscal(text)
     let aligned = columns(boxes, level: level)
     func miss(_ lines: [String]) -> Double {
-      guard let p = fiscal(lines: lines) else { return .infinity }
+      guard let p = fiscalText ? fiscal(lines: lines) : heuristic(lines: lines), p.total > 0, !p.items.isEmpty else { return .infinity }
       return abs(foldDiscounts(reconcile(p.items, lines: lines)).reduce(0) { $0 + $1.price } - p.total)
     }
-    return miss(aligned) <= miss(text) ? aligned : text
+    return fiscalText ? (miss(aligned) <= miss(text) ? aligned : text) : (miss(aligned) < miss(text) ? aligned : text)
+  }
+
+  static func boxes(_ obs: [RecognizedTextObservation]) -> [Box] {
+    obs.compactMap { o in
+      guard let t = o.topCandidates(1).first?.string.trimmingCharacters(in: .whitespaces), !t.isEmpty else { return nil }
+      return Box(text: t, topLeft: o.topLeft.cgPoint, topRight: o.topRight.cgPoint, bottomLeft: o.bottomLeft.cgPoint, bottomRight: o.bottomRight.cgPoint)
+    }
+  }
+
+  static func recognize(_ cg: CGImage) async throws -> [String] {
+    var req = RecognizeTextRequest()
+    req.recognitionLevel = .accurate
+    req.usesLanguageCorrection = true
+    req.automaticallyDetectsLanguage = true
+    let whole = rows(boxes(try await req.perform(on: cg)), size: CGSize(width: cg.width, height: cg.height))
+    guard let crop = receiptCrop(cg), let obs = try? await req.perform(on: crop) else { return whole }
+    let close = rows(boxes(obs), size: CGSize(width: crop.width, height: crop.height))
+    return better(close, than: whole) ? close : whole
+  }
+
+  static func better(_ a: [String], than b: [String]) -> Bool {
+    func score(_ lines: [String]) -> Int {
+      let priced = lines.filter { !numbers($0).isEmpty }.count
+      let fits = (isFiscal(lines) ? fiscal(lines: lines) : nil).map { p in abs(p.items.reduce(0) { $0 + $1.price } - p.total) < 0.02 && !p.items.isEmpty } ?? false
+      return priced + (fits ? 1000 : 0)
+    }
+    return score(a) >= score(b)
+  }
+
+
+  static func receiptCrop(_ cg: CGImage) -> CGImage? {
+    func area(_ q: VNRectangleObservation) -> CGFloat {
+      let p = [q.topLeft, q.topRight, q.bottomRight, q.bottomLeft]
+      return abs((0..<4).reduce(0) { $0 + p[$1].x * p[($1 + 1) % 4].y - p[($1 + 1) % 4].x * p[$1].y }) / 2
+    }
+    let handler = VNImageRequestHandler(cgImage: cg, orientation: .up)
+    let doc = VNDetectDocumentSegmentationRequest()
+    let rect = VNDetectRectanglesRequest()
+    rect.minimumAspectRatio = 0.08
+    rect.maximumAspectRatio = 1
+    rect.minimumSize = 0.25
+    rect.quadratureTolerance = 25
+    rect.minimumConfidence = 0.6
+    rect.maximumObservations = 4
+    try? handler.perform([doc, rect])
+    let candidates = (doc.results?.filter { $0.confidence > 0.5 } ?? []) + (rect.results?.sorted { area($0) > area($1) } ?? [])
+    guard let q = candidates.first(where: { area($0) >= 0.1 }), area(q) < 0.97 else { return nil }
+    let ci = CIImage(cgImage: cg)
+    let w = ci.extent.width, h = ci.extent.height
+    let filter = CIFilter.perspectiveCorrection()
+    filter.inputImage = ci
+    filter.topLeft = CGPoint(x: q.topLeft.x * w, y: q.topLeft.y * h)
+    filter.topRight = CGPoint(x: q.topRight.x * w, y: q.topRight.y * h)
+    filter.bottomLeft = CGPoint(x: q.bottomLeft.x * w, y: q.bottomLeft.y * h)
+    filter.bottomRight = CGPoint(x: q.bottomRight.x * w, y: q.bottomRight.y * h)
+    guard let out = filter.outputImage, out.extent.width > 200, out.extent.height > 200 else { return nil }
+    return CIContext().createCGImage(out, from: out.extent)
   }
 
   struct Segment { var text: String; var level: CGFloat; var minX: CGFloat; var maxX: CGFloat; var height: CGFloat }
@@ -114,15 +193,17 @@ enum KPReceiptText {
     return pairs.reversed()
   }
 
-  static let price = try! NSRegularExpression(pattern: #"(-?\d{1,6}[.,]\d{2})(?![\d])"#)
-  static let totalWords = ["suma pln", "do zapłaty", "do zaplaty", "total", "suma", "razem", "сума", "до сплати", "разом", "summe", "gesamt", "amount due", "to pay", "итого", "всего", "totale", "importe"]
-  static let discountWords = ["opust", "rabat", "upust", "znizka", "obnizka", "discount", "знижка", "скидка"]
-  static let negativePrice = try! NSRegularExpression(pattern: #"(?:^|\s)-\s?\d{1,6}[.,]\d{2}[A-Ga-g]?\.?\s*$"#)
+  static let price = try! NSRegularExpression(pattern: #"(?<!\d[.,])(-?\d{1,6}[.,]\d{2})(?!\d|[.,]\d)"#)
+  static let totalWords = ["suma pln", "do zapłaty", "do zaplaty", "total", "suma", "razem", "сума", "до сплати", "разом", "всього", "до оплати", "summe", "gesamt", "amount due", "to pay", "итого", "всего", "totale", "importe"]
+  static let discountWords = ["opust", "rabat", "upust", "znizka", "obnizka", "promocja", "kupon", "storno", "anulow", "discount", "знижка", "скидка", "сторно"]
+  static let negativePrice = try! NSRegularExpression(pattern: #"(?:^|\s)-\s?\d{1,6}[.,]\d{2}(?:[A-Ga-g]|\s\p{Lu})?\.?\s*$"#)
   static func isDiscount(_ raw: String) -> Bool {
     discountWords.contains(where: fold(raw).contains) || negativePrice.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)) != nil
   }
   static func discounted(_ items: inout [Item], by amount: Double) {
-    guard let last = items.last, amount > 0, last.price - amount > 0.004 else { return }
+    guard let last = items.last, amount > 0 else { return }
+    if abs(last.price - amount) < 0.005 { items.removeLast(); return }
+    guard last.price - amount > 0.004 else { return }
     items[items.count - 1] = Item(name: last.name, price: ((last.price - amount) * 100).rounded() / 100)
   }
   static func foldDiscounts(_ items: [Item]) -> [Item] {
@@ -139,41 +220,49 @@ enum KPReceiptText {
   }
   static func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased() }
 
-  static func isFiscal(_ lines: [String]) -> Bool { lines.contains { isHeader(key($0)) } }
+  static func isFiscal(_ lines: [String]) -> Bool {
+    let low = lines.map(key)
+    return low.contains(where: isHeader) || isUkrainian(low)
+  }
   static let gluedDiscount = try! NSRegularExpression(pattern: #"^(.*\d[.,]\d{2}[A-Ga-g]?)\s+(-\s?\d{1,6}[.,]\d{2}[A-Ga-g]?\.?)\s*$"#)
-  static func unglue(_ lines: [String]) -> [String] {
-    lines.flatMap { l -> [String] in
+  static func unglue(_ raw: [String]) -> [String] {
+    raw.map { $0.replacingOccurrences(of: #"(\d[.,]) (\d{2})(?!\d)"#, with: "$1$2", options: .regularExpression) }.flatMap { l -> [String] in
       guard let m = gluedDiscount.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
             let a = Range(m.range(at: 1), in: l), let b = Range(m.range(at: 2), in: l),
             let price = trailingPrice(String(l[a])), price > 0 else { return [l] }
       return [String(l[a]), String(l[b])]
     }
   }
+  static let unitColumn = #"(?i)\s+(?:пор\p{L}*|шт|кг|л|г|szt|kg|pcs|porc\p{L}*)\.?\s+\d{1,3}(?:[.,]\d{1,3})?\s*$|\s{2,}\d{1,3}\s*$"#
   static func itemName(_ raw: String) -> String {
+    itemNameWithColumns(raw).replacingOccurrences(of: unitColumn, with: "", options: .regularExpression)
+  }
+  static func itemNameWithColumns(_ raw: String) -> String {
     if let m = quantity.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)), let r = Range(m.range, in: raw) { return String(raw[..<r.lowerBound]).trimmingCharacters(in: .whitespaces) }
     return raw.replacingOccurrences(of: #"\s*-?\d{1,6}[.,]\d{2}.*$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
   }
   static func isHeader(_ low: String) -> Bool { low.contains("paragon fiskalny") || low.contains("niefiskalny") }
 
+  static let misreads: [(String, String)] = [
+    (#"\bs[uv][mn]a\b"#, "suma"), (#"\bsuma p[l1i|][nm]\b"#, "suma pln"), (#"\bparag[o0]n\b"#, "paragon"),
+    (#"\bf[i1l]skaln[yv]\b"#, "fiskalny"), (#"\bzap[l1i]aty\b"#, "zaplaty"),
+  ]
   static func key(_ s: String) -> String {
-    fold(s).replacingOccurrences(of: #"[:\s]+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+    misreads.reduce(fold(s).replacingOccurrences(of: #"[:\s]+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)) {
+      $0.replacingOccurrences(of: $1.0, with: $1.1, options: .regularExpression)
+    }
   }
 
-  static let quantity = try! NSRegularExpression(pattern: #"(^|\s)[\dIl]+(?:[.,]\d+)?\s*(?:sz\p{L}?|kg|x|×|\*)|(^|\s)\d+[.,]\d+\s?[^\s\d.,]\s?(?=\d)|\s+x\s*\d"#, options: [.caseInsensitive])
+  static let quantity = try! NSRegularExpression(pattern: #"(^|\s)[\dIl]+(?:[.,]\d+)?\s*(?:sz\p{L}?|kg|кг|шт|x|×|х|\*|\+|=(?=\s*\d))|(^|\s)\d+[.,]\d+\s?[^\s\d.,]\s?(?=\d)|\s+x\s*\d"#, options: [.caseInsensitive])
 
-  static func fiscal(lines raw: [String]) -> Parse? {
-    let lines = unglue(raw)
-    let low = lines.map(key)
-    guard let head = low.firstIndex(where: isHeader) else { return nil }
-    let endMarkers = ["sprzedaz", "sprzed.", "opod.", "sp.op", "sp. op", "ptu ", "kwota ptu", "suma", "razem", "opakowania", "kaucja", "do zaplaty", "rozliczenie"]
-    var end = lines.count
-    for i in (head + 1)..<lines.count where endMarkers.contains(where: { low[i].hasPrefix($0) || low[i].contains(" \($0)") }) { end = i; break }
+  static func scan(_ lines: [String], _ low: [String], _ range: Range<Int>) -> [Item] {
     var items: [Item] = []
     var pendingName: String? = nil
     var awaitingDiscount = false
-    for i in (head + 1)..<end {
+    for i in range {
       let raw = lines[i].trimmingCharacters(in: .whitespaces)
       let nums = numbers(raw)
+      if skipped.contains(where: low[i].contains) { pendingName = nil; continue }
       if isDiscount(raw) || awaitingDiscount && !nums.isEmpty && raw.rangeOfCharacter(from: .letters.subtracting(CharacterSet(charactersIn: "ABCDEFGabcdefg"))) == nil {
         awaitingDiscount = false
         if let v = nums.last { discounted(&items, by: abs(v)) } else { awaitingDiscount = true }
@@ -187,13 +276,25 @@ enum KPReceiptText {
       var name: String
       if let m = quantity.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)), let r = Range(m.range, in: raw) { name = String(raw[..<r.lowerBound]) }
       else { name = raw.replacingOccurrences(of: #"\s*-?\d{1,6}[.,]\d{2}.*$"#, with: "", options: .regularExpression) }
-      name = name.replacingOccurrences(of: #"[\s-][A-G]$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+      name = name.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: #"[\s-][A-G]$"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
       if name.rangeOfCharacter(from: .letters) == nil || name.count < 2 { name = pendingName ?? name }
       else if let p = pendingName, name.count < 4 { name = "\(p) \(name)" }
       pendingName = nil
       guard let price = lineTotal(raw) ?? trailingPrice(raw) ?? nums.last, price > 0, name.rangeOfCharacter(from: .letters) != nil else { continue }
       items.append(Item(name: prettyName(name), price: price))
     }
+    return items
+  }
+  static let skipped = ["акциз", "укт зед", "уктзед", "штрихкод"]
+
+  static func fiscal(lines raw: [String]) -> Parse? {
+    let lines = unglue(raw)
+    let low = lines.map(key)
+    guard let head = low.firstIndex(where: isHeader) else { return isUkrainian(low) ? ukrainian(lines, low) : nil }
+    let endMarkers = ["sprzedaz", "sprzed.", "opod.", "sp.op", "sp. op", "ptu ", "kwota ptu", "suma", "razem", "opakowania", "kaucja", "do zaplaty", "rozliczenie"]
+    var end = lines.count
+    for i in (head + 1)..<lines.count where endMarkers.contains(where: { low[i].hasPrefix($0) || low[i].contains(" \($0)") }) { end = i; break }
+    var items = scan(lines, low, (head + 1)..<max(head + 1, end))
     func value(near label: String) -> Double? {
       guard let i = low.firstIndex(where: { $0.contains(label) && !$0.contains("suma ptu") }) else { return nil }
       let own = numbers(lines[i].replacingOccurrences(of: #"(?i)ptu\s*[a-z]\s*\d+%"#, with: "", options: .regularExpression))
@@ -209,7 +310,9 @@ enum KPReceiptText {
       let printed = [paid, value(near: "razem"), value(near: "karta"), value(near: "placono")].compactMap { $0 }
       if printed.contains(where: { p in abs(p - sum) < 0.005 || deposits.contains { abs(p - $0 - sum) < 0.005 } }) { total = sum }
     }
-    if let t = total, low.contains(where: { $0.contains("kaucj") || $0.contains("opakowania zwrot") }) {
+    let deposit = low.firstIndex { $0.range(of: #"\b[kc(]?a[uv][cl1]j"#, options: .regularExpression) != nil }
+    let returnable = deposit != nil || low.contains(where: { $0.contains("opakowania zwrot") })
+    if let t = total, returnable {
       let payWords = ["platnos", "zaplaty", "karta", "gotowka", "blik"]
       let offered = low.indices.filter { i in payWords.contains { low[i].contains($0) } }
         .flatMap { i in numbers(lines[i]) + (i + 1 < lines.count ? numbers(lines[i + 1]) : []) }
@@ -219,6 +322,13 @@ enum KPReceiptText {
       }
       if let c = deposits.max() { total = c }
     }
+    if let t = total, returnable, !items.isEmpty {
+      let gap = ((t - items.reduce(0) { $0 + $1.price }) * 100).rounded() / 100
+      if gap > 0, gap <= 50, abs(gap / 0.5 - (gap / 0.5).rounded()) < 0.01 {
+        let name = deposit.map { prettyName(itemName(lines[$0]).replacingOccurrences(of: #"^\W+"#, with: "", options: .regularExpression)) } ?? ""
+        items.append(Item(name: name.rangeOfCharacter(from: .letters) == nil ? "Kaucja" : name, price: gap))
+      }
+    }
     if total == nil { total = paid }
     if total == nil, !items.isEmpty { total = items.reduce(0) { $0 + $1.price } }
     guard let t = total, t > 0 else { return nil }
@@ -226,12 +336,34 @@ enum KPReceiptText {
                  paid: paid.flatMap { $0 - t > 0.004 ? $0 : nil }, category_id: nil, category_name: nil, summary: "", method: "fiscal", text: "")
   }
 
+  static func isUkrainian(_ low: [String]) -> Bool {
+    low.contains { $0.contains("фіскальн") || $0.contains("фiскальн") || $0.contains("прро") || $0.hasPrefix("фн ") || $0.hasPrefix("касовии чек") }
+  }
+  static let uaEnds = ["сума", "до сплати", "разом", "всього", "итого", "пдв", "підсумок", "пiдсумок"]
+  static let uaHeader = ["тов ", "фоп", "пп ", "прат", "магазин", "супермаркет", "гіпермаркет", "м.", "вул", "просп", "пн ", "ід ", "ідент", "код ", "касир", "каса", "чек №", "чек n", "зн ", "фн ", "тел", "адрес"]
+
+  static func ukrainian(_ lines: [String], _ low: [String]) -> Parse? {
+    let end = low.firstIndex { l in uaEnds.contains { l.hasPrefix($0) } } ?? lines.count
+    let headerish = { (i: Int) in uaHeader.contains { low[i].hasPrefix($0) || low[i].contains(" \($0)") } }
+    let firstPriced = (0..<end).first { !numbers(lines[$0]).isEmpty && !headerish($0) } ?? end
+    let start = (0..<firstPriced).last(where: headerish).map { $0 + 1 } ?? 0
+    let items = scan(lines, low, start..<max(start, end))
+    let totalAt = low.firstIndex { l in
+      (l.hasPrefix("сума") && !l.contains("знижк") && !l.contains("пдв") && !l.contains("без")) || ["до сплати", "разом", "всього", "итого"].contains { l.hasPrefix($0) }
+    }
+    var total = totalAt.flatMap { i in numbers(lines[i]).last ?? (i + 1 < lines.count ? numbers(lines[i + 1]).last : nil) }
+    if total == nil, !items.isEmpty { total = items.reduce(0) { $0 + $1.price } }
+    guard let t = total, t > 0 else { return nil }
+    return Parse(merchant: merchantName(in: Array(lines.prefix(start))), total: t, currency: "UAH", date: date(in: lines), items: items,
+                 paid: nil, category_id: nil, category_name: nil, summary: "", method: "fiscal", text: "")
+  }
+
   static func merchantName(in header: [String]) -> String {
     let segments = header.flatMap { $0.components(separatedBy: "  ") }.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.rangeOfCharacter(from: .letters) != nil }
     if let quoted = segments.lazy.compactMap({ seg -> String? in
-      guard let m = seg.range(of: #"["„“]([^"”“]+)["”“]"#, options: .regularExpression) else { return nil }
-      return String(seg[m]).trimmingCharacters(in: CharacterSet(charactersIn: "\"„”“"))
-    }).first { return cleanMerchant(quoted) }
+      guard let m = seg.range(of: #"["„“«]([^"”“»]+)["”“»]"#, options: .regularExpression) else { return nil }
+      return String(seg[m]).trimmingCharacters(in: CharacterSet(charactersIn: "\"„”“«»"))
+    }).first { return cleanMerchant(quoted, keepCase: true) }
     if let shop = segments.first(where: { fold($0).hasPrefix("sklep ") }) { return cleanMerchant(shop) }
     let bad = ["nip", "ul.", "ul ", "nr", ":", "tel", "www", "http", "regon", "kasa", "paragon", "fiskalny"]
     let plain = segments.first { seg in
@@ -248,7 +380,8 @@ enum KPReceiptText {
   }
 
   static func prettyName(_ s: String) -> String {
-    let t = fixCase(s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: #"^\d{5,}\s+(?=\p{L})"#, with: "", options: .regularExpression))
+    let t = fixCase(s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: #"^\d{5,}\s+(?=\p{L})"#, with: "", options: .regularExpression)
+      .replacingOccurrences(of: #"^(?:[A-G]_+|[_.,*]+)(?=\p{L})"#, with: "", options: .regularExpression))
       .replacingOccurrences(of: #"(?<=\s)\|(?=\s)"#, with: "I", options: .regularExpression)
     let upper = t.unicodeScalars.filter { CharacterSet.uppercaseLetters.contains($0) }.count
     let lower = t.unicodeScalars.filter { CharacterSet.lowercaseLetters.contains($0) }.count
@@ -256,12 +389,13 @@ enum KPReceiptText {
     return t.lowercased().split(separator: " ").map { w in w.first.map { String($0).uppercased() + w.dropFirst() } ?? "" }.joined(separator: " ")
   }
 
-  static func cleanMerchant(_ s: String) -> String {
-    var t = s.replacingOccurrences(of: "\"", with: "").replacingOccurrences(of: "„", with: "").replacingOccurrences(of: "”", with: "")
-    t = t.replacingOccurrences(of: #"(?i)^(sklep|shop|store|market)\s+"#, with: "", options: .regularExpression)
+  static func cleanMerchant(_ s: String, keepCase: Bool = false) -> String {
+    var t = s.replacingOccurrences(of: #"["„”«»*#]"#, with: " ", options: .regularExpression)
+    t = t.replacingOccurrences(of: #"(?i)^\s*(sklep|shop|store|market|тов|фоп|пп|прат|пат)\s+"#, with: "", options: .regularExpression)
+    t = t.replacingOccurrences(of: #"(?i)\s+(sp\.?\s*z\.?\s*o\.?\s*o\.?|sp\.?\s*[jkp]\.?|s\.\s?a\.?|spółka)(\s.*)?$"#, with: "", options: .regularExpression)
     t = t.split(separator: " ").filter { $0.rangeOfCharacter(from: .decimalDigits) == nil }.joined(separator: " ")
     t = fixCase(t.trimmingCharacters(in: .whitespacesAndNewlines))
-    if t.count > 3, t == t.uppercased() { t = t.capitalized }
+    if !keepCase, t.count > 3, t == t.uppercased() { t = t.capitalized }
     return t.isEmpty ? "Receipt" : t
   }
 
@@ -286,7 +420,8 @@ enum KPReceiptText {
     }
     let merchant = lines.first { l in l.count >= 3 && l.rangeOfCharacter(from: .letters) != nil && numbers(l).isEmpty && !skipWords.contains(where: { fold(l).contains($0) }) } ?? "Receipt"
     let all = lower.joined(separator: "\n")
-    let currency: String? = all.contains("zł") || all.contains("zl ") || all.contains(" pln") ? "PLN" : all.contains("€") || all.contains(" eur") ? "EUR" : all.contains("₴") || all.contains("грн") || all.contains(" uah") ? "UAH" : all.contains("$") || all.contains(" usd") ? "USD" : all.contains("£") || all.contains(" gbp") ? "GBP" : nil
+    let ukrainian = lines.joined().range(of: #"[іїєґІЇЄҐ]"#, options: .regularExpression) != nil
+    let currency: String? = all.contains("zł") || all.contains("zl ") || all.contains(" pln") ? "PLN" : all.contains("€") || all.contains(" eur") ? "EUR" : all.contains("₴") || all.contains("грн") || all.contains(" uah") ? "UAH" : all.contains("$") || all.contains(" usd") ? "USD" : all.contains("£") || all.contains(" gbp") ? "GBP" : ukrainian ? "UAH" : nil
     return Parse(merchant: cleanMerchant(merchant), total: total, currency: currency, date: date(in: lines), items: Array(items.prefix(30)), paid: nil,
                  category_id: nil, category_name: nil, summary: "", method: "keywords", text: "")
   }
@@ -314,8 +449,8 @@ enum KPReceiptText {
     return found.isEmpty ? nil : found.joined(separator: ", ")
   }
 
-  static let quantityTimesPrice = try! NSRegularExpression(pattern: #"(?<![\d.,\p{L}])(\d{1,4}(?:[.,]\d{3}|[.,]\d{1,2}(?=\s*(?:kg|g|sz\p{L}?|шт|pcs|l)))?)\s*(?:kg|g|sz\p{L}?|шт|pcs|l)?\.?\s*(?:[*x×+#]|\s)\s*(\d{1,6}[.,]\d{2})(?!\d)"#, options: [.caseInsensitive])
-  static let trailing = try! NSRegularExpression(pattern: #"(?<![\d.,])(\d{1,6}[.,]\d{2})[0-9\p{L}]?\.?\s*$"#)
+  static let quantityTimesPrice = try! NSRegularExpression(pattern: #"(?<![\d.,\p{L}])(\d{1,4}(?:[.,]\d{1,3})?)(?:\s*(?:kg|кг|sz\p{L}?|шт|pcs)\.?\s*(?:[*x×х+#]\s*)?|\s*[*x×х+#]\s*)(\d{1,6}[.,]\d{2})(?!\d)"#, options: [.caseInsensitive])
+  static let trailing = try! NSRegularExpression(pattern: #"(?<![\d.,])(\d{1,6}[.,]\d{2})(?:[0-9\p{L}]|\s\p{L})?\.?\s*$"#)
   static func trailingPrice(_ line: String) -> Double? {
     guard let m = trailing.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
           let r = Range(m.range(at: 1), in: line) else { return nil }
@@ -331,6 +466,41 @@ enum KPReceiptText {
           let u = Range(m.range(at: 2), in: line).flatMap({ Double(line[$0].replacingOccurrences(of: ",", with: ".")) }),
           q > 0, u > 0 else { return nil }
     return (q * u * 100).rounded() / 100
+  }
+
+  static func sourceLine(_ item: Item, in lines: [String]) -> String? {
+    let name = fold(item.name).trimmingCharacters(in: .whitespaces)
+    guard name.count >= 3 else { return nil }
+    return lines.first { fold(fixCase($0)).contains(name) && numbers($0).contains { abs($0 - item.price) < 0.005 } }
+      ?? lines.first { fold(fixCase($0)).contains(name) }
+  }
+
+  static func choices(_ line: String) -> [Double] {
+    var out: [Double] = []
+    for v in [lineTotal(line), trailingPrice(line)].compactMap({ $0 }) + numbers(line) where v > 0 && !out.contains(where: { abs($0 - v) < 0.005 }) { out.append(v) }
+    return out
+  }
+
+  static func fitTotal(_ items: [Item], lines: [String], total: Double) -> [Item] {
+    let sum = items.reduce(0) { $0 + $1.price }
+    let gap = total - sum
+    guard total > 0, abs(gap) > 0.015, items.count <= 120 else { return items }
+    let options: [[Double]] = items.map { item in
+      guard let line = sourceLine(item, in: lines) else { return [] }
+      let c = choices(line)
+      return c.contains(where: { abs($0 - item.price) < 0.005 }) ? c.filter { abs($0 - item.price) >= 0.005 } : []
+    }
+    let open = options.indices.filter { !options[$0].isEmpty }
+    func with(_ changes: [(Int, Double)]) -> [Item] {
+      var out = items
+      for (i, v) in changes { out[i] = Item(name: items[i].name, price: v) }
+      return out
+    }
+    for i in open { for v in options[i] where abs(v - items[i].price - gap) < 0.015 { return with([(i, v)]) } }
+    for (n, i) in open.enumerated() { for j in open.dropFirst(n + 1) {
+      for v in options[i] { for w in options[j] where abs(v - items[i].price + w - items[j].price - gap) < 0.015 { return with([(i, v), (j, w)]) } }
+    } }
+    return items
   }
 
   static func reconcile(_ items: [Item], lines: [String]) -> [Item] {
@@ -354,6 +524,13 @@ enum KPReceiptText {
       if let m = dmy.firstMatch(in: l, range: r), let d = Range(m.range(at: 1), in: l), let mo = Range(m.range(at: 2), in: l), let y = Range(m.range(at: 3), in: l), Int(l[mo])! <= 12 {
         return "\(l[y])-\(l[mo])-\(l[d])"
       }
+    }
+    let short = try! NSRegularExpression(pattern: #"(?<![\d.,])(\d{2})[./-](\d{2})[./-](\d{2})(?![\d.,%])"#)
+    for l in lines {
+      guard let m = short.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)) else { continue }
+      let part = { (k: Int) in Range(m.range(at: k), in: l).flatMap { Int(l[$0]) } ?? 0 }
+      let (d, mo, y) = (part(1), part(2), part(3))
+      if (1...31).contains(d), (1...12).contains(mo), (20...40).contains(y) { return String(format: "20%02d-%02d-%02d", y, mo, d) }
     }
     return nil
   }

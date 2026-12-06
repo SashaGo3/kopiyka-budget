@@ -90,7 +90,7 @@ check(KPReceiptText.address(in: ["АТБ-маркет", "вул.Хрещатик
 check(KPReceiptText.address(in: ["Shop", "Kasa 3", "Chleb 4,50"]), nil, "no address")
 
 check(KPReceiptText.trailingPrice("Ser 0.500kg 11.90  5.958"), 5.95, "tax letter read as a digit")
-check(KPReceiptText.trailingPrice("Gruszki 15.00 D"), nil, "letter apart from the price is not part of it")
+check(KPReceiptText.trailingPrice("Gruszki 15.00 D"), 15.0, "a tax letter after a space")
 check(KPReceiptText.trailingPrice("Woda 2,49B"), 2.49, "tax letter")
 check(KPReceiptText.lineTotal("Jabłka 3.000*4.40"), 13.2, "quantity × price")
 check(KPReceiptText.lineTotal("Ser 0.500kg 11.90"), 5.95, "kg, space for ×")
@@ -149,6 +149,91 @@ check(KPReceiptText.fiscal(lines: ikeaPhone + ["Platnosć  61,00"])?.total, 60.5
 
 let lidl = ["LIDL", "Rua Augusta 10, Lisboa", "Pasta 500g  0.99", "Eggs 10  2.79", "Olive oil  6.99", "TOTAL EUR  10.77"]
 check(KPReceiptText.reconcile([.init(name: "Pasta 500g", price: 0.99), .init(name: "Eggs 10", price: 2.79), .init(name: "Olive oil", price: 6.99)], lines: lidl).map(\.price), [0.99, 2.79, 6.99], "a weight or a pack size in the name is not a quantity")
+
+func box(_ text: String, x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, turn: Int, size: CGSize) -> KPReceiptText.Box {
+  let pts = [CGPoint(x: x, y: y + h), CGPoint(x: x + w, y: y + h), CGPoint(x: x, y: y), CGPoint(x: x + w, y: y)].map { p -> CGPoint in
+    switch turn {
+    case 90: return CGPoint(x: (size.width - p.y) / size.width, y: p.x / size.height)
+    case -90: return CGPoint(x: p.y / size.width, y: (size.height - p.x) / size.height)
+    default: return CGPoint(x: p.x / size.width, y: p.y / size.height)
+    }
+  }
+  return .init(text: text, topLeft: pts[0], topRight: pts[1], bottomLeft: pts[2], bottomRight: pts[3])
+}
+let paper: [(String, CGFloat, CGFloat)] = [("PARAGON FISKALNY", 300, 2000), ("Chleb 1*4,50", 100, 1900), ("4,50 C", 700, 1900), ("Mleko 2*3,20", 100, 1850), ("6,40 C", 700, 1850), ("SUMA PLN", 100, 1800), ("10,90", 700, 1800)]
+for turn in [0, 90, -90] {
+  let size = turn == 0 ? CGSize(width: 1000, height: 2200) : CGSize(width: 2200, height: 1000)
+  let rows = KPReceiptText.rows(paper.map { box($0.0, x: $0.1, y: $0.2, w: CGFloat($0.0.count) * 20, h: 30, turn: turn, size: size) }, size: size)
+  check(rows, ["PARAGON FISKALNY", "Chleb 1*4,50  4,50 C", "Mleko 2*3,20  6,40 C", "SUMA PLN  10,90"], "a receipt photographed turned \(turn)°")
+}
+
+let carrefour = [
+  "* CARREFOUR * CH MAGNOLIA", "ul.Legnicka 58, 54-204 Wrocław", "CARREFOUR Polska Sp. z o.o.", "NIP 937-00-08-168", "PARAGON FISKALNY  nr wydr. 466373/1049",
+  "C_MC ZURAWINA DO MI  1×7.95=7.95", "_MAJONEZ HELLMANNS  1+12,09= 12,09 B", "B_SYROP LIPTON GREE  1=24, 99= 24,99 B", "C_KUKURYDZA DAWTONA  1*4,75:4,75 C",
+  "A_KAWIOR Z ŁOSOSIA  1*84,99= 84,99 A", "Sprzed. opod. PTU A  84,99", "Kwota PTU A 23,00%  15,89", "SUMA PTU  40,61", "SUMA PLN  134,77",
+  "OPAKOWANIA ZWROTNE WYDANIA", "KAUCJA DRS  1 * 0,50 0,50", "OPAKOWANIA ZWROTNE SUMA  0,50", "DO ZAPŁATY  135,27", "ROZLICZENIE PŁATNOŚCI", "Płatność  KARTA PŁATNICZA  135,27", "2026-12-05  16:30",
+]
+let cf = KPReceiptText.fiscal(lines: carrefour)
+check(cf?.merchant, "Carrefour Ch Magnolia", "carrefour merchant without stars")
+check(cf?.total, 135.27, "carrefour total includes the deposit")
+check(cf?.items.map(\.name), ["Mc Zurawina Do Mi", "Majonez Hellmanns", "Syrop Lipton Gree", "Kukurydza Dawtona", "Kawior Z Łososia", "Kaucja Drs"], "tax-class prefixes and quantity noise gone, deposit listed")
+check(cf?.items.map(\.price), [7.95, 12.09, 24.99, 4.75, 84.99, 0.5], "carrefour prices")
+check(cf?.date, "2026-12-05", "carrefour date")
+
+let zabka = ["Sklep \"ZABKA\" ZE746", "NIP 7543294127", "PARAGON FISKALNY", "NAP. EN. TIG 250ml-A  1szt. x4,20 4,20A", "SPRZEDAZ OPODATKOWANA A  4,20",
+  "SUMA PLN  4,20", "OPAKOWANIA ZWROTNE WYDANIA", "KAULJA ZA PUSZKE  1 x0,50 0.50", "OPAKOWANIA ZWROTNE SUMA  0,50", "DO ZAPŁATY  4,70 PLN", "INNA Karta kred.  4,70 PLN"]
+let zb = KPReceiptText.fiscal(lines: zabka)
+check(zb?.items, [.init(name: "Nap. En. Tig 250ml", price: 4.2), .init(name: "Kaulja Za Puszke", price: 0.5)], "a misread kaucja is still the deposit, and the tax letter leaves the name")
+check(zb?.total, 4.7, "zabka total with the deposit")
+
+let ocrWords = ["Lidl sp. z o.o. sp. k.", "PARAG0N FISKALNV", "Bulka kajzerka 3 szt x 0,59 1,77 C", "Maslo extra 1 * 6,99 6,99 C", "STORNO Maslo extra -6,99 C", "Ser gouda 0,312 kg x 29,90 9,33 C", "Promocja -0,50 C", "SUNA PLN 10,60"]
+let ow = KPReceiptText.fiscal(lines: ocrWords)
+check(KPReceiptText.isFiscal(ocrWords), true, "a misread heading still counts")
+check(ow?.total, 10.6, "SUNA PLN read as SUMA PLN")
+check(ow?.items.map(\.price), [1.77, 8.83], "storno cancels, promocja discounts, weight multiplies")
+check(ow?.merchant, "Lidl", "legal form dropped")
+
+let sponges = ["Rossmann", "PARAGON FISKALNY", "GABKI 3SZT  4,99 B", "PLYN DO NACZYN 1*8,71 8,71 B", "SUMA PLN 13,70"]
+check(KPReceiptText.fitTotal(KPReceiptText.fiscal(lines: sponges)!.items, lines: sponges, total: 13.7).map(\.price), [4.99, 8.71], "a pack size is not multiplied when the total says so")
+
+let atb = [
+  "ТОВ «АТБ-МАРКЕТ»", "Магазин №1172", "м. Київ, вул. Хрещатик, 22", "ПН 301170423456", "Касир Олена",
+  "Хліб «Український» 0,6кг", "24.50 А", "Молоко Яготинське 2,6% 900г", "2.000 х 34.90 = 69.80 А", "4820000123456",
+  "Банани вагові", "0.512 кг х 89.90", "46.03 А", "Знижка", "-5.00", "Акцизний податок 5%  1.20", "Пиво Оболонь 0,5л  32.40 Б",
+  "СУМА  167.73 ГРН", "ПДВ А 20.00%  22.56", "БЕЗГОТІВКОВА  167.73", "КАРТКА  ****1234", "ЧЕК № 98765", "25.11.2024 14:32:11", "ФІСКАЛЬНИЙ ЧЕК", "ФН ПРРО 4000123456",
+]
+let a = KPReceiptText.fiscal(lines: atb)
+check(KPReceiptText.isFiscal(atb), true, "ukrainian fiscal receipt")
+check(a?.currency, "UAH", "atb currency")
+check(a?.total, 167.73, "atb total")
+check(a?.merchant, "АТБ-МАРКЕТ", "atb merchant from «»")
+check(a?.date, "2024-11-25", "atb date")
+check(a?.items.map(\.name), ["Хліб «Український» 0,6кг", "Молоко Яготинське 2,6% 900г", "Банани Вагові", "Пиво Оболонь 0,5л"].map { $0 == "Банани Вагові" ? "Банани вагові" : $0 }, "atb names")
+check(a?.items.map(\.price), [24.5, 69.8, 41.03, 32.4], "atb prices: quantity lines, weight, discount, excise skipped")
+
+let silpo = [
+  "ТОВ \"Сільпо-Фуд\"", "Супермаркет Сільпо", "м.Львів, вул. Городоцька 16", "ІД 40720198",
+  "1.000 X 52.99", "Сир Комо Пармезан 200г  52.99 A", "3 X 18.90", "Йогурт Галичина 2,2%  56.70 A", "Пакет-майка  2.49 A",
+  "СУМА ЗНИЖКИ  0.00", "СУМА:  112.18", "ПДВ A 20%  18.70", "ЗАОКРУГЛЕННЯ  0.02", "ДО СПЛАТИ  112.20", "ГОТІВКА  200.00", "РЕШТА  87.80", "05.12.26 18:01", "Фіскальний чек  ПРРО",
+]
+let sl = KPReceiptText.fiscal(lines: silpo)
+check(sl?.total, 112.18, "silpo total is the sum before rounding")
+check(sl?.items.map(\.price), [52.99, 56.7, 2.49], "silpo prices with the quantity line above")
+check(sl?.items.map(\.name), ["Сир Комо Пармезан 200г", "Йогурт Галичина 2,2%", "Пакет-майка"], "silpo names")
+check(sl?.merchant, "Сільпо-Фуд", "silpo merchant")
+check(sl?.date, "2026-12-05", "two-digit year")
+
+check(KPReceiptText.fiscal(lines: ["Shop", "Chleb 4,50", "TOTAL 4,50"]) == nil, true, "not fiscal")
+let podvir = ["УКРАЇНСЬКЕ", "ПОДВІРʼЯ", "Клієнтський рахунок Nº:  212993", "Дата:  22.12.2021", "Назва  Од. вим.  К-сть  Ціна  Сума",
+  "Банош Гуцульський пор  2  89,00  178,00", "Бограч  пор  2  109,00 218,00", "Капучіно  пор  1  52,00  52,00", "Узвар 250г  пор  1  28,00", "28,00",
+  "Всього  476,00", "Знижка  0,00", "До сплати  476,00", "Оплата  0,00"]
+let pv = KPReceiptText.heuristic(lines: podvir)
+check(pv.total, 476.0, "restaurant bill total")
+check(pv.currency, "UAH", "ukrainian text without a currency is hryvnia")
+check(pv.items.map(\.price), [178.0, 218.0, 52.0, 28.0], "всього is a total, not a dish")
+check(pv.items.map(\.name), ["Банош Гуцульський", "Бограч", "Капучіно", "Узвар 250г"], "unit and count columns dropped from names")
+check(KPReceiptText.numbers("Відкрите: 24.10.2021 14:24"), [], "a date is not a price")
+
 
 print(failures == 0 ? "OK" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

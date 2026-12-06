@@ -267,34 +267,7 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     return UIImage(cgImage: out)
   }
 
-  static func receiptCrop(_ cg: CGImage) -> CGImage? {
-    func area(_ q: VNRectangleObservation) -> CGFloat {
-      let p = [q.topLeft, q.topRight, q.bottomRight, q.bottomLeft]
-      return abs((0..<4).reduce(0) { $0 + p[$1].x * p[($1 + 1) % 4].y - p[($1 + 1) % 4].x * p[$1].y }) / 2
-    }
-    let handler = VNImageRequestHandler(cgImage: cg, orientation: .up)
-    let doc = VNDetectDocumentSegmentationRequest()
-    let rect = VNDetectRectanglesRequest()
-    rect.minimumAspectRatio = 0.08
-    rect.maximumAspectRatio = 1
-    rect.minimumSize = 0.25
-    rect.quadratureTolerance = 25
-    rect.minimumConfidence = 0.6
-    rect.maximumObservations = 4
-    try? handler.perform([doc, rect])
-    let candidates = (doc.results?.filter { $0.confidence > 0.5 } ?? []) + (rect.results?.sorted { area($0) > area($1) } ?? [])
-    guard let q = candidates.first(where: { area($0) >= 0.1 }), area(q) < 0.97 else { return nil }
-    let ci = CIImage(cgImage: cg)
-    let w = ci.extent.width, h = ci.extent.height
-    let filter = CIFilter.perspectiveCorrection()
-    filter.inputImage = ci
-    filter.topLeft = CGPoint(x: q.topLeft.x * w, y: q.topLeft.y * h)
-    filter.topRight = CGPoint(x: q.topRight.x * w, y: q.topRight.y * h)
-    filter.bottomLeft = CGPoint(x: q.bottomLeft.x * w, y: q.bottomLeft.y * h)
-    filter.bottomRight = CGPoint(x: q.bottomRight.x * w, y: q.bottomRight.y * h)
-    guard let out = filter.outputImage, out.extent.width > 200, out.extent.height > 200 else { return nil }
-    return CIContext().createCGImage(out, from: out.extent)
-  }
+  static func receiptCrop(_ cg: CGImage) -> CGImage? { KPReceiptText.receiptCrop(cg) }
 
   @objc private func cancel() {
     dismiss(animated: true) { self.finish(.success(nil)) }
