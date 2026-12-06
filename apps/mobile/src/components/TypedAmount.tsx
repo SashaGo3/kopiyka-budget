@@ -6,7 +6,7 @@ import { typedAmountParts } from "@/lib/typedAmount";
 
 export function TypedAmount({ shown, expr, size, caret = true, wholeOnly }: { shown: string; expr: string; size: number; caret?: boolean; wholeOnly?: boolean }) {
   const p = typedAmountParts(shown, expr, numberFormat().decimal, wholeOnly);
-  const mark = caret ? <Caret height={Math.round(size * 0.8)} /> : null;
+  const mark = caret ? <Caret size={size} /> : null;
   if (!p.sep) return <>{p.whole}{mark}</>;
   return (
     <>
