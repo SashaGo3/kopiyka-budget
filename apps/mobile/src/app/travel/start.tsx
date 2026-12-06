@@ -18,6 +18,7 @@ import { DISMISS_MS } from "@/lib/nav";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { cityName, countryCode, quickLocation } from "@/lib/location";
 import { t } from "@/i18n";
+import { CaretDrag } from "@/components/CaretDrag";
 import { TypedAmount } from "@/components/TypedAmount";
 import { useSheetFit } from "@/lib/sheetFit";
 
@@ -39,6 +40,7 @@ export default function TravelStart() {
   const placeholder = placeCity ?? (past ? t("travel.start.wherePast", { kind }) : t("travel.start.where", { kind }));
   const nameRef = useRef<TextInput>(null);
   const [expr, setExpr] = useState("");
+  const [whole, setWhole] = useState(false);
   const [naming, setNaming] = useState(true);
   useEffect(() => {
     const id = setTimeout(() => { if (!nameRef.current?.isFocused()) setNaming(false); }, 600);
@@ -114,14 +116,14 @@ export default function TravelStart() {
               onFocus={() => setNaming(true)} onBlur={() => setNaming(false)}
               returnKeyType="done" blurOnSubmit onSubmitEditing={() => nameRef.current?.blur()} accessibilityLabel={past ? t("travel.start.nameLabelPast", { kind }) : t("travel.start.nameLabel", { kind })} />
           </View>
-          <View style={styles.amountRow}>
-            <Text onPress={naming ? () => nameRef.current?.blur() : undefined} style={[styles.amount, limitless && { color: C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{limitless ? t("travel.start.noLimit") : <TypedAmount shown={shown} expr={expr} size={44} />}</Text>
+          <CaretDrag expr={expr} onExpr={setExpr} whole={whole} onWhole={setWhole} style={styles.amountRow}>
+            <Text onPress={naming ? () => nameRef.current?.blur() : undefined} style={[styles.amount, limitless && { color: C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{limitless ? t("travel.start.noLimit") : <TypedAmount shown={shown} expr={expr} size={44} wholeOnly={whole} />}</Text>
             <Tap onPress={() => router.push({ pathname: "/pick/currency", params: { key: curKey, selected: currency, title: t("travel.start.currency") } })} hitSlop={8}
               style={styles.curPill} accessibilityRole="button" accessibilityLabel={t("travel.start.currencyLabel", { currency })}>
               <Text style={styles.cur}>{currency}</Text>
               <SymbolView name="chevron.down" size={11} tintColor={C.secondary} />
             </Tap>
-          </View>
+          </CaretDrag>
           <CalcLine expr={expr} style={{ textAlign: "left" }} />
           <Tap onPress={() => router.push({ pathname: "/pick/people", params: { key: peopleKey, selected: people.join(",") } })} style={styles.people} accessibilityRole="button"
             accessibilityLabel={`${t("people.event.people")}: ${names || t("people.event.nobody")}`}>
@@ -136,7 +138,7 @@ export default function TravelStart() {
         <>
           {naming ? null : (
             <Animated.View entering={FadeInDown.duration(220)} exiting={FadeOutDown.duration(160)} style={{ gap: S.md }}>
-              <Keypad keyHeight={sheetFit.keyHeight} value={expr} onChange={setExpr} allowSign={false} />
+              <Keypad keyHeight={sheetFit.keyHeight} value={expr} onChange={setExpr} whole={whole} onWholeChange={setWhole} allowSign={false} />
               <ConfirmBar amount={limitless ? t("travel.start.noLimitHint") : `${shown} ${currency}`} label={!finalName ? t("travel.start.nameFirst") : valid ? t("travel.start.toDates") : t("travel.start.enterBudget")} onPress={next} disabled={!valid} />
             </Animated.View>
           )}

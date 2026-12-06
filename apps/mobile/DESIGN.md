@@ -135,6 +135,8 @@ The user's standing rule, and `test/buttons.test.ts` holds buttons to it.
 | A category, tag or person | `CategoryIcon` / `CategoryIconStack`, `TagPill`, `PersonAvatar` |
 | Nothing to show | `Empty`, with an `action` when the app caused the emptiness (a filter, a scope) |
 | A blocking write | `runBusy` + `BusyOverlay` |
+| Undo after a change | `offerUndo`; `UndoToast` stands above every floating button and bottom bar on screen (`useHoldClearance`, `lib/floatClear.ts`), never over them |
+| Moving the caret in a typed amount | `CaretDrag` around the amount: drag left for whole units, right for cents (the decimal key does the same) |
 
 ## 8. Layout
 

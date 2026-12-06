@@ -102,11 +102,18 @@ describe("the decimal point aims the next digit, and never deletes", () => {
     expect(applyDigitWhole("10+2.5", "3")).toBe("10+23.5");
     expect(applyDigitWhole("−7.5", "1")).toBe("−71.5");
   });
+  test("backspace while editing the whole part takes a whole digit and keeps the cents", () => {
+    expect(applyDigitWhole("583.97", "⌫")).toBe("58.97");
+    expect(applyDigitWhole("5.97", "⌫")).toBe("0.97");
+    expect(applyDigitWhole("0.97", "⌫")).toBe("0.97");
+    expect(applyDigitWhole("10+583.97", "⌫")).toBe("10+58.97");
+    expect(applyDigitWhole("−7.5", "⌫")).toBe("−0.5");
+  });
   test("with no point to aim at, or a key that is not a digit, it is the ordinary keypad", () => {
     expect(applyDigitWhole("12", "5")).toBe("125");
     expect(applyDigitWhole("", "5")).toBe("5");
     expect(applyDigitWhole("12.34", ".")).toBe("12.34");
-    expect(applyDigitWhole("12.34", "⌫")).toBe("12.3");
+    expect(applyDigitWhole("12.34", "⌫")).toBe("1.34");
     expect(applyDigitWhole("12.34", "+")).toBe("12.34+");
   });
   test("the twelve-digit ceiling is the same one", () => {

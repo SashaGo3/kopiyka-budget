@@ -52,7 +52,7 @@ export default function TagsScreen() {
         ) : null}
       </AppearList>
       </ScrollView>
-      <FloatingAction visible={visible} icon="plus" label={tr("settingsLists.tags.add")} onPress={() => router.push({ pathname: "/tag/edit", params: { id: "new" } })} a11y={tr("settingsLists.tags.add")} />
+      <FloatingAction visible={visible} icon="plus" label={tr("settingsLists.tags.add")} onPress={() => router.push({ pathname: "/tag/edit", params: { id: "new" } })} a11y={tr("settingsLists.tags.add")} aboveSearch />
     </>
   );
 }

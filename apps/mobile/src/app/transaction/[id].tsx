@@ -1,4 +1,5 @@
 import { offerUndo } from "@/lib/undo";
+import { CaretDrag, justDragged } from "@/components/CaretDrag";
 import { TypedAmount } from "@/components/TypedAmount";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
@@ -313,6 +314,7 @@ export default function TransactionSheet() {
 
   const [copied, setCopied] = useState(false);
   const copyAmount = () => {
+    if (justDragged()) return;
     if (value === null) return;
     const text = formatMinor(toMinor(value, currency), currency, { grouping: "", decimal: "." });
     if (!copyToClipboard(text)) return;
@@ -332,8 +334,7 @@ export default function TransactionSheet() {
   }, []));
   useFocusEffect(useCallback(() => { if (!noteOpen) Keyboard.dismiss(); }, [noteOpen]));
   useEffect(() => { if (!isNew) void dismissSettledPaymentNotices(p.id); }, [isNew, p.id]);
-  const [caret, setCaret] = useState({ pulse: 0, whole: false });
-  const onEdit = useCallback((whole: boolean) => setCaret((c) => ({ pulse: c.pulse + 1, whole })), []);
+  const [whole, setWhole] = useState(false);
 
   const chosenCategory = useRef(categoryId);
   useEffect(() => { chosenCategory.current = categoryId; }, [categoryId]);
@@ -610,11 +611,13 @@ export default function TransactionSheet() {
       top={
         <View style={styles.top}>
           {existing ? <Tap onPress={del} hitSlop={10} style={styles.trash} accessibilityRole="button" accessibilityLabel={t("transaction.entry.deleteA11y")}><SymbolView name="trash" size={16} tintColor={C.red} /></Tap> : null}
+          <CaretDrag expr={expr} onExpr={setExpr} whole={whole} onWhole={setWhole} style={styles.dragArea}>
           <Tap onPress={copyAmount} disabled={value === null} style={styles.amountRow} accessibilityRole="button"
             accessibilityLabel={t("transaction.entry.amountA11y", { amount: `${expr ? signChar : ""}${shown}`, currency })}>
-            <Text style={[styles.amount, { color: expr ? signColor : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{expr ? signChar : ""}<TypedAmount shown={shown} expr={expr} size={54} caret={!noteOpen} wholeOnly={caret.whole} /></Text>
+            <Text style={[styles.amount, { color: expr ? signColor : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{expr ? signChar : ""}<TypedAmount shown={shown} expr={expr} size={54} caret={!noteOpen} wholeOnly={whole} /></Text>
             <Text style={styles.currency}>{currency}</Text>
           </Tap>
+          </CaretDrag>
           <View style={styles.resultSlot}>
             {copied ? <Animated.Text entering={FadeIn.duration(150)} style={[styles.result, { color: C.tint }]}>{t("transaction.entry.copied")}</Animated.Text>
               : /[+−×÷]/.test(expr.replace(/^−/, "")) ? <Animated.View entering={FadeIn.duration(150)}><CalcLine signed expr={expr} style={styles.result} /></Animated.View>
@@ -742,7 +745,7 @@ export default function TransactionSheet() {
               ? <Chip cell icon="arrow.uturn.backward" label={t("transaction.entry.chip.return")} disabled={!valid} onPress={askForReturn} />
               : <Chip cell icon="plus.square.on.square" label={t("transaction.entry.chip.duplicate")} onPress={duplicate} />}
           </ChipGrid>
-          <Keypad value={expr} onChange={onKeypadChange} onEdit={onEdit} onToggleSign={negate} keyHeight={keyHeight}
+          <Keypad value={expr} onChange={onKeypadChange} whole={whole} onWholeChange={setWhole} onToggleSign={negate} keyHeight={keyHeight}
             extra={debt
               ? { label: t("transaction.entry.debtKey", { person: debt.person }), a11y: t("transaction.entry.debtKeyA11y", { person: debt.person }), icon: "creditcard.and.123", active: true, onPress: openCategory }
               : { label: category ? catName(category) : t("keypad.category"), a11y: category ? t("keypad.categoryA11y", { name: catName(category) }) : t("keypad.categoryNone"), icon: catIcon ? (catIcon.icon as SFSymbol) : "folder.badge.plus", color: catIcon?.color, active: !!category, onPress: openCategory }}
@@ -780,6 +783,7 @@ const styles = themed(() => StyleSheet.create({
   pad: { gap: S.md },
   top: { paddingHorizontal: S.md, paddingTop: S.xl, paddingBottom: S.xs, gap: S.xs },
   amountRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: S.sm, maxWidth: "100%" },
+  dragArea: { maxWidth: "100%" },
   resultSlot: { minHeight: 24, justifyContent: "center" },
   amount: { fontFamily: Fonts.rounded, fontSize: 54, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
   currency: { fontFamily: Fonts.rounded, fontSize: 22, color: C.secondary, fontWeight: "600" },

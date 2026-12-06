@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { BusyOverlay, Card, CategoryIcon, DeleteRow, ModalHeader, Row, SectionHeader, Segmented, TILE_ALPHA, Tap, ToggleRow, runBusy, ButtonText } from "@/components/ui";
-import { dismissTo } from "@/lib/nav";
+import { closeThenPush, freshNonce } from "@/lib/nav";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { Field } from "@/kit/Field";
 import Reanimated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -52,7 +52,7 @@ export default function CategoryEdit() {
   usePickResult<string[]>(keys.type, useCallback((v) => setTypes(v), []));
   const showTransactions = () => {
     if (!existing) return;
-    dismissTo({ pathname: "/search", params: { category: existing.id, name: catName(existing), nonce: String(Date.now()) } });
+    closeThenPush({ pathname: "/search", params: { category: existing.id, name: catName(existing), nonce: freshNonce() } });
   };
   const parentFolder = parentId && !isFolder ? parents.find((p) => p.id === parentId) ?? null : null;
 

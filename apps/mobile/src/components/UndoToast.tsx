@@ -6,6 +6,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-g
 import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onUndoOffer, settleUndo, takeUndo, type UndoOffer } from "@/lib/undo";
+import { toastBottom, useClearances } from "@/lib/floatClear";
 import { Tap, ButtonText } from "@/components/ui";
 import { C, Elevation, R, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
@@ -15,6 +16,7 @@ const UNDO_MS = 5000;
 export function UndoToast() {
   const insets = useSafeAreaInsets();
   const [offer, setOffer] = useState<(UndoOffer & { id: number }) | null>(null);
+  const holds = useClearances();
   useEffect(() => onUndoOffer(setOffer), []);
   useEffect(() => {
     if (!offer) return;
@@ -23,7 +25,7 @@ export function UndoToast() {
   }, [offer]);
   if (!offer) return null;
   return (
-    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.wrap, { paddingBottom: insets.bottom + 72 }]}>
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.wrap, { paddingBottom: toastBottom(insets.bottom + 72, holds) }]}>
       <Toast key={offer.id} offer={offer} />
     </View>
   );

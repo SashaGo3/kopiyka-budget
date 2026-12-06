@@ -13,6 +13,7 @@ import { humanDayTime, localIso, todayLocal } from "@/lib/dates";
 import { getBaseCurrency } from "@/lib/rates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { CaretDrag } from "@/components/CaretDrag";
 import { TypedAmount } from "@/components/TypedAmount";
 import { acctName, catNameById } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
@@ -34,6 +35,7 @@ export default function DebtEdit() {
   const direction: DebtDirection = mode === "owe" ? "i_owe" : "owed_to_me";
   const [currency, setCurrency] = useState(existing?.currency ?? getBaseCurrency());
   const [expr, setExpr] = useState(existing ? trimNumber(fromMinor(existing.amount_minor, existing.currency)) : "");
+  const [whole, setWhole] = useState(false);
   const [accountId, setAccountId] = useState<string | null>(existing?.account_id ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(existing?.category_id ?? null);
   const [dueDate, setDueDate] = useState<string | null>(existing?.due_date ?? null);
@@ -133,7 +135,9 @@ export default function DebtEdit() {
       top={
         <View style={styles.top}>
           <Title>{heroTitle}</Title>
-          <Text style={[styles.amount, between ? null : mode === "owes" ? { color: C.green } : { color: C.red }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={t("debt.amountA11y", { amount: shown })}><TypedAmount shown={number} expr={expr} size={34} /> {currency}</Text>
+          <CaretDrag expr={expr} onExpr={setExpr} whole={whole} onWhole={setWhole}>
+          <Text style={[styles.amount, between ? null : mode === "owes" ? { color: C.green } : { color: C.red }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={t("debt.amountA11y", { amount: shown })}><TypedAmount shown={number} expr={expr} size={34} wholeOnly={whole} /> {currency}</Text>
+          </CaretDrag>
           <CalcLine expr={expr} style={{ textAlign: "left" }} />
           {summary ? <Subtle>{summary}</Subtle> : null}
           {existing && paid > 0 ? <Subtle>{t("debt.paidSoFar", { paid: `${formatMinor(paid, existing.currency)} ${existing.currency}`, left: `${formatMinor(Math.max(0, existing.amount_minor - paid), existing.currency)} ${existing.currency}` })}</Subtle> : null}
@@ -153,7 +157,7 @@ export default function DebtEdit() {
             {between ? null : <Chip icon="creditcard" label={acctName(account) ?? t("debt.account")} active={!!account} onPress={accountMenu} />}
             <Chip icon="note.text" label={notes.split("\n")[0] || t("debt.notes")} active={!!notes} onPress={() => router.push({ pathname: "/pick/text", params: { key: keys.notes, title: t("debt.notes"), value: notes, multiline: "1" } })} />
           </ChipRow>
-          <Keypad keyHeight={sheetFit.keyHeight} value={expr} onChange={setExpr} allowSign={!between && !existing} onToggleSign={between || existing ? undefined : () => setMode((m) => (m === "owes" ? "owe" : "owes"))} />
+          <Keypad keyHeight={sheetFit.keyHeight} value={expr} onChange={setExpr} whole={whole} onWholeChange={setWhole} allowSign={!between && !existing} onToggleSign={between || existing ? undefined : () => setMode((m) => (m === "owes" ? "owe" : "owes"))} />
           <ConfirmBar amount={shown} label={valid ? (existing ? t("debt.confirm.save") : t("debt.confirm.add")) : personId && (!between || otherId) ? t("debt.confirm.amount") : t("debt.confirm.who")} onPress={commit} disabled={!valid} color={mode === "owes" ? (C.green as unknown as string) : undefined} />
           {existing && !existing.settled_date ? <DeleteRow icon="checkmark.circle" label={t("debt.paid.row")} onPress={markPaid} /> : null}
           {existing?.settled_date ? (

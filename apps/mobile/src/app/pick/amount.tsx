@@ -10,6 +10,7 @@ import { SheetFrame, TagPill, Tap } from "@/components/ui";
 import { C, S, themed, Fonts } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { CaretDrag } from "@/components/CaretDrag";
 import { TypedAmount } from "@/components/TypedAmount";
 import { catName } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
@@ -20,6 +21,7 @@ export default function PickAmount() {
   const p = useLocalSearchParams<{ key: string; title?: string; currency?: string; value?: string; max?: string; available?: string; pool?: string; ways?: string; kind?: string; category?: string; tags?: string; note?: string }>();
   const cur = p.currency ?? "EUR";
   const [expr, setExpr] = useState(p.value && Number(p.value) ? String(Math.abs(Number(p.value)) / 100) : "");
+  const [whole, setWhole] = useState(false);
   const [categoryId, setCategoryId] = useState<string | null>(p.category || null);
   const [tagIds, setTagIds] = useState<string[]>(p.tags ? p.tags.split(",").filter(Boolean) : []);
   const [note, setNote] = useState(p.note ?? "");
@@ -53,10 +55,10 @@ export default function PickAmount() {
       top={
         <View style={styles.top}>
           <Text style={styles.title}>{p.title ?? t("keypad.amount.title")}</Text>
-          <View style={styles.amountRow}>
-            <Text style={[styles.amount, { color: tooMuch ? C.red : expr ? C.label : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}><TypedAmount shown={amountText} expr={expr} size={54} /></Text>
+          <CaretDrag expr={expr} onExpr={setExpr} whole={whole} onWhole={setWhole} style={styles.amountRow}>
+            <Text style={[styles.amount, { color: tooMuch ? C.red : expr ? C.label : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}><TypedAmount shown={amountText} expr={expr} size={54} wholeOnly={whole} /></Text>
             <Text style={styles.cur}>{cur}</Text>
-          </View>
+          </CaretDrag>
           <CalcLine expr={expr} />
           {shown !== null || each !== null ? (
             <Text style={[styles.limit, tooMuch && { color: C.red }]}>
@@ -81,7 +83,7 @@ export default function PickAmount() {
       }
       bottom={
         <>
-          <Keypad keyHeight={sheetFit.keyHeight} value={expr} onChange={setExpr} allowSign={false}
+          <Keypad keyHeight={sheetFit.keyHeight} value={expr} onChange={setExpr} whole={whole} onWholeChange={setWhole} allowSign={false}
             extra={p.kind ? { label: category ? catName(category) : t("keypad.category"), a11y: category ? t("keypad.categoryA11y", { name: catName(category) }) : t("keypad.categoryNone"), icon: catIcon ? (catIcon.icon as SFSymbol) : "folder.badge.plus", color: catIcon?.color, active: !!category, onPress: () => router.push({ pathname: "/pick/category", params: { key: keys.cat, kind: p.kind === "income" ? "income" : "expense", selected: categoryId ?? "" } }) } : undefined}
             extra2={p.kind ? { a11y: tags.length ? t("keypad.tagsA11y", { names: tags.map((tag) => tag.name).join(", ") }) : t("keypad.tags"), icon: "number", badge: tags.length || undefined, active: tags.length > 0, onPress: () => router.push({ pathname: "/pick/tags", params: { key: keys.tags, selected: tagIds.join(","), category: categoryId ?? "" } }) } : undefined} />
           <ConfirmBar amount={`${amountText} ${cur}`} label={tooMuch ? t("keypad.amount.tooMuchShort") : t("keypad.amount.use")}

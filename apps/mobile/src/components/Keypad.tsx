@@ -18,7 +18,8 @@ export interface KeypadProps {
   extra2?: { a11y: string; icon: React.ComponentProps<typeof SymbolView>["name"]; badge?: number; active?: boolean; onPress: () => void };
   allowSign?: boolean;
   onToggleSign?: () => void;
-  onEdit?: (whole: boolean) => void;
+  whole?: boolean;
+  onWholeChange?: (whole: boolean) => void;
   fill?: boolean;
   keyHeight?: number;
 }
@@ -41,12 +42,14 @@ function AnimatedKey({ on, onPress, onLongPress, style, a11y, a11yState, fill, c
   );
 }
 
-export const Keypad = memo(function Keypad({ value, onChange, extra, extra2, allowSign = true, onToggleSign, onEdit, fill, keyHeight }: KeypadProps) {
+export const Keypad = memo(function Keypad({ value, onChange, extra, extra2, allowSign = true, onToggleSign, whole, onWholeChange, fill, keyHeight }: KeypadProps) {
   const short = keyHeight && keyHeight < KEY_HEIGHT ? { minHeight: keyHeight } : null;
   const shortText = short ? { fontSize: Math.min(27, Math.round(keyHeight! * 0.62)) } : null;
   const shortOp = short ? { minHeight: Math.round(keyHeight! * 0.72) } : null;
   const tail = value.split(/[+−×÷]/).pop() ?? "";
-  const [onWhole, setOnWhole] = useState(false);
+  const [ownWhole, setOwnWhole] = useState(false);
+  const onWhole = whole ?? ownWhole;
+  const setOnWhole = useCallback((w: boolean) => { if (onWholeChange) onWholeChange(w); else setOwnWhole(w); }, [onWholeChange]);
   const wholeFocus = onWhole && tail.includes(".");
   const dotOn = tail.includes(".") && !wholeFocus;
   const press = useCallback((k: string) => {
@@ -58,15 +61,13 @@ export const Keypad = memo(function Keypad({ value, onChange, extra, extra2, all
       return;
     }
     const decimals = (value.split(/[+−×÷]/).pop() ?? "").includes(".");
-    if (k === ".") { if (decimals) { setOnWhole(!onWhole); onEdit?.(!onWhole); return; } setOnWhole(false); }
-    else if (/^\d$/.test(k) && onWhole && decimals) {
+    if (k === ".") { if (decimals) { setOnWhole(!onWhole); return; } setOnWhole(false); }
+    else if ((/^\d$/.test(k) || k === "⌫") && onWhole && decimals) {
       onChange(applyDigitWhole(value, k));
-      onEdit?.(true);
       return;
     } else setOnWhole(false);
     onChange(applyKey(value, k), k);
-    onEdit?.(false);
-  }, [value, onChange, onToggleSign, onWhole, onEdit]);
+  }, [value, onChange, onToggleSign, onWhole, setOnWhole]);
   const decimalChar = getLanguage() === "en" ? "." : ",";
   return (
     <View style={[styles.wrap, fill && { flex: 1 }]}>

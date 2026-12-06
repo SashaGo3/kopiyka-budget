@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, StyleSheet, View, useWindowDimensions, type ColorValue, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Platform, StyleSheet, View, useWindowDimensions, type ColorValue, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { reduceMotion } from "@/lib/motion";
 import { scrollDirection, setTabBarDown } from "@/kit/tabBarMotion";
 import { useOverTabBar } from "@/kit/TabBar";
 import { EXTRUDE, pressTravel, tabBarClearance } from "@/kit/press";
 import { PageFade } from "@/components/PageFade";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
+import { useHoldClearance } from "@/lib/floatClear";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { C, R, S, themed, Fonts } from "@/constants/theme";
@@ -36,6 +37,8 @@ export function BottomBar({ children, above, style, visible = true }: { children
   const over = useOverTabBar();
   const base = (over ? tabBarClearance(insets.bottom) : Math.max(insets.bottom, S.md)) + S.lg + EXTRUDE.hero.y;
   const bottom = (StyleSheet.flatten(style)?.bottom as number | undefined) ?? base;
+  const focused = useIsFocused();
+  useHoldClearance(visible && focused ? bottom + (isPad ? 56 : barHeight) : null);
   return (
     <>
     <BottomFade height={bottom + (isPad ? 56 : barHeight) + FADE_ABOVE} visible={visible} anim={anim} />
@@ -50,6 +53,8 @@ export function BottomBar({ children, above, style, visible = true }: { children
 }
 
 const FADE_ABOVE = 16;
+const BOTTOM_SEARCH = Platform.OS === "ios" && Number(Platform.Version) >= 26;
+const SEARCH_BAR_ROOM = 64;
 
 function BottomFade({ height, visible, anim }: { height: number; visible: boolean; anim: Animated.Value }) {
   return (
@@ -98,10 +103,10 @@ const LOG_LIFT = 150;
 
 type FloatingControls = { settled: () => boolean; moveActions: { accessibilityActions: { name: string; label: string }[]; onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => void } };
 
-export function Floating({ visible, onDrag, onLift, children }: { visible: boolean; onDrag?: (dragging: boolean) => void; onLift?: () => void; children: (c: FloatingControls) => ReactNode }) {
+export function Floating({ visible, onDrag, onLift, aboveSearch, children }: { visible: boolean; onDrag?: (dragging: boolean) => void; onLift?: () => void; aboveSearch?: boolean; children: (c: FloatingControls) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const over = useOverTabBar();
-  const base = (over ? tabBarClearance(insets.bottom) : Math.max(insets.bottom, S.md)) + S.lg + EXTRUDE.hero.y;
+  const base = (over ? tabBarClearance(insets.bottom) : Math.max(insets.bottom, S.md)) + S.lg + EXTRUDE.hero.y + (aboveSearch && BOTTOM_SEARCH ? SEARCH_BAR_ROOM : 0);
   const spot = parseLogSpot(useQuery(() => getLogSpot()));
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -139,6 +144,8 @@ export function Floating({ visible, onDrag, onLift, children }: { visible: boole
     placed.current = true;
   }, [room?.width, room?.bottom, room?.lift, room?.size, spot.x, spot.y]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { shown.value = withTiming(visible ? 1 : 0, { duration: 220 }); }, [visible, shown]);
+  const focused = useIsFocused();
+  useHoldClearance(visible && focused && room && area ? Math.round(area.h - logSpotPoint(spot, room).y) : null);
   const style = useAnimatedStyle(() => ({ opacity: room ? shown.value : 0, transform: [{ translateX: x.value }, { translateY: y.value + (1 - shown.value) * 120 }] }));
   const move = (dir: "left" | "right" | "up" | "down") => setLogSpot(logSpotKey(stepLogSpot(spot, dir)));
   const controls: FloatingControls = {
@@ -215,10 +222,10 @@ export function FloatingLog({ visible, account, onDrag }: { visible: boolean; ac
   );
 }
 
-export function FloatingAction({ visible = true, icon, label, onPress, a11y, onDrag, count }: { visible?: boolean; icon: SFSymbol; label: string; onPress: () => void; a11y: string; onDrag?: (dragging: boolean) => void; count?: number }) {
+export function FloatingAction({ visible = true, icon, label, onPress, a11y, onDrag, count, aboveSearch }: { visible?: boolean; icon: SFSymbol; label: string; onPress: () => void; a11y: string; onDrag?: (dragging: boolean) => void; count?: number; aboveSearch?: boolean }) {
   if (isPad) return <BottomBar visible={visible}><BarButton primary icon={icon} label={label} onPress={onPress} a11y={a11y} /></BottomBar>;
   return (
-    <Floating visible={visible} onDrag={onDrag}>
+    <Floating visible={visible} onDrag={onDrag} aboveSearch={aboveSearch}>
       {({ settled, moveActions }) => (
         <Raised onPress={() => { if (settled()) onPress(); }} haptic="light" tone="accent" size="hero" radius={R.pill}
           accessibilityRole="button" accessibilityLabel={a11y} {...moveActions} style={[styles.fab, styles.primaryPhone, styles.floatingAction]}>

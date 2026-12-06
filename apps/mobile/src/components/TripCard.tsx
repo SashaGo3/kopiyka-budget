@@ -94,12 +94,6 @@ export function TripCard({ budget, compact, foldable, onPress, onShow }: { budge
       ) : null}
       {s.unconverted.length ? <Text style={styles.warn}>{t("travel.card.unconverted", { amounts: s.unconverted.map((u) => `${secretMinor(u.minor, u.currency)} ${u.currency}`).join(", ") })}</Text> : null}
       {!compact && !foldable && s.by_category.length ? (
-        <Tap onPress={() => setOpen((v) => !v)} style={styles.fold} accessible={false}>
-          <Text style={[styles.sub, { flex: 1 }]}>{t("travel.card.byCategory")}</Text>
-          <ExpandButton open={open} onPress={() => setOpen((v) => !v)} label={open ? t("travel.card.hideSpent") : t("travel.card.showSpent")} />
-        </Tap>
-      ) : null}
-      {!compact && !foldable && s.by_category.length ? (
         <Tap onPress={toggle} style={styles.fold} accessible={false}>
           <Text style={[styles.sub, { flex: 1 }]}>{t("travel.card.byCategory")}</Text>
           <ExpandButton open={open} onPress={toggle} label={open ? t("travel.card.hideSpent") : t("travel.card.showSpent")} />

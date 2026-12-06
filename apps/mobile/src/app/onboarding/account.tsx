@@ -19,6 +19,7 @@ import { errorText } from "@/lib/errors";
 import { setOnboarded } from "@/lib/onboarding";
 import { setCurrentAccount } from "@/lib/settings";
 import { t } from "@/i18n";
+import { CaretDrag } from "@/components/CaretDrag";
 import { TypedAmount } from "@/components/TypedAmount";
 
 export default function OnboardingAccount() {
@@ -42,6 +43,7 @@ export default function OnboardingAccount() {
   }, [chosenByHand]);
   const type: AccountType = "bank";
   const [expr, setExpr] = useState("");
+  const [whole, setWhole] = useState(false);
   const [busy, setBusy] = useState(false);
   const value = expr ? evalPartial(expr) : 0;
   const valid = name.trim().length > 0 && value !== null;
@@ -80,12 +82,14 @@ export default function OnboardingAccount() {
             <Text style={styles.currencyText}>{currency} · {currencyName(currency)}</Text>
             <SymbolView name="chevron.down" size={12} tintColor={C.tertiary} />
           </Tap>
-          <Text style={[styles.balanceValue, short && { fontSize: 30 }]} numberOfLines={1} adjustsFontSizeToFit><TypedAmount shown={shown} expr={expr} size={short ? 30 : 36} /> <Text style={styles.balanceCur}>{currency}</Text></Text>
+          <CaretDrag expr={expr} onExpr={setExpr} whole={whole} onWhole={setWhole}>
+          <Text style={[styles.balanceValue, short && { fontSize: 30 }]} numberOfLines={1} adjustsFontSizeToFit><TypedAmount shown={shown} expr={expr} size={short ? 30 : 36} wholeOnly={whole} /> <Text style={styles.balanceCur}>{currency}</Text></Text>
+          </CaretDrag>
           <CalcLine expr={expr} style={{ textAlign: "left" }} />
         </View>
       </View>
       <View style={{ height: short ? S.xs : S.md }} />
-      <Keypad value={expr} onChange={setExpr} allowSign={false} fill />
+      <Keypad value={expr} onChange={setExpr} whole={whole} onWholeChange={setWhole} allowSign={false} fill />
     </OnboardingFrame>
   );
 }

@@ -17,6 +17,7 @@ import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { dayLabel, dayWithNow, localIso, todayLocal } from "@/lib/dates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { CaretDrag, justDragged } from "@/components/CaretDrag";
 import { TypedAmount } from "@/components/TypedAmount";
 import { dismissSettledPaymentNotices } from "@/lib/notifications";
 import { acctName } from "@/lib/names";
@@ -83,6 +84,7 @@ export default function TransferSheet() {
     return e;
   });
   const [typed, setTyped] = useState<TransferField[]>(() => [sourceSide, sourceSide === "from" ? "to" as const : "from" as const].filter((f) => exprs[f] !== ""));
+  const [wholeFor, setWholeFor] = useState<TransferField | null>(null);
   const [active, setActive] = useState<TransferField>(() => (isNew && source ? (sourceSide === "from" ? "to" : "from") : "from"));
   const [fresh, setFresh] = useState(true);
 
@@ -215,7 +217,7 @@ export default function TransferSheet() {
             {stacked ? <Tap onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("transfer.backA11y")} style={styles.back}><SymbolView name="chevron.left" size={13} tintColor={C.tint} /><ButtonText style={styles.backText} maxFontSizeMultiplier={1.3}>{t("common.back")}</ButtonText></Tap> : null}
           </View>
           <View style={styles.card}>
-            <Leg side="from" account={from} label={t("transfer.sent")} amount={fromShown} expr={exprs.from} active={ready && active === "from"} derived={derived("from")}
+            <Leg side="from" account={from} label={t("transfer.sent")} amount={fromShown} expr={exprs.from} whole={wholeFor === "from"} onWhole={(w) => setWholeFor(w ? "from" : null)} onExpr={(next) => onKey(next)} active={ready && active === "from"} derived={derived("from")}
               onPress={() => (from ? activate("from") : pickPair("from"))} onPickAccount={() => pickPair("from")}
               balance={balances.from} after={fromValue !== null && from ? balances.from - toMinor(fromValue, from.currency) : null} />
             <View style={styles.divider}>
@@ -227,7 +229,7 @@ export default function TransferSheet() {
               ) : <View style={[styles.swapGhost, { width: 32 * k, height: 32 * k }]}><SymbolView name="arrow.down" size={Math.round(14 * k)} tintColor={C.tertiary} /></View>}
               <View style={styles.rule} />
             </View>
-            <Leg side="to" account={to} label={t("transfer.received")} amount={toShown} expr={exprs.to} active={ready && active === "to"} derived={derived("to")}
+            <Leg side="to" account={to} label={t("transfer.received")} amount={toShown} expr={exprs.to} whole={wholeFor === "to"} onWhole={(w) => setWholeFor(w ? "to" : null)} onExpr={(next) => onKey(next)} active={ready && active === "to"} derived={derived("to")}
               onPress={() => (to ? activate("to") : pickPair("to"))} onPickAccount={() => pickPair("to")}
               balance={balances.to} after={toValue !== null && to ? balances.to + toMinor(toValue, to.currency) : null} />
           </View>
@@ -260,7 +262,7 @@ export default function TransferSheet() {
             {ready && !cross && gap ? <Chip icon="arrow.triangle.2.circlepath" label={t("transfer.sameAmount")} onPress={followMarket} /> : null}
           </ChipRow>
           <View pointerEvents={ready ? "auto" : "none"} style={ready ? null : styles.waiting} accessibilityElementsHidden={!ready} importantForAccessibility={ready ? "auto" : "no-hide-descendants"}>
-            <Keypad keyHeight={sheetFit.keyHeight} value={exprs[active]} onChange={onKey} allowSign={false} extra={extra}
+            <Keypad keyHeight={sheetFit.keyHeight} value={exprs[active]} onChange={onKey} whole={wholeFor === active} onWholeChange={(w) => setWholeFor(w ? active : null)} allowSign={false} extra={extra}
               extra2={cross && active !== "rate" ? { a11y: t("transfer.editRate"), icon: "percent", onPress: () => activate("rate") } : undefined} />
           </View>
           <ConfirmBar amount={fromShown && from ? `${fromShown} ${from.currency}${toShown && to && (cross || toShown !== fromShown) ? ` → ${toShown} ${to.currency}` : ""}` : "0"}
@@ -275,17 +277,22 @@ function decimal(v: number, places: number): string {
   return v.toFixed(places).replace(".", numberFormat().decimal);
 }
 
-function Leg({ side, account, label, amount, expr, active, derived, onPress, onPickAccount, balance, after }: {
-  side: Side; account?: Account; label: string; amount: string | null; expr: string; active: boolean; derived: boolean;
+function Leg({ side, account, label, amount, expr, whole, onWhole, onExpr, active, derived, onPress, onPickAccount, balance, after }: {
+  side: Side; account?: Account; label: string; amount: string | null; expr: string; whole: boolean; onWhole: (whole: boolean) => void; onExpr: (next: string) => void; active: boolean; derived: boolean;
   onPress: () => void; onPickAccount: () => void; balance: number; after: number | null;
 }) {
   const currency = account?.currency ?? "";
   const name = account ? acctName(account) : undefined;
   const moved = after !== null && after !== balance;
   const sign = side === "from" ? "−" : "+";
+  const amountText = (
+    <Text style={[styles.amount, side === "to" && amount ? { color: C.green } : null, derived && styles.derived]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} maxFontSizeMultiplier={1.2}>
+      {amount ? sign : ""}<TypedAmount shown={amount || "0"} expr={active ? expr : ""} caret={active} size={30} wholeOnly={active && whole} /> <Text style={styles.cur}>{currency}</Text>
+    </Text>
+  );
   const k = useTextScale(2);
   return (
-    <Tap onPress={onPress} style={styles.leg} accessibilityRole="button" accessibilityState={{ selected: active }}
+    <Tap onPress={() => { if (!justDragged()) onPress(); }} style={styles.leg} accessibilityRole="button" accessibilityState={{ selected: active }}
       accessibilityActions={[{ name: "activate" }, { name: "pick", label: t("transfer.pickA11y", { role: side === "from" ? t("transfer.from") : t("transfer.to"), account: name ?? t("transfer.chooseAccount") }) }]}
       onAccessibilityAction={(e) => (e.nativeEvent.actionName === "pick" ? onPickAccount() : onPress())}
       accessibilityLabel={t("transfer.legA11y", { role: label, account: name ?? t("transfer.noAccount"), amount: amount ?? "0", currency })}>
@@ -302,9 +309,9 @@ function Leg({ side, account, label, amount, expr, active, derived, onPress, onP
           </Tap>
           <Text style={styles.legLabel} maxFontSizeMultiplier={2}>{label}</Text>
         </View>
-        <Text style={[styles.amount, side === "to" && amount ? { color: C.green } : null, derived && styles.derived]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} maxFontSizeMultiplier={1.2}>
-          {amount ? sign : ""}<TypedAmount shown={amount || "0"} expr={active ? expr : ""} caret={active} size={30} /> <Text style={styles.cur}>{currency}</Text>
-        </Text>
+        {active ? (
+          <CaretDrag expr={expr} onExpr={onExpr} whole={whole} onWhole={onWhole}>{amountText}</CaretDrag>
+        ) : amountText}
         {currency ? (
           <Text style={styles.balanceText} maxFontSizeMultiplier={2}
             accessibilityLabel={moved ? t("transfer.balanceAfterA11y", { balance: formatMinor(balance, currency), after: formatMinor(after, currency), currency }) : t("transfer.balanceA11y", { balance: formatMinor(balance, currency), currency })}>

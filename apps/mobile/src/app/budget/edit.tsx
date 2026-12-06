@@ -17,6 +17,7 @@ import { getBaseCurrency } from "@/lib/rates";
 import { currentPeriod, getPeriodStartDay } from "@/lib/period";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { CaretDrag } from "@/components/CaretDrag";
 import { TypedAmount } from "@/components/TypedAmount";
 import { catName, acctName } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
@@ -33,6 +34,7 @@ export default function BudgetEdit() {
   const tag = useQuery((d) => (tagId ? getRow(d, "tags", tagId) : null), [tagId]);
   const currency = existing?.currency ?? getBaseCurrency();
   const [expr, setExpr] = useState(existing ? String(fromMinor(existing.amount_minor, existing.currency)) : "");
+  const [whole, setWhole] = useState(false);
   const [step, setStep] = useState<"what" | "amount">(existing ? "amount" : "what");
   const exit = useDiscardGuard(useDirty([categoryIds, tagId, name, counted, expr]));
   const leave = useCallback(() => exit(() => router.back()), [exit]);
@@ -116,10 +118,12 @@ export default function BudgetEdit() {
             accountName ? t("budgets.edit.onlyFor", { account: accountName }) : null,
             counted ? null : t("budgets.edit.notCounted"),
           ].filter(Boolean).join(" · ")}</Text>
-          <View style={styles.amountRow} accessible accessibilityLabel={`${shown} ${currency}`}>
-            <Text style={[styles.amount, { color: expr ? C.label : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}><TypedAmount shown={shown} expr={expr} size={54} /></Text>
+          <CaretDrag expr={expr} onExpr={setExpr} whole={whole} onWhole={setWhole} style={styles.amountRow}>
+          <View style={styles.amountInner} accessible accessibilityLabel={`${shown} ${currency}`}>
+            <Text style={[styles.amount, { color: expr ? C.label : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}><TypedAmount shown={shown} expr={expr} size={54} wholeOnly={whole} /></Text>
             <Text style={styles.currency}>{currency}</Text>
           </View>
+          </CaretDrag>
           <CalcLine expr={expr} style={styles.calc} />
           {perDay ? <Text style={styles.meta}>{t("budgets.edit.perDay", { amount: `${perDay} ${currency}` })}</Text> : null}
         </View>
@@ -144,7 +148,7 @@ export default function BudgetEdit() {
               onPress={() => router.push({ pathname: "/pick/text", params: { key: nameKey, title: t("budgets.edit.nameTitle"), value: name } })} />
             <Chip cell icon={counted ? "sum" : "eye.slash"} label={counted ? t("budgets.edit.inPlanned") : t("budgets.edit.notInPlanned")} active={counted} onPress={() => setCounted((v) => !v)} />
           </ChipGrid>
-          <Keypad keyHeight={sheetFit.keyHeight} value={expr} onChange={setExpr} allowSign={false} />
+          <Keypad keyHeight={sheetFit.keyHeight} value={expr} onChange={setExpr} whole={whole} onWholeChange={setWhole} allowSign={false} />
           <ConfirmBar amount={`${shown} ${currency}`} label={existing ? t("budgets.edit.tapToSave") : t("budgets.edit.tapToAdd")} onPress={commit} disabled={!valid} />
         </>
       }
@@ -159,6 +163,7 @@ const styles = themed(() => StyleSheet.create({
   covers: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingHorizontal: 40 },
   meta: { fontSize: 13, color: C.secondary, textAlign: "center" },
   amountRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 8, maxWidth: "100%", marginTop: S.xs },
+  amountInner: { flexDirection: "row", alignItems: "baseline", gap: 8, flexShrink: 1 },
   amount: { fontFamily: Fonts.rounded, fontSize: 54, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
   currency: { fontFamily: Fonts.rounded, fontSize: 22, color: C.secondary, fontWeight: "600" },
   calc: { textAlign: "center" },

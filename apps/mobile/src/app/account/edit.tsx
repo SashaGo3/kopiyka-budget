@@ -17,6 +17,7 @@ import { getCurrentAccount, setCurrentAccount } from "@/lib/settings";
 import { getBaseCurrency } from "@/lib/rates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { CaretDrag } from "@/components/CaretDrag";
 import { TypedAmount } from "@/components/TypedAmount";
 import { acctName, groupName } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
@@ -36,6 +37,7 @@ export default function AccountEdit() {
   const [ends, setEnds] = useState<string | null>(terms?.ends ?? null);
   const [group, setGroup] = useState(existing?.group_name || DEFAULT_ACCOUNT_GROUP);
   const balanceNow = useMemo(() => (existing ? accountBalanceMinor(db, existing.id) : 0), [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [whole, setWhole] = useState(false);
   const [amount, setAmount] = useState(existing ? String(fromMinor(balanceNow, existing.currency)).replace("-", "−") : "");
   const [untouched, setUntouched] = useState(!!existing);
   const [numbers, setNumbers] = useState<string[]>(existing ? accountNumbers(existing) : []);
@@ -121,7 +123,9 @@ export default function AccountEdit() {
             <SymbolView name="pencil" size={15} tintColor={C.tertiary} />
           </Tap>
           <Text style={styles.balanceLabel}>{existing ? t("account.balanceNow") : t("account.openingBalance")}</Text>
-          <Text style={[styles.balance, untouched && { color: C.tint }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={existing ? t("account.balanceA11y", { amount: shown }) : t("account.openingA11y", { amount: shown })}><TypedAmount shown={number} expr={amount} size={34} /> {currency}</Text>
+          <CaretDrag expr={amount} onExpr={onKeypad} whole={whole} onWhole={setWhole}>
+          <Text style={[styles.balance, untouched && { color: C.tint }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={existing ? t("account.balanceA11y", { amount: shown }) : t("account.openingA11y", { amount: shown })}><TypedAmount shown={number} expr={amount} size={34} wholeOnly={whole} /> {currency}</Text>
+          </CaretDrag>
           <CalcLine expr={amount} style={{ textAlign: "left" }} />
           {sheetFit.tight && existing && !changed ? null : <Subtle>
             {existing
@@ -158,7 +162,7 @@ export default function AccountEdit() {
           </Reanimated.View>
           ) : null}
           {more && current && !sheetFit.tight ? <Subtle style={{ paddingHorizontal: S.xl }}>{t("account.currentHint")}</Subtle> : null}
-          <Keypad keyHeight={sheetFit.keyHeight} value={amount} onChange={onKeypad} onToggleSign={toggleSign} />
+          <Keypad keyHeight={sheetFit.keyHeight} value={amount} onChange={onKeypad} whole={whole} onWholeChange={setWhole} onToggleSign={toggleSign} />
           <ConfirmBar amount={shown} label={valid ? (existing ? (changed ? t("account.confirm.setBalance") : t("account.confirm.save")) : t("account.confirm.add")) : t("account.confirm.name")} onPress={valid ? commit : pickName} />
           {existing && !sheetFit.tight ? (existing.archived ? <DeleteRow icon="tray.and.arrow.up" label={t("account.unarchive")} onPress={() => setArchived(false)} /> : <DeleteRow icon="archivebox" label={t("account.archive.row")} onPress={archive} />) : null}
           {existing && txCount === 0 && !sheetFit.tight ? <DeleteRow label={t("account.delete.row")} onPress={del} /> : null}

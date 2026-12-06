@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { BusyOverlay, Card, DeleteRow, ModalHeader, Row, SectionHeader, TagPill, runBusy } from "@/components/ui";
-import { dismissTo } from "@/lib/nav";
+import { closeThenPush, freshNonce } from "@/lib/nav";
 import { C, R, S, themed } from "@/constants/theme";
 import { Field } from "@/kit/Field";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
@@ -46,7 +46,7 @@ export default function TagEdit() {
   }, [existing, uses, leave]));
   const showTransactions = () => {
     if (!existing) return;
-    dismissTo({ pathname: "/search", params: { tag: existing.id, name: existing.name, nonce: String(Date.now()) } });
+    closeThenPush({ pathname: "/search", params: { tag: existing.id, name: existing.name, nonce: freshNonce() } });
   };
   const convert = () => {
     const folders = [...cats.values()].filter((c) => !c.parent_id);

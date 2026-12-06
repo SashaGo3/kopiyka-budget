@@ -11,7 +11,7 @@ export function TypedAmount({ shown, expr, size, caret = true, wholeOnly }: { sh
   return (
     <>
       {p.whole}{p.caretInFraction ? null : mark}
-      <Text style={p.decimals ? null : styles.placeholder}>{p.sep}<Text style={p.decimals ? styles.cents : null}>{p.fraction}</Text></Text>
+      <Text style={p.decimals ? null : styles.placeholder}>{p.sep}{p.fraction}</Text>
       {p.caretInFraction ? mark : null}
     </>
   );
@@ -19,5 +19,4 @@ export function TypedAmount({ shown, expr, size, caret = true, wholeOnly }: { sh
 
 const styles = themed(() => StyleSheet.create({
   placeholder: { color: C.tertiary },
-  cents: { textDecorationLine: "underline", textDecorationColor: C.tint },
 }));

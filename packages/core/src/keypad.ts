@@ -27,13 +27,18 @@ export function applyKey(expr: string, key: string): string {
 }
 
 export function applyDigitWhole(expr: string, key: string): string {
-  if (!/^\d$/.test(key)) return applyKey(expr, key);
+  const back = key === "⌫";
+  if (!back && !/^\d$/.test(key)) return applyKey(expr, key);
   const tail = expr.split(/[+−×÷]/).pop() ?? "";
   const at = tail.indexOf(".");
   if (at < 0) return applyKey(expr, key);
-  if (tail.replace(".", "").length >= 12) return expr;
   const head = expr.slice(0, expr.length - tail.length);
   const whole = tail.slice(0, at);
+  if (back) {
+    const sign = whole.startsWith("−") ? "−" : "";
+    return head + sign + (whole.slice(sign.length, -1) || "0") + tail.slice(at);
+  }
+  if (tail.replace(".", "").length >= 12) return expr;
   return head + (whole === "0" ? key : whole + key) + tail.slice(at);
 }
 
