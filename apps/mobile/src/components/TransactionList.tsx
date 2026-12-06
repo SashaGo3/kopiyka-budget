@@ -7,6 +7,7 @@ import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { ENTER_MS, ENTER_WINDOW_MS } from "@/lib/listMotion";
+import { rangePick } from "@/lib/rangePick";
 import { NOT_REPAYMENT, formatMinor, jsonIds, paidAmountMinor, shopName, type Transaction } from "@kopiyka/core";
 import { useQuery, useFreshOnFocus } from "@/store";
 import { useCloudRefresh } from "@/lib/backup";
@@ -132,7 +133,6 @@ export function TransactionList({ rows, header, empty, showAccount = true, reset
   }, [rows, tagsById]);
   return (
     <SectionList
-      key={resetKey}
       ref={listRef}
       scrollEnabled={scrollEnabled && !drag.active}
       sections={sections}
@@ -150,12 +150,12 @@ export function TransactionList({ rows, header, empty, showAccount = true, reset
       drawDistance={DRAW_DISTANCE}
       contentContainerStyle={{ paddingBottom: 220 }}
       ListHeaderComponent={<><View ref={top} collapsable={false} />{header}</>}
-      ListEmptyComponent={<Animated.View entering={entering}>{empty ?? <Empty title={t("transactions.empty.title")} hint={t("transactions.list.emptyHint")} />}</Animated.View>}
+      ListEmptyComponent={<Animated.View key={resetKey} entering={entering}>{empty ?? <Empty title={t("transactions.empty.title")} hint={t("transactions.list.emptyHint")} />}</Animated.View>}
       stickySectionHeadersEnabled={false}
-      renderSectionHeader={({ section }) => section.title ? <Animated.Text entering={entering} style={styles.sh}>{section.title}</Animated.Text> : <View style={{ height: S.sm }} />}
+      renderSectionHeader={({ section }) => section.title ? <Animated.Text key={resetKey} entering={entering} style={styles.sh}>{section.title}</Animated.Text> : <View style={{ height: S.sm }} />}
       renderSectionFooter={({ section }) => section.total !== 0 ? <Text style={styles.sum}>{t("transactions.list.sum")} <Money minor={section.total} currency={section.currency} style={[styles.sumVal, { color: section.total < 0 ? C.red : C.green }]} /></Text> : <View style={{ height: S.sm }} />}
       renderItem={({ item: tx, index, section }) => tx === INCOMING ? <IncomingRow first={index === 0} last={index === section.data.length - 1} /> : (
-        <Animated.View entering={entering ?? (track.fresh.has(tx.id) ? NEW_ROW : undefined)}>
+        <Animated.View key={resetKey} entering={entering ?? (track.fresh.has(tx.id) ? NEW_ROW : undefined)}>
           <TxItem tx={tx} tags={tagsFor.get(tx.id) ?? EMPTY_TAGS} flat={!!flat} showAccount={showAccount} first={index === 0} last={index === section.data.length - 1}
             mode={mode} a11ySelecting={a11ySelecting} on={selected?.has(tx.id) ?? false} onToggle={onToggle} onSelect={onSelect} />
         </Animated.View>
@@ -234,12 +234,8 @@ function useDragSelect(sections: { data: TxRow[] }[], selected: Set<string> | un
     };
     const apply = (to: string) => {
       if (!st) return;
-      const ids = order();
-      const a = ids.indexOf(st.anchor), i = ids.indexOf(to);
-      if (a < 0 || i < 0) return;
-      const next = new Set(st.base);
-      for (let k = Math.min(a, i); k <= Math.max(a, i); k++) { if (st.target) next.add(ids[k]!); else next.delete(ids[k]!); }
-      onSelectMany(next);
+      const next = rangePick(order(), st.base, st.anchor, to, st.target);
+      if (next !== st.base) onSelectMany(next);
     };
     const follow = () => {
       if (!st) return;

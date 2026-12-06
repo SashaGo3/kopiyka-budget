@@ -47,9 +47,16 @@ export function billFromReceipt(items: { name: string; price: number }[], receip
   const all = items.reduce((a, it) => a + (it.price > 0 ? it.price : 0), 0);
   const basis = Math.max(receiptTotal > 0 ? receiptTotal : 0, all);
   if (!basis || !total) return [];
-  return items.filter((it) => it.price > 0 && it.name.trim())
-    .map((it) => ({ name: it.name.trim(), amount_minor: Math.round((it.price / basis) * Math.abs(total)) }))
-    .filter((it) => it.amount_minor > 0);
+  const kept = items.filter((it) => it.price > 0 && it.name.trim());
+  const exact = kept.map((it) => (it.price / basis) * Math.abs(total));
+  const out = exact.map(Math.floor);
+  let left = Math.round(exact.reduce((a, b) => a + b, 0)) - out.reduce((a, b) => a + b, 0);
+  for (const i of exact.map((v, k) => k).sort((a, b) => (exact[b]! - out[b]!) - (exact[a]! - out[a]!) || a - b)) {
+    if (left <= 0) break;
+    out[i]!++;
+    left--;
+  }
+  return kept.map((it, i) => ({ name: it.name.trim(), amount_minor: out[i]! })).filter((it) => it.amount_minor > 0);
 }
 
 export interface SplitDraft {
@@ -85,4 +92,11 @@ export function billText(o: {
   const head = [o.title, o.total, o.paidBy].filter(Boolean).join(" · ");
   const blocks = o.lines.map((l) => [`${l.name}: ${l.amount}`, ...l.items.map((it) => `  · ${it}`)].join("\n"));
   return [head, ...blocks].join("\n\n");
+}
+
+export function partsFromLines<P extends { key: string; amount_minor: number }>(parts: P[], bill: BillItem[]): (P & { items?: ShareItem[] })[] {
+  return parts.map((p) => {
+    const items = itemsOf(bill, p.key);
+    return items.length ? { ...p, amount_minor: sum(items), items } : p;
+  });
 }

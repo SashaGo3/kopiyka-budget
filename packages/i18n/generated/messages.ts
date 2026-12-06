@@ -3041,6 +3041,8 @@ export interface Messages {
   "transaction.split.changeTotal": undefined;
   "transaction.split.chooseCategory": undefined;
   "transaction.split.chooseRestCategory": undefined;
+  /** Title of the bar of categories shown while a receipt line is dragged. */
+  "transaction.split.dropOn": undefined;
   "transaction.split.entries": { count: number };
   "transaction.split.hint.addPart": undefined;
   "transaction.split.hint.needAmount": undefined;
@@ -3051,6 +3053,12 @@ export interface Messages {
   "transaction.split.intro": undefined;
   /** Subtitle of the save bar when every part of an existing split was removed. */
   "transaction.split.join": undefined;
+  /** Header over the receipt lines not yet dragged onto a category in a split. */
+  "transaction.split.lines": undefined;
+  /** When every receipt line has been dragged onto a category. */
+  "transaction.split.linesEmpty": undefined;
+  /** Under the receipt lines not yet sorted in a split. */
+  "transaction.split.linesHint": undefined;
   "transaction.split.noCategory": undefined;
   "transaction.split.notYet": undefined;
   /** Title of the text sheet for one part's note on the split screen. */

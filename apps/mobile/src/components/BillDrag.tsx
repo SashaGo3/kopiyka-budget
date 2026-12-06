@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
 import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SymbolView } from "expo-symbols";
@@ -7,9 +7,10 @@ import * as Haptics from "expo-haptics";
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
-import { ALL, formatMinor, type BillItem, type Holder } from "@kopiyka/core";
+import { ALL, byAmount, formatMinor, type BillItem, type Holder } from "@kopiyka/core";
 import { C, Elevation, Fonts, R, S, Type, themed } from "@/constants/theme";
 import { t } from "@/i18n";
+import { rangePick } from "@/lib/rangePick";
 import { ButtonText, Tap } from "@/components/ui";
 
 interface Zone { holder: Holder; label: string; view: View | null }
@@ -27,6 +28,11 @@ interface Ctx {
   picked: Set<string>;
   setSelecting: (on: boolean) => void;
   pick: (key: string) => void;
+  slideStart: (order: string[], anchor: string) => void;
+  slideMove: (at: string) => void;
+  slideEnd: () => void;
+  sliding: boolean;
+  scroll: RefObject<ComponentType | null>;
   currency: string;
   x: SharedValue<number>;
   y: SharedValue<number>;
@@ -42,8 +48,8 @@ function targetWidth(screen: number, count: number): number {
   return Math.min(96, Math.floor((room - S.sm * (n - 1)) / n));
 }
 
-export function BillDrag({ currency, onMove, avatar, children }: {
-  currency: string; onMove: (key: string, to: Holder) => void; avatar: (holder: Holder) => ReactNode; children: ReactNode;
+export function BillDrag({ currency, onMove, avatar, dropTitle, children }: {
+  currency: string; onMove: (key: string, to: Holder) => void; avatar: (holder: Holder) => ReactNode; dropTitle?: string; children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -60,6 +66,12 @@ export function BillDrag({ currency, onMove, avatar, children }: {
   const x = useSharedValue(0), y = useSharedValue(0);
   const [selecting, setSelectingState] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const slid = useRef(false);
+  const slide = useRef<{ order: string[]; base: Set<string>; anchor: string; last: string; target: boolean } | null>(null);
+  const [sliding, setSliding] = useState(false);
+  const scroll = useRef<ComponentType | null>(null);
+  const pickedNow = useRef(picked);
+  useLayoutEffect(() => { pickedNow.current = picked; }, [picked]);
 
   const register = useCallback((holder: Holder, label: string) => (v: View | null) => {
     if (v) zones.current.set(holder, { holder, label, view: v }); else zones.current.delete(holder);
@@ -113,14 +125,39 @@ export function BillDrag({ currency, onMove, avatar, children }: {
       { title: item.name, options: [...options.map((z) => z.label), t("common.cancel")], cancelButtonIndex: options.length },
       (i) => { if (i < options.length) onMove(item.key, options[i]!.holder); });
   }, [onMove, targets]);
+  const refreshDock = useCallback(() => setDock(targets().map((z) => ({ holder: z.holder, label: z.label }))), [targets]);
   const setSelecting = useCallback((on: boolean) => {
     setSelectingState(on);
     setPicked(new Set());
-    if (on) setDock(targets().map((z) => ({ holder: z.holder, label: z.label })));
-  }, [targets]);
+    if (on) refreshDock();
+  }, [refreshDock]);
   const pick = useCallback((key: string) => {
+    if (slid.current) return;
+    refreshDock();
     void Haptics.selectionAsync();
     setPicked((cur) => { const n = new Set(cur); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  }, [refreshDock]);
+  const slideStart = useCallback((order: string[], anchor: string) => {
+    const base = pickedNow.current;
+    const target = !base.has(anchor);
+    slide.current = { order, base, anchor, last: anchor, target };
+    slid.current = true;
+    refreshDock();
+    setSliding(true);
+    void Haptics.selectionAsync();
+    setPicked(rangePick(order, base, anchor, anchor, target));
+  }, [refreshDock]);
+  const slideMove = useCallback((at: string) => {
+    const st = slide.current;
+    if (!st || at === st.last) return;
+    st.last = at;
+    void Haptics.selectionAsync();
+    setPicked(rangePick(st.order, st.base, st.anchor, at, st.target));
+  }, []);
+  const slideEnd = useCallback(() => {
+    slide.current = null;
+    setSliding(false);
+    setTimeout(() => { slid.current = false; }, 300);
   }, []);
   const moveAll = (to: Holder) => {
     for (const key of picked) onMove(key, to);
@@ -131,8 +168,8 @@ export function BillDrag({ currency, onMove, avatar, children }: {
     opacity: ready.value > 0 ? 1 : 0,
     transform: [{ translateX: x.value - ox.value - gx.value }, { translateY: y.value - oy.value - gy.value }, { scale: 1 + (LIFT_SCALE - 1) * ready.value }],
   }));
-  const value = useMemo(() => ({ register, lift, hover, drop, cancel, choose, over, lifted: lifted?.key ?? null, currency, x, y, selecting, picked, setSelecting, pick }),
-    [register, lift, hover, drop, cancel, choose, over, lifted, currency, x, y, selecting, picked, setSelecting, pick]);
+  const value = useMemo(() => ({ register, lift, hover, drop, cancel, choose, over, lifted: lifted?.key ?? null, currency, x, y, selecting, picked, setSelecting, pick, slideStart, slideMove, slideEnd, sliding, scroll }),
+    [register, lift, hover, drop, cancel, choose, over, lifted, currency, x, y, selecting, picked, setSelecting, pick, slideStart, slideMove, slideEnd, sliding, scroll]);
   return (
     <DragCtx.Provider value={value}>
       <View ref={root} style={{ flex: 1 }} collapsable={false}>
@@ -140,7 +177,7 @@ export function BillDrag({ currency, onMove, avatar, children }: {
         {lifted ? (
           <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} pointerEvents="none"
             style={[styles.dock, { paddingBottom: Math.max(insets.bottom, S.lg) }]}>
-            <Text style={styles.dockTitle}>{t("people.bill.dropOn")}</Text>
+            <Text style={styles.dockTitle}>{dropTitle ?? t("people.bill.dropOn")}</Text>
             <View style={styles.targets}>
               {dock.map((z) => {
                 const here = z.holder === lifted.holder;
@@ -202,12 +239,20 @@ export function useBillSelecting(): boolean {
   return !!useContext(DragCtx)?.selecting;
 }
 
+export function useBillSliding(): boolean {
+  return !!useContext(DragCtx)?.sliding;
+}
+
+export function useBillScroll(): RefObject<ComponentType | null> | undefined {
+  return useContext(DragCtx)?.scroll;
+}
+
 export function SelectSpace() {
   return useBillSelecting() ? <View style={styles.space} /> : null;
 }
 
-export function BillHint({ style }: { style: StyleProp<TextStyle> }) {
-  return useBillSelecting() ? null : <Text style={style}>{t("people.bill.hint")}</Text>;
+export function BillHint({ style, text }: { style: StyleProp<TextStyle>; text?: string }) {
+  return useBillSelecting() ? null : <Text style={style}>{text ?? t("people.bill.hint")}</Text>;
 }
 
 export function SelectToggle() {
@@ -268,9 +313,31 @@ function RowFace({ item, currency, raised }: { item: BillItem; currency: string;
   );
 }
 
-export function BillChips({ items }: { items: BillItem[] }) {
+export function BillChips({ items: given }: { items: BillItem[] }) {
+  const ctx = useContext(DragCtx);
+  const items = byAmount(given, (it) => it.amount_minor);
+  const [spans] = useState(() => new Map<string, { y: number; h: number }>());
+  const place = (key: string, y: number, h: number) => { spans.set(key, { y, h }); };
+  const keyAt = (order: string[], y: number) => order.find((k) => { const sp = spans.get(k); return !!sp && y >= sp.y && y < sp.y + sp.h; }) ?? null;
   if (!items.length) return null;
-  return <View>{items.map((it, i) => <BillRow key={it.key} item={it} first={i === 0} />)}</View>;
+  if (!ctx?.selecting) return <View>{items.map((it, i) => <BillRow key={it.key} item={it} first={i === 0} />)}</View>;
+  const order = items.map((it) => it.key);
+  const { slideStart, slideMove, slideEnd } = ctx;
+  const slide = Gesture.Pan().runOnJS(true).activeOffsetX([-10, 10]).failOffsetY([-12, 12]).blocksExternalGesture(ctx.scroll)
+    .onStart((e) => { const k = keyAt(order, e.y); if (k) slideStart(order, k); })
+    .onUpdate((e) => { const k = keyAt(order, e.y); if (k) slideMove(k); })
+    .onFinalize(() => slideEnd());
+  return (
+    <GestureDetector gesture={slide}>
+      <View collapsable={false}>
+        {items.map((it, i) => (
+          <View key={it.key} onLayout={(e) => place(it.key, e.nativeEvent.layout.y, e.nativeEvent.layout.height)}>
+            <BillRow item={it} first={i === 0} />
+          </View>
+        ))}
+      </View>
+    </GestureDetector>
+  );
 }
 
 const styles = themed(() => StyleSheet.create({

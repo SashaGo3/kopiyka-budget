@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { archivedCategoryIds, cachedRateFor, folderIds, formatMinor, fromMinor, listRows, payAccountFor, rateOrFallback, receiptPlan, toMinor } from "@kopiyka/core";
+import { archivedCategoryIds, byAmount, cachedRateFor, folderIds, formatMinor, fromMinor, listRows, payAccountFor, rateOrFallback, receiptPlan, toMinor } from "@kopiyka/core";
 import { db } from "@/db";
 import { Tap, accountIcon, ButtonText, cardCell } from "@/components/ui";
 import { Segmented } from "@/kit/Segmented";
@@ -302,7 +302,7 @@ export default function PhotoRead() {
                   <Text style={styles.groupSum}>{money(g.sum)}</Text>
                 </Tap>
               ) : null}
-              {g.indices.map((i, n) => {
+              {byAmount(g.indices, price).map((i, n) => {
                 const name = nameOf(i);
                 const e = edits.get(i);
                 const removed = gone(i);

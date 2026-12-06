@@ -76,9 +76,13 @@ nothing either; it hands the entry sheet a split, which becomes rows only when t
 What *was bought* is kept, though: an entry saved with a receipt read from its photo stores the
 receipt's lines in `transactions.items` (the same `[{name, amount_minor}]` a friend's share uses,
 rule 23), so the saved entry lists them without the photo (`receiptItems`,
-`packages/core/src/receipt.ts`). Amounts are the receipt's own prices in the account's currency, or,
-for a receipt in another currency, the charged amount shared out in proportion to them. A split's
-parts carry their lines in their notes instead. The entry's note takes only the shop's name; before
+`packages/core/src/receipt.ts`), biggest amount first wherever they are shown (`shareItems` reads
+them that way; the stored order is not a fact anyone relies on). Amounts are the receipt's own prices in the account's currency, or,
+for a receipt in another currency, the charged amount shared out in proportion to them. On the
+split sheet a receipt's lines can be dragged onto the categories (2026-12-06): each part then costs
+what its lines add up to (`partsFromLines`, core `bill.ts`) and keeps them in `items`, and the first
+part keeps the lines left over. Before that a split's parts carried their lines in their notes, and
+those notes are left as they are. The entry's note takes only the shop's name; before
 2026-12-03 it took every line and the total, and those notes are left as they are.
 
 A saved expense without lines can take them later: Scan receipt beside Edit on the read-only entry

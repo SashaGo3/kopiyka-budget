@@ -21,6 +21,7 @@ import { TripCard } from "@/components/TripCard";
 import { ScopePill } from "@/components/ScopePill";
 import { ButtonText, Chip, Empty, Money, StatPair, Tap } from "@/components/ui";
 import { IconButton, ownHeaderItems } from "@/kit/IconButton";
+import { scrollToTop } from "@/lib/bridge";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, filterChips, rangeLabel, type TxFilter, type TxType, sameFilter, parseFilter } from "@/lib/filters";
 import { monthOnly } from "@/lib/monthFilter";
@@ -116,6 +117,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const everything = full || !count;
     if (everything && !isSearch) showEverything(); else clearFilters(inScope);
+    if (full) void scrollToTop();
     offerUndo({
       label: !count || (everything && (scoped || month)) ? t("transactions.reset.defaults") : t("transactions.reset.cleared", { count }),
       undo: () => {

@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { GestureHandlerRootView, ScrollView as GestureScrollView } from "react-native-gesture-handler";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ALL, ME, activeTrip, billFromReceipt, billText, budgetPeople, formatMinor, iconFor, itemsOf, listPeople, listRows, shareBill, splitAmounts, splitDraft, type BillItem, type Holder, type ShareItem, type SplitDraft, type SplitPart } from "@kopiyka/core";
+import { ALL, ME, activeTrip, billFromReceipt, byAmount, billText, budgetPeople, formatMinor, iconFor, itemsOf, listPeople, listRows, partsFromLines, shareBill, splitAmounts, splitDraft, type BillItem, type Holder, type ShareItem, type SplitDraft, type SplitPart } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { ConfirmBar } from "@/components/Keypad";
 import type { AmountPick } from "@/app/pick/amount";
 import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap } from "@/components/ui";
-import { BillChips, BillDrag, BillHint, SelectSpace, SelectToggle, useDropZone } from "@/components/BillDrag";
+import { BillChips, BillDrag, BillHint, SelectSpace, SelectToggle, useBillScroll, useBillSliding, useDropZone } from "@/components/BillDrag";
 import { usePhotoReading } from "@/lib/photoText";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
@@ -70,7 +70,10 @@ export default function SplitEditor() {
         .map((x) => ({ key: newPickKey("friend"), person_id: x.person_id!, items: x.items ?? [], fixed: x.amount_minor }));
     } catch { return []; }
   });
-  const [bill, setBill] = useState<BillItem[]>(() => draft?.bill ?? []);
+  const [bill, setBill] = useState<BillItem[]>(() => {
+    const held = new Set([ALL, ME, ...(draft?.friends ?? []).map((f) => f.person_id)]);
+    return (draft?.bill ?? []).map((b) => (held.has(b.holder) ? b : { ...b, holder: ALL }));
+  });
   const [payer, setPayer] = useState<string | null>(() => (p.payer === "1" ? draft?.payer ?? null : null));
   const [mineFixed, setMineFixed] = useState<number | null>(() => draft?.mine ?? null);
   const reading = usePhotoReading(draft?.bill.length ? null : p.photo);
@@ -135,13 +138,16 @@ export default function SplitEditor() {
   const people = useQuery((d) => new Map(listPeople(d, { archived: true }).map((x) => [x.id, x])), []);
   const eventPeople = useQuery((d) => budgetPeople(activeTrip(d)?.people).filter((id) => people.has(id)), [people]);
 
+  const byCategory = !friends.length && bill.length > 0;
   const lines = friends.length ? bill : [];
-  const ownParts = rows.reduce((a, r) => a + r.amount_minor, 0);
+  const shown = byCategory ? bill : lines;
+  const parts = byCategory ? partsFromLines(rows, bill) : rows;
+  const ownParts = parts.reduce((a, r) => a + r.amount_minor, 0);
   const shares = shareBill(total, lines, friends, ownParts, friends.length ? mineFixed : null);
   const owed = shares?.friends ?? null;
   const friendItems = (f: Friend) => itemsOf(lines, f.person_id, f.items);
   const friendParts: SplitPart[] = owed ? friends.map((f, i) => ({ amount_minor: owed[i]!, category_id: null, tag_ids: [], person_id: f.person_id, items: friendItems(f) })) : [];
-  const allParts = [...rows.map(({ key: _k, ...part }) => part), ...friendParts];
+  const allParts = [...parts.map(({ key: _k, ...part }) => part), ...friendParts];
   const amounts = owed ? splitAmounts(total, allParts.map((r) => r.amount_minor)) : null;
   const rest = amounts?.[0] ?? total - allParts.reduce((a, r) => a + r.amount_minor, 0);
   const uncategorised = !main.category_id || rows.some((r) => !r.category_id);
@@ -161,7 +167,7 @@ export default function SplitEditor() {
   const done = () => exit(() => resolvePick(p.key, payer && shares
     ? { main, parts: [], noteLine, paidBy: payer, mine: shares.me, mineItems: itemsOf(lines, ME), ...(tip ? { total } : {}),
       owes: friends.map((f, i) => ({ person_id: f.person_id, amount_minor: owed?.[i] ?? 0, items: friendItems(f) })).filter((o) => o.person_id !== payer && o.amount_minor > 0) } satisfies SplitResult
-    : { main, parts: allParts, noteLine, ...(tip ? { total } : {}) } satisfies SplitResult));
+    : { main, parts: allParts, noteLine, ...(tip ? { total } : {}), ...(byCategory ? { mineItems: [...itemsOf(bill, ME), ...itemsOf(bill, ALL)] } : {}) } satisfies SplitResult));
   const shareBillText = () => {
     if (!shares) return;
     const mine = itemsOf(lines, ME);
@@ -214,7 +220,11 @@ export default function SplitEditor() {
   const add = () => {
     const row: Row = { key: newPickKey("part"), amount_minor: 0, category_id: null, tag_ids: [] };
     setRows((list) => [...list, row]);
-    openAmount(row);
+    if (byCategory) openCat(row.key, null); else openAmount(row);
+  };
+  const removePart = (key: string) => {
+    setRows((list) => list.filter((x) => x.key !== key));
+    setBill((list) => list.map((b) => (b.holder === key ? { ...b, holder: ALL } : b)));
   };
 
   const tagLine = (tagIds: string[]) => tagIds.length
@@ -239,17 +249,19 @@ export default function SplitEditor() {
   const dockAvatar = (holder: string) => {
     const person = people.get(holder);
     if (person) return <PersonAvatar person={person} size={40} />;
+    if (byCategory) return catIcon(holder === ME ? main.category_id : rows.find((r) => r.key === holder)?.category_id ?? null).view;
     return (
       <View style={styles.dockIcon}>
         <SymbolView name={holder === ALL ? "person.3.fill" : "person.fill"} size={holder === ALL ? 20 : 18} tintColor={C.onTint} />
       </View>
     );
   };
-  const mineLines = lines.filter((b) => b.holder === ME);
-  const sharedLines = lines.filter((b) => b.holder === ALL);
+  const mineLines = shown.filter((b) => b.holder === ME);
+  const sharedLines = shown.filter((b) => b.holder === ALL);
+  const partName = (categoryId: string | null) => { const cat = categoryId ? catNames.get(categoryId) : null; return cat ? catName(cat) : t("transaction.split.noCategory"); };
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bgGrouped }}>
-    <BillDrag currency={currency} onMove={moveItem} avatar={dockAvatar}>
+    <BillDrag currency={currency} onMove={moveItem} avatar={dockAvatar} dropTitle={byCategory ? t("transaction.split.dropOn") : undefined}>
       <ModalHeader title={t("transaction.split.title")} left={{ label: t("common.cancel"), onPress: () => router.back() }}
         right={{ label: t("people.toSplit.later"), onPress: () => exit(() => resolvePick(p.key, { main, parts: [], later: true, draft: draftNow } satisfies SplitResult)) }} />
       {p.photo ? (
@@ -267,7 +279,7 @@ export default function SplitEditor() {
           <ButtonText style={styles.receiptToggleText}>{receipt ? t("people.split.hideReceipt") : t("people.split.showReceipt")}</ButtonText>
         </Tap>
       ) : null}
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" pointerEvents={focused ? "auto" : "none"}>
+      <Scroller focused={focused}>
         <View>
           <Tap onPress={p.tips ? openTip : undefined} disabled={!p.tips} style={styles.total} accessibilityRole={p.tips ? "button" : undefined}
             accessibilityLabel={`${t("transaction.split.total")}: ${formatMinor(total, currency)} ${currency}`} accessibilityHint={p.tips ? t("transaction.split.changeTotal") : undefined}>
@@ -292,19 +304,19 @@ export default function SplitEditor() {
           </View>
         ) : null}
 
-        {lines.length ? (
-          <Zone holder={ALL} label={t("people.bill.shared")}>
-            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{t("people.bill.shared")}</Text>{lines.length > 1 ? <SelectToggle /> : null}</View>
+        {shown.length ? (
+          <Zone holder={ALL} label={byCategory ? t("transaction.split.lines") : t("people.bill.shared")}>
+            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{byCategory ? t("transaction.split.lines") : t("people.bill.shared")}</Text>{shown.length > 1 ? <SelectToggle /> : null}</View>
             <View style={[styles.card, styles.zoneCard]}>
-              {sharedLines.length ? <BillChips items={sharedLines} /> : <Text style={styles.caption}>{t("people.bill.sharedEmpty")}</Text>}
-              <BillHint style={styles.caption} />
+              {sharedLines.length ? <BillChips items={sharedLines} /> : <Text style={styles.caption}>{byCategory ? t("transaction.split.linesEmpty") : t("people.bill.sharedEmpty")}</Text>}
+              <BillHint style={styles.caption} text={byCategory ? t("transaction.split.linesHint") : undefined} />
             </View>
           </Zone>
         ) : null}
 
         {!rows.length && !friends.length ? <Text style={styles.intro}>{t("transaction.split.intro")}</Text> : null}
 
-        <Zone holder={ME} label={t("people.split.youName")}>
+        <Zone holder={ME} label={byCategory ? partName(main.category_id) : t("people.split.youName")}>
           {friends.length ? <View style={styles.header} accessibilityRole="header"><Text style={styles.headerText}>{payer ? t("people.split.youOwe", { name: personName(payer) }) : t("people.split.you")}</Text></View> : null}
           <View style={styles.card}>
             <View style={styles.row}>
@@ -345,12 +357,14 @@ export default function SplitEditor() {
               )}
               <View style={styles.remove} />
             </View>
-            {friends.length && mineLines.length ? <View style={styles.lines}><BillChips items={mineLines} /></View> : null}
+            {(friends.length || byCategory) && mineLines.length ? <View style={styles.lines}><BillChips items={mineLines} /></View> : null}
 
-            {rows.map((r, i) => {
+            {parts.map((r, i) => {
               const icon = catIcon(r.category_id);
+              const own = byCategory ? shown.filter((b) => b.holder === r.key) : [];
               return (
-                <Pressable key={r.key} onPress={() => openAmount(r)} style={({ pressed }) => [styles.row, styles.divider, pressed && { backgroundColor: C.fill }]}
+                <Zone key={r.key} holder={r.key} label={partName(r.category_id)}>
+                <Pressable onPress={() => (own.length ? openCat(r.key, r.category_id) : openAmount(r))} style={({ pressed }) => [styles.row, styles.divider, pressed && { backgroundColor: C.fill }]}
                   accessibilityRole="button" accessibilityLabel={t("transaction.split.partA11y", { n: i + 2, amount: formatMinor(r.amount_minor, currency), currency, category: icon.cat ? catName(icon.cat) : t("transaction.split.noCategory") })}>
                   {icon.view}
                   <View style={styles.middle}>
@@ -361,11 +375,13 @@ export default function SplitEditor() {
                 </Tap>
                   </View>
                   <View style={styles.right}>{money(r.amount_minor, !r.amount_minor)}</View>
-                  <Tap onPress={() => setRows((list) => list.filter((x) => x.key !== r.key))} hitSlop={10}
+                  <Tap onPress={() => removePart(r.key)} hitSlop={10}
                     accessibilityRole="button" accessibilityLabel={t("transaction.split.removePart", { n: i + 2 })} style={styles.remove}>
                     <SymbolView name="minus.circle.fill" size={20} tintColor={C.tertiary} />
                   </Tap>
                 </Pressable>
+                {own.length ? <View style={styles.lines}><BillChips items={own} /></View> : null}
+                </Zone>
               );
             })}
 
@@ -413,7 +429,7 @@ export default function SplitEditor() {
                     {person ? <PersonAvatar person={person} /> : <View style={styles.catIcon} />}
                     <View style={styles.middle}>
                       <Text style={styles.catText}>{name}</Text>
-                      {f.items.length ? <Text style={styles.itemsText}>{f.items.map((it) => it.name).join(", ")}</Text> : null}
+                      {f.items.length ? <Text style={styles.itemsText}>{byAmount(f.items, (it) => it.amount_minor).map((it) => it.name).join(", ")}</Text> : null}
                       {payer === f.person_id ? <Text style={styles.caption}>{t("people.split.paidAll")}</Text> : null}
                     </View>
                     <View style={styles.right}>
@@ -445,7 +461,7 @@ export default function SplitEditor() {
           </View>
         ) : null}
         <SelectSpace />
-      </ScrollView>
+      </Scroller>
       <View style={{ paddingBottom: Math.max(insets.bottom, S.md), paddingTop: S.sm, backgroundColor: C.bgGrouped }}>
         <ConfirmBar
           amount={unsplit ? t("transaction.split.entries", { count: 1 }) : amounts ? t("transaction.split.entries", { count: amounts.length }) : t("transaction.split.notYet")}
@@ -454,6 +470,16 @@ export default function SplitEditor() {
       </View>
     </BillDrag>
     </GestureHandlerRootView>
+  );
+}
+
+function Scroller({ focused, children }: { focused: boolean; children: ReactNode }) {
+  const sliding = useBillSliding();
+  const scroll = useBillScroll();
+  return (
+    <GestureScrollView ref={scroll as never} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={!sliding} pointerEvents={focused ? "auto" : "none"}>
+      {children}
+    </GestureScrollView>
   );
 }
 

@@ -7,6 +7,7 @@ import { humanDayTime, todayLocal } from "./dates";
 import { getPendingReminder, waitDefaultDays } from "./settings";
 import { acctName, catName } from "./names";
 import { t } from "@/i18n";
+import { recurringNotice, recurringNoticeSettled } from "./recurringNotice";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: false, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),
@@ -31,6 +32,8 @@ export async function dismissSettledPaymentNotices(opened?: string): Promise<voi
     const empty = pendingCount() === 0;
     for (const n of shown) {
       if (n.request.content.data?.kind === PENDING_EVENING) { if (empty) await Notifications.dismissNotificationAsync(n.request.identifier); continue; }
+      const due = recurringNotice(n.request.content.data);
+      if (due) { if (recurringNoticeSettled(due, getRow(db, "recurring_rules", due.rule))) await Notifications.dismissNotificationAsync(n.request.identifier); continue; }
       const many = n.request.content.data?.transaction_ids;
       const ids = Array.isArray(many) ? many.filter((x): x is string => typeof x === "string") : [noticeRow(n.request.content.data)].filter((x): x is string => !!x);
       if (!ids.length) continue;
@@ -78,7 +81,7 @@ export async function rescheduleRecurringNotifications(): Promise<number> {
     const settled = p.kind === "due" || p.kind === "late";
     const url = settled && !rule.auto_post ? `kopiyka://recurring/confirm?id=${rule.id}&occurrence=${p.occurrence}` : settled ? "kopiyka://transactions" : "kopiyka://settings/recurring";
     await Notifications.scheduleNotificationAsync({
-      content: { title: t(p.kind === "reminder" ? "notify.recurring.upcoming" : p.kind === "late" ? "notify.recurring.notSeen" : rule.auto_post ? "notify.recurring.posted" : "notify.recurring.due", { name: title }), body, data: { url } },
+      content: { title: t(p.kind === "reminder" ? "notify.recurring.upcoming" : p.kind === "late" ? "notify.recurring.notSeen" : rule.auto_post ? "notify.recurring.posted" : "notify.recurring.due", { name: title }), body, data: { url, ...(rule.auto_post ? null : { rule_id: rule.id, occurrence: p.occurrence }) } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
     });
     n++;

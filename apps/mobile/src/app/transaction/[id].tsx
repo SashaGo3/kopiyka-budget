@@ -427,7 +427,7 @@ export default function TransactionSheet() {
       minors.forEach((magnitude, i) => {
         const money = { amount_minor: magnitude * sign, ...(entered ? { entered_amount_minor: entered[i]!, entered_currency: original!.entered_currency, exchange_rate: original!.exchange_rate } : {}) };
         if (i === 0) {
-          const first = { ...shared, ...money, category_id: cat, debt_id: debtId, tag_ids: JSON.stringify(tagList), to_split: 0 as const, split_draft: null, split_of: null };
+          const first = { ...shared, ...money, category_id: cat, debt_id: debtId, tag_ids: JSON.stringify(tagList), to_split: 0 as const, split_draft: null, split_of: null, ...(split?.mineItems && !split.paidBy ? { items: itemsToStore(split.mineItems) } : {}) };
           if (existing) save(d, "transactions", { ...existing, ...first } as Transaction);
           else mainId = createTransaction(d, first).id;
           savedId.current = mainId;
@@ -438,7 +438,7 @@ export default function TransactionSheet() {
           createTransaction(d, { ...shared, ...money, pending: 0, category_id: null, tag_ids: "[]", person_id: part.person_id, share_of: mainId, items: itemsToStore(part.items) });
           return;
         }
-        const own = { ...shared, ...money, category_id: part.category_id, tag_ids: JSON.stringify(part.tag_ids), ...(part.note?.trim() ? { notes: part.note.trim() } : {}), split_of: mainId };
+        const own = { ...shared, ...money, category_id: part.category_id, tag_ids: JSON.stringify(part.tag_ids), ...(part.note?.trim() ? { notes: part.note.trim() } : {}), ...(part.items?.length ? { items: itemsToStore(part.items) } : {}), split_of: mainId };
         const was = part.id ? getRow(d, "transactions", part.id) : undefined;
         if (was && !was.deleted) save(d, "transactions", { ...was, ...own } as Transaction);
         else createTransaction(d, own);

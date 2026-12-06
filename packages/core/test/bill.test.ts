@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
 import { createAccount, createPerson, createTransaction } from "../src/repo";
-import { ALL, ME, billFromReceipt, draftToStore, shareBill, splitDraft, type BillItem } from "../src/bill";
+import { ALL, ME, billFromReceipt, draftToStore, partsFromLines, shareBill, splitDraft, type BillItem } from "../src/bill";
 import { NOT_REPAYMENT, PAID_BY_SOURCE, REPAY_SOURCE, coveredRows, owingCounts, personBalances, purchaseLinks, repayTarget } from "../src/people";
 
 const item = (key: string, amount_minor: number, holder: string): BillItem => ({ key, name: key, amount_minor, holder });
@@ -72,4 +72,26 @@ describe("repayments belong to a purchase", () => {
     expect(shown).toContain(lunch.id);
     expect(shown.length).toBe(5);
   });
+});
+
+describe("receipt lines sorted into a split's categories", () => {
+  const bill = [
+    { key: "a", name: "Bread", amount_minor: 300, holder: "p1" },
+    { key: "b", name: "Lamp", amount_minor: 4000, holder: "p2" },
+    { key: "c", name: "Milk", amount_minor: 250, holder: "p1" },
+    { key: "d", name: "Bag", amount_minor: 50, holder: ALL },
+  ];
+  test("a part holding lines costs what its lines add up to, and carries them", () => {
+    const out = partsFromLines([{ key: "p1", amount_minor: 0 }, { key: "p2", amount_minor: 999 }], bill);
+    expect(out.map((p) => p.amount_minor)).toEqual([550, 4000]);
+    expect(out[0]!.items).toEqual([{ name: "Bread", amount_minor: 300 }, { name: "Milk", amount_minor: 250 }]);
+  });
+  test("a part without lines keeps the amount typed for it", () => {
+    expect(partsFromLines([{ key: "p3", amount_minor: 700 }], bill)).toEqual([{ key: "p3", amount_minor: 700 }]);
+  });
+});
+
+test("receipt lines scaled to the total never add up to more than it", () => {
+  const lines = billFromReceipt([{ name: "A", price: 100 }, { name: "B", price: 100 }, { name: "C", price: 100 }], 0, 200);
+  expect(lines.reduce((a, l) => a + l.amount_minor, 0)).toBe(200);
 });

@@ -9,13 +9,17 @@ export function listPeople(db: SqlDriver, o: { archived?: boolean } = {}): Perso
   return listRows(db, "people", o.archived ? "deleted=0" : "deleted=0 AND archived=0", [], "sort, name COLLATE NOCASE");
 }
 
+export function byAmount<T>(list: readonly T[], amount: (x: T) => number): T[] {
+  return list.map((x, i) => ({ x, i, a: Math.abs(amount(x)) })).sort((p, q) => q.a - p.a || p.i - q.i).map((e) => e.x);
+}
+
 export function shareItems(json: string | null | undefined): ShareItem[] {
   if (!json) return [];
   try {
     const v = JSON.parse(json) as unknown;
     if (!Array.isArray(v)) return [];
-    return v.filter((x): x is ShareItem => !!x && typeof x.name === "string" && Number.isInteger(x.amount_minor) && x.amount_minor > 0)
-      .map((x) => ({ name: x.name.trim(), amount_minor: x.amount_minor })).filter((x) => x.name);
+    return byAmount(v.filter((x): x is ShareItem => !!x && typeof x.name === "string" && Number.isInteger(x.amount_minor) && x.amount_minor > 0)
+      .map((x) => ({ name: x.name.trim(), amount_minor: x.amount_minor })).filter((x) => x.name), (x) => x.amount_minor);
   } catch { return []; }
 }
 

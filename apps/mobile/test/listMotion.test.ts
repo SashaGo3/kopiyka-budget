@@ -60,3 +60,9 @@ describe("a filter change", () => {
     expect(filterShape({ ...base, q: "lid" }, "date")).toBe(filterShape(base, "date"));
   });
 });
+
+test("a new month or filter keeps the one list mounted, so the large title stays attached to its scroll view", () => {
+  const list = read("components/TransactionList.tsx");
+  expect(list).not.toMatch(/<SectionList\s+key=/);
+  expect(list).toMatch(/<Animated\.View key=\{resetKey\}/);
+});

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
 import { categorySpend, createAccount, createCategory, createPerson, createDebt, createTransaction, getRow, listRows, remove } from "../src/repo";
-import { budgetPeople, divideShares, itemsToStore, letItGo, listPeople, personBalances, personBetween, personHistory, removePerson, shareItems, sharesOf, toSplitQueue } from "../src/people";
+import { budgetPeople, byAmount, divideShares, itemsToStore, letItGo, listPeople, personBalances, personBetween, personHistory, removePerson, shareItems, sharesOf, toSplitQueue } from "../src/people";
 import { exportBackup, importBackup } from "../src/backup";
 import { payeeHistory } from "../src/payee";
 
@@ -184,5 +184,17 @@ describe("a person's debts between friends, and removing a person", () => {
     const own = createTransaction(s.db, { account_id: s.acc.id, date: "2026-12-01T10:00:00", amount_minor: -100, person_id: s.ola.id });
     expect(own.id).toBeTruthy();
     expect(removePerson(s.db, s.ola.id)).toBe(false);
+  });
+});
+
+describe("lines are listed from the biggest amount down", () => {
+  test("stored lines read biggest first, ties in their own order", () => {
+    const json = JSON.stringify([{ name: "Bread", amount_minor: 641 }, { name: "Lamp", amount_minor: 4585 }, { name: "Milk", amount_minor: 320 }, { name: "Bulb", amount_minor: 641 }]);
+    expect(shareItems(json).map((x) => x.name)).toEqual(["Lamp", "Bread", "Bulb", "Milk"]);
+  });
+  test("byAmount sorts anything by the amount it is given, without touching the input", () => {
+    const list = [1, 3, 2];
+    expect(byAmount(list, (x) => x)).toEqual([3, 2, 1]);
+    expect(list).toEqual([1, 3, 2]);
   });
 });

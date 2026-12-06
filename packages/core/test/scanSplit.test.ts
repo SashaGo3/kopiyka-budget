@@ -25,7 +25,7 @@ test("a scanned receipt splits a saved entry, keeping its id, and each part keep
   expect([a!.amount_minor, b!.amount_minor]).toEqual([-1000, -2000]);
   expect(b!.category_id).toBe(home.id);
   expect([a!.payee, b!.payee, b!.notes, b!.photo]).toEqual(["Lidl", "Lidl", "weekly", "r.jpg"]);
-  expect(shareItems(a!.items).map((i) => i.name)).toEqual(["Bread", "Milk"]);
+  expect(shareItems(a!.items).map((i) => i.name)).toEqual(["Milk", "Bread"]);
   expect(shareItems(b!.items)).toEqual([{ name: "Lamp", amount_minor: 2000 }]);
   expect(receiptParts(db, b!.id)).toEqual(ids);
 });
