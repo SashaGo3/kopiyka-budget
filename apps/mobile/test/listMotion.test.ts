@@ -2,26 +2,16 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { KEEP_POSITION_FROM, keepsPosition, listKey, slideDirection } from "../src/lib/listMotion";
+import { listKey, slideDirection } from "../src/lib/listMotion";
 
 const SRC = join(import.meta.dir, "..", "src");
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 
 describe("position keeping", () => {
-  test("off at the top, where it pushed a list that had just gone short below its resting place", () => {
-    expect(keepsPosition(null)).toBe(false);
-    expect(keepsPosition(-140)).toBe(false);
-    expect(keepsPosition(0)).toBe(false);
-    expect(keepsPosition(KEEP_POSITION_FROM)).toBe(false);
-  });
-  test("on once scrolled into the rows", () => {
-    expect(keepsPosition(KEEP_POSITION_FROM + 1)).toBe(true);
-    expect(keepsPosition(2400)).toBe(true);
-  });
-  test("the list only ever asks for it through keepsPosition", () => {
+  test("is never switched on or off while scrolling, which jumped the list a whole day at once", () => {
     const list = read("components/TransactionList.tsx");
-    expect(list).toContain("maintainVisibleContentPosition={keep ? MAINTAIN_POSITION : undefined}");
-    expect(list).not.toMatch(/maintainVisibleContentPosition=\{MAINTAIN_POSITION\}/);
+    expect(list).not.toContain("maintainVisibleContentPosition");
+    expect(list).toContain('from "@legendapp/list/section-list"');
   });
 });
 

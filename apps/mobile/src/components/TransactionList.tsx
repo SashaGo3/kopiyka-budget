@@ -1,11 +1,12 @@
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { pairTransfers } from "@/lib/transferRows";
-import { Pressable, RefreshControl, SectionList, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { SectionList, type SectionListRef } from "@legendapp/list/section-list";
+import { Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
-import { ENTER_MS, keepsPosition } from "@/lib/listMotion";
+import { ENTER_MS } from "@/lib/listMotion";
 import { NOT_REPAYMENT, formatMinor, jsonIds, paidAmountMinor, shopName, type Transaction } from "@kopiyka/core";
 import { useQuery, useFreshOnFocus } from "@/store";
 import { useCloudRefresh } from "@/lib/backup";
@@ -99,10 +100,10 @@ export function TransactionList({ rows, header, empty, showAccount = true, reset
   const on = useRef(selecting);
   const scroller = useMemo<DragScroller>(() => ({
     offset: () => held.offset(),
-    scrollTo: (y) => held.listRef.current?.getScrollResponder()?.scrollTo({ y, animated: false }),
+    scrollTo: (y) => held.listRef.current?.scrollToOffset({ offset: y, animated: false }),
     frame: () => {
       let f: { top: number; bottom: number } | null = null;
-      held.listRef.current?.getScrollResponder()?.getNativeScrollRef()?.measureInWindow((_x, y, _w, h) => { f = { top: y, bottom: y + h }; });
+      scrollNode(held.listRef.current)?.measureInWindow((_x, y, _w, h) => { f = { top: y, bottom: y + h }; });
       return f;
     },
     release: () => held.release(),
@@ -113,14 +114,7 @@ export function TransactionList({ rows, header, empty, showAccount = true, reset
   useEffect(() => { progress.set(withTiming(selecting ? 1 : 0, { duration: 240 })); }, [selecting, progress]);
   const a11ySelecting = useDeferredValue(selecting);
   const top = useRef<View>(null);
-  const [kept, setKept] = useState<{ list: string | undefined; on: boolean }>({ list: resetKey, on: false });
-  const keep = kept.list === resetKey && kept.on;
-  const watchKeep = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const on = keepsPosition(e.nativeEvent.contentOffset.y);
-    setKept((k) => (k.list === resetKey && k.on === on ? k : { list: resetKey, on }));
-    onScroll?.(e);
-  }, [onScroll, resetKey]);
-  const held = useHeldScroll(selecting, resetKey, top, watchKeep);
+  const held = useHeldScroll(selecting, resetKey, top, onScroll);
   const { listRef, onListScroll, holdHandlers } = held;
   const { refreshing, onRefresh } = useCloudRefresh();
   const tagsById = useQuery((db) => new Map(db.all<{ id: string; name: string; color: string | null }>(
@@ -143,15 +137,15 @@ export function TransactionList({ rows, header, empty, showAccount = true, reset
       keyboardDismissMode={keyboardDismissMode}
       keyboardShouldPersistTaps="handled"
       {...holdHandlers}
-      maintainVisibleContentPosition={keep ? MAINTAIN_POSITION : undefined}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      recycleItems
+      estimatedItemSize={ROW_ESTIMATE}
+      drawDistance={DRAW_DISTANCE}
       contentContainerStyle={{ paddingBottom: 220 }}
       ListHeaderComponent={<><View ref={top} collapsable={false} />{header}</>}
       ListEmptyComponent={<Animated.View entering={entering}>{empty ?? <Empty title={t("transactions.empty.title")} hint={t("transactions.list.emptyHint")} />}</Animated.View>}
       stickySectionHeadersEnabled={false}
-      windowSize={7}
-      initialNumToRender={14}
-      maxToRenderPerBatch={14}
       renderSectionHeader={({ section }) => section.title ? <Animated.Text entering={entering} style={styles.sh}>{section.title}</Animated.Text> : <View style={{ height: S.sm }} />}
       renderSectionFooter={({ section }) => section.total !== 0 ? <Text style={styles.sum}>{t("transactions.list.sum")} <Money minor={section.total} currency={section.currency} style={[styles.sumVal, { color: section.total < 0 ? C.red : C.green }]} /></Text> : <View style={{ height: S.sm }} />}
       renderItem={({ item: tx, index, section }) => tx === INCOMING ? <IncomingRow first={index === 0} last={index === section.data.length - 1} /> : (
@@ -190,7 +184,8 @@ function IncomingRow({ first, last }: { first: boolean; last: boolean }) {
     </View>
   );
 }
-const MAINTAIN_POSITION = { minIndexForVisible: 0 };
+const ROW_ESTIMATE = 64;
+const DRAW_DISTANCE = 600;
 
 function sameItem(a: Parameters<typeof TxItemView>[0], b: Parameters<typeof TxItemView>[0]): boolean {
   for (const k of Object.keys(a) as (keyof typeof a)[]) {
@@ -291,16 +286,18 @@ function useSelectStyles(progress: SharedValue<number>) {
   return { check, icon: fade, chevron: fade };
 }
 
-type Section = ReturnType<typeof groupByDay>[number];
+function scrollNode(list: SectionListRef | null): View | null {
+  return (list?.getNativeScrollRef() ?? null) as unknown as View | null;
+}
 
 const HOLD_MS = 600;
 
 function useHeldScroll(key: boolean, list: string | undefined, top: RefObject<View | null>, onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void) {
-  const listRef = useRef<SectionList<TxRow, Section>>(null);
+  const listRef = useRef<SectionListRef>(null);
   const y = useRef<number | null>(null);
   const resting = () => {
     let at: number | null = null;
-    listRef.current?.getScrollResponder()?.getNativeScrollRef()?.measureInWindow((_x, listY) => {
+    scrollNode(listRef.current)?.measureInWindow((_x, listY) => {
       top.current?.measureInWindow((_x2, contentY) => { at = listY - contentY; });
     });
     return at;
@@ -312,7 +309,7 @@ function useHeldScroll(key: boolean, list: string | undefined, top: RefObject<Vi
     const h = hold.current;
     if (!h) return;
     if (Date.now() > h.until) { hold.current = null; return; }
-    listRef.current?.getScrollResponder()?.scrollTo({ y: h.y, animated: false });
+    listRef.current?.scrollToOffset({ offset: h.y, animated: false });
   }, []);
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }

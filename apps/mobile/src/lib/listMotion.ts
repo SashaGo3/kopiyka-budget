@@ -1,9 +1,3 @@
-export const KEEP_POSITION_FROM = 200;
-
-export function keepsPosition(offsetY: number | null): boolean {
-  return offsetY !== null && offsetY > KEEP_POSITION_FROM;
-}
-
 export function slideDirection(fromStart: string, toStart: string): 1 | -1 | 0 {
   return toStart > fromStart ? 1 : toStart < fromStart ? -1 : 0;
 }
