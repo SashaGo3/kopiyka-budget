@@ -1,7 +1,7 @@
 import { File, Paths } from "expo-file-system";
 import { Platform } from "react-native";
 import { KPBridge } from "@/lib/bridge";
-import { accountBalanceMinor, activeTrip, activeTripTagId, tripKind, budgetRows, iconFor, listRows, fromMinor, tripStats } from "@kopiyka/core";
+import { accountBalanceMinor, activeTrip, activeTripTagId, eventLook, tripKind, budgetRows, iconFor, listRows, fromMinor, tripStats } from "@kopiyka/core";
 import { db, APP_GROUP } from "@/db";
 import { currentPeriod } from "./period";
 import { todayLocal } from "./dates";
@@ -17,7 +17,7 @@ export interface WidgetSnapshot {
   accounts: { id: string; name: string; currency: string; balance: number }[];
   net_worth: { currency: string; amount: number }[];
   budgets: { category_id: string | null; name: string; currency: string; limit: number; spent: number }[];
-  trip: { budget_id: string; tag_id: string; kind: "trip" | "event"; name: string; currency: string; limit: number; spent: number; day: number; days: number; days_left: number; allowance: number | null } | null;
+  trip: { budget_id: string; tag_id: string; kind: "trip" | "event"; icon: string; name: string; currency: string; limit: number; spent: number; day: number; days: number; days_left: number; allowance: number | null } | null;
   month: string;
   category_icons: Record<string, { icon: string; color: string }>;
 }
@@ -43,7 +43,7 @@ export function buildSnapshot(): WidgetSnapshot {
   const active = running && activeTripTagId(db, todayLocal()) ? running : null;
   const ts = active ? tripStats(db, active) : null;
   const trip: WidgetSnapshot["trip"] = active && ts && active.tag_id ? {
-    budget_id: active.id, tag_id: active.tag_id, kind: tripKind(active), name: ts.name ?? t("travel.untitled", { kind: tripKind(active) }), currency: ts.currency, limit: fromMinor(ts.limit_minor, ts.currency), spent: fromMinor(ts.spent_minor, ts.currency),
+    budget_id: active.id, tag_id: active.tag_id, kind: tripKind(active), icon: eventLook(active, ts.name).icon, name: ts.name ?? t("travel.untitled", { kind: tripKind(active) }), currency: ts.currency, limit: fromMinor(ts.limit_minor, ts.currency), spent: fromMinor(ts.spent_minor, ts.currency),
     day: ts.day, days: ts.days, days_left: ts.days_left, allowance: ts.allowance_minor === null ? null : fromMinor(ts.allowance_minor, ts.currency),
   } : null;
   const category_icons: WidgetSnapshot["category_icons"] = {};

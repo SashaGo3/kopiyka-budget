@@ -1,5 +1,5 @@
 import { File, Paths } from "expo-file-system";
-import { exportBackupJson, importBackup, packBundle, unpackBundle, type ImportMode } from "@kopiyka/core";
+import { exportBackupJson, importBackup, packBundle, photoNames, unpackBundle, type ImportMode } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate } from "@/store";
 import { localPhotoNames, photosDirectory } from "@/lib/photos";
@@ -7,7 +7,7 @@ import { importSummary } from "@/lib/backup";
 import { t } from "@/i18n";
 
 function referencedPhotos(): string[] {
-  const wanted = new Set(db.all<{ photo: string }>(`SELECT DISTINCT photo FROM transactions WHERE photo IS NOT NULL AND photo<>''`).map((r) => r.photo));
+  const wanted = new Set(photoNames(db));
   return localPhotoNames().filter((n) => wanted.has(n));
 }
 

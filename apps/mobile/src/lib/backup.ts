@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { AppState, InteractionManager } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import {
-  backupDue, backupFileName, exportBackup, importBackup, getMeta, setMeta, localDay, parseBackupName, retentionPlan,
+  backupDue, backupFileName, exportBackup, importBackup, getMeta, setMeta, localDay, parseBackupName, photoNames, retentionPlan,
   DEFAULT_BACKUP_POLICY, type BackupPolicy, type ImportMode,
 } from "@kopiyka/core";
 import { db } from "@/db";
@@ -169,7 +169,7 @@ export async function restorePhotos(limit = 1000): Promise<number> {
   if (!native || !(await mirrorAvailable())) return 0;
   const have = new Set(localPhotoNames());
   const kept = new Set(await native.photos());
-  const wanted = db.all<{ photo: string }>(`SELECT DISTINCT photo FROM transactions WHERE deleted=0 AND photo IS NOT NULL AND photo<>''`).map((r) => r.photo);
+  const wanted = photoNames(db, { live: true });
   let n = 0;
   for (const name of wanted.filter((p) => !have.has(p) && kept.has(p)).slice(0, limit)) {
     try { await native.getPhoto(name, photoPath(name)); n++; } catch { }

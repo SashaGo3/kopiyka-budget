@@ -1,9 +1,10 @@
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
 import { Stack, router } from "expo-router";
 import { listTrips } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { Card, Row, ScreenNote, SectionHeader } from "@/components/ui";
 import { TripCard } from "@/components/TripCard";
+import { EventTimeline } from "@/components/EventTimeline";
 import { tripLook } from "@/lib/travel";
 import { S } from "@/constants/theme";
 import { t } from "@/i18n";
@@ -28,8 +29,7 @@ export default function TravelSettings() {
           <Row icon={tripLook("event").icon} iconColor={tripLook("event").color} title={t("travel.settings.startEvent")} subtitle={active ? t("travel.settings.addHintRunning") : t("travel.settings.startEventHint")}
             onPress={() => router.push("/travel/start")} />
         </Card>
-        {past.length ? <SectionHeader>{t("travel.settings.history")}</SectionHeader> : null}
-        {past.map((x) => <View key={x.id}><TripCard budget={x} compact onPress={() => openTrip(x.id)} /></View>)}
+        <EventTimeline events={past} onOpen={openTrip} />
       </ScrollView>
     </>
   );

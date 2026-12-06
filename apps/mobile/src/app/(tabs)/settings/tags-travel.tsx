@@ -4,6 +4,7 @@ import { Card, Empty, Row, ScreenNote, TagPill } from "@/components/ui";
 import { C, S, themed } from "@/constants/theme";
 import { useTagList } from "@/lib/tagList";
 import { tripLook } from "@/lib/travel";
+import type { SFSymbol } from "expo-symbols";
 import { t as tr } from "@/i18n";
 
 export default function TravelTagsScreen() {
@@ -17,7 +18,7 @@ export default function TravelTagsScreen() {
         {travel.length ? (
           <Card raised style={{ marginTop: S.lg }}>
             {travel.map((t, i) => (
-              <Row key={t.id} icon={tripLook(t.trip).icon} iconColor={tripLook(t.trip).color} title={t.name}
+              <Row key={t.id} icon={(t.look ?? tripLook(t.trip)).icon as SFSymbol} iconColor={(t.look ?? tripLook(t.trip)).color} title={t.name}
                 subtitle={tr("settingsLists.tags.usesKind", { count: t.uses, kind: t.trip ?? "trip" })}
                 onPress={() => router.push({ pathname: "/tag/edit", params: { id: t.id } })} style={i > 0 ? styles.divider : undefined}
                 titleNode={<TagPill name={t.name} color={t.color} />} />

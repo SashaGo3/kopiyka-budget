@@ -34,8 +34,9 @@ struct KPSnapshot: Codable {
   struct Trip: Codable {
     let budget_id: String; let tag_id: String; let name: String; let currency: String; let limit: Double; let spent: Double
     var kind: String?
+    var icon: String?
     var isEvent: Bool { kind == "event" }
-    var symbol: String { isEvent ? "party.popper.fill" : "airplane" }
+    var symbol: String { icon ?? (isEvent ? "party.popper.fill" : "airplane") }
     let day: Int; let days: Int; let days_left: Int; let allowance: Double?
     var remaining: Double { limit - spent }
     var ratio: Double { limit > 0 ? min(1, spent / limit) : 0 }

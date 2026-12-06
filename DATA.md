@@ -95,6 +95,10 @@ photographed once (rule 11). So deleting a row is not a reason to delete its pho
 (`packages/core/src/repo.ts`) asks whether any live row still points at the file, and only the last
 one to let go takes it with them.
 
+An event's cover picture (`budgets.photo`, v32 — rule 5) is a photo like any other: a file name in
+the same folder, mirrored, bundled and counted by `photoInUse` the same way. Every list of the
+photos the data refers to is read through `photoNames`, which asks both tables.
+
 ## 5. A folder is not a category and nothing is filed into one
 
 A folder is a category that has (live) categories inside it — `folderIds` in
@@ -135,6 +139,17 @@ Swift copy in `KPShared.activeTripTagId`, which checks for the columns). Before 
 first day nothing is tagged and the card says when it starts; from `end_time` on its last day
 nothing is tagged and the sweep ends it. Set on the dates sheet, only for one not over yet. Not in
 `ROW_DEFAULTS`: a backup from before v30 leaves the phone's times alone.
+
+An event says what it is drawn with (v32): `budgets.icon`, an SF Symbol from the icon catalogue
+(`ICON_CATALOG`), or NULL for "nobody chose". NULL is answered from the event's name — "Ola's
+birthday" a cake, «Весілля» rings of a heart, "Narty" a skier — and, failing that, from its id, so
+an event nobody named in a known way still wears the same random icon every time
+(`eventLook`, `packages/core/src/eventIcons.ts`). Nothing is written for a guess, so no
+`updated_at` moves (rule 15's lesson), and a name the rules learn later changes the icon of every
+event still at NULL. A value the catalogue does not know reads as NULL. Its cover picture is
+`budgets.photo` (rule 4). Neither is in `ROW_DEFAULTS`: a backup from before v32 leaves the phone's
+icon and picture alone. Past events are drawn as a timeline by the year they started
+(`tripYears`), with what each year cost in each currency.
 
 A trip or an event may have **no limit**: `amount_minor = 0` means "only count what was spent", read
 through `tripLimited` — `tripStats` then reports `limited: false` with no remaining, allowance or

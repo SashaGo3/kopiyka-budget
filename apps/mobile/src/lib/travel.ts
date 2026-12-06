@@ -1,4 +1,4 @@
-import { activeTrip, addPastTrip, daySpan, nameWithDay, endTrip, getRow, startTrip, tripKind, tripStarted, tripStats, tripTime, type Budget, type PastTrip, type StartTrip, type TripKind, type TripStats } from "@kopiyka/core";
+import { activeTrip, addPastTrip, daySpan, eventLook, nameWithDay, endTrip, getRow, startTrip, tripKind, tripStarted, tripStats, tripTime, type Budget, type PastTrip, type StartTrip, type TripKind, type TripStats } from "@kopiyka/core";
 import { HIDDEN, isPrivate } from "@/lib/privacy";
 import type { SFSymbol } from "expo-symbols";
 import { db } from "@/db";
@@ -42,6 +42,11 @@ export function withSpan(name: string, start: string, end: string): string {
 }
 
 export function tripName(s: Pick<TripStats, "name" | "budget">): string { return s.name ?? t("travel.untitled", { kind: tripKind(s.budget) }); }
+
+export function eventIcon(b: Budget, name?: string | null): { icon: SFSymbol; color: string } {
+  const look = eventLook(b, name ?? (b.tag_id ? getRow(db, "tags", b.tag_id)?.name : null) ?? b.name);
+  return { icon: look.icon as SFSymbol, color: look.color };
+}
 
 export function tripLook(kind: TripKind | Pick<Budget, "kind"> | null | undefined): { icon: SFSymbol; color: string } {
   return tripKind(typeof kind === "string" ? { kind } : kind) === "event" ? { icon: "party.popper.fill", color: "#FF2D55" } : { icon: "airplane", color: "#0A84FF" };

@@ -1,9 +1,10 @@
-import { jsonIds, listRows, listTrips, tripKind, type Tag, type TripKind } from "@kopiyka/core";
+import { eventLook, jsonIds, listRows, listTrips, tripKind, type EventLook, type Tag, type TripKind } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { catName } from "@/lib/names";
 
 export type TagListRow = Tag & {
   trip: TripKind | null;
+  look: EventLook | null;
   uses: number;
   scope: string;
   usedWith: { name: string; n: number }[];
@@ -28,9 +29,10 @@ export function useTagList(): { live: TagListRow[]; travel: TagListRow[]; archiv
       }
     }
     const kinds = new Map<string, TripKind>();
-    for (const b of listTrips(db)) if (b.tag_id && !kinds.has(b.tag_id)) kinds.set(b.tag_id, tripKind(b));
+    const trips = new Map<string, { id: string; icon?: string | null }>();
+    for (const b of listTrips(db)) if (b.tag_id && !kinds.has(b.tag_id)) { kinds.set(b.tag_id, tripKind(b)); trips.set(b.tag_id, b); }
     return listRows(db, "tags", "deleted=0", [], "name").map((t): TagListRow => ({
-      ...t, trip: kinds.get(t.id) ?? null, uses: usage.get(t.id) ?? 0, scope: jsonIds(t.category_ids).map((id) => cats.get(id)).filter(Boolean).join(", "),
+      ...t, trip: kinds.get(t.id) ?? null, look: trips.has(t.id) ? eventLook(trips.get(t.id)!, t.name) : null, uses: usage.get(t.id) ?? 0, scope: jsonIds(t.category_ids).map((id) => cats.get(id)).filter(Boolean).join(", "),
       usedWith: [...(withCat.get(t.id) ?? [])].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ name: cats.get(id) ?? "?", n })),
     })).sort((a, b) => (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0) || b.uses - a.uses || a.name.localeCompare(b.name));
   });

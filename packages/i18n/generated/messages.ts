@@ -3457,6 +3457,9 @@ export interface Messages {
   "travel.trip.endHint": undefined;
   "travel.trip.endIt": undefined;
   "travel.trip.endTitle": { kind: "event" | (string & {}); name: string | number };
+  "travel.trip.icon": undefined;
+  "travel.trip.iconAuto": undefined;
+  "travel.trip.iconChosen": undefined;
   "travel.trip.keep": { kind: "event" | (string & {}) };
   "travel.trip.name": undefined;
   /** Subtitle of the Amount row when the trip or event has no budget. */
@@ -3464,6 +3467,13 @@ export interface Messages {
   "travel.trip.noRateBody": undefined;
   "travel.trip.outsideCount": { count: number; amount: string | number };
   "travel.trip.outsideHint": { kind: "event" | (string & {}) };
+  "travel.trip.photo": undefined;
+  "travel.trip.photoA11y": { name: string | number };
+  "travel.trip.photoChange": undefined;
+  "travel.trip.photoFailed": undefined;
+  "travel.trip.photoHint": undefined;
+  "travel.trip.photoRemove": undefined;
+  "travel.trip.photoSet": undefined;
   "travel.trip.remove": undefined;
   "travel.trip.removeBody": { kind: "event" | (string & {}) };
   /** Action: take the budget away so the trip only counts what is spent. */

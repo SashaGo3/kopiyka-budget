@@ -16,7 +16,7 @@ import { AUTOMATION_MIN_IOS, AUTOMATION_SUPPORTED } from "@/constants/features";
 import { lastBackupLine, useBackupState } from "@/lib/backup";
 import { getLocationEnabled, getShowBalance, setShowBalance } from "@/lib/settings";
 import { locationStatus } from "@/lib/location";
-import { tripLine, tripLook, useActiveTrip, useTripStats } from "@/lib/travel";
+import { eventIcon, tripLine, tripLook, useActiveTrip, useTripStats } from "@/lib/travel";
 import { dayMonth, humanDayTime } from "@/lib/dates";
 import { appearanceName, themeName } from "@/components/ThemePicker";
 import { useAppearance, useTheme } from "@/lib/theme";
@@ -121,7 +121,7 @@ export default function SettingsScreen() {
           <Row icon="number" iconColor="#5E5CE6" title={t("settings.tags.title")} subtitle={t("settings.tags.subtitle", { count: counts.tags })} onPress={() => router.push("/settings/tags")} style={styles.divider} />
           <Row icon="repeat" iconColor="#30D158" title={t("settings.recurring.title")} subtitle={t("settings.recurring.subtitle", { count: counts.recurring })} onPress={() => router.push("/settings/recurring")} style={styles.divider} />
           <Row icon="arrow.left.arrow.right.circle" iconColor="#FF9500" title={t("settings.debts.title")} subtitle={debtSubtitle} onPress={() => router.push("/settings/debts")} style={styles.divider} />
-          <Row icon={tripLook(trip).icon} iconColor={tripLook(trip).color} title={t("settings.travel.title")} style={styles.divider} onPress={() => router.push("/settings/travel")}
+          <Row icon={(trip ? eventIcon(trip) : tripLook("event")).icon} iconColor={(trip ? eventIcon(trip) : tripLook("event")).color} title={t("settings.travel.title")} style={styles.divider} onPress={() => router.push("/settings/travel")}
             subtitle={tripSubtitle} />
         </Card>
         <SectionHeader>{t("settings.section.preferences")}</SectionHeader>

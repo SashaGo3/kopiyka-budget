@@ -274,3 +274,23 @@ export function todayLocalDay(d: Date | string = new Date()): string {
 }
 
 export function defaultTripEnd(starts: string): string { return starts; }
+
+export interface TripYear<T> { year: string; items: T[]; totals: { currency: string; minor: number }[] }
+
+export function tripYears<T extends { starts: string; currency: string; spent_minor: number }>(items: T[]): TripYear<T>[] {
+  const years = new Map<string, TripYear<T>>();
+  for (const it of items) {
+    const year = it.starts.slice(0, 4);
+    const y = years.get(year) ?? { year, items: [], totals: [] };
+    y.items.push(it);
+    const total = y.totals.find((x) => x.currency === it.currency);
+    if (total) total.minor += it.spent_minor; else y.totals.push({ currency: it.currency, minor: it.spent_minor });
+    years.set(year, y);
+  }
+  const out = [...years.values()].sort((a, b) => b.year.localeCompare(a.year));
+  for (const y of out) {
+    y.items.sort((a, b) => b.starts.localeCompare(a.starts));
+    y.totals.sort((a, b) => b.minor - a.minor);
+  }
+  return out;
+}

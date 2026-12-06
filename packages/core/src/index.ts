@@ -21,6 +21,7 @@ export * from "./spendInsights";
 export * from "./blocks";
 export * from "./forecast";
 export * from "./trips";
+export * from "./eventIcons";
 export * from "./debts";
 export * from "./people";
 export * from "./bill";

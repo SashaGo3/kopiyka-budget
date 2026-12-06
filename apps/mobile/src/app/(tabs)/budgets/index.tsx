@@ -25,7 +25,7 @@ import { useCloudRefresh } from "@/lib/backup";
 import { getBudgetScope, getBudgetsSections, setBudgetScope, type BudgetsSection } from "@/lib/settings";
 import { scopeAccount, scopeAccountIds, scopeLabel, scopeOptions } from "@/lib/scope";
 import { catName } from "@/lib/names";
-import { tripLook } from "@/lib/travel";
+import { eventIcon } from "@/lib/travel";
 import { budgetLook } from "@/lib/budgetName";
 import { t } from "@/i18n";
 import { freshNonce } from "@/lib/nav";
@@ -92,7 +92,7 @@ export default function BudgetsScreen() {
     });
     const groups = new Map<string, Group>();
     const trips = tripTagIds(db);
-    const lookByTag = new Map(listTrips(db).reverse().map((b) => [b.tag_id, tripLook(b)]));
+    const lookByTag = new Map(listTrips(db).reverse().map((b) => [b.tag_id, eventIcon(b)]));
     for (const s of categorySpend(db, start, end, scopeIds, { exceptTags: trips, exceptDebts: true })) {
       const c = s.category_id ? cats.get(s.category_id) : undefined;
       const top = c?.parent_id ? cats.get(c.parent_id) : c;

@@ -15,7 +15,7 @@ export const TABLE_COLUMNS: Record<SyncedTable, string[]> = {
     "entered_amount_minor", "entered_currency", "exchange_rate", "recurring_id", "lat", "lon", "place", "photo", "source", "refunded_minor", "bank_ref", "debt_id", "bank_note", "person_id", "share_of", "items", "to_split", "split_draft", "split_of"],
   recurring_rules: ["account_id", "amount_minor", "category_id", "payee", "notes", "tag_ids", "frequency", "interval",
     "start_date", "end_date", "next_date", "notify", "notify_days_before", "auto_post", "active", "time_of_day", "wait_days", "match_payee", "icon"],
-  budgets: ["category_id", "category_ids", "currency", "amount_minor", "period", "starts", "start_day", "account_id", "tag_id", "ends", "ended", "name", "sort", "in_planned", "outside_ids", "kind", "people", "start_time", "end_time"],
+  budgets: ["category_id", "category_ids", "currency", "amount_minor", "period", "starts", "start_day", "account_id", "tag_id", "ends", "ended", "name", "sort", "in_planned", "outside_ids", "kind", "people", "start_time", "end_time", "icon", "photo"],
   insights: ["kind", "params", "sort"],
   debts: ["person", "direction", "amount_minor", "currency", "account_id", "opened_date", "due_date", "notes", "settled_date", "notify", "notify_time", "transaction_id", "person_id", "other_id", "items", "share_of", "category_id"],
   people: ["name", "contact_id", "color", "sort", "archived", "group_id"],
@@ -100,8 +100,15 @@ export function createTransaction(db: SqlDriver, t: Partial<Transaction> & Pick<
 
 export function photoInUse(db: SqlDriver, name: string, except?: string): boolean {
   const row = db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM transactions WHERE photo=? AND deleted=0 AND id<>?`, [name, except ?? ""]);
+    `SELECT (SELECT COUNT(*) FROM transactions WHERE photo=? AND deleted=0 AND id<>?) + (SELECT COUNT(*) FROM budgets WHERE photo=? AND deleted=0 AND id<>?) AS n`,
+    [name, except ?? "", name, except ?? ""]);
   return !!row?.n;
+}
+
+export function photoNames(db: SqlDriver, opts: { live?: boolean } = {}): string[] {
+  const live = opts.live ? " AND deleted=0" : "";
+  return db.all<{ photo: string }>(
+    `SELECT photo FROM transactions WHERE photo IS NOT NULL AND photo<>''${live} UNION SELECT photo FROM budgets WHERE photo IS NOT NULL AND photo<>''${live}`).map((r) => r.photo);
 }
 
 export function createRecurring(db: SqlDriver, r: Partial<RecurringRule> & Pick<RecurringRule, "account_id" | "amount_minor" | "frequency" | "start_date">): RecurringRule {

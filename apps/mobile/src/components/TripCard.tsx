@@ -13,7 +13,7 @@ import { C, S, themed, themeHue, themeTone, Fonts } from "@/constants/theme";
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { useRates } from "@/lib/rates";
 import { catName } from "@/lib/names";
-import { tripLook, tripName } from "@/lib/travel";
+import { eventIcon, tripName } from "@/lib/travel";
 import { t } from "@/i18n";
 import { freshNonce } from "@/lib/nav";
 
@@ -26,7 +26,7 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
   const s = tripStats(db, budget, { rateFor, today });
   const tripTitle = tripName(s);
   const kind = tripKind(budget);
-  const look = tripLook(kind);
+  const look = eventIcon(budget, s.name);
   const ratio = s.limit_minor > 0 ? Math.min(1, s.spent_minor / s.limit_minor) : 0;
   const show = (category?: string | null) => onShow ? onShow(category) : router.push({ pathname: "/search", params: { tag: budget.tag_id ?? "", name: tripTitle, ...(category !== undefined ? { category: category ?? "none" } : {}), from: "0000", nonce: freshNonce() } });
   const cats = new Map(s.by_category.map((c) => [c.category_id, c.category_id ? getRow(db, "categories", c.category_id) : null]));
