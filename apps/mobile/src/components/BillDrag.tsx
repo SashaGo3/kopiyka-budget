@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SymbolView } from "expo-symbols";
 import { ActionSheetIOS } from "@/kit/Dialog";
 import * as Haptics from "expo-haptics";
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import { ALL, formatMinor, type BillItem, type Holder } from "@kopiyka/core";
@@ -33,7 +33,7 @@ interface Ctx {
 }
 const DragCtx = createContext<Ctx | null>(null);
 
-const FLOAT_W = 220;
+const LIFT_SCALE = 1.04;
 const PER_ROW = 5;
 
 function targetWidth(screen: number, count: number): number {
@@ -51,7 +51,8 @@ export function BillDrag({ currency, onMove, avatar, children }: {
   const rects = useRef(new Map<Holder, Rect>());
   const docked = useRef(new Map<Holder, Rect>());
   const root = useRef<View>(null);
-  const ox = useSharedValue(0), oy = useSharedValue(0);
+  const ox = useSharedValue(0), oy = useSharedValue(0), gx = useSharedValue(0), gy = useSharedValue(0), ready = useSharedValue(0);
+  const [rowWidth, setRowWidth] = useState(0);
   const delta = useRef({ x: 0, y: 0 });
   const [lifted, setLifted] = useState<BillItem | null>(null);
   const [over, setOver] = useState<Holder | null>(null);
@@ -75,9 +76,15 @@ export function BillDrag({ currency, onMove, avatar, children }: {
     return [...all.filter((z) => z.holder === ALL), ...all.filter((z) => z.holder !== ALL)];
   }, []);
   const lift = useCallback((item: BillItem, px: number, py: number, relX: number, relY: number, row: View | null) => {
-    row?.measureInWindow((cx, cy) => {
+    ready.set(0);
+    gx.set(relX); gy.set(relY);
+    row?.measureInWindow((cx, cy, cw) => {
       delta.current = { x: px - relX - cx, y: py - relY - cy };
-      root.current?.measureInWindow((wx, wy) => { ox.set(wx + delta.current.x); oy.set(wy + delta.current.y); });
+      setRowWidth(cw);
+      root.current?.measureInWindow((wx, wy) => {
+        ox.set(wx + delta.current.x); oy.set(wy + delta.current.y);
+        ready.set(withTiming(1, { duration: 140, easing: Easing.out(Easing.cubic) }));
+      });
     });
     rects.current.clear();
     docked.current.clear();
@@ -86,7 +93,7 @@ export function BillDrag({ currency, onMove, avatar, children }: {
     setDock(targets().map((z) => ({ holder: z.holder, label: z.label })));
     setLifted(item);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  }, [x, y, ox, oy, targets]);
+  }, [x, y, ox, oy, gx, gy, ready, targets]);
   const hover = useCallback((px: number, py: number) => {
     const h = hit(px, py);
     setOver((cur) => { if (h !== cur && h) void Haptics.selectionAsync(); return h; });
@@ -120,7 +127,10 @@ export function BillDrag({ currency, onMove, avatar, children }: {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setPicked(new Set());
   };
-  const follow = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - ox.value - FLOAT_W / 2 }, { translateY: y.value - oy.value - 124 }] }));
+  const follow = useAnimatedStyle(() => ({
+    opacity: ready.value > 0 ? 1 : 0,
+    transform: [{ translateX: x.value - ox.value - gx.value }, { translateY: y.value - oy.value - gy.value }, { scale: 1 + (LIFT_SCALE - 1) * ready.value }],
+  }));
   const value = useMemo(() => ({ register, lift, hover, drop, cancel, choose, over, lifted: lifted?.key ?? null, currency, x, y, selecting, picked, setSelecting, pick }),
     [register, lift, hover, drop, cancel, choose, over, lifted, currency, x, y, selecting, picked, setSelecting, pick]);
   return (
@@ -163,7 +173,7 @@ export function BillDrag({ currency, onMove, avatar, children }: {
           </Animated.View>
         ) : null}
         {lifted ? (
-          <Animated.View pointerEvents="none" style={[styles.float, follow]}>
+          <Animated.View pointerEvents="none" style={[styles.float, { width: rowWidth || undefined }, follow]}>
             <RowFace item={lifted} currency={currency} raised />
           </Animated.View>
         ) : null}
@@ -269,7 +279,7 @@ const styles = themed(() => StyleSheet.create({
   pickRow: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 44, paddingVertical: S.sm },
   toggle: { ...Type.body, fontFamily: Fonts.rounded, color: C.tint },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  raised: { width: FLOAT_W, paddingHorizontal: S.md, borderRadius: R.md, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
+  raised: { paddingHorizontal: S.md, marginHorizontal: -S.md, borderRadius: R.md, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
   name: { ...Type.body, color: C.label, flex: 1 },
   amount: { ...Type.body, color: C.secondary, fontVariant: ["tabular-nums"] },
   float: { position: "absolute", left: 0, top: 0, zIndex: 100 },

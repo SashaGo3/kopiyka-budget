@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { listKey, slideDirection } from "../src/lib/listMotion";
+import { filterShape, listKey, slideDirection } from "../src/lib/listMotion";
 
 const SRC = join(import.meta.dir, "..", "src");
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -20,7 +20,7 @@ describe("a month switch", () => {
     expect(listKey(0, "2026-11-01")).not.toBe(listKey(0, "2026-10-01"));
     expect(listKey(1, "2026-11-01")).not.toBe(listKey(0, "2026-11-01"));
     expect(listKey(0, null)).toBe(listKey(0, null));
-    expect(read("app/(tabs)/transactions/index.tsx")).toContain("resetKey={listKey(sortGen, listPeriod?.start ?? null)}");
+    expect(read("app/(tabs)/transactions/index.tsx")).toContain("resetKey={listKey(sortGen, listPeriod?.start ?? null, filterShape(filter, sort))}");
   });
   test("slides a later month in from the right and an earlier one from the left", () => {
     expect(slideDirection("2026-10-01", "2026-11-01")).toBe(1);
@@ -46,5 +46,17 @@ describe("the empty list's button", () => {
     const screen = read("app/(tabs)/transactions/index.tsx");
     expect(screen).toContain("emptyListAction(");
     expect(screen).not.toContain(`action={{ label: t("transactions.empty.action"), onPress: showEverything }}`);
+  });
+});
+
+describe("a filter change", () => {
+  const base = { q: "", categories: [], tags: [], accounts: ["a"], type: null, from: null, to: null } as unknown as Parameters<typeof filterShape>[0];
+  test("is a new list that fades in, so the old rows never morph into the new ones", () => {
+    expect(listKey(0, "2026-11-01", filterShape({ ...base, tags: ["t"] }, "date"))).not.toBe(listKey(0, "2026-11-01", filterShape(base, "date")));
+    expect(filterShape(base, "amount")).not.toBe(filterShape(base, "date"));
+    expect(filterShape({ ...base, accounts: ["b"] }, "date")).not.toBe(filterShape(base, "date"));
+  });
+  test("but typing a search is not: the list stays and only its rows change", () => {
+    expect(filterShape({ ...base, q: "lid" }, "date")).toBe(filterShape(base, "date"));
   });
 });

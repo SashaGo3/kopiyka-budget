@@ -8,6 +8,7 @@ import { SwipeStep } from "@/kit/SwipeStep";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { resolvePick } from "@/store/pick";
+import { currentPeriod } from "@/lib/period";
 import { C, Fonts, R, S, themed } from "@/constants/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { monthLong, monthShort } from "@/lib/dates";
@@ -15,12 +16,11 @@ import { t } from "@/i18n";
 
 export default function PickMonth() {
   const { key, selected, now } = useLocalSearchParams<{ key: string; selected?: string; now?: string }>();
-  const sel = selected ?? new Date().toISOString().slice(0, 10);
+  const sel = selected ?? currentPeriod().start;
   const [year, setYear] = useState(Number(sel.slice(0, 4)));
   const [years, setYears] = useState<number | null>(null);
   const insets = useSafeAreaInsets();
-  const cur = new Date();
-  const nowMonth = (now || `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}-01`).slice(0, 7);
+  const nowMonth = (now || currentPeriod().start).slice(0, 7);
   return (
     <View style={{ backgroundColor: C.bgGrouped, paddingTop: S.xl, paddingBottom: Math.max(insets.bottom, S.md), gap: S.md }}>
       <View style={styles.yearRow}>

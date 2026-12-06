@@ -2,11 +2,6 @@ import { router, type Href } from "expo-router";
 
 export const DISMISS_MS = 450;
 
-export function closeThenPush(href: Href): void {
-  router.back();
-  setTimeout(() => router.push(href), DISMISS_MS);
-}
-
 export function dismissTo(href: Href): void {
   if (router.canDismiss()) { router.dismissTo(href); return; }
   router.back();

@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
-import { ENTER_MS } from "@/lib/listMotion";
+import { ENTER_MS, ENTER_WINDOW_MS } from "@/lib/listMotion";
 import { NOT_REPAYMENT, formatMinor, jsonIds, paidAmountMinor, shopName, type Transaction } from "@kopiyka/core";
 import { useQuery, useFreshOnFocus } from "@/store";
 import { useCloudRefresh } from "@/lib/backup";
@@ -80,12 +80,18 @@ export function TransactionList({ rows, header, empty, showAccount = true, reset
   scrollEnabled?: boolean;
 }) {
   const still = useReducedMotion();
-  const entering = enterFrom && !still ? (enterFrom === "right" ? FadeInRight : FadeInLeft).duration(ENTER_MS) : undefined;
-  const [track, setTrack] = useState({ rows, key: resetKey, fresh: new Set<string>() });
+  const [track, setTrack] = useState({ rows, key: resetKey, fresh: new Set<string>(), fade: false });
   if (track.rows !== rows || track.key !== resetKey) {
     const before = new Set(track.rows.map((r) => r.id));
-    setTrack({ rows, key: resetKey, fresh: track.key === resetKey ? new Set(rows.filter((r) => !before.has(r.id)).map((r) => r.id)) : new Set() });
+    const same = track.key === resetKey;
+    setTrack({ rows, key: resetKey, fresh: same ? new Set(rows.filter((r) => !before.has(r.id)).map((r) => r.id)) : new Set(), fade: same ? track.fade : !enterFrom });
   }
+  useEffect(() => {
+    if (!track.fade) return;
+    const id = setTimeout(() => setTrack((cur) => ({ ...cur, fade: false })), ENTER_WINDOW_MS);
+    return () => clearTimeout(id);
+  }, [track.fade, track.key]);
+  const entering = still ? undefined : enterFrom ? (enterFrom === "right" ? FadeInRight : FadeInLeft).duration(ENTER_MS) : track.fade ? FadeIn.duration(ENTER_MS) : undefined;
   const reading = useIncoming() && !!incoming && !flat && !selected;
   const sections = useMemo(() => {
     const paired = pairTransfers(rows);

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCardColour } from "@/components/PageFade";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Alert } from "@/kit/Dialog";
-import { dismissTo, freshNonce } from "@/lib/nav";
+import { linesRoom } from "@/lib/receiptFit";
+import { freshNonce } from "@/lib/nav";
 import { nextDay } from "@/lib/filters";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
@@ -174,6 +175,7 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
     const debtPerson = debt ? people.get(debt.person_id ?? "") ?? { id: debt.id, name: debt.person, color: null } : null;
     return { tx, account, cat, parent, tags, shares, owner, debtPerson };
   }, [id]);
+  const fit = useReceiptFit(!!data && !sharing && shareItems(data.tx.items).length > 0);
   if (!data) return null;
   const { tx, account, cat, parent, tags, shares, owner, debtPerson } = data;
   const currency = account?.currency ?? "";
@@ -190,15 +192,15 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
   const items = shareItems(tx.items);
   const offer = (question: string, action: string, href: Href) => Alert.alert(question, undefined, [
     { text: t("common.cancel"), style: "cancel" },
-    { text: action, onPress: () => dismissTo(href) },
+    { text: action, onPress: () => router.push(href) },
   ]);
   const payee = tx.payee?.trim() || null;
   const day = tx.date.slice(0, 10);
   const dayText = fullDayLabel(day);
   const showShop = payee ? () => offer(t("transaction.receipt.ask.shop", { name: shopName(payee) }), t("transaction.receipt.ask.shopAction"),
-    { pathname: "/search", params: { q: payee, name: shopName(payee), nonce: freshNonce() } }) : undefined;
+    { pathname: "/search", params: { q: payee, name: shopName(payee), back: "1", nonce: freshNonce() } }) : undefined;
   const showDay = () => offer(t("transaction.receipt.ask.day", { day: humanDayTime(day) }), t("transaction.receipt.ask.dayAction"),
-    { pathname: "/search", params: { from: day, to: nextDay(day), nonce: freshNonce() } });
+    { pathname: "/search", params: { from: day, to: nextDay(day), back: "1", nonce: freshNonce() } });
   const untag = (keep: string[]) => {
     const before = tx;
     mutate((d) => save(d, "transactions", { ...before, tag_ids: JSON.stringify(keep) }));
@@ -206,12 +208,12 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
   };
   const showTag = (g: { id: string; name: string }) => Alert.alert(t("transaction.receipt.ask.tag", { name: g.name }), undefined, [
     { text: t("common.cancel"), style: "cancel" },
-    { text: t("transaction.receipt.ask.tagAction"), onPress: () => dismissTo({ pathname: "/search", params: { tag: g.id, name: g.name, nonce: freshNonce() } }) },
+    { text: t("transaction.receipt.ask.tagAction"), onPress: () => router.push({ pathname: "/search", params: { tag: g.id, name: g.name, back: "1", nonce: freshNonce() } }) },
     { text: t("transaction.receipt.ask.tagRemove"), style: "destructive", onPress: () => untag(jsonIds(tx.tag_ids).filter((x) => x !== g.id)) },
     ...(tags.length > 1 ? [{ text: t("transaction.receipt.ask.tagRemoveAll"), style: "destructive" as const, onPress: () => untag([]) }] : []),
   ]);
   const showCategory = cat ? () => offer(t("transaction.receipt.ask.category", { name: catName(cat) }), t("transaction.receipt.ask.categoryAction"),
-    { pathname: "/search", params: { category: cat.id, name: catName(cat), nonce: freshNonce() } }) : undefined;
+    { pathname: "/search", params: { category: cat.id, name: catName(cat), back: "1", nonce: freshNonce() } }) : undefined;
   const showPlace = tx.lat != null && tx.lon != null
     ? () => router.push({ pathname: "/pick/location", params: { key: "", view: "1", lat: String(tx.lat), lon: String(tx.lon), ...(tx.place ? { place: tx.place } : null) } }) : undefined;
 
@@ -219,6 +221,8 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
   return (
     <View style={styles.wrap} testID={`receipt-${id}`} collapsable={false}>
       <View style={styles.paper}>
+        <ScrollView style={styles.shrink} bounces={false} scrollEnabled={fit.over} showsVerticalScrollIndicator={fit.over} keyboardShouldPersistTaps="always"
+          onLayout={(e) => fit.measure({ frame: e.nativeEvent.layout.height })} onContentSizeChange={(_w, h) => fit.measure({ content: h })}>
         <View style={styles.head}>
           <CategoryIcon name={cat ? catName(cat) : title} icon={cat?.icon ?? parent?.icon} color={cat?.color ?? parent?.color} size={48} />
           <Quiet onPress={shop ? undefined : showShop} hint={t("transaction.receipt.ask.shopHint")}>
@@ -238,7 +242,7 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
         {items.length ? (
           <>
             <Text style={[styles.label, styles.itemsLabel]}>{t("transaction.receipt.items", { count: items.length })}</Text>
-            <Lines sharing={sharing}>
+            <Lines sharing={sharing} cap={fit.cap} onHeight={(h) => fit.measure({ lines: h })}>
               {items.map((it, i) => (
                 <View key={`${i}:${it.name}`} style={styles.item} accessible accessibilityLabel={`${it.name}, ${formatMinor(it.amount_minor, currency)} ${currency}`}>
                   <Text style={styles.itemName}>{it.name}</Text>
@@ -298,13 +302,28 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
             ) : null}
           </View>
         ) : null}
+        </ScrollView>
       </View>
       <Teeth />
     </View>
   );
 }
 
-function Lines({ sharing, children }: { sharing: boolean; children: ReactNode }) {
+function useReceiptFit(hasLines: boolean): { cap: number | undefined; over: boolean; measure: (m: Partial<{ frame: number; content: number; lines: number }>) => void } {
+  const sizes = useRef({ frame: 0, content: 0, lines: 0 });
+  const [state, setState] = useState<{ cap: number | undefined; over: boolean }>({ cap: undefined, over: false });
+  const measure = useCallback((m: Partial<{ frame: number; content: number; lines: number }>) => {
+    Object.assign(sizes.current, m);
+    const { frame, content, lines } = sizes.current;
+    if (!frame || !content || (hasLines && !lines)) return;
+    const cap = hasLines ? linesRoom(frame, content, lines) : undefined;
+    const over = content > frame + 1;
+    setState((was) => (was.cap === cap && was.over === over ? was : { cap, over }));
+  }, [hasLines]);
+  return { ...state, measure };
+}
+
+function Lines({ sharing, cap, onHeight, children }: { sharing: boolean; cap?: number; onHeight?: (h: number) => void; children: ReactNode }) {
   const card = useCardColour();
   const ref = useRef<ScrollView>(null);
   const size = useRef({ box: 0, content: 0 });
@@ -317,7 +336,7 @@ function Lines({ sharing, children }: { sharing: boolean; children: ReactNode })
   useEffect(() => { const id = setTimeout(() => ref.current?.flashScrollIndicators(), 400); return () => clearTimeout(id); }, []);
   if (sharing) return <View>{children}</View>;
   return (
-    <View style={styles.linesBox}>
+    <View style={[styles.linesBox, cap ? { maxHeight: cap } : null]} onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
       <ScrollView ref={ref} style={styles.shrink} contentContainerStyle={styles.linesInner} bounces={false} keyboardShouldPersistTaps="always" scrollEventThrottle={32}
         onLayout={(e) => { size.current.box = e.nativeEvent.layout.height; update(0); }}
         onContentSizeChange={(_w, h) => { size.current.content = h; update(0); }}

@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Raised } from "@/kit/Raised";
 import { Alert } from "@/kit/Dialog";
 import * as Haptics from "expo-haptics";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Stack, router, useLocalSearchParams, useNavigation } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { convertMinor, daysToSalary, dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, type BulkChange } from "@kopiyka/core";
@@ -25,7 +26,7 @@ import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, filterChips, rangeLabe
 import { monthOnly } from "@/lib/monthFilter";
 import { todayLocal } from "@/lib/dates";
 import { anchorDay, currentPeriod, getPeriodStartDay, getSelectedPeriod, periodContaining, shiftPeriod, usePeriod, type Period } from "@/lib/period";
-import { ENTER_WINDOW_MS, listKey, slideDirection } from "@/lib/listMotion";
+import { ENTER_WINDOW_MS, filterShape, listKey, slideDirection } from "@/lib/listMotion";
 import { getBaseCurrency, useRates } from "@/lib/rates";
 import { getBudgetScope, getShowPerDay, setBudgetScope, waitDefaultDays } from "@/lib/settings";
 import { scopeAccount, scopeAccountIds, scopeLabel, scopeOptions } from "@/lib/scope";
@@ -42,7 +43,10 @@ const NO_ACCOUNTS: string[] = [];
 
 const perList = (m: Map<string, number>) => [...m].map(([currency, minor]) => ({ currency, minor }));
 
-type Params = { category?: string; tag?: string; q?: string; name?: string; from?: string; to?: string; accounts?: string; type?: TxType; filter?: string; nonce?: string };
+type Params = { category?: string; tag?: string; q?: string; name?: string; from?: string; to?: string; accounts?: string; type?: TxType; filter?: string; nonce?: string; back?: string };
+
+const CHIP_IN = FadeIn.duration(180);
+const CHIP_OUT = FadeOut.duration(140);
 
 const SORT_ICON: Record<TxSort, SFSymbol> = { date: "calendar", oldest: "calendar.badge.clock", amount: "arrow.down.to.line", smallest: "arrow.up.to.line", name: "textformat" };
 
@@ -342,19 +346,20 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   return (
     <>
       <Stack.Screen options={{ title: selecting ? t("transactions.selected", { count: chosen.length }) : custom ? customTitle : isSearch ? named || t("transactions.searchTitle") : t("transactions.title"), headerLargeTitle: !custom,
-        headerLeft: selecting ? () => headerButton(allChosen ? t("transactions.deselectAll") : t("transactions.selectAll"), toggleAll) : undefined,
+        headerLeft: selecting ? () => headerButton(allChosen ? t("transactions.deselectAll") : t("transactions.selectAll"), toggleAll)
+          : isSearch && p.back === "1" ? () => <IconButton icon="chevron.left" label={t("common.back")} size={36} flat onPress={() => router.back()} /> : undefined,
         unstable_headerRightItems: ownHeaderItems(selecting ? headerButton(t("common.done"), () => setSelected(null), true)
           : isSearch ? null
           : <IconButton icon="magnifyingglass" label={t("transactions.searchTitle")} size={36} flat onPress={() => router.push("/search")} />),
         headerSearchBarOptions: isSearch ? { ref: searchRef, hideNavigationBar: false, placeholder: t("transactions.searchPlaceholder"), hideWhenScrolling: false, autoFocus: typing,
           onChangeText: (e) => { const text = e?.nativeEvent?.text ?? ""; setFilter((f) => (f.q === text ? f : { ...f, q: text })); },
           onCancelButtonPress: () => setFilter((f) => (f.q ? { ...f, q: "" } : f)) } : undefined }} />
-      <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null)} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
+      <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null, filterShape(filter, sort))} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
         <>
           {!custom && !isSearch ? (
             <View style={[styles.pills, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"} importantForAccessibility={selecting ? "no-hide-descendants" : "auto"}>
               <PeriodPill period={period} onPrev={() => setPeriod(shiftPeriod(period, -1))} onNext={() => setPeriod(shiftPeriod(period, 1))} onReset={() => setPeriod(currentPeriod())}
-                onPick={() => router.push({ pathname: "/pick/month", params: { key: keys.month, selected: period.start } })} />
+                onPick={() => router.push({ pathname: "/pick/month", params: { key: keys.month, selected: period.start, now: currentPeriod().start } })} />
               <ScopePill label={scopeLabel(scope, accounts)} active={!!scope} onPress={pickScope} />
             </View>
           ) : null}
@@ -364,9 +369,9 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
               onLongPress={() => resetNow()} a11yLabel={n ? t("transactions.bar.filtersActiveA11y", { count: n }) : t("transactions.bar.filtersA11y")} a11yHint={t("transactions.bar.filtersHint")} /> : null}
             {rows.length > 1 ? <Chip raised icon={SORT_ICON[sort]} trailing="chevron.down" label={t(`transactions.sort.${sort}`)} active={sort !== "date"} compact onPress={openSort}
               a11yLabel={t("transactions.sort.a11y", { sort: t(`transactions.sort.${sort}`) })} /> : null}
-            {chips.map((c) => <Chip raised key={c.key} icon={c.icon as SFSymbol} trailing="xmark" label={c.label} compact onPress={() => setFilter(c.without)}
-              a11yLabel={t("transactions.filter.removeA11y", { name: c.label })} />)}
-            {chips.length > 1 ? <Chip raised label={t("transactions.filter.clearAll")} compact onPress={() => setFilter({ ...EMPTY_FILTER, accounts: inScope })} /> : null}
+            {chips.map((c) => <Animated.View key={c.key} entering={CHIP_IN} exiting={CHIP_OUT}><Chip raised icon={c.icon as SFSymbol} trailing="xmark" label={c.label} compact onPress={() => setFilter(c.without)}
+              a11yLabel={t("transactions.filter.removeA11y", { name: c.label })} /></Animated.View>)}
+            {chips.length > 1 ? <Animated.View entering={CHIP_IN} exiting={CHIP_OUT}><Chip raised label={t("transactions.filter.clearAll")} compact onPress={() => setFilter({ ...EMPTY_FILTER, accounts: inScope })} /></Animated.View> : null}
           </ScrollView>
           {perDaySum && perDay && showPerDay && !tripTag && !isSearch ? (
             <Tap onPress={() => router.navigate("/budgets")} style={styles.perDay} accessibilityRole="button"
