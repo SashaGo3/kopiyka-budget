@@ -38,7 +38,7 @@ enum KPReceiptText {
 
   static func rows(_ boxes: [Box]) -> [String] {
     let tilt = median(boxes.filter { $0.width > $0.height * 4 }.compactMap(\.slope)) ?? 0
-    let level = { (b: Box) in b.mid.y - tilt * b.mid.x }
+    let level: (Box) -> CGFloat = { b in b.mid.y - tilt * b.mid.x }
     var grouped: [[Box]] = []
     for b in boxes.sorted(by: { level($0) > level($1) }) {
       if let first = grouped.last?.first, abs(level(first) - level(b)) < max(first.height, b.height) * 0.6 { grouped[grouped.count - 1].append(b) }
@@ -208,6 +208,16 @@ enum KPReceiptText {
       let deposits = low.indices.filter { low[$0].contains("kaucja") }.flatMap { numbers(lines[$0]) }
       let printed = [paid, value(near: "razem"), value(near: "karta"), value(near: "placono")].compactMap { $0 }
       if printed.contains(where: { p in abs(p - sum) < 0.005 || deposits.contains { abs(p - $0 - sum) < 0.005 } }) { total = sum }
+    }
+    if let t = total, low.contains(where: { $0.contains("kaucj") || $0.contains("opakowania zwrot") }) {
+      let payWords = ["platnos", "zaplaty", "karta", "gotowka", "blik"]
+      let offered = low.indices.filter { i in payWords.contains { low[i].contains($0) } }
+        .flatMap { i in numbers(lines[i]) + (i + 1 < lines.count ? numbers(lines[i + 1]) : []) }
+      let deposits = offered.filter { c in
+        let extra = (c - t) / 0.5
+        return c > t + 0.004 && c - t <= 50 && abs(extra - extra.rounded()) < 0.01
+      }
+      if let c = deposits.max() { total = c }
     }
     if total == nil { total = paid }
     if total == nil, !items.isEmpty { total = items.reduce(0) { $0 + $1.price } }

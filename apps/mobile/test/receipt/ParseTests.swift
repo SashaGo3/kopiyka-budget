@@ -142,5 +142,10 @@ check(KPReceiptText.heuristic(lines: ikeaPhone).items.map(\.name), ["KAFFEREP wi
 
 check(KPReceiptText.fiscal(lines: ikeaPhone + ["ROZLICZENIE PŁATNOŚCI  00,50 PLN"])?.paid, nil, "paid below the total is a misread")
 
+let deposit = ikeaPhone + ["OPAKOWANIA ZWROTNE WYDANIA", "KAUCJA ORS  1 * 0,50 0,ş", "OPKOVANTA ZUROTNE, SUMA  60.98", "ZAPŁATY", "ROZLICZENIE PŁATNOSCI", "KARTAPŁATNI", "Platnosć  61,00"]
+check(KPReceiptText.fiscal(lines: deposit)?.total, 61.0, "a bottle deposit after SUMA is part of what was paid")
+check(KPReceiptText.fiscal(lines: deposit)?.paid, nil, "the misread payment sum is not offered once the total is right")
+check(KPReceiptText.fiscal(lines: ikeaPhone + ["Platnosć  61,00"])?.total, 60.5, "without a deposit the payment line does not move the total")
+
 print(failures == 0 ? "OK" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
