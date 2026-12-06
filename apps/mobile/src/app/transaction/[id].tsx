@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
 import { useDirty } from "@/lib/discard";
-import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import { newlyOver, overBudgetIds } from "@/lib/budgetAlert";
@@ -681,7 +681,7 @@ export default function TransactionSheet() {
               </Tap>
             ) : null}
             {photoSrc ? (
-              <Animated.View layout={LinearTransition} style={styles.photoLine}>
+              <View style={styles.photoLine}>
                 <Tap onPress={openPhoto} style={styles.photoMain} accessibilityRole="button" accessibilityLabel={t("transaction.entry.photoA11y")}>
                   <Image source={{ uri: photoSrc }} style={styles.thumb} contentFit="cover" />
                   <Text style={[styles.lineText, { flex: 1 }]}>
@@ -694,7 +694,7 @@ export default function TransactionSheet() {
                     <ButtonText style={styles.receiptBtnText}>{t("transaction.entry.fromReceipt.update")}</ButtonText>
                   </Tap>
                 ) : busyReading ? <ActivityIndicator size="small" /> : null}
-              </Animated.View>
+              </View>
             ) : null}
             {tags.length ? (
               <View style={[styles.line, { flexWrap: "wrap" }]}>

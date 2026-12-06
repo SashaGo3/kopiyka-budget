@@ -6,7 +6,7 @@ import { useTabGesture } from "@/kit/tabGestures";
 import { usePerfJank, usePerfScreen } from "@/lib/perf";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Collapsible } from "@/components/Collapsible";
-import Reanimated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import Reanimated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Stack, router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { budgetRows, categorySpend, convertMinor, listRows, listTrips, oneCurrency, sumInBase, tagSpend, tripTagIds } from "@kopiyka/core";
@@ -173,7 +173,7 @@ export default function BudgetsScreen() {
               </View>
             ) : <AmountPill secret minor={b.limit - b.spent} currency={b.currency} warn />;
             return (
-              <Reanimated.View key={b.id} entering={ROW_IN} exiting={ROW_OUT} layout={LinearTransition.duration(220)}>
+              <Reanimated.View key={b.id} entering={ROW_IN} exiting={ROW_OUT}>
               <PressCard style={styles.budget} onPress={() => router.push({ pathname: "/budgets/[id]", params: { id: b.id } })}
                 accessibilityLabel={t("budgets.openLabel", { name: b.name })}>
                 <View style={styles.budgetHead}>

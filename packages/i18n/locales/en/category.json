@@ -80,7 +80,7 @@
     "bodyMove": { "message": "{count, plural, one {# transaction will get the tag “{tag}” and move to {home}.} other {# transactions will get the tag “{tag}” and move to {home}.}} The category is removed.", "note": "tag is the new tag's name, home the category they move to." },
     "bodyNone": { "message": "{count, plural, one {# transaction will get the tag “{tag}” and be left without a category.} other {# transactions will get the tag “{tag}” and be left without a category.}} The category is removed.", "note": "tag is the new tag's name." },
     "confirm": "Convert",
-    "busy": "{count, plural, one {Converting # transaction…} other {Converting # transactions…}}"
+    "busy": "{count, plural, one {Converting # transaction} other {Converting # transactions}}"
   },
   "archive": {
     "header": "Archive",

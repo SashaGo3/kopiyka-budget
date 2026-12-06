@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { ActivityIndicator, Animated, Easing, FlatList, Pressable, ScrollView, SectionList, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type GestureResponderEvent, type LayoutChangeEvent, type PressableProps, type StyleProp, type ViewStyle, type TextStyle, type FlatListProps, type SectionListProps } from "react-native";
 import { Collapsible } from "@/components/Collapsible";
 import { reduceMotion } from "@/lib/motion";
-import Reanimated, { FadeIn as FadeInAnim, FadeOut, LayoutAnimationConfig, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Reanimated, { FadeIn as FadeInAnim, FadeOut, LayoutAnimationConfig, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -168,7 +168,6 @@ export { Segmented } from "@/kit/Segmented";
 
 const ROW_IN = FadeInAnim.duration(220);
 const ROW_OUT = FadeOut.duration(150);
-const ROW_MOVE = LinearTransition.duration(220);
 
 export function AppearList({ children }: { children: ReactNode }) {
   return <LayoutAnimationConfig skipEntering skipExiting>{children}</LayoutAnimationConfig>;
@@ -198,7 +197,7 @@ export function Row({ title, titleNode, subtitle, subtitleColor, left, right, on
       {onPress && !right ? <SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /> : null}
     </Pressable>
   );
-  return appear ? <Reanimated.View entering={ROW_IN} exiting={ROW_OUT} layout={ROW_MOVE}>{row}</Reanimated.View> : row;
+  return appear ? <Reanimated.View entering={ROW_IN} exiting={ROW_OUT}>{row}</Reanimated.View> : row;
 }
 
 export function Card({ children, style, raised }: { children: ReactNode; style?: StyleProp<ViewStyle>; raised?: boolean }) {

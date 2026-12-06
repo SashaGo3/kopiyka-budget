@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { archivedCategoryIds, categoryTypeName, categoryTypes, folderIds, getRow, listRows, save, suggestCategoryTypes, historySuggestions, typeIsStated, type HistoryEvidence, typesToStore, type Category, type SqlDriver } from "@kopiyka/core";
+import { archivedCategoryIds, categoryTypeName, categoryTypes, folderIds, getRow, listRows, save, suggestCategoryTypes, historySuggestions, shopName, typeIsStated, type HistoryEvidence, typesToStore, type Category, type SqlDriver } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
@@ -133,7 +133,7 @@ export default function CategoryTypes() {
 }
 
 function reason(why: HistoryEvidence): string {
-  const short = (p: string) => (p.length > 28 ? `${p.slice(0, 27)}…` : p);
+  const short = (p: string) => shopName(p);
   if (why.like) return t("category.types.becauseLike", { payee: short(why.payees[0] ?? ""), category: catNameById(why.like) ?? "?" });
   return t("category.types.becauseShops", { payees: why.payees.slice(0, 2).map(short).join(", ") });
 }
