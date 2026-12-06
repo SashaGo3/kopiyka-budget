@@ -10,6 +10,7 @@ import { SheetFrame, TagPill, Tap } from "@/components/ui";
 import { C, S, themed, Fonts } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { TypedAmount } from "@/components/TypedAmount";
 import { catName } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
 
@@ -53,7 +54,7 @@ export default function PickAmount() {
         <View style={styles.top}>
           <Text style={styles.title}>{p.title ?? t("keypad.amount.title")}</Text>
           <View style={styles.amountRow}>
-            <Text style={[styles.amount, { color: tooMuch ? C.red : expr ? C.label : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{amountText}</Text>
+            <Text style={[styles.amount, { color: tooMuch ? C.red : expr ? C.label : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}><TypedAmount shown={amountText} expr={expr} size={54} /></Text>
             <Text style={styles.cur}>{cur}</Text>
           </View>
           <CalcLine expr={expr} />

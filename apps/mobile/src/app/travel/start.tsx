@@ -18,6 +18,7 @@ import { DISMISS_MS } from "@/lib/nav";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { cityName, countryCode, quickLocation } from "@/lib/location";
 import { t } from "@/i18n";
+import { TypedAmount } from "@/components/TypedAmount";
 import { useSheetFit } from "@/lib/sheetFit";
 
 export default function TravelStart() {
@@ -114,7 +115,7 @@ export default function TravelStart() {
               returnKeyType="done" blurOnSubmit onSubmitEditing={() => nameRef.current?.blur()} accessibilityLabel={past ? t("travel.start.nameLabelPast", { kind }) : t("travel.start.nameLabel", { kind })} />
           </View>
           <View style={styles.amountRow}>
-            <Text onPress={naming ? () => nameRef.current?.blur() : undefined} style={[styles.amount, limitless && { color: C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{limitless ? t("travel.start.noLimit") : shown}</Text>
+            <Text onPress={naming ? () => nameRef.current?.blur() : undefined} style={[styles.amount, limitless && { color: C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{limitless ? t("travel.start.noLimit") : <TypedAmount shown={shown} expr={expr} size={44} />}</Text>
             <Tap onPress={() => router.push({ pathname: "/pick/currency", params: { key: curKey, selected: currency, title: t("travel.start.currency") } })} hitSlop={8}
               style={styles.curPill} accessibilityRole="button" accessibilityLabel={t("travel.start.currencyLabel", { currency })}>
               <Text style={styles.cur}>{currency}</Text>

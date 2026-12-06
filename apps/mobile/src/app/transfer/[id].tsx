@@ -17,6 +17,7 @@ import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { dayLabel, dayWithNow, localIso, todayLocal } from "@/lib/dates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { TypedAmount } from "@/components/TypedAmount";
 import { dismissSettledPaymentNotices } from "@/lib/notifications";
 import { acctName } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
@@ -214,7 +215,7 @@ export default function TransferSheet() {
             {stacked ? <Tap onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("transfer.backA11y")} style={styles.back}><SymbolView name="chevron.left" size={13} tintColor={C.tint} /><ButtonText style={styles.backText} maxFontSizeMultiplier={1.3}>{t("common.back")}</ButtonText></Tap> : null}
           </View>
           <View style={styles.card}>
-            <Leg side="from" account={from} label={t("transfer.sent")} amount={fromShown} active={ready && active === "from"} derived={derived("from")}
+            <Leg side="from" account={from} label={t("transfer.sent")} amount={fromShown} expr={exprs.from} active={ready && active === "from"} derived={derived("from")}
               onPress={() => (from ? activate("from") : pickPair("from"))} onPickAccount={() => pickPair("from")}
               balance={balances.from} after={fromValue !== null && from ? balances.from - toMinor(fromValue, from.currency) : null} />
             <View style={styles.divider}>
@@ -226,7 +227,7 @@ export default function TransferSheet() {
               ) : <View style={[styles.swapGhost, { width: 32 * k, height: 32 * k }]}><SymbolView name="arrow.down" size={Math.round(14 * k)} tintColor={C.tertiary} /></View>}
               <View style={styles.rule} />
             </View>
-            <Leg side="to" account={to} label={t("transfer.received")} amount={toShown} active={ready && active === "to"} derived={derived("to")}
+            <Leg side="to" account={to} label={t("transfer.received")} amount={toShown} expr={exprs.to} active={ready && active === "to"} derived={derived("to")}
               onPress={() => (to ? activate("to") : pickPair("to"))} onPickAccount={() => pickPair("to")}
               balance={balances.to} after={toValue !== null && to ? balances.to + toMinor(toValue, to.currency) : null} />
           </View>
@@ -274,8 +275,8 @@ function decimal(v: number, places: number): string {
   return v.toFixed(places).replace(".", numberFormat().decimal);
 }
 
-function Leg({ side, account, label, amount, active, derived, onPress, onPickAccount, balance, after }: {
-  side: Side; account?: Account; label: string; amount: string | null; active: boolean; derived: boolean;
+function Leg({ side, account, label, amount, expr, active, derived, onPress, onPickAccount, balance, after }: {
+  side: Side; account?: Account; label: string; amount: string | null; expr: string; active: boolean; derived: boolean;
   onPress: () => void; onPickAccount: () => void; balance: number; after: number | null;
 }) {
   const currency = account?.currency ?? "";
@@ -302,7 +303,7 @@ function Leg({ side, account, label, amount, active, derived, onPress, onPickAcc
           <Text style={styles.legLabel} maxFontSizeMultiplier={2}>{label}</Text>
         </View>
         <Text style={[styles.amount, side === "to" && amount ? { color: C.green } : null, derived && styles.derived]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} maxFontSizeMultiplier={1.2}>
-          {amount ? `${sign}${amount}` : "0"} <Text style={styles.cur}>{currency}</Text>
+          {amount ? sign : ""}<TypedAmount shown={amount || "0"} expr={active ? expr : ""} caret={active} size={30} /> <Text style={styles.cur}>{currency}</Text>
         </Text>
         {currency ? (
           <Text style={styles.balanceText} maxFontSizeMultiplier={2}

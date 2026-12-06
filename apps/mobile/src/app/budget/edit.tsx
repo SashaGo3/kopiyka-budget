@@ -17,6 +17,7 @@ import { getBaseCurrency } from "@/lib/rates";
 import { currentPeriod, getPeriodStartDay } from "@/lib/period";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { TypedAmount } from "@/components/TypedAmount";
 import { catName, acctName } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
 
@@ -116,7 +117,7 @@ export default function BudgetEdit() {
             counted ? null : t("budgets.edit.notCounted"),
           ].filter(Boolean).join(" · ")}</Text>
           <View style={styles.amountRow} accessible accessibilityLabel={`${shown} ${currency}`}>
-            <Text style={[styles.amount, { color: expr ? C.label : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{shown}</Text>
+            <Text style={[styles.amount, { color: expr ? C.label : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}><TypedAmount shown={shown} expr={expr} size={54} /></Text>
             <Text style={styles.currency}>{currency}</Text>
           </View>
           <CalcLine expr={expr} style={styles.calc} />

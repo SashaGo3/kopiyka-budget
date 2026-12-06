@@ -19,6 +19,7 @@ import { errorText } from "@/lib/errors";
 import { setOnboarded } from "@/lib/onboarding";
 import { setCurrentAccount } from "@/lib/settings";
 import { t } from "@/i18n";
+import { TypedAmount } from "@/components/TypedAmount";
 
 export default function OnboardingAccount() {
   const [name, setName] = useState(() => t("preset.account.name"));
@@ -79,7 +80,7 @@ export default function OnboardingAccount() {
             <Text style={styles.currencyText}>{currency} · {currencyName(currency)}</Text>
             <SymbolView name="chevron.down" size={12} tintColor={C.tertiary} />
           </Tap>
-          <Text style={[styles.balanceValue, short && { fontSize: 30 }]} numberOfLines={1} adjustsFontSizeToFit>{shown} <Text style={styles.balanceCur}>{currency}</Text></Text>
+          <Text style={[styles.balanceValue, short && { fontSize: 30 }]} numberOfLines={1} adjustsFontSizeToFit><TypedAmount shown={shown} expr={expr} size={short ? 30 : 36} /> <Text style={styles.balanceCur}>{currency}</Text></Text>
           <CalcLine expr={expr} style={{ textAlign: "left" }} />
         </View>
       </View>

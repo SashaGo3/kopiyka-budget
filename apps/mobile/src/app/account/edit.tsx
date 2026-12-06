@@ -17,6 +17,7 @@ import { getCurrentAccount, setCurrentAccount } from "@/lib/settings";
 import { getBaseCurrency } from "@/lib/rates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { TypedAmount } from "@/components/TypedAmount";
 import { acctName, groupName } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
 
@@ -96,7 +97,8 @@ export default function AccountEdit() {
     { text: t("common.delete"), style: "destructive", onPress: () => { mutate((d) => remove(d, "accounts", existing.id)); exit(() => router.dismissAll()); } },
   ]);
   const pickName = () => router.push({ pathname: "/pick/text", params: { key: keys.name, title: t("account.nameTitle"), value: name } });
-  const shown = `${partial !== null ? formatMinor(toMinor(partial, currency), currency) : amount.startsWith("−") ? "−0" : "0"} ${currency}`;
+  const number = partial !== null ? formatMinor(toMinor(partial, currency), currency) : amount.startsWith("−") ? "−0" : "0";
+  const shown = `${number} ${currency}`;
   const changed = existing ? toMinor(value, currency) !== balanceNow : false;
 
   const sheetFit = useSheetFit(ACCOUNT_SPARE);
@@ -119,7 +121,7 @@ export default function AccountEdit() {
             <SymbolView name="pencil" size={15} tintColor={C.tertiary} />
           </Tap>
           <Text style={styles.balanceLabel}>{existing ? t("account.balanceNow") : t("account.openingBalance")}</Text>
-          <Text style={[styles.balance, untouched && { color: C.tint }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={existing ? t("account.balanceA11y", { amount: shown }) : t("account.openingA11y", { amount: shown })}>{shown}</Text>
+          <Text style={[styles.balance, untouched && { color: C.tint }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={existing ? t("account.balanceA11y", { amount: shown }) : t("account.openingA11y", { amount: shown })}><TypedAmount shown={number} expr={amount} size={34} /> {currency}</Text>
           <CalcLine expr={amount} style={{ textAlign: "left" }} />
           {sheetFit.tight && existing && !changed ? null : <Subtle>
             {existing

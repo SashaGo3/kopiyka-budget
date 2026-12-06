@@ -13,6 +13,7 @@ import { humanDayTime, localIso, todayLocal } from "@/lib/dates";
 import { getBaseCurrency } from "@/lib/rates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
+import { TypedAmount } from "@/components/TypedAmount";
 import { acctName, catNameById } from "@/lib/names";
 import { useSheetFit } from "@/lib/sheetFit";
 
@@ -60,7 +61,8 @@ export default function DebtEdit() {
   const value = evalPartial(expr);
   const amountMinor = toMinor(value ?? 0, currency);
   const valid = !!personId && amountMinor > 0 && (!between || (!!otherId && otherId !== personId));
-  const shown = `${value !== null ? formatMinor(toMinor(value, currency), currency) : "0"} ${currency}`;
+  const number = value !== null ? formatMinor(toMinor(value, currency), currency) : "0";
+  const shown = `${number} ${currency}`;
   const heroTitle = between ? (person && other ? t("debt.summary.between", { debtor: person, creditor: other }) : t("debt.direction.between")) : person || (mode === "owes" ? t("debt.lent") : t("debt.borrowed"));
   const category = catNameById(categoryId);
   const summary = between ? null : [
@@ -131,7 +133,7 @@ export default function DebtEdit() {
       top={
         <View style={styles.top}>
           <Title>{heroTitle}</Title>
-          <Text style={[styles.amount, between ? null : mode === "owes" ? { color: C.green } : { color: C.red }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={t("debt.amountA11y", { amount: shown })}>{shown}</Text>
+          <Text style={[styles.amount, between ? null : mode === "owes" ? { color: C.green } : { color: C.red }]} numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={t("debt.amountA11y", { amount: shown })}><TypedAmount shown={number} expr={expr} size={34} /> {currency}</Text>
           <CalcLine expr={expr} style={{ textAlign: "left" }} />
           {summary ? <Subtle>{summary}</Subtle> : null}
           {existing && paid > 0 ? <Subtle>{t("debt.paidSoFar", { paid: `${formatMinor(paid, existing.currency)} ${existing.currency}`, left: `${formatMinor(Math.max(0, existing.amount_minor - paid), existing.currency)} ${existing.currency}` })}</Subtle> : null}
