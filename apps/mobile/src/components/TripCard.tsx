@@ -28,7 +28,7 @@ export function TripCard({ budget, compact, onPress, onShow }: { budget: Budget;
   const kind = tripKind(budget);
   const look = tripLook(kind);
   const ratio = s.limit_minor > 0 ? Math.min(1, s.spent_minor / s.limit_minor) : 0;
-  const show = (category?: string | null) => onShow ? onShow(category) : router.push({ pathname: "/transactions", params: { tag: budget.tag_id ?? "", name: tripTitle, ...(category !== undefined ? { category: category ?? "none" } : {}), from: "0000", nonce: freshNonce() } });
+  const show = (category?: string | null) => onShow ? onShow(category) : router.push({ pathname: "/search", params: { tag: budget.tag_id ?? "", name: tripTitle, ...(category !== undefined ? { category: category ?? "none" } : {}), from: "0000", nonce: freshNonce() } });
   const cats = new Map(s.by_category.map((c) => [c.category_id, c.category_id ? getRow(db, "categories", c.category_id) : null]));
   const when = s.active && !tripStarted(budget, today) ? t("travel.card.startsOn", { date: humanDayTime(budget.starts, tripTime(budget.start_time)) })
     : s.active

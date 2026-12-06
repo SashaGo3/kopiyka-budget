@@ -11,11 +11,12 @@ import type { SFSymbol } from "expo-symbols";
 import { currentPeriod, shiftPeriod } from "@/lib/period";
 import { humanDayTime, monthBounds, shiftMonth, todayLocal } from "@/lib/dates";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { freshNonce } from "@/lib/nav";
 import { t } from "@/i18n";
 import { catName, acctName } from "@/lib/names";
 
 export default function FilterScreen() {
-  const { key, value } = useLocalSearchParams<{ key: string; value?: string }>();
+  const { key, value, month: inMonth } = useLocalSearchParams<{ key: string; value?: string; month?: string }>();
   const [f, setF] = useState<TxFilter>(() => { try { return { ...EMPTY_FILTER, ...(value ? JSON.parse(value) : {}) }; } catch { return EMPTY_FILTER; } });
   const insets = useSafeAreaInsets();
   const names = useQuery((db) => ({
@@ -50,6 +51,7 @@ export default function FilterScreen() {
   const shops = [...groupShops(f.payees ?? []).keys()];
   const places = f.places ?? [];
   const apply = () => { resolvePick(key, f); router.back(); };
+  const searchAll = () => router.replace({ pathname: "/search", params: { filter: JSON.stringify(f), nonce: freshNonce() } });
   const cur = currentPeriod(), prev = shiftPeriod(cur, -1);
   const month = monthBounds(todayLocal()), lastMonth = monthBounds(shiftMonth(month.start, -1));
   const range = (from: string | null, to: string | null) => setF((s) => ({ ...s, from, to }));
@@ -81,7 +83,7 @@ export default function FilterScreen() {
         <View style={styles.pad}>
           <Segmented<"any" | "done" | "pending" | "upcoming"> value={f.upcoming ? "upcoming" : f.pending === null ? "any" : f.pending ? "pending" : "done"}
             onChange={(v) => setF((s) => ({ ...s, upcoming: v === "upcoming" ? true : null, pending: v === "done" ? false : v === "pending" ? true : null }))}
-            options={[{ value: "any", label: t("transactions.filter.any") }, { value: "done", label: t("transactions.filter.completed") }, { value: "pending", label: t("transactions.filter.pending") }, { value: "upcoming", label: t("transactions.filter.upcoming") }]} />
+            options={[{ value: "any", label: t("transactions.filter.any") }, { value: "done", label: t("transactions.filter.completed") }, { value: "pending", label: t("transactions.filter.pending") }, ...(inMonth ? [] : [{ value: "upcoming" as const, label: t("transactions.filter.upcoming") }])]} />
         </View>
         <SectionHeader>{t("transactions.filter.source")}</SectionHeader>
         <View style={styles.pad}>
@@ -90,23 +92,25 @@ export default function FilterScreen() {
             options={[{ value: "any", label: t("transactions.filter.any") }, { value: "recurring", label: t("transactions.filter.recurring") }, { value: "oneoff", label: t("transactions.filter.oneOff") }]} />
         </View>
         <Text style={styles.hint}>{t("transactions.filter.recurringHint")}</Text>
-        <SectionHeader>{t("transactions.filter.period")}</SectionHeader>
-        <Card style={{ paddingVertical: S.md, gap: S.sm }}>
-          <ChipRow>
-            <Chip label={t("transactions.filter.selectedMonth")} active={is(null, null)} onPress={() => range(null, null)} />
-            {cur.subtitle ? <Chip label={t("transactions.filter.thisPeriod", { range: cur.subtitle })} active={is(cur.start, cur.end)} onPress={() => range(cur.start, cur.end)} /> : null}
-            {prev.subtitle ? <Chip label={t("transactions.filter.lastPeriod", { range: prev.subtitle })} active={is(prev.start, prev.end)} onPress={() => range(prev.start, prev.end)} /> : null}
-            <Chip label={t("transactions.filter.thisMonth")} active={is(month.start, month.end)} onPress={() => range(month.start, month.end)} />
-            <Chip label={t("transactions.filter.lastMonth")} active={is(lastMonth.start, lastMonth.end)} onPress={() => range(lastMonth.start, lastMonth.end)} />
-            <Chip label={t("transactions.filter.thisYear")} active={is(year, null)} onPress={() => range(year, null)} />
-            <Chip icon="calendar" trailing="chevron.down" label={pickedYear ? String(pickedYear) : t("transactions.filter.pickYear")} active={pickedYear !== null} onPress={pickYear} />
-            <Chip label={t("transactions.range.allTime")} active={is(ALL_TIME, null)} onPress={() => range(ALL_TIME, null)} />
-          </ChipRow>
-          <ChipRow>
-            <Chip icon="calendar" label={f.from && f.from !== ALL_TIME ? t("transactions.filter.from", { day: humanDayTime(f.from) }) : t("transactions.filter.fromEmpty")} onPress={() => router.push({ pathname: "/pick/date", params: { key: keys.from, selected: f.from && f.from !== ALL_TIME ? f.from : todayLocal() } })} />
-            <Chip icon="calendar" label={f.to ? t("transactions.filter.to", { day: humanDayTime(prevDay(f.to)) }) : t("transactions.filter.toEmpty")} onPress={() => router.push({ pathname: "/pick/date", params: { key: keys.to, selected: f.to ? prevDay(f.to) : todayLocal() } })} />
-          </ChipRow>
-        </Card>
+        {inMonth ? null : <>
+          <SectionHeader>{t("transactions.filter.period")}</SectionHeader>
+          <Card style={{ paddingVertical: S.md, gap: S.sm }}>
+            <ChipRow>
+              <Chip label={t("transactions.filter.selectedMonth")} active={is(null, null)} onPress={() => range(null, null)} />
+              {cur.subtitle ? <Chip label={t("transactions.filter.thisPeriod", { range: cur.subtitle })} active={is(cur.start, cur.end)} onPress={() => range(cur.start, cur.end)} /> : null}
+              {prev.subtitle ? <Chip label={t("transactions.filter.lastPeriod", { range: prev.subtitle })} active={is(prev.start, prev.end)} onPress={() => range(prev.start, prev.end)} /> : null}
+              <Chip label={t("transactions.filter.thisMonth")} active={is(month.start, month.end)} onPress={() => range(month.start, month.end)} />
+              <Chip label={t("transactions.filter.lastMonth")} active={is(lastMonth.start, lastMonth.end)} onPress={() => range(lastMonth.start, lastMonth.end)} />
+              <Chip label={t("transactions.filter.thisYear")} active={is(year, null)} onPress={() => range(year, null)} />
+              <Chip icon="calendar" trailing="chevron.down" label={pickedYear ? String(pickedYear) : t("transactions.filter.pickYear")} active={pickedYear !== null} onPress={pickYear} />
+              <Chip label={t("transactions.range.allTime")} active={is(ALL_TIME, null)} onPress={() => range(ALL_TIME, null)} />
+            </ChipRow>
+            <ChipRow>
+              <Chip icon="calendar" label={f.from && f.from !== ALL_TIME ? t("transactions.filter.from", { day: humanDayTime(f.from) }) : t("transactions.filter.fromEmpty")} onPress={() => router.push({ pathname: "/pick/date", params: { key: keys.from, selected: f.from && f.from !== ALL_TIME ? f.from : todayLocal() } })} />
+              <Chip icon="calendar" label={f.to ? t("transactions.filter.to", { day: humanDayTime(prevDay(f.to)) }) : t("transactions.filter.toEmpty")} onPress={() => router.push({ pathname: "/pick/date", params: { key: keys.to, selected: f.to ? prevDay(f.to) : todayLocal() } })} />
+            </ChipRow>
+          </Card>
+        </>}
         <SectionHeader>{t("transactions.filter.where")}</SectionHeader>
         <Card>
           <Row icon="creditcard" title={t("transactions.filter.accounts")} subtitle={list(f.accounts, names.accounts, t("transactions.filter.anyAccount"), t("transactions.filter.account"))} onPress={() => router.push({ pathname: "/pick/accounts", params: { key: keys.acc, selected: f.accounts.join(",") } })} />
@@ -116,7 +120,7 @@ export default function FilterScreen() {
             onPress={() => router.push({ pathname: "/pick/values", params: { key: keys.shop, kind: "payee", selected: JSON.stringify(f.payees ?? []) } })} />
           <Row icon="mappin.and.ellipse" iconColor="#FF375F" title={t("transactions.filter.places")} subtitle={places.length ? places.join(", ") : t("transactions.filter.anyPlace")} style={styles.divider}
             onPress={() => router.push({ pathname: "/pick/values", params: { key: keys.place, kind: "place", selected: JSON.stringify(places) } })} />
-          {trips.length ? (
+          {trips.length && !inMonth ? (
             <Row icon="airplane" iconColor="#0A84FF" title={t("transactions.filter.travel")} subtitle={trip ? names.tags.get(trip.tag_id ?? "") ?? t("transactions.filter.travel") : t("transactions.filter.anyTravel")} style={styles.divider}
               onPress={() => router.push({ pathname: "/pick/option", params: { key: keys.trip, title: t("transactions.filter.travel"), selected: trip?.tag_id ?? "any", options: JSON.stringify([
                 { value: "any", label: t("transactions.filter.anyTravel"), icon: "airplane", color: null },
@@ -128,6 +132,14 @@ export default function FilterScreen() {
           ) : null}
         </Card>
         <Text style={styles.hint}>{t("transactions.filter.hint")}</Text>
+        {inMonth ? (
+          <>
+            <Text style={styles.hint}>{t("transactions.filter.inMonth", { month: inMonth })}</Text>
+            <Card>
+              <Row icon="magnifyingglass" title={t("transactions.filter.searchAll")} onPress={searchAll} />
+            </Card>
+          </>
+        ) : null}
       </ScrollView>
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, S.md) }]}>
         <BigButton label={t("transactions.filter.show")} onPress={apply} />

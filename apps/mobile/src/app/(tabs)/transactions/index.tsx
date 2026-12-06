@@ -21,7 +21,8 @@ import { ScopePill } from "@/components/ScopePill";
 import { ButtonText, Chip, Empty, Money, StatPair, Tap } from "@/components/ui";
 import { IconButton, ownHeaderItems } from "@/kit/IconButton";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
-import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, filterChips, rangeLabel, type TxFilter, type TxType, sameFilter } from "@/lib/filters";
+import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, filterChips, rangeLabel, type TxFilter, type TxType, sameFilter, parseFilter } from "@/lib/filters";
+import { monthOnly } from "@/lib/monthFilter";
 import { todayLocal } from "@/lib/dates";
 import { anchorDay, currentPeriod, getPeriodStartDay, getSelectedPeriod, periodContaining, shiftPeriod, usePeriod, type Period } from "@/lib/period";
 import { ENTER_WINDOW_MS, listKey, slideDirection } from "@/lib/listMotion";
@@ -41,7 +42,7 @@ const NO_ACCOUNTS: string[] = [];
 
 const perList = (m: Map<string, number>) => [...m].map(([currency, minor]) => ({ currency, minor }));
 
-type Params = { category?: string; tag?: string; q?: string; name?: string; from?: string; to?: string; accounts?: string; type?: TxType; nonce?: string };
+type Params = { category?: string; tag?: string; q?: string; name?: string; from?: string; to?: string; accounts?: string; type?: TxType; filter?: string; nonce?: string };
 
 const SORT_ICON: Record<TxSort, SFSymbol> = { date: "calendar", oldest: "calendar.badge.clock", amount: "arrow.down.to.line", smallest: "arrow.up.to.line", name: "textformat" };
 
@@ -70,7 +71,11 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const scopeAccounts = useQuery((db) => scopeAccountIds(scope, listRows(db, "accounts", "deleted=0")), [scope]);
   const accounts = useQuery((db) => listRows(db, "accounts", "deleted=0 AND archived=0", [], "sort, name"));
   const inScope = isSearch ? NO_ACCOUNTS : scopeAccounts;
-  const fromParams = useCallback((): TxFilter => ({ ...EMPTY_FILTER, q: p.q ?? "", categories: p.category ? [p.category] : [], tags: p.tag ? [p.tag] : [], accounts: p.accounts ? p.accounts.split(",").filter(Boolean) : p.tag ? [] : inScope, type: p.type ?? null, from: p.from ?? null, to: p.to ?? null }), [p.q, p.category, p.tag, p.accounts, p.type, p.from, p.to, inScope]);
+  const fromParams = useCallback((): TxFilter => {
+    const given = parseFilter(p.filter);
+    const f = given ?? { ...EMPTY_FILTER, q: p.q ?? "", categories: p.category ? [p.category] : [], tags: p.tag ? [p.tag] : [], accounts: p.accounts ? p.accounts.split(",").filter(Boolean) : p.tag ? [] : inScope, type: p.type ?? null, from: p.from ?? null, to: p.to ?? null };
+    return isSearch ? f : monthOnly(f);
+  }, [p.filter, p.q, p.category, p.tag, p.accounts, p.type, p.from, p.to, inScope, isSearch]);
   const [filter, setFilter] = useState<TxFilter>(fromParams);
   const [sort, setSort] = useState<TxSort>("date");
   const [sortGen, setSortGen] = useState(0);
@@ -133,7 +138,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
     });
   }, [navigation, isSearch]);
   const keys = useMemo(() => ({ filter: newPickKey("filter"), month: newPickKey("month"), scope: newPickKey("scope"), cat: newPickKey("mcat"), tags: newPickKey("mtags"), date: newPickKey("mdate"), note: newPickKey("mnote"), bulk: newPickKey("mbulk") }), []);
-  usePickResult<TxFilter>(keys.filter, useCallback((f: TxFilter) => setFilter(f), []));
+  usePickResult<TxFilter>(keys.filter, useCallback((f: TxFilter) => setFilter(isSearch ? f : monthOnly(f)), [isSearch]));
   usePickResult<string>(keys.scope, useCallback((v: string) => setBudgetScope(v === "all" ? "" : v), []));
   usePickResult<string>(keys.month, useCallback((d: string) => setPeriod(periodContaining(`${d.slice(0, 8)}${String(Math.min(getPeriodStartDay(), 28)).padStart(2, "0")}`)), [setPeriod]));
   const { visible, onScroll } = useScrollHide();
@@ -141,8 +146,8 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const trips = useQuery((d) => listTrips(d));
   const tagNames = useQuery((d) => new Map(listRows(d, "tags", "1=1").map((x) => [x.id, x.name])));
   const tripTag = filter.tags.length === 1 && trips.some((t) => t.tag_id === filter.tags[0]) ? filter.tags[0]! : null;
-  const custom = !!(filter.from || filter.to) || !!filter.upcoming || !!tripTag;
-  const listPeriod = isSearch || filter.from || filter.to || tripTag ? null : period;
+  const custom = isSearch && (!!(filter.from || filter.to) || !!filter.upcoming || !!tripTag);
+  const listPeriod = isSearch ? null : period;
   const searchIds = useSearchIds(filter.q);
   const { where, params } = buildWhere(filter, listPeriod, undefined, searchIds);
   const hideIncome = usePrivate() && filter.type !== "income";
@@ -207,7 +212,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const dueTitle = dueRecurring.n === 0 ? t("transactions.due.expected", { count: dueRecurring.waiting }) : t("transactions.due.due", { count: dueRecurring.n });
   const dueSub = dueRecurring.n === 0 ? t("transactions.due.waiting")
     : dueRecurring.waiting ? t("transactions.due.tapMore", { count: dueRecurring.waiting }) : t("transactions.due.tap");
-  const openFilter = () => router.push({ pathname: "/filter", params: { key: keys.filter, value: JSON.stringify(filter) } });
+  const openFilter = () => router.push({ pathname: "/filter", params: { key: keys.filter, value: JSON.stringify(filter), ...(isSearch ? {} : { month: period.subtitle ?? period.title }) } });
   const sortKey = useMemo(() => newPickKey("txsort"), []);
   usePickResult<string>(sortKey, useCallback((v: string) => { setSort(v as TxSort); setSortGen((g) => g + 1); }, []));
   const openSort = () => router.push({ pathname: "/pick/option", params: { key: sortKey, title: t("transactions.filter.sortA11y"), selected: sort,

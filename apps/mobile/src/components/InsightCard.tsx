@@ -240,7 +240,7 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
             if (now.by_level[lv] <= 0) return null;
             const list = v.categories[lv].map((x) => ({ id: x.category_id, name: (x.category_id ? (() => { const c = data.cats.get(x.category_id); return c ? catName(c) : null; })() : null) ?? t("common.noCategory") }));
             const shown = open || detail ? list : list.slice(0, 4);
-            const openCat = (x: { id: string | null; name: string }) => router.push({ pathname: "/transactions", params: { category: x.id ?? "none", name: x.name, from: period.start, to: period.end, accounts: scopeIds.join(","), nonce: String(Date.now()) } });
+            const openCat = (x: { id: string | null; name: string }) => router.push({ pathname: "/search", params: { category: x.id ?? "none", name: x.name, from: period.start, to: period.end, accounts: scopeIds.join(","), nonce: String(Date.now()) } });
             return (
               <View key={lv}>
                 <View style={styles.legend}>
@@ -293,7 +293,7 @@ function Body({ insight, p, preview, detail, cat }: { insight: Insight; p: Insig
             const up = l.diff_minor > 0;
             return (
               <Tap key={l.category_id} style={styles.check} accessibilityRole="button" accessibilityLabel={t("insights.usual.lineA11y", { name, amount: amt(l.now_minor, v.currency), change })}
-                onPress={() => router.push({ pathname: "/transactions", params: { category: l.category_id, name, from: period.start, to: period.end, accounts: scopeIds.join(","), nonce: String(Date.now()) } })}>
+                onPress={() => router.push({ pathname: "/search", params: { category: l.category_id, name, from: period.start, to: period.end, accounts: scopeIds.join(","), nonce: String(Date.now()) } })}>
                 <CategoryIcon name={name} icon={cat?.icon} color={cat?.color} size={30} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.line}>{name}</Text>

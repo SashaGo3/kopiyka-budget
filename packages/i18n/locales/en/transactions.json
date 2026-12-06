@@ -260,6 +260,8 @@
       "message": "{from} → {to} · now",
       "note": "A trip that is still running."
     },
+    "inMonth": "Only {month}. Search looks through every month.",
+    "searchAll": "Search every month",
     "hint": "A folder includes all its categories. Several accounts, categories or tags are combined with “or”.",
     "show": "Show transactions"
   },

@@ -3114,6 +3114,7 @@ export interface Messages {
   "transactions.filter.from": { day: string | number };
   "transactions.filter.fromEmpty": undefined;
   "transactions.filter.hint": undefined;
+  "transactions.filter.inMonth": { month: string | number };
   "transactions.filter.income": undefined;
   "transactions.filter.lastMonth": undefined;
   "transactions.filter.lastPeriod": { range: string | number };
@@ -3125,6 +3126,7 @@ export interface Messages {
   "transactions.filter.recurring": undefined;
   "transactions.filter.recurringHint": undefined;
   "transactions.filter.removeA11y": { name: string | number };
+  "transactions.filter.searchAll": undefined;
   "transactions.filter.selectedMonth": undefined;
   "transactions.filter.shops": undefined;
   "transactions.filter.show": undefined;

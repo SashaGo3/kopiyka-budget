@@ -86,7 +86,7 @@ export default function BudgetDetail() {
   const amt = (minor: number) => `${secretMinor(minor, currency)} ${currency}`;
   const done = history ? history.points.filter((p) => !p.current) : [];
   const kept = done.filter((p) => p.minor <= limit).length;
-  const open = (line: Line) => router.push({ pathname: "/transactions", params: { category: line.id ?? "none", name: budget.tag_id ? `${look.name} · ${line.name}` : line.name,
+  const open = (line: Line) => router.push({ pathname: "/search", params: { category: line.id ?? "none", name: budget.tag_id ? `${look.name} · ${line.name}` : line.name,
     ...(budget.tag_id ? { tag: budget.tag_id } : {}), from: period.start, to: period.end, accounts: accountIds.join(","), nonce: freshNonce() } });
 
   return (

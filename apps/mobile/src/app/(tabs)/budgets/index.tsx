@@ -135,7 +135,7 @@ export default function BudgetsScreen() {
   const exceeded = data.rows.filter((r) => r.spent > r.limit).length;
   const spendingTotal = oneCurrency([data.spending.map((g) => ({ currency: g.currency, minor: -g.spent }))], base, rateFor);
   const spending = mergeCurrencies(data.spending, base, rateFor);
-  const openCategory = (id: string | null | undefined, name: string, tag?: string | null) => router.push({ pathname: "/transactions", params: { ...(id !== undefined ? { category: id ?? "none" } : {}), name, ...(tag ? { tag } : {}), from: start, to: end, accounts: scopeIds.join(","), nonce: freshNonce() } });
+  const openCategory = (id: string | null | undefined, name: string, tag?: string | null) => router.push({ pathname: "/search", params: { ...(id !== undefined ? { category: id ?? "none" } : {}), name, ...(tag ? { tag } : {}), from: start, to: end, accounts: scopeIds.join(","), nonce: freshNonce() } });
   const openTrip = (tag: string, name: string) => openCategory(undefined, name, tag);
   const toggle = (key: string) => { setExpanded((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; }); };
 

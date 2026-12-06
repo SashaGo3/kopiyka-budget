@@ -59,7 +59,7 @@ export default function TripSettings() {
   const span = nameSpan(trip.starts, last);
   const rename = () => router.push({ pathname: "/pick/text", params: { key: keys.name, title: t("travel.trip.name"), value: s.name ?? "",
     suffix: span, suffixLabel: t("travel.start.addDateLabel", { day: span }) } });
-  const showTransactions = () => router.push({ pathname: "/transactions", params: { tag: trip.tag_id ?? "", name: tripTitle, from: "0000", nonce: freshNonce() } });
+  const showTransactions = () => router.push({ pathname: "/search", params: { tag: trip.tag_id ?? "", name: tripTitle, from: "0000", nonce: freshNonce() } });
   const addPurchases = () => router.push({ pathname: "/travel/backfill", params: { tag: trip.tag_id ?? "", name: tripTitle,
     ...(active ? {} : { from: trip.starts, to: nextDay(last) }) } });
   const end = () => Alert.alert(t("travel.trip.endTitle", { kind, name: tripTitle }), t("travel.trip.endBody", { line: tripLine(s), name: tripTitle }), [

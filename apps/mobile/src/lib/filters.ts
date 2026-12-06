@@ -21,6 +21,11 @@ export const EMPTY_FILTER: TxFilter = { type: null, accounts: [], categories: []
 
 export const ALL_TIME = "0000";
 
+export function parseFilter(raw: string | undefined): TxFilter | null {
+  if (!raw) return null;
+  try { return { ...EMPTY_FILTER, ...(JSON.parse(raw) as Partial<TxFilter>) }; } catch { return null; }
+}
+
 export function sameFilter(a: TxFilter, b: TxFilter): boolean {
   return (Object.keys(a) as (keyof TxFilter)[]).every((k) => {
     const x = a[k], y = b[k];
