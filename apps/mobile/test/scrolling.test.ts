@@ -27,6 +27,20 @@ test("a sheet sized to its content can scroll when the content outgrows the scre
   expect(frame).toContain("maxHeight");
 });
 
+test("a sheet's ScrollView is never the first view down its tree: react-native-screens resizes that one to the whole sheet and the content vanishes", () => {
+  const ui = readFileSync(join(SRC, "components/ui.tsx"), "utf8");
+  const frame = ui.slice(ui.indexOf("export function SheetFrame"), ui.indexOf("\nexport function", ui.indexOf("export function SheetFrame") + 1));
+  const body = frame.slice(frame.indexOf("return ("));
+  expect(body.indexOf("collapsable={false}")).toBeGreaterThan(-1);
+  expect(body.indexOf("collapsable={false}")).toBeLessThan(body.indexOf("<ScrollView"));
+});
+
+test("the read-only entry keeps its total in place and scrolls only the receipt's lines", () => {
+  const receipt = readFileSync(join(SRC, "app/receipt/[id].tsx"), "utf8");
+  expect(receipt).toContain("scroll={false}");
+  expect(receipt).toMatch(/function Lines[\s\S]*<ScrollView/);
+});
+
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);

@@ -16,7 +16,7 @@ import { t } from "@/i18n";
 import { HIDDEN, usePrivate } from "@/lib/privacy";
 import { ButtonText } from "@/kit/ButtonText";
 
-export function SheetFrame({ top, bottom, onHeight }: { top: ReactNode; bottom: ReactNode; onHeight?: (height: number) => void }) {
+export function SheetFrame({ top, bottom, onHeight, scroll = true }: { top: ReactNode; bottom: ReactNode; onHeight?: (height: number) => void; scroll?: boolean }) {
   const insets = useSafeAreaInsets();
   const room = useSheetRoom();
   const sizes = useRef({ top: 0, bottom: 0 });
@@ -31,9 +31,14 @@ export function SheetFrame({ top, bottom, onHeight }: { top: ReactNode; bottom: 
   const onBottom = (e: LayoutChangeEvent) => { sizes.current.bottom = e.nativeEvent.layout.height; report(); };
   return (
     <View style={{ backgroundColor: C.bgGrouped, maxHeight: room }}>
-      <ScrollView style={styles.sheetTop} scrollEnabled={over} bounces={false} showsVerticalScrollIndicator={over} keyboardShouldPersistTaps="always">
-        <View onLayout={onTop}><ClearOfSides>{top}</ClearOfSides></View>
-      </ScrollView>
+      <View collapsable={false} style={styles.sheetLead} />
+      {scroll ? (
+        <ScrollView style={styles.sheetTop} scrollEnabled={over} bounces={false} showsVerticalScrollIndicator={over} keyboardShouldPersistTaps="always">
+          <View onLayout={onTop}><ClearOfSides>{top}</ClearOfSides></View>
+        </ScrollView>
+      ) : (
+        <View onLayout={onTop} style={styles.sheetTop}><ClearOfSides style={styles.sheetTop}>{top}</ClearOfSides></View>
+      )}
       <View onLayout={onBottom} style={{ paddingBottom: Math.max(S.lg, insets.bottom - S.lg), paddingTop: S.md, gap: S.md }}>{bottom}</View>
     </View>
   );
@@ -503,6 +508,7 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
 
 const styles = themed(() => StyleSheet.create({
   sheetTop: { flexGrow: 0, flexShrink: 1 },
+  sheetLead: { height: 0 },
   cardCell: { marginHorizontal: S.lg, backgroundColor: C.card, overflow: "hidden" },
   cardCellFirst: { borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
   cardCellLast: { borderBottomLeftRadius: R.card, borderBottomRightRadius: R.card },

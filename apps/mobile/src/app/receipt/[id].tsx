@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Share, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Alert } from "@/kit/Dialog";
 import { dismissTo, freshNonce } from "@/lib/nav";
@@ -74,13 +74,14 @@ export default function ReceiptScreen() {
 
   return (
     <SheetFrame
+      scroll={false}
       top={
         ids.length > 1 ? (
-          <View accessible accessibilityRole="adjustable" accessibilityLabel={t("transaction.receipt.part", { n: page + 1, total: ids.length })}
+          <View style={styles.shrink} accessible accessibilityRole="adjustable" accessibilityLabel={t("transaction.receipt.part", { n: page + 1, total: ids.length })}
             accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
             onAccessibilityAction={(e) => goTo(page + (e.nativeEvent.actionName === "increment" ? 1 : -1))}>
             <Pager page={page} count={ids.length} onPage={goTo}>
-              {(width) => ids.map((x) => <View key={x} style={{ width }}><ReceiptPage id={x} sharing={sharing} /></View>)}
+              {(width) => ids.map((x) => <View key={x} style={[styles.shrink, { width }]}><ReceiptPage id={x} sharing={sharing} /></View>)}
             </Pager>
             <View style={styles.dots}>
               {ids.map((x, i) => (
@@ -235,12 +236,14 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
         {items.length ? (
           <>
             <Text style={styles.label}>{t("transaction.receipt.items", { count: items.length })}</Text>
-            {items.map((it, i) => (
-              <View key={`${i}:${it.name}`} style={styles.item} accessible accessibilityLabel={`${it.name}, ${formatMinor(it.amount_minor, currency)} ${currency}`}>
-                <Text style={styles.itemName}>{it.name}</Text>
-                <Text style={styles.itemAmount}>{formatMinor(it.amount_minor, currency)}</Text>
-              </View>
-            ))}
+            <Lines sharing={sharing}>
+              {items.map((it, i) => (
+                <View key={`${i}:${it.name}`} style={styles.item} accessible accessibilityLabel={`${it.name}, ${formatMinor(it.amount_minor, currency)} ${currency}`}>
+                  <Text style={styles.itemName}>{it.name}</Text>
+                  <Text style={styles.itemAmount}>{formatMinor(it.amount_minor, currency)}</Text>
+                </View>
+              ))}
+            </Lines>
             <Perforation />
           </>
         ) : null}
@@ -299,6 +302,11 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
   );
 }
 
+function Lines({ sharing, children }: { sharing: boolean; children: ReactNode }) {
+  if (sharing) return <View>{children}</View>;
+  return <ScrollView style={styles.shrink} bounces={false} keyboardShouldPersistTaps="always">{children}</ScrollView>;
+}
+
 function Quiet({ onPress, hint, children }: { onPress?: () => void; hint: string; children: ReactNode }) {
   if (!onPress) return <>{children}</>;
   return <Tap onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityHint={hint}>{children}</Tap>;
@@ -353,8 +361,9 @@ function Teeth() {
 const TOOTH = 12;
 const styles = themed(() => StyleSheet.create({
   transferIcon: { width: 48, height: 48, borderRadius: R.md, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
-  wrap: { paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.sm, backgroundColor: C.bgGrouped },
-  paper: { backgroundColor: C.card, borderTopLeftRadius: R.card, borderTopRightRadius: R.card, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.md },
+  shrink: { flexShrink: 1 },
+  wrap: { flexShrink: 1, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.sm, backgroundColor: C.bgGrouped },
+  paper: { flexShrink: 1, backgroundColor: C.card, borderTopLeftRadius: R.card, borderTopRightRadius: R.card, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.md },
   head: { alignItems: "center", gap: S.xs, paddingBottom: S.md },
   title: { ...Type.title, color: C.label, textAlign: "center", marginTop: S.sm, ...textDepth() },
   shop: { ...Type.body, color: C.label, textAlign: "center" },

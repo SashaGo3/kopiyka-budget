@@ -40,6 +40,6 @@ export function Pager({ page, count, onPage, children }: { page: number; count: 
 }
 
 const styles = StyleSheet.create({
-  clip: { overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "flex-start" },
+  clip: { overflow: "hidden", flexShrink: 1 },
+  row: { flexDirection: "row", flexShrink: 1 },
 });
