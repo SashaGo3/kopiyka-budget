@@ -313,6 +313,9 @@ enum L10n {
       /// VoiceOver label of the receipt camera's library button.
       /// "Choose from library"
       static var library: String { KPL.string("native.receipt.scan.library") }
+      /// Visible word on the receipt camera's button that picks a receipt picture from the photo library. Short: it sits beside the shutter.
+      /// "Photos"
+      static var photos: String { KPL.string("native.receipt.scan.photos") }
       /// VoiceOver label of the receipt camera's shutter.
       /// "Take photo"
       static var take: String { KPL.string("native.receipt.scan.take") }

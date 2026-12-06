@@ -153,6 +153,15 @@
       "message": "{what}, {date}: {amount}",
       "note": "One line of the reminder message."
     },
+    "delete": {
+      "message": "Delete {name}",
+      "note": "Row at the bottom of a friend's page, shown only when no entry or debt names them."
+    },
+    "deleteTitle": {
+      "message": "Delete {name}?",
+      "note": "Confirmation."
+    },
+    "deleteAction": "Delete",
     "rename": "Rename",
     "renameTitle": "Name",
     "noAccount": "Add an account in this currency first.",
@@ -221,6 +230,16 @@
     }
   },
   "list": {
+    "debts": {
+      "message": "Open debts",
+      "note": "Section header on the Debts screen: friends with something owed either way. The Friends section below lists everyone."
+    },
+    "inUseTitle": {
+      "message": "{name} is on entries or debts",
+      "note": "Alert when deleting a friend who is still named by an entry or a debt."
+    },
+    "inUseBody": "Delete those on their page first.",
+    "openPage": "Open their page",
     "title": {
       "message": "Friends",
       "note": "Section header on the Debts screen and the Budgets card."
@@ -459,6 +478,7 @@
     }
   },
   "add": {
+    "person": "Add a person",
     "owesMe": "Someone owes me",
     "iOwe": "I owe someone",
     "between": "Someone owes someone"

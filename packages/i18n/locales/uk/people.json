@@ -60,6 +60,9 @@
     "letGoBody": "{amount}, які {name} ще винні, стануть твоєю витратою в категорії того, за що це було.",
     "letGoAction": "Записати на себе",
     "remindLine": "{what}, {date}: {amount}",
+    "delete": "Видалити {name}",
+    "deleteTitle": "Видалити {name}?",
+    "deleteAction": "Видалити",
     "rename": "Перейменувати",
     "renameTitle": "Імʼя",
     "noAccount": "Спершу додай рахунок у цій валюті.",
@@ -82,6 +85,10 @@
     "repaid": "{name} повертає"
   },
   "list": {
+    "debts": "Відкриті борги",
+    "inUseTitle": "{name} є в записах або боргах",
+    "inUseBody": "Спершу видали їх на сторінці цієї людини.",
+    "openPage": "Відкрити сторінку",
     "title": "Друзі",
     "owes": "винні тобі {amount}",
     "owed": "ти винен(-на) {amount}",
@@ -162,6 +169,7 @@
     "pays": "{debtor} → {creditor} {amount}"
   },
   "add": {
+    "person": "Додати людину",
     "owesMe": "Мені винні",
     "iOwe": "Я винен",
     "between": "Хтось винен комусь"

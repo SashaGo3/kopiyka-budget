@@ -205,7 +205,7 @@ export default function TransferSheet() {
   const calc = exprs[active];
   const k = useTextScale(2), pill = useTextScale(1.5);
   return (
-    <SheetFrame onLayout={sheetFit.onLayout}
+    <SheetFrame onHeight={sheetFit.onHeight}
       top={
         <View style={styles.top}>
           <View style={styles.headRow}>

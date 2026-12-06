@@ -3,7 +3,7 @@ import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { REPAY_SOURCE, createTransaction, formatMinor, getRow, letItGo, listRows, payDebts, personBalances, personHistory, remove, repayTarget, save, type PersonLine } from "@kopiyka/core";
+import { REPAY_SOURCE, createTransaction, debtLeft, debtSides, formatMinor, getRow, letItGo, listPeople, listRows, payDebts, personBalances, personBetween, personHistory, personInUse, remove, removePerson, repayTarget, save, type PersonLine } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { Card, Empty, Money, SectionHeader, Tap, ButtonText } from "@/components/ui";
@@ -17,7 +17,9 @@ export default function PersonPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useQuery((db) => {
     const person = getRow(db, "people", id);
-    return { person: person && !person.deleted ? person : null, balances: personBalances(db, id), history: personHistory(db, id).reverse() };
+    const names = new Map(listPeople(db, { archived: true }).map((p) => [p.id, p.name]));
+    const between = personBetween(db, id).map((d) => ({ debt: d, sides: debtSides(d), left: debtLeft(db, d) })).reverse();
+    return { person: person && !person.deleted ? person : null, balances: personBalances(db, id), history: personHistory(db, id).reverse(), between, names, inUse: personInUse(db, id) };
   }, [id]);
   const [currency, setCurrency] = useState<string | null>(null);
   const focus = data.balances.find((b) => b.currency === currency) ?? data.balances[0] ?? null;
@@ -73,6 +75,10 @@ export default function PersonPage() {
       { text: t("common.cancel"), style: "cancel" },
       { text: t("people.page.letGoAction"), onPress: () => mutate((db) => letItGo(db, id, focus.currency, { day: todayLocal() })) },
     ]);
+  const del = () => Alert.alert(t("people.page.deleteTitle", { name }), undefined, [
+    { text: t("common.cancel"), style: "cancel" },
+    { text: t("people.page.deleteAction"), style: "destructive", onPress: () => { if (mutate((db) => removePerson(db, id))) router.back(); } },
+  ]);
   const rename = () => router.push({ pathname: "/pick/text", params: { key: keys.name, title: t("people.page.renameTitle"), value: name } });
   const owes = !!focus && focus.owed_minor > 0;
   const owed = !!focus && focus.owed_minor < 0;
@@ -136,8 +142,33 @@ export default function PersonPage() {
           </Card>
         ) : null}
 
+        {data.between.length ? <SectionHeader>{t("people.between.title")}</SectionHeader> : null}
+        {data.between.length ? (
+          <Card>
+            {data.between.map(({ debt, sides, left }, i) => {
+              const title = t("people.between.owes", { debtor: data.names.get(sides.debtor) ?? debt.person, creditor: data.names.get(sides.creditor) ?? "?" });
+              return (
+                <Tap key={debt.id} onPress={() => router.push({ pathname: "/debt/edit", params: { id: debt.id } })} style={[styles.line, i > 0 && styles.divider]} accessibilityRole="button"
+                  accessibilityLabel={`${title}, ${formatMinor(debt.settled_date ? debt.amount_minor : left, debt.currency)} ${debt.currency}`}>
+                  <View style={styles.lineText}>
+                    <Text style={styles.lineTitle}>{title}</Text>
+                    <Text style={styles.lineSub}>{[humanDayTime(debt.opened_date), debt.settled_date ? t("people.page.closed") : null, debt.notes?.split("\n")[0] ?? null].filter(Boolean).join(" · ")}</Text>
+                  </View>
+                  <Money minor={debt.settled_date ? debt.amount_minor : left} currency={debt.currency} style={styles.lineMoney} />
+                  <SymbolView name="chevron.right" size={13} tintColor={C.tertiary} />
+                </Tap>
+              );
+            })}
+          </Card>
+        ) : null}
+
         <Card style={{ marginTop: S.lg }}>
           <Tap onPress={rename} style={styles.plain} accessibilityRole="button" accessibilityLabel={t("people.page.rename")}><ButtonText style={styles.plainText}>{t("people.page.rename")}</ButtonText></Tap>
+          {data.inUse ? null : (
+            <Tap onPress={del} style={[styles.plain, styles.divider]} accessibilityRole="button" accessibilityLabel={t("people.page.delete", { name })}>
+              <ButtonText style={[styles.plainText, { color: C.red }]}>{t("people.page.delete", { name })}</ButtonText>
+            </Tap>
+          )}
         </Card>
       </ScrollView>
     </>

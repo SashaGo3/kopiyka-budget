@@ -329,6 +329,11 @@
         "message": "Choose from library",
         "note": "VoiceOver label of the receipt camera's library button."
       },
+      "photos": {
+        "message": "Photos",
+        "note": "Visible word on the receipt camera's button that picks a receipt picture from the photo library. Short: it sits beside the shutter.",
+        "max": 12
+      },
       "close": {
         "message": "Close",
         "note": "VoiceOver label of the receipt camera's close button."

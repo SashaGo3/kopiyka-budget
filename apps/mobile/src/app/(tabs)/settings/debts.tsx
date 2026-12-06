@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { ActionSheetIOS } from "@/kit/Dialog";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
+import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import { SymbolView } from "expo-symbols";
+import * as Haptics from "expo-haptics";
 import { FloatingAction, useScrollHide } from "@/components/BottomBar";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { formatMinor, listBetween, listPeople, owingCounts, pairBalances, personBalances, recordOwe, settleUpPlan, type PairBalance, type Person, type PersonBalance } from "@kopiyka/core";
+import { formatMinor, listBetween, listPeople, owingCounts, pairBalances, personBalances, recordOwe, removePerson, save, settleUpPlan, type PairBalance, type Person, type PersonBalance } from "@kopiyka/core";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { Card, Empty, Money, Row, ScreenNote, SectionHeader, AppearList, Footnote } from "@/components/ui";
-import { C, S, themed, Fonts } from "@/constants/theme";
+import { ButtonText, Card, Empty, Money, Row, ScreenNote, SectionHeader, AppearList, Footnote } from "@/components/ui";
+import { C, S, Type, themed, Fonts } from "@/constants/theme";
+import { offerUndo } from "@/lib/undo";
 import { todayLocal } from "@/lib/dates";
 import { t } from "@/i18n";
 
@@ -20,13 +24,26 @@ export default function DebtsSettings() {
     const balances = personBalances(db);
     const people = listPeople(db, { archived: true });
     const friends: Friend[] = people.filter((p) => !p.archived || balances.some((b) => b.person_id === p.id))
-      .map((p) => ({ ...p, balances: balances.filter((b) => b.person_id === p.id) }))
-      .sort((a, b) => Number(b.balances.length > 0) - Number(a.balances.length > 0));
+      .map((p) => ({ ...p, balances: balances.filter((b) => b.person_id === p.id) }));
     const pairs = pairBalances(listBetween(db));
     return { friends, pairs, plan: settleUpPlan(pairs), totals: totalsOf(balances), counts: owingCounts(balances), names: new Map(people.map((p) => [p.id, p.name])) };
   });
   const name = useCallback((id: string) => data.names.get(id) ?? "?", [data.names]);
   const payKey = useMemo(() => newPickKey("pairpay"), []);
+  const personKey = useMemo(() => newPickKey("newperson"), []);
+  const del = (p: Friend, close: () => void) => {
+    if (!mutate((db) => removePerson(db, p.id))) {
+      close();
+      Alert.alert(t("people.list.inUseTitle", { name: p.name }), t("people.list.inUseBody"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("people.list.openPage"), onPress: () => router.push({ pathname: "/person/[id]", params: { id: p.id } }) },
+      ]);
+      return;
+    }
+    offerUndo({ label: t("misc.deleted", { count: 1 }), undo: () => mutate((db) => save(db, "people", { ...p, deleted: 0 } as Person)) });
+  };
+  const owing = data.friends.filter((p) => p.balances.length > 0);
+  const everyone = data.friends.filter((p) => !p.archived);
   const paying = useRef<PairBalance | null>(null);
   usePickResult<number>(payKey, useCallback((minor: number) => {
     const p = paying.current;
@@ -39,8 +56,9 @@ export default function DebtsSettings() {
   };
   const add = () => {
     const modes = ["owes", "owe", "between"] as const;
-    ActionSheetIOS.showActionSheetWithOptions({ options: [t("people.add.owesMe"), t("people.add.iOwe"), t("people.add.between"), t("common.cancel")], cancelButtonIndex: 3 }, (i) => {
-      const mode = modes[i];
+    ActionSheetIOS.showActionSheetWithOptions({ options: [t("people.add.person"), t("people.add.owesMe"), t("people.add.iOwe"), t("people.add.between"), t("common.cancel")], cancelButtonIndex: 4 }, (i) => {
+      if (i === 0) { router.push({ pathname: "/pick/people", params: { key: personKey, single: "1", title: t("people.add.person") } }); return; }
+      const mode = modes[i - 1];
       if (mode) router.push({ pathname: "/debt/edit", params: { id: "new", mode } });
     });
   };
@@ -66,15 +84,15 @@ export default function DebtsSettings() {
             data.counts.you_owe ? t("people.list.youOweCount", { count: data.counts.you_owe }) : null,
           ].filter(Boolean).join(" · ")}</Text>
         ) : null}
-        {data.friends.length ? <SectionHeader>{t("people.list.title")}</SectionHeader> : null}
-        {data.friends.length ? (
+        {owing.length ? <SectionHeader>{t("people.list.debts")}</SectionHeader> : null}
+        {owing.length ? (
           <Card raised>
-            {data.friends.map((p, i) => (
+            {owing.map((p, i) => (
               <Row appear key={p.id} title={p.name} left={<PersonAvatar person={p} />} style={i ? styles.divider : undefined} subtitle={balanceLine(p.balances)}
                 onPress={() => router.push({ pathname: "/person/[id]", params: { id: p.id } })} />
             ))}
           </Card>
-        ) : <Empty title={t("settingsLists.debts.emptyTitle")} hint={t("settingsLists.debts.emptyHint")} />}
+        ) : !data.pairs.length ? <Empty title={t("settingsLists.debts.emptyTitle")} hint={t("settingsLists.debts.emptyHint")} /> : null}
         {data.pairs.length ? <SectionHeader>{t("people.between.title")}</SectionHeader> : null}
         {data.pairs.length ? (
           <Card raised>
@@ -88,10 +106,40 @@ export default function DebtsSettings() {
         {fewer ? (
           <Footnote>{t("people.between.fewer", { list: data.plan.map((p) => t("people.between.pays", { debtor: name(p.debtor), creditor: name(p.creditor), amount: `${formatMinor(p.owed_minor, p.currency)} ${p.currency}` })).join(", ") })}</Footnote>
         ) : null}
+        {everyone.length ? <SectionHeader>{t("people.list.title")}</SectionHeader> : null}
+        {everyone.length ? (
+          <Card raised>
+            {everyone.map((p, i) => (
+              <SwipeToDelete key={p.id} label={t("people.page.deleteAction")} onDelete={(close) => del(p, close)} divider={i > 0}>
+                <Row title={p.name} left={<PersonAvatar person={p} />} subtitle={balanceLine(p.balances)}
+                  onPress={() => router.push({ pathname: "/person/[id]", params: { id: p.id } })} />
+              </SwipeToDelete>
+            ))}
+          </Card>
+        ) : null}
       </AppearList>
       </ScrollView>
       <FloatingAction visible={visible} icon="plus" label={t("settingsLists.debts.add")} onPress={add} a11y={t("settingsLists.debts.addA11y")} />
     </>
+  );
+}
+
+function SwipeToDelete({ label, onDelete, divider, children }: { label: string; onDelete: (close: () => void) => void; divider: boolean; children: ReactNode }) {
+  const ref = useRef<SwipeableMethods>(null);
+  return (
+    <View style={divider ? styles.divider : undefined}>
+      <ReanimatedSwipeable ref={ref} friction={1.4} rightThreshold={90} overshootRight={false}
+        renderRightActions={() => (
+          <View style={styles.swipeAction} importantForAccessibility="no-hide-descendants">
+            <SymbolView name="trash" size={18} tintColor="#FFFFFF" />
+            <ButtonText style={styles.swipeText}>{label}</ButtonText>
+          </View>
+        )}
+        onSwipeableWillOpen={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); }}
+        onSwipeableOpen={() => onDelete(() => ref.current?.close())}>
+        <View style={styles.swipeFace}>{children}</View>
+      </ReanimatedSwipeable>
+    </View>
   );
 }
 
@@ -142,6 +190,9 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   counts: { fontSize: 13, color: C.secondary, paddingHorizontal: S.xl, marginBottom: S.sm },
   money: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600" },
+  swipeAction: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: S.sm, paddingHorizontal: S.lg, backgroundColor: C.red },
+  swipeText: { ...Type.footnote, fontFamily: Fonts.rounded, color: "#FFFFFF", fontWeight: "600" },
+  swipeFace: { backgroundColor: C.card },
   summary: { paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.sm, gap: S.sm },
   summaryRow: { flexDirection: "row", gap: S.xl },
   summaryItem: { gap: 1 },

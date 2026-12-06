@@ -71,17 +71,10 @@ enum KPReceipt {
     req.usesLanguageCorrection = true
     req.automaticallyDetectsLanguage = true
     let obs = try await req.perform(on: cg)
-    struct Box { let text: String; let rect: CGRect }
-    let boxes = obs.compactMap { o -> Box? in
+    return KPReceiptText.rows(obs.compactMap { o in
       guard let t = o.topCandidates(1).first?.string.trimmingCharacters(in: .whitespaces), !t.isEmpty else { return nil }
-      return Box(text: t, rect: o.boundingBox.cgRect)
-    }.sorted { $0.rect.midY > $1.rect.midY }
-    var rows: [[Box]] = []
-    for b in boxes {
-      if let last = rows.last?.first, abs(last.rect.midY - b.rect.midY) < max(last.rect.height, b.rect.height) * 0.6 { rows[rows.count - 1].append(b) }
-      else { rows.append([b]) }
-    }
-    return rows.map { $0.sorted { $0.rect.minX < $1.rect.minX }.map(\.text).joined(separator: "  ") }
+      return KPReceiptText.Box(text: t, topLeft: o.topLeft.cgPoint, topRight: o.topRight.cgPoint, bottomLeft: o.bottomLeft.cgPoint, bottomRight: o.bottomRight.cgPoint)
+    })
   }
 
 

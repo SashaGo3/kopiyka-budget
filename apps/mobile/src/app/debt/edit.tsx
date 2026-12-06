@@ -127,7 +127,7 @@ export default function DebtEdit() {
   ]));
 
   return (
-    <SheetFrame onLayout={sheetFit.onLayout}
+    <SheetFrame onHeight={sheetFit.onHeight}
       top={
         <View style={styles.top}>
           <Title>{heroTitle}</Title>

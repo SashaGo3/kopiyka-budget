@@ -118,6 +118,7 @@
   <string name="native_receipt_scan_cameraOff">Камерага кирүү жабык. Аны «Жөндөөлөр» тиркемесинен күйгүз.</string>
   <string name="native_receipt_scan_close">Жабуу</string>
   <string name="native_receipt_scan_library">Галереядан танда</string>
+  <string name="native_receipt_scan_photos">Сүрөттөр</string>
   <string name="native_receipt_scan_take">Сүрөткө тар</string>
   <string name="native_receipt_total">жалпы %1$s</string>
   <string name="native_receipt_untitled">Чек</string>

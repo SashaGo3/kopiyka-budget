@@ -1634,6 +1634,7 @@ export interface Messages {
   "people.add.between": undefined;
   "people.add.iOwe": undefined;
   "people.add.owesMe": undefined;
+  "people.add.person": undefined;
   /** Footnote; list is the "pays" message joined with commas. */
   "people.between.fewer": { list: string | number };
   /** Row title. */
@@ -1700,7 +1701,13 @@ export interface Messages {
   "people.items.title": { name: string | number };
   /** amount is "52,00 PLN". */
   "people.items.total": { amount: string | number };
+  /** Section header on the Debts screen: friends with something owed either way. The Friends section below lists everyone. */
+  "people.list.debts": undefined;
   "people.list.even": undefined;
+  "people.list.inUseBody": undefined;
+  /** Alert when deleting a friend who is still named by an entry or a debt. */
+  "people.list.inUseTitle": { name: string | number };
+  "people.list.openPage": undefined;
   /** Line under Friends on Debts. */
   "people.list.oweYouCount": { count: number };
   /** Under a friend's name when you owe them. */
@@ -1717,6 +1724,11 @@ export interface Messages {
   "people.page.after": { amount: string | number };
   /** History line: a debt closed without the money moving. */
   "people.page.closed": undefined;
+  /** Row at the bottom of a friend's page, shown only when no entry or debt names them. */
+  "people.page.delete": { name: string | number };
+  "people.page.deleteAction": undefined;
+  /** Confirmation. */
+  "people.page.deleteTitle": { name: string | number };
   "people.page.history": undefined;
   /** History line: a debt you owe them. */
   "people.page.iOweLine": undefined;

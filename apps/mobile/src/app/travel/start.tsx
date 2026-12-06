@@ -102,7 +102,7 @@ export default function TravelStart() {
   }, [finalName, currency, value, limitless, exit, kind, people]));
   const sheetFit = useSheetFit();
   return (
-    <SheetFrame onLayout={sheetFit.onLayout}
+    <SheetFrame onHeight={sheetFit.onHeight}
       top={
         <View style={styles.top}>
           <Title>{past ? t("travel.start.pastTitle", { kind }) : t("travel.start.title", { kind })}</Title>

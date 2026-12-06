@@ -601,13 +601,13 @@ export default function TransactionSheet() {
         options={kinds.map((k) => ({ value: k, label: kindLabel(k), icon: KIND_ICON[k], iconColor: k === "income" ? C.green : k === "expense" ? C.red : C.secondary }))} />
     </View>
   ) : null;
-  const { onLayout: fitSheet, tight: flatChips, keyHeight } = useSheetFit(FLAT_SAVES, noteOpen);
+  const { onHeight: fitSheet, tight: flatChips, keyHeight } = useSheetFit(FLAT_SAVES, noteOpen);
   const balanceToggle = () => !valid || after === balance || priv ? null : (
     <BalanceToggle balance={balance} after={after} currency={currency}
       afterColor={(after < 0 ? C.red : kind === "income" ? C.green : C.label) as unknown as string} />
   );
   return (
-    <SheetFrame onLayout={fitSheet}
+    <SheetFrame onHeight={fitSheet}
       top={
         <View style={styles.top}>
           {existing ? <Tap onPress={del} hitSlop={10} style={styles.trash} accessibilityRole="button" accessibilityLabel={t("transaction.entry.deleteA11y")}><SymbolView name="trash" size={16} tintColor={C.red} /></Tap> : null}

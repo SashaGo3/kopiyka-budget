@@ -1,7 +1,7 @@
 import type { SqlDriver } from "./db";
 import type { Debt, Person, ShareItem, Transaction } from "./models";
-import { createTransaction, getRow, listRows, save } from "./repo";
-import { debtLeft, debtPaid, listDebts } from "./debts";
+import { createTransaction, getRow, listRows, remove, save } from "./repo";
+import { debtLeft, debtPaid, listBetween, listDebts } from "./debts";
 
 export const NO_PERSON = "t.person_id IS NULL";
 
@@ -120,6 +120,23 @@ export function personHistory(db: SqlDriver, personId: string): PersonLine[] {
     running.set(l.currency, balance);
     return { ...l, balance_minor: balance };
   });
+}
+
+export function personBetween(db: SqlDriver, personId: string): Debt[] {
+  return listBetween(db).filter((d) => d.person_id === personId || d.other_id === personId);
+}
+
+export function personInUse(db: SqlDriver, personId: string): boolean {
+  const named = db.get<{ n: number }>(
+    `SELECT (SELECT COUNT(*) FROM transactions WHERE deleted=0 AND person_id=?) + (SELECT COUNT(*) FROM debts WHERE deleted=0 AND (person_id=? OR other_id=?)) AS n`,
+    [personId, personId, personId]);
+  return !!named?.n;
+}
+
+export function removePerson(db: SqlDriver, personId: string): boolean {
+  if (personInUse(db, personId)) return false;
+  remove(db, "people", personId);
+  return true;
 }
 
 export function sharesOf(db: SqlDriver, purchaseId: string): Transaction[] {

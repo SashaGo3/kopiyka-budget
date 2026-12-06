@@ -103,7 +103,7 @@ export default function BudgetEdit() {
     />
   );
   return (
-    <SheetFrame onLayout={sheetFit.onLayout}
+    <SheetFrame onHeight={sheetFit.onHeight}
       top={
         <View style={styles.top}>
           {existing ? <Tap onPress={del} hitSlop={10} style={styles.trash} accessibilityRole="button" accessibilityLabel={t("budgets.edit.delete")}><SymbolView name="trash" size={16} tintColor={C.red} /></Tap> : null}

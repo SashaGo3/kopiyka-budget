@@ -110,7 +110,7 @@ export default function AccountEdit() {
       (i) => { if (i < acts.length) acts[i]!.run(); });
   };
   return (
-    <SheetFrame onLayout={sheetFit.onLayout}
+    <SheetFrame onHeight={sheetFit.onHeight}
       top={
         <View style={styles.top}>
           {existing && sheetFit.tight ? <Tap onPress={moreActions} hitSlop={10} style={styles.corner} accessibilityRole="button" accessibilityLabel={t("account.moreA11y")}><SymbolView name="archivebox" size={16} tintColor={C.red} /></Tap> : null}

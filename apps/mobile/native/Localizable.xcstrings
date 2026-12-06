@@ -2655,6 +2655,30 @@
         }
       }
     },
+    "native.receipt.scan.photos" : {
+      "comment" : "Visible word on the receipt camera's button that picks a receipt picture from the photo library. Short: it sits beside the shutter.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фото"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сүрөттөр"
+          }
+        }
+      }
+    },
     "native.receipt.scan.take" : {
       "comment" : "VoiceOver label of the receipt camera's shutter.",
       "extractionState" : "manual",

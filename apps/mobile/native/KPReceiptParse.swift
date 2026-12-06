@@ -17,6 +17,103 @@ enum KPReceiptText {
     var address: String? = nil
   }
 
+  struct Box {
+    let text: String
+    let topLeft: CGPoint, topRight: CGPoint, bottomLeft: CGPoint, bottomRight: CGPoint
+    var mid: CGPoint { CGPoint(x: (topLeft.x + topRight.x + bottomLeft.x + bottomRight.x) / 4, y: (topLeft.y + topRight.y + bottomLeft.y + bottomRight.y) / 4) }
+    var height: CGFloat { (abs(topLeft.y - bottomLeft.y) + abs(topRight.y - bottomRight.y)) / 2 }
+    var width: CGFloat { abs((topRight.x + bottomRight.x) / 2 - (topLeft.x + bottomLeft.x) / 2) }
+    var minX: CGFloat { min(topLeft.x, bottomLeft.x) }
+    var slope: CGFloat? {
+      let w = (topRight.x + bottomRight.x) / 2 - (topLeft.x + bottomLeft.x) / 2
+      guard w > 0 else { return nil }
+      return ((topRight.y + bottomRight.y) / 2 - (topLeft.y + bottomLeft.y) / 2) / w
+    }
+  }
+
+  static func median(_ xs: [CGFloat]) -> CGFloat? {
+    let s = xs.sorted()
+    return s.isEmpty ? nil : s[s.count / 2]
+  }
+
+  static func rows(_ boxes: [Box]) -> [String] {
+    let tilt = median(boxes.filter { $0.width > $0.height * 4 }.compactMap(\.slope)) ?? 0
+    let level = { (b: Box) in b.mid.y - tilt * b.mid.x }
+    var grouped: [[Box]] = []
+    for b in boxes.sorted(by: { level($0) > level($1) }) {
+      if let first = grouped.last?.first, abs(level(first) - level(b)) < max(first.height, b.height) * 0.6 { grouped[grouped.count - 1].append(b) }
+      else { grouped.append([b]) }
+    }
+    let text = grouped.map { $0.sorted { $0.minX < $1.minX }.map(\.text).joined(separator: "  ") }
+    guard isFiscal(text) else { return text }
+    let aligned = columns(boxes, level: level)
+    func miss(_ lines: [String]) -> Double {
+      guard let p = fiscal(lines: lines) else { return .infinity }
+      return abs(foldDiscounts(reconcile(p.items, lines: lines)).reduce(0) { $0 + $1.price } - p.total)
+    }
+    return miss(aligned) <= miss(text) ? aligned : text
+  }
+
+  struct Segment { var text: String; var level: CGFloat; var minX: CGFloat; var maxX: CGFloat; var height: CGFloat }
+
+  static func columns(_ boxes: [Box], level: (Box) -> CGFloat) -> [String] {
+    var segs: [Segment] = []
+    for b in boxes.sorted(by: { $0.minX < $1.minX }) {
+      let l = level(b), maxX = max(b.topRight.x, b.bottomRight.x)
+      if let k = segs.indices.last(where: { abs(segs[$0].level - l) < max(segs[$0].height, b.height) * 0.5 && b.minX - segs[$0].maxX < max(segs[$0].height, b.height) * 3 && b.minX - segs[$0].maxX > -b.height }) {
+        segs[k].text += " " + b.text; segs[k].maxX = max(segs[k].maxX, maxX)
+      } else { segs.append(Segment(text: b.text, level: l, minX: b.minX, maxX: maxX, height: b.height)) }
+    }
+    segs.sort { $0.level > $1.level }
+    let letters = { (s: String) in s.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count }
+    let left = segs.map(\.minX).min() ?? 0, right = segs.map(\.maxX).max() ?? 1
+    let hasPrice = segs.map { !numbers($0.text).isEmpty }
+    let starts = segs.map { $0.minX < left + (right - left) * 0.3 }
+    let mixed = segs.indices.map { hasPrice[$0] && starts[$0] && letters(segs[$0].text) >= 3 }
+    let names = segs.indices.filter { starts[$0] && letters(segs[$0].text) >= 3 }
+    let prices = segs.indices.filter { hasPrice[$0] && (!starts[$0] || mixed[$0]) }
+    let h = median(segs.map(\.height)) ?? 0.01
+    let pairs = align(names, prices, offset: { (segs[$0].level - segs[$1].level) / h }, allowed: { a, b in mixed[a] || mixed[b] ? a == b : true })
+    var used = Set<Int>()
+    var out: [(level: CGFloat, text: String)] = []
+    for (n, p) in pairs {
+      used.insert(n); used.insert(p)
+      out.append((segs[n].level, n == p ? segs[n].text : "\(segs[n].text)  \(segs[p].text)"))
+    }
+    for i in segs.indices where !used.contains(i) { out.append((segs[i].level, segs[i].text)) }
+    return out.sorted { $0.level > $1.level }.map(\.text)
+  }
+
+  static func align(_ a: [Int], _ b: [Int], offset: (Int, Int) -> CGFloat, allowed: (Int, Int) -> Bool) -> [(Int, Int)] {
+    let gap: CGFloat = 1, reach = 4
+    guard !a.isEmpty, !b.isEmpty else { return [] }
+    var best = Array(repeating: Array(repeating: CGFloat.infinity, count: b.count), count: a.count)
+    var from = Array(repeating: Array(repeating: (-1, -1), count: b.count), count: a.count)
+    for i in a.indices {
+      for j in b.indices where allowed(a[i], b[j]) {
+        let off = offset(a[i], b[j])
+        guard abs(off) < 3 else { continue }
+        var cost = gap * CGFloat(i + j) + abs(off) * 0.3
+        var prev = (-1, -1)
+        for pi in max(0, i - reach)..<i {
+          for pj in max(0, j - reach)..<j where best[pi][pj] < .infinity {
+            let c = best[pi][pj] + abs(off - offset(a[pi], b[pj])) * 2 + gap * CGFloat(i - pi - 1 + j - pj - 1) + abs(off) * 0.3
+            if c < cost { cost = c; prev = (pi, pj) }
+          }
+        }
+        best[i][j] = cost; from[i][j] = prev
+      }
+    }
+    var end = (-1, -1), total = gap * CGFloat(a.count + b.count)
+    for i in a.indices { for j in b.indices where best[i][j] < .infinity {
+      let c = best[i][j] + gap * CGFloat(a.count - 1 - i + b.count - 1 - j)
+      if c < total { total = c; end = (i, j) }
+    } }
+    var pairs: [(Int, Int)] = []
+    while end.0 >= 0 { pairs.append((a[end.0], b[end.1])); end = from[end.0][end.1] }
+    return pairs.reversed()
+  }
+
   static let price = try! NSRegularExpression(pattern: #"(-?\d{1,6}[.,]\d{2})(?![\d])"#)
   static let totalWords = ["suma pln", "do zapłaty", "do zaplaty", "total", "suma", "razem", "сума", "до сплати", "разом", "summe", "gesamt", "amount due", "to pay", "итого", "всего", "totale", "importe"]
   static let discountWords = ["opust", "rabat", "upust", "znizka", "obnizka", "discount", "знижка", "скидка"]
@@ -68,7 +165,7 @@ enum KPReceiptText {
     let lines = unglue(raw)
     let low = lines.map(key)
     guard let head = low.firstIndex(where: isHeader) else { return nil }
-    let endMarkers = ["sprzedaz", "sp.op", "sp. op", "ptu ", "kwota ptu", "suma", "razem", "opakowania", "kaucja", "do zaplaty", "rozliczenie"]
+    let endMarkers = ["sprzedaz", "sprzed.", "opod.", "sp.op", "sp. op", "ptu ", "kwota ptu", "suma", "razem", "opakowania", "kaucja", "do zaplaty", "rozliczenie"]
     var end = lines.count
     for i in (head + 1)..<lines.count where endMarkers.contains(where: { low[i].hasPrefix($0) || low[i].contains(" \($0)") }) { end = i; break }
     var items: [Item] = []
@@ -94,7 +191,7 @@ enum KPReceiptText {
       if name.rangeOfCharacter(from: .letters) == nil || name.count < 2 { name = pendingName ?? name }
       else if let p = pendingName, name.count < 4 { name = "\(p) \(name)" }
       pendingName = nil
-      guard let price = trailingPrice(raw) ?? lineTotal(raw) ?? nums.last, price > 0, name.rangeOfCharacter(from: .letters) != nil else { continue }
+      guard let price = lineTotal(raw) ?? trailingPrice(raw) ?? nums.last, price > 0, name.rangeOfCharacter(from: .letters) != nil else { continue }
       items.append(Item(name: prettyName(name), price: price))
     }
     func value(near label: String) -> Double? {
@@ -105,7 +202,13 @@ enum KPReceiptText {
       return nil
     }
     var total = value(near: "suma pln")
-    let paid = value(near: "do zaplaty") ?? lines.lazy.compactMap { l -> Double? in fold(l).contains("pln") && !fold(l).contains("suma") ? numbers(l).last : nil }.first
+    let paid = value(near: "do zaplaty") ?? value(near: "aplaty") ?? lines.lazy.compactMap { l -> Double? in fold(l).contains("pln") && !fold(l).contains("suma") ? numbers(l).last : nil }.first
+    let sum = (items.reduce(0) { $0 + $1.price } * 100).rounded() / 100
+    if let t = total, abs(t - sum) > 0.004, sum > 0 {
+      let deposits = low.indices.filter { low[$0].contains("kaucja") }.flatMap { numbers(lines[$0]) }
+      let printed = [paid, value(near: "razem"), value(near: "karta"), value(near: "placono")].compactMap { $0 }
+      if printed.contains(where: { p in abs(p - sum) < 0.005 || deposits.contains { abs(p - $0 - sum) < 0.005 } }) { total = sum }
+    }
     if total == nil { total = paid }
     if total == nil, !items.isEmpty { total = items.reduce(0) { $0 + $1.price } }
     guard let t = total, t > 0 else { return nil }

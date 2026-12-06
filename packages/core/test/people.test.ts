@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
-import { categorySpend, createAccount, createCategory, createPerson, createTransaction, getRow, listRows } from "../src/repo";
-import { budgetPeople, divideShares, itemsToStore, letItGo, listPeople, personBalances, personHistory, shareItems, sharesOf, toSplitQueue } from "../src/people";
+import { categorySpend, createAccount, createCategory, createPerson, createDebt, createTransaction, getRow, listRows, remove } from "../src/repo";
+import { budgetPeople, divideShares, itemsToStore, letItGo, listPeople, personBalances, personBetween, personHistory, removePerson, shareItems, sharesOf, toSplitQueue } from "../src/people";
 import { exportBackup, importBackup } from "../src/backup";
 import { payeeHistory } from "../src/payee";
 
@@ -161,5 +161,28 @@ describe("backups", () => {
     delete file.people;
     importBackup(a.db, file as never, { mode: "replace" });
     expect(listPeople(a.db).length).toBe(2);
+  });
+});
+
+describe("a person's debts between friends, and removing a person", () => {
+  test("a debt between two friends is on both friends' lists", () => {
+    const s = seed();
+    const d = createDebt(s.db, { person: "Ola", person_id: s.ola.id, other_id: s.max.id, direction: "owed_to_me", amount_minor: 500, currency: "PLN", opened_date: "2026-12-01" });
+    expect(personBetween(s.db, s.ola.id).map((x) => x.id)).toEqual([d.id]);
+    expect(personBetween(s.db, s.max.id).map((x) => x.id)).toEqual([d.id]);
+  });
+  test("a person nothing names can be removed; one a row or a debt names cannot", () => {
+    const s = seed();
+    expect(removePerson(s.db, s.max.id)).toBe(true);
+    expect(getRow(s.db, "people", s.max.id)?.deleted).toBe(1);
+    const sam = createPerson(s.db, { name: "Sam" });
+    const d = createDebt(s.db, { person: "Ola", person_id: s.ola.id, other_id: sam.id, direction: "owed_to_me", amount_minor: 500, currency: "PLN", opened_date: "2026-12-01" });
+    expect(removePerson(s.db, sam.id)).toBe(false);
+    expect(getRow(s.db, "people", sam.id)?.deleted).toBe(0);
+    remove(s.db, "debts", d.id);
+    expect(removePerson(s.db, sam.id)).toBe(true);
+    const own = createTransaction(s.db, { account_id: s.acc.id, date: "2026-12-01T10:00:00", amount_minor: -100, person_id: s.ola.id });
+    expect(own.id).toBeTruthy();
+    expect(removePerson(s.db, s.ola.id)).toBe(false);
   });
 });

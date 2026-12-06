@@ -48,7 +48,7 @@ export default function PickAmount() {
 
   const sheetFit = useSheetFit();
   return (
-    <SheetFrame onLayout={sheetFit.onLayout}
+    <SheetFrame onHeight={sheetFit.onHeight}
       top={
         <View style={styles.top}>
           <Text style={styles.title}>{p.title ?? t("keypad.amount.title")}</Text>

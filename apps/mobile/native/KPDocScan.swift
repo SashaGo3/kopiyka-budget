@@ -80,10 +80,21 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     shutter.addTarget(self, action: #selector(shoot), for: .touchUpInside)
     view.addSubview(shutter)
 
-    library.setImage(UIImage(systemName: "photo.on.rectangle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)), for: .normal)
-    library.tintColor = .white
-    library.backgroundColor = UIColor.white.withAlphaComponent(0.16)
-    library.layer.cornerRadius = 24
+    var look = UIButton.Configuration.plain()
+    look.image = UIImage(systemName: "photo.on.rectangle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
+    look.imagePadding = 6
+    look.title = L10n.Receipt.Scan.photos
+    look.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in
+      var a = a; a.font = UIFont.systemFont(ofSize: 15, weight: .semibold); return a
+    }
+    look.titleLineBreakMode = .byClipping
+    look.baseForegroundColor = .white
+    look.background.backgroundColor = UIColor.white.withAlphaComponent(0.18)
+    look.background.cornerRadius = 24
+    look.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 16)
+    library.configuration = look
+    library.titleLabel?.adjustsFontSizeToFitWidth = true
+    library.titleLabel?.minimumScaleFactor = 0.6
     library.accessibilityLabel = L10n.Receipt.Scan.library
     library.addTarget(self, action: #selector(pickFromLibrary), for: .touchUpInside)
     view.addSubview(library)
@@ -123,7 +134,9 @@ final class KPDocScan: UIViewController, AVCapturePhotoCaptureDelegate, PHPicker
     working.center = CGPoint(x: frameRect.midX, y: frameRect.midY)
     close.frame = CGRect(x: 16, y: safe.top + 8, width: 40, height: 40)
     shutter.frame = CGRect(x: b.midX - 36, y: b.maxY - max(safe.bottom, 16) - 20 - 72, width: 72, height: 72)
-    library.frame = CGRect(x: 32, y: shutter.frame.midY - 24, width: 48, height: 48)
+    let room = shutter.frame.minX - 16 - 16
+    let fits = library.sizeThatFits(CGSize(width: room, height: 48)).width
+    library.frame = CGRect(x: 16, y: shutter.frame.midY - 24, width: min(max(fits, 48), room), height: 48)
   }
 
   override func viewDidAppear(_ animated: Bool) {

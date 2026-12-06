@@ -9,7 +9,7 @@ import { Stack, router } from "expo-router";
 import { listRows, type Insight } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { Empty, AppearList, Appear } from "@/components/ui";
+import { Empty, AppearList } from "@/components/ui";
 import { InsightCard } from "@/components/InsightCard";
 import { PeriodPill, periodBar } from "@/components/PeriodPill";
 import { S, themed } from "@/constants/theme";
@@ -54,7 +54,7 @@ export default function InsightsScreen() {
         ) : null}
         <InsightHints insights={insights} />
         {insights.length === 0 ? <Empty title={t("insights.empty")} hint={t("insights.emptyHint")} /> : null}
-        {insights.map((i) => <Appear key={i.id}><InsightCard insight={i} cat={i.id === catOwner} /></Appear>)}
+        {insights.map((i) => <InsightCard key={i.id} insight={i} cat={i.id === catOwner} />)}
       </AppearList>
       </ScrollView>
     </>

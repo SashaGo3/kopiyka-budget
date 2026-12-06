@@ -365,7 +365,7 @@ const styles = themed(() => StyleSheet.create({
   mono: { fontFamily: Fonts.mono, color: C.secondary },
   totalRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: S.md, minHeight: 44 },
   totalLabel: { ...Type.caption, color: C.secondary, textTransform: "uppercase", letterSpacing: 0.5 },
-  total: { ...Type.largeTitle, flexShrink: 1, fontVariant: ["tabular-nums"], ...textDepth("hero") },
+  total: { ...Type.largeTitle, color: C.label, flexShrink: 1, fontVariant: ["tabular-nums"], ...textDepth("hero") },
   totalCurrency: { ...Type.headline, color: C.secondary, textShadowRadius: 0, textShadowOffset: { width: 0, height: 0 } },
   marks: { flexDirection: "row", flexWrap: "wrap", gap: S.md, paddingTop: S.md },
   mark: { flexDirection: "row", alignItems: "center", gap: S.xs, minHeight: 28 },

@@ -60,6 +60,9 @@
     "letGoBody": "{name} карыз болгон {amount} суммасы тиешелүү категорияга сенин чыгашаң катары жазылат.",
     "letGoAction": "Өзүмө жазуу",
     "remindLine": "{what}, {date}: {amount}",
+    "delete": "{name} өчүрүү",
+    "deleteTitle": "{name} өчүрөсүзбү?",
+    "deleteAction": "Өчүрүү",
     "rename": "Атын өзгөртүү",
     "renameTitle": "Аты",
     "noAccount": "Алгач ушул валютада эсеп кошуп ал.",
@@ -82,6 +85,10 @@
     "repaid": "{name} кайтарып берди"
   },
   "list": {
+    "debts": "Ачык карыздар",
+    "inUseTitle": "{name} жазууларда же карыздарда бар",
+    "inUseBody": "Адегенде аларды анын баракчасында өчүрүңүз.",
+    "openPage": "Баракчасын ачуу",
     "title": "Достор",
     "owes": "сага {amount} карыз",
     "owed": "сен {amount} карызсың",
@@ -162,6 +169,7 @@
     "pays": "{debtor} → {creditor} {amount}"
   },
   "add": {
+    "person": "Адам кошуу",
     "owesMe": "Мага карыз",
     "iOwe": "Мен карызмын",
     "between": "Бирөө бирөөгө карыз"

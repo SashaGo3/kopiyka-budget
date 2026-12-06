@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Easing, FlatList, Pressable, SectionList, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type GestureResponderEvent, type LayoutChangeEvent, type PressableProps, type StyleProp, type ViewStyle, type TextStyle, type FlatListProps, type SectionListProps } from "react-native";
+import { ActivityIndicator, Animated, Easing, FlatList, Pressable, ScrollView, SectionList, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type GestureResponderEvent, type LayoutChangeEvent, type PressableProps, type StyleProp, type ViewStyle, type TextStyle, type FlatListProps, type SectionListProps } from "react-native";
 import { Collapsible } from "@/components/Collapsible";
 import { reduceMotion } from "@/lib/motion";
 import Reanimated, { FadeIn as FadeInAnim, FadeOut, LayoutAnimationConfig, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useWindowInsets } from "@/constants/layout";
+import { useSheetRoom, useWindowInsets } from "@/constants/layout";
 import { C, Extrude, Fonts, R, S, Type, textDepth, themeTone, themed } from "@/constants/theme";
 import { Raised, raisedText } from "@/kit/Raised";
 import { Surface } from "@/kit/Surface";
@@ -16,12 +16,24 @@ import { t } from "@/i18n";
 import { HIDDEN, usePrivate } from "@/lib/privacy";
 import { ButtonText } from "@/kit/ButtonText";
 
-export function SheetFrame({ top, bottom, onLayout }: { top: ReactNode; bottom: ReactNode; onLayout?: (e: LayoutChangeEvent) => void }) {
+export function SheetFrame({ top, bottom, onHeight }: { top: ReactNode; bottom: ReactNode; onHeight?: (height: number) => void }) {
   const insets = useSafeAreaInsets();
+  const room = useSheetRoom();
+  const sizes = useRef({ top: 0, bottom: 0 });
+  const [over, setOver] = useState(false);
+  const measured = (part: "top" | "bottom") => (e: LayoutChangeEvent) => {
+    sizes.current[part] = e.nativeEvent.layout.height;
+    const { top: a, bottom: b } = sizes.current;
+    if (!a || !b) return;
+    setOver(a + b > room);
+    onHeight?.(a + b);
+  };
   return (
-    <View style={{ backgroundColor: C.bgGrouped }} onLayout={onLayout}>
-      <ClearOfSides>{top}</ClearOfSides>
-      <View style={{ paddingBottom: Math.max(S.lg, insets.bottom - S.lg), paddingTop: S.md, gap: S.md }}>{bottom}</View>
+    <View style={{ backgroundColor: C.bgGrouped, maxHeight: room }}>
+      <ScrollView style={styles.sheetTop} scrollEnabled={over} bounces={false} showsVerticalScrollIndicator={over} keyboardShouldPersistTaps="always">
+        <View onLayout={measured("top")}><ClearOfSides>{top}</ClearOfSides></View>
+      </ScrollView>
+      <View onLayout={measured("bottom")} style={{ paddingBottom: Math.max(S.lg, insets.bottom - S.lg), paddingTop: S.md, gap: S.md }}>{bottom}</View>
     </View>
   );
 }
@@ -159,10 +171,6 @@ const ROW_MOVE = LinearTransition.duration(220);
 
 export function AppearList({ children }: { children: ReactNode }) {
   return <LayoutAnimationConfig skipEntering skipExiting>{children}</LayoutAnimationConfig>;
-}
-
-export function Appear({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <Reanimated.View entering={ROW_IN} exiting={ROW_OUT} layout={ROW_MOVE} style={style}>{children}</Reanimated.View>;
 }
 
 export function Row({ title, titleNode, subtitle, subtitleColor, left, right, onPress, icon, iconColor, iconFill, destructive, badge, style, toggled, selected, appear }: {
@@ -491,6 +499,7 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
 }
 
 const styles = themed(() => StyleSheet.create({
+  sheetTop: { flexGrow: 0, flexShrink: 1 },
   cardCell: { marginHorizontal: S.lg, backgroundColor: C.card, overflow: "hidden" },
   cardCellFirst: { borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
   cardCellLast: { borderBottomLeftRadius: R.card, borderBottomRightRadius: R.card },
