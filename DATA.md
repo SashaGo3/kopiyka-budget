@@ -122,12 +122,12 @@ a row read by an older build is a narrower budget than intended rather than an "
 which would have silently suppressed every other budget of that currency in `freeMoney`. Keep the two
 in step with `scopedBudget` before every save.
 
-An **event** — a birthday party, a wedding, a day out — is the same row as a trip with `budgets.kind
-= 'event'` (v20; NULL or `'trip'` is a trip, and anything else is read as a trip too). Everything
-below holds for both, word for word: the kind changes the app's words, icon and colour (pink, a
-party popper) and the calendar's default of one day, never a number. Read it through `tripKind`;
-Settings → Trips & Events starts either, and only one of the two runs at a time. A backup from before
-v20 has no `kind` and is not in `ROW_DEFAULTS`, so it leaves the phone's answer alone.
+An **event** — a birthday party, a wedding, a week in Rome — is the same row a trip was, with
+`budgets.kind = 'event'` (v20). Since 1.1.4 there are only events: everything new is written as
+one, and `tripKind` reads every row as one, a `'trip'` or NULL from before included, without
+rewriting it (no `updated_at` moves, rule 15's lesson). The code keeps the word *trip* for the
+mechanism; everything below holds for events word for word. Only one runs at a time. A backup from
+before v20 has no `kind` and is not in `ROW_DEFAULTS`, so it leaves the phone's answer alone.
 
 A trip or an event may also have **times** (v30): `budgets.start_time` and `end_time`, `HH:MM` or
 NULL for the whole day, read through `tripStarted` / `tripOver` (`packages/core/src/trips.ts`, and the
