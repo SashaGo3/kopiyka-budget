@@ -12,7 +12,7 @@ import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { ConfirmBar } from "@/components/Keypad";
 import type { AmountPick } from "@/app/pick/amount";
 import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap } from "@/components/ui";
-import { BillChips, BillDrag, useDropZone } from "@/components/BillDrag";
+import { BillChips, BillDrag, BillHint, SelectSpace, SelectToggle, useDropZone } from "@/components/BillDrag";
 import { usePhotoReading } from "@/lib/photoText";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
@@ -294,10 +294,10 @@ export default function SplitEditor() {
 
         {lines.length ? (
           <Zone holder={ALL} label={t("people.bill.shared")}>
-            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{t("people.bill.shared")}</Text></View>
+            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{t("people.bill.shared")}</Text>{lines.length > 1 ? <SelectToggle /> : null}</View>
             <View style={[styles.card, styles.zoneCard]}>
               {sharedLines.length ? <BillChips items={sharedLines} /> : <Text style={styles.caption}>{t("people.bill.sharedEmpty")}</Text>}
-              <Text style={styles.caption}>{t("people.bill.hint")}</Text>
+              <BillHint style={styles.caption} />
             </View>
           </Zone>
         ) : null}
@@ -444,6 +444,7 @@ export default function SplitEditor() {
             ) : null}
           </View>
         ) : null}
+        <SelectSpace />
       </ScrollView>
       <View style={{ paddingBottom: Math.max(insets.bottom, S.md), paddingTop: S.sm, backgroundColor: C.bgGrouped }}>
         <ConfirmBar

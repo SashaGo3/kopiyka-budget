@@ -1657,8 +1657,14 @@ export interface Messages {
   "people.bill.itemA11y": { name: string | number; amount: string | number };
   /** VoiceOver hint of a receipt line chip. */
   "people.bill.itemHint": undefined;
+  /** Title of the bar of people while receipt lines are ticked. */
+  "people.bill.moveSelected": { count: number };
+  /** VoiceOver label of a person in that bar. */
+  "people.bill.moveTo": { count: number; name: string | number };
   /** In the shared split text's first line. */
   "people.bill.paidBy": { name: string | number };
+  /** Link beside the shared receipt lines: tick several to move at once. */
+  "people.bill.select": undefined;
   /** Link under the friends: sends who owes what. */
   "people.bill.share": undefined;
   /** First line of the shared split text. */

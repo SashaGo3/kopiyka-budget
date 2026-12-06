@@ -42,6 +42,8 @@ export function setLocationIgnoreIds(ids: string[]): void { setLocationIgnoreCho
 
 export function getShowBalance(): boolean { return read("show_balance") === "1"; }
 export function setShowBalance(on: boolean): void { write("show_balance", on ? "1" : "0"); }
+export function getEventCardOpen(): boolean { return read("event_card_open") === "1"; }
+export function setEventCardOpen(on: boolean): void { write("event_card_open", on ? "1" : "0"); }
 export function getShowPerDay(): boolean { return read("show_per_day") !== "0"; }
 export function setShowPerDay(on: boolean): void { write("show_per_day", on ? "1" : "0"); }
 

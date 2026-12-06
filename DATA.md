@@ -283,7 +283,8 @@ balance, budget amount and forecast as dots and drops the entry sheet's balance 
 stay readable. Nothing is written for it but the key. `log_spot` joined the same day: where the
 round Log button stands, one of six spots (`left|center|right` × `low|high`, `apps/mobile/src/lib/logSpot.ts`),
 anything else reading as `right-low`. `show_per_day` joined on 2026-12-06: `0` hides what can be spent a day from
-the top of Transactions; absent or anything else shows it. `backup.test.ts` pins the list so the
+the top of Transactions; absent or anything else shows it. `event_card_open` joined with it: `1` keeps the
+running event's card on Transactions unfolded, anything else folds it to one row. `backup.test.ts` pins the list so the
 next drift shows up in a diff.
 
 Keys are deliberately excluded when they describe *this install* rather than your data:

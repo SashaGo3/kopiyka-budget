@@ -17,13 +17,17 @@ import { catName } from "@/lib/names";
 import { eventIcon, tripName } from "@/lib/travel";
 import { t } from "@/i18n";
 import { freshNonce } from "@/lib/nav";
+import { getEventCardOpen, setEventCardOpen } from "@/lib/settings";
 
 export function TripCard({ budget, compact, foldable, onPress, onShow }: { budget: Budget; compact?: boolean; foldable?: boolean; onPress?: () => void; onShow?: (category?: string | null) => void }) {
   usePrivate();
   const currencies = useQuery((d) => d.all<{ c: string }>(`SELECT DISTINCT currency AS c FROM accounts WHERE deleted=0`).map((r) => r.c));
   const { rateFor } = useRates(currencies, budget.currency);
   const today = useQuery(() => todayLocal());
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const savedOpen = useQuery(() => getEventCardOpen());
+  const open = foldable ? savedOpen : localOpen;
+  const setOpen = (next: (v: boolean) => boolean) => (foldable ? setEventCardOpen(next(savedOpen)) : setLocalOpen(next));
   const s = tripStats(db, budget, { rateFor, today });
   const tripTitle = tripName(s);
   const kind = tripKind(budget);

@@ -384,6 +384,18 @@
     "here": {
       "message": "Now",
       "note": "Under the person or group a dragged receipt line is with now."
+    },
+    "select": {
+      "message": "Select",
+      "note": "Link beside the shared receipt lines: tick several to move at once."
+    },
+    "moveSelected": {
+      "message": "Move {count, plural, one {# line} other {# lines}} to",
+      "note": "Title of the bar of people while receipt lines are ticked."
+    },
+    "moveTo": {
+      "message": "Move {count, plural, one {# line} other {# lines}} to {name}",
+      "note": "VoiceOver label of a person in that bar."
     }
   },
   "shares": {

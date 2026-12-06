@@ -138,7 +138,10 @@
     "paidBy": "{name} төлөдү",
     "sharedPart": "орток үлүшү {amount}",
     "dropOn": "Ким алса, ошого ташта",
-    "here": "Азыр"
+    "here": "Азыр",
+    "select": "Тандоо",
+    "moveSelected": "{count, plural, one {# позицияны} other {# позицияны}} кимге өткөрүү",
+    "moveTo": "{count, plural, one {# позицияны} other {# позицияны}} {name} дегенге өткөрүү"
   },
   "shares": {
     "title": "Бул сатып алуудагы достор",

@@ -88,6 +88,7 @@ export default function PhotoRead() {
     });
   }, [items, assigned, byId, edits]);
 
+  const mainCat = groups.filter((g) => g.cat !== null).sort((a, b) => b.sum - a.sum)[0]?.cat ?? null;
   const itemCurrency = parse?.currency ?? p.currency ?? "EUR";
   const money = (major: number) => formatMinor(toMinor(major, itemCurrency), itemCurrency);
 
@@ -133,6 +134,7 @@ export default function PhotoRead() {
     if (target !== "new") { edit([target], { name: v }); return; }
     const index = items.length;
     setAdded((list) => [...list, { name: v, price: 0 }]);
+    if (mainCat) edit([index], { category_id: mainCat });
     setTab("items");
     setTimeout(() => openItem(index, v, 0), DISMISS_MS);
   });
@@ -185,6 +187,7 @@ export default function PhotoRead() {
     if (missing < 0.005) { rename("new"); return; }
     const index = items.length;
     setAdded((list) => [...list, { name: t("photo.read.missingName"), price: missing }]);
+    if (mainCat) edit([index], { category_id: mainCat });
     setTab("items");
     void Haptics.selectionAsync();
     naming.current = index;

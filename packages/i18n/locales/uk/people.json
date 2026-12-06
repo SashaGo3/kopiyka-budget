@@ -138,7 +138,10 @@
     "paidBy": "Платить {name}",
     "sharedPart": "спільне {amount}",
     "dropOn": "Перетягни до того, хто брав",
-    "here": "Зараз"
+    "here": "Зараз",
+    "select": "Вибрати",
+    "moveSelected": "Перенести {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}} до",
+    "moveTo": "Перенести {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}} до {name}"
   },
   "shares": {
     "title": "Друзі в покупці",

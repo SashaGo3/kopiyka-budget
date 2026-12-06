@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SymbolView } from "expo-symbols";
 import { ActionSheetIOS } from "@/kit/Dialog";
@@ -10,6 +10,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { ALL, formatMinor, type BillItem, type Holder } from "@kopiyka/core";
 import { C, Elevation, Fonts, R, S, Type, themed } from "@/constants/theme";
 import { t } from "@/i18n";
+import { ButtonText, Tap } from "@/components/ui";
 
 interface Zone { holder: Holder; label: string; view: View | null }
 type Rect = { x: number; y: number; w: number; h: number };
@@ -22,6 +23,10 @@ interface Ctx {
   choose: (item: BillItem) => void;
   over: Holder | null;
   lifted: string | null;
+  selecting: boolean;
+  picked: Set<string>;
+  setSelecting: (on: boolean) => void;
+  pick: (key: string) => void;
   currency: string;
   x: SharedValue<number>;
   y: SharedValue<number>;
@@ -52,6 +57,8 @@ export function BillDrag({ currency, onMove, avatar, children }: {
   const [over, setOver] = useState<Holder | null>(null);
   const [dock, setDock] = useState<{ holder: Holder; label: string }[]>([]);
   const x = useSharedValue(0), y = useSharedValue(0);
+  const [selecting, setSelectingState] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const register = useCallback((holder: Holder, label: string) => (v: View | null) => {
     if (v) zones.current.set(holder, { holder, label, view: v }); else zones.current.delete(holder);
@@ -99,8 +106,23 @@ export function BillDrag({ currency, onMove, avatar, children }: {
       { title: item.name, options: [...options.map((z) => z.label), t("common.cancel")], cancelButtonIndex: options.length },
       (i) => { if (i < options.length) onMove(item.key, options[i]!.holder); });
   }, [onMove, targets]);
+  const setSelecting = useCallback((on: boolean) => {
+    setSelectingState(on);
+    setPicked(new Set());
+    if (on) setDock(targets().map((z) => ({ holder: z.holder, label: z.label })));
+  }, [targets]);
+  const pick = useCallback((key: string) => {
+    void Haptics.selectionAsync();
+    setPicked((cur) => { const n = new Set(cur); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  }, []);
+  const moveAll = (to: Holder) => {
+    for (const key of picked) onMove(key, to);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setPicked(new Set());
+  };
   const follow = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - ox.value - FLOAT_W / 2 }, { translateY: y.value - oy.value - 124 }] }));
-  const value = useMemo(() => ({ register, lift, hover, drop, cancel, choose, over, lifted: lifted?.key ?? null, currency, x, y }), [register, lift, hover, drop, cancel, choose, over, lifted, currency, x, y]);
+  const value = useMemo(() => ({ register, lift, hover, drop, cancel, choose, over, lifted: lifted?.key ?? null, currency, x, y, selecting, picked, setSelecting, pick }),
+    [register, lift, hover, drop, cancel, choose, over, lifted, currency, x, y, selecting, picked, setSelecting, pick]);
   return (
     <DragCtx.Provider value={value}>
       <View ref={root} style={{ flex: 1 }} collapsable={false}>
@@ -122,6 +144,21 @@ export function BillDrag({ currency, onMove, avatar, children }: {
                   </DockTarget>
                 );
               })}
+            </View>
+          </Animated.View>
+        ) : null}
+        {selecting && picked.size && !lifted ? (
+          <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)}
+            style={[styles.dock, { paddingBottom: Math.max(insets.bottom, S.lg) }]}>
+            <Text style={styles.dockTitle}>{t("people.bill.moveSelected", { count: picked.size })}</Text>
+            <View style={styles.targets}>
+              {dock.map((z) => (
+                <Tap key={z.holder} onPress={() => moveAll(z.holder)} style={[styles.target, { width: targetWidth(width, dock.length) }]}
+                  accessibilityRole="button" accessibilityLabel={t("people.bill.moveTo", { name: z.label, count: picked.size })}>
+                  {avatar(z.holder)}
+                  <Text style={styles.targetName}>{z.label}</Text>
+                </Tap>
+              ))}
             </View>
           </Animated.View>
         ) : null}
@@ -151,7 +188,45 @@ export function useDropZone(holder: Holder, label: string): { attach: (v: View |
   return { attach, active: !!ctx && ctx.over === holder && !!ctx.lifted };
 }
 
+export function useBillSelecting(): boolean {
+  return !!useContext(DragCtx)?.selecting;
+}
+
+export function SelectSpace() {
+  return useBillSelecting() ? <View style={styles.space} /> : null;
+}
+
+export function BillHint({ style }: { style: StyleProp<TextStyle> }) {
+  return useBillSelecting() ? null : <Text style={style}>{t("people.bill.hint")}</Text>;
+}
+
+export function SelectToggle() {
+  const ctx = useContext(DragCtx);
+  if (!ctx) return null;
+  return (
+    <Tap onPress={() => ctx.setSelecting(!ctx.selecting)} hitSlop={10} accessibilityRole="button" accessibilityLabel={ctx.selecting ? t("common.done") : t("people.bill.select")}>
+      <ButtonText style={styles.toggle}>{ctx.selecting ? t("common.done") : t("people.bill.select")}</ButtonText>
+    </Tap>
+  );
+}
+
 function BillRow({ item, first }: { item: BillItem; first: boolean }) {
+  const ctx = useContext(DragCtx)!;
+  if (ctx.selecting) {
+    const on = ctx.picked.has(item.key);
+    return (
+      <Tap onPress={() => ctx.pick(item.key)} style={[!first && styles.divider, styles.pickRow]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+        accessibilityLabel={t("people.bill.itemA11y", { name: item.name, amount: `${formatMinor(item.amount_minor, ctx.currency)} ${ctx.currency}` })}>
+        <SymbolView name={on ? "checkmark.circle.fill" : "circle"} size={22} tintColor={on ? C.tint : C.tertiary} />
+        <Text style={styles.name}>{item.name}</Text>
+        <Text style={styles.amount}>{formatMinor(item.amount_minor, ctx.currency)}</Text>
+      </Tap>
+    );
+  }
+  return <DragRow item={item} first={first} />;
+}
+
+function DragRow({ item, first }: { item: BillItem; first: boolean }) {
   const ctx = useContext(DragCtx)!;
   const { lift, hover, drop, cancel, choose, x, y } = ctx;
   const [self, setSelf] = useState<View | null>(null);
@@ -190,6 +265,9 @@ export function BillChips({ items }: { items: BillItem[] }) {
 
 const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 44, paddingVertical: S.sm },
+  space: { height: 200 },
+  pickRow: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 44, paddingVertical: S.sm },
+  toggle: { ...Type.body, fontFamily: Fonts.rounded, color: C.tint },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   raised: { width: FLOAT_W, paddingHorizontal: S.md, borderRadius: R.md, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
   name: { ...Type.body, color: C.label, flex: 1 },
