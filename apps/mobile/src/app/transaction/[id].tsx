@@ -1,4 +1,5 @@
 import { offerUndo } from "@/lib/undo";
+import { Caret } from "@/kit/Caret";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
 import { Alert } from "@/kit/Dialog";
@@ -613,7 +614,7 @@ export default function TransactionSheet() {
           {existing ? <Tap onPress={del} hitSlop={10} style={styles.trash} accessibilityRole="button" accessibilityLabel={t("transaction.entry.deleteA11y")}><SymbolView name="trash" size={16} tintColor={C.red} /></Tap> : null}
           <Tap onPress={copyAmount} disabled={value === null} style={styles.amountRow} accessibilityRole="button"
             accessibilityLabel={t("transaction.entry.amountA11y", { amount: `${expr ? signChar : ""}${shown}`, currency })}>
-            <Text style={[styles.amount, { color: expr ? signColor : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{expr ? signChar : ""}{decimalAt > 0 && expr ? <>{shown.slice(0, decimalAt)}<Text style={{ color: C.tertiary }}>{shown.slice(decimalAt)}</Text></> : shown}</Text>
+            <Text style={[styles.amount, { color: expr ? signColor : C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{expr ? signChar : ""}{decimalAt > 0 && expr ? <>{shown.slice(0, decimalAt)}{noteOpen ? null : <Caret height={44} />}<Text style={{ color: C.tertiary }}>{shown.slice(decimalAt)}</Text></> : <>{shown}{noteOpen ? null : <Caret height={44} />}</>}</Text>
             <Text style={styles.currency}>{currency}</Text>
           </Tap>
           <View style={styles.resultSlot}>

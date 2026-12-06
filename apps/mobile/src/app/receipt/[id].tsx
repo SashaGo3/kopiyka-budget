@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useCardColour } from "@/components/PageFade";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Alert } from "@/kit/Dialog";
 import { dismissTo, freshNonce } from "@/lib/nav";
@@ -235,7 +237,7 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
         <Perforation />
         {items.length ? (
           <>
-            <Text style={styles.label}>{t("transaction.receipt.items", { count: items.length })}</Text>
+            <Text style={[styles.label, styles.itemsLabel]}>{t("transaction.receipt.items", { count: items.length })}</Text>
             <Lines sharing={sharing}>
               {items.map((it, i) => (
                 <View key={`${i}:${it.name}`} style={styles.item} accessible accessibilityLabel={`${it.name}, ${formatMinor(it.amount_minor, currency)} ${currency}`}>
@@ -303,8 +305,31 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
 }
 
 function Lines({ sharing, children }: { sharing: boolean; children: ReactNode }) {
+  const card = useCardColour();
+  const ref = useRef<ScrollView>(null);
+  const size = useRef({ box: 0, content: 0 });
+  const [edges, setEdges] = useState({ top: false, bottom: false });
+  const update = (y: number) => {
+    const { box, content } = size.current;
+    const next = { top: y > 1, bottom: content - box - y > 4 };
+    setEdges((was) => (was.top === next.top && was.bottom === next.bottom ? was : next));
+  };
+  useEffect(() => { const id = setTimeout(() => ref.current?.flashScrollIndicators(), 400); return () => clearTimeout(id); }, []);
   if (sharing) return <View>{children}</View>;
-  return <ScrollView style={styles.shrink} bounces={false} keyboardShouldPersistTaps="always">{children}</ScrollView>;
+  return (
+    <View style={styles.shrink}>
+      <ScrollView ref={ref} style={styles.shrink} contentContainerStyle={styles.linesInner} bounces={false} keyboardShouldPersistTaps="always" scrollEventThrottle={32}
+        onLayout={(e) => { size.current.box = e.nativeEvent.layout.height; update(0); }}
+        onContentSizeChange={(_w, h) => { size.current.content = h; update(0); }}
+        onScroll={(e) => update(e.nativeEvent.contentOffset.y)}
+        onScrollEndDrag={(e) => update(e.nativeEvent.contentOffset.y)}
+        onMomentumScrollEnd={(e) => update(e.nativeEvent.contentOffset.y)}>
+        {children}
+      </ScrollView>
+      {edges.top ? <LinearGradient pointerEvents="none" colors={[card, card + "00"]} style={[styles.fade, styles.fadeTop]} /> : null}
+      {edges.bottom ? <LinearGradient pointerEvents="none" colors={[card + "00", card]} style={[styles.fade, styles.fadeBottom]} /> : null}
+    </View>
+  );
 }
 
 function Quiet({ onPress, hint, children }: { onPress?: () => void; hint: string; children: ReactNode }) {
@@ -362,6 +387,11 @@ const TOOTH = 12;
 const styles = themed(() => StyleSheet.create({
   transferIcon: { width: 48, height: 48, borderRadius: R.md, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   shrink: { flexShrink: 1 },
+  itemsLabel: { marginBottom: S.sm },
+  linesInner: { paddingBottom: S.xs },
+  fade: { position: "absolute", left: 0, right: 0, height: S.xl },
+  fadeTop: { top: 0 },
+  fadeBottom: { bottom: 0 },
   wrap: { flexShrink: 1, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.sm, backgroundColor: C.bgGrouped },
   paper: { flexShrink: 1, backgroundColor: C.card, borderTopLeftRadius: R.card, borderTopRightRadius: R.card, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.md },
   head: { alignItems: "center", gap: S.xs, paddingBottom: S.md },
