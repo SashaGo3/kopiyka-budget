@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { secretMinor, usePrivate } from "@/lib/privacy";
 import { StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Collapsible } from "@/components/Collapsible";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -18,6 +19,9 @@ import { eventIcon, tripName } from "@/lib/travel";
 import { t } from "@/i18n";
 import { freshNonce } from "@/lib/nav";
 import { getEventCardOpen, setEventCardOpen } from "@/lib/settings";
+
+const FADE_IN = FadeIn.duration(200);
+const FADE_OUT = FadeOut.duration(150);
 
 export function TripCard({ budget, compact, foldable, onPress, onShow }: { budget: Budget; compact?: boolean; foldable?: boolean; onPress?: () => void; onShow?: (category?: string | null) => void }) {
   usePrivate();
@@ -51,41 +55,23 @@ export function TripCard({ budget, compact, foldable, onPress, onShow }: { budge
   const plannedPerDay = Math.round(s.limit_minor / s.days);
   const folded = !!foldable && !open;
   const toggle = () => setOpen((v) => !v);
-  const expand = foldable ? <ExpandButton open={open} onPress={toggle} label={open ? t("travel.card.fold") : t("travel.card.unfold")} /> : null;
-  if (folded) {
-    return (
-      <Surface style={[styles.card, styles.foldedCard]}>
-        <View style={styles.head}>
-          <Tap onPress={onPress ?? (() => show())} style={styles.foldedTap} accessibilityRole="button"
-            accessibilityLabel={hero ? `${tripTitle}, ${when}, ${hero.value} ${hero.short}` : `${tripTitle}, ${when}`}>
-            <View style={[styles.icon, { backgroundColor: themeHue(look.color) }]}><SymbolView name={look.icon} size={18} tintColor={themeTone(look.color).glyph} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{tripTitle}</Text>
-              <Text style={styles.sub}>{when}</Text>
-            </View>
-            {hero ? (
-              <View style={styles.mini}>
-                <Text style={[styles.miniValue, { color: hero.color }]}>{hero.value}</Text>
-                <Text style={styles.sub}>{hero.short}</Text>
-              </View>
-            ) : s.limited ? <AmountPill secret minor={s.remaining_minor} currency={s.currency} warn /> : <AmountPill secret minor={s.spent_minor} currency={s.currency} neutral />}
+  const headLabel = folded && hero ? `${tripTitle}, ${when}, ${hero.value} ${hero.short}`
+    : s.limited ? t("travel.card.label", { kind, name: tripTitle, amount: `${fmt(s.remaining_minor)} ${s.currency}` }) : t("travel.card.labelSpent", { kind, name: tripTitle, amount: `${fmt(s.spent_minor)} ${s.currency}` });
+  const categories = !compact && s.by_category.length ? (s.by_category.map((ch) => {
+        const c = cats.get(ch.category_id);
+        const name = c ? catName(c) : t("budgets.title.uncategorized");
+        return (
+          <Tap key={ch.category_id ?? "none"} onPress={() => show(ch.category_id)} style={styles.child} accessibilityRole="button" accessibilityLabel={t("travel.card.categoryLabel", { name, trip: tripTitle })}>
+            <CategoryIcon name={name} icon={c?.icon} color={c?.color} size={24} />
+            <Text style={styles.childName}>{name}</Text>
+            {s.spent_minor > 0 ? <Text style={styles.share}>{Math.round((ch.spent_minor / s.spent_minor) * 100)}%</Text> : null}
+            <Money secret minor={-ch.spent_minor} currency={s.currency} style={styles.childAmt} />
+            <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
           </Tap>
-          {expand}
-        </View>
-      </Surface>
-    );
-  }
-  return (
-    <Surface style={[styles.card, compact && styles.compact, !compact && !foldable && s.by_category.length > 0 && styles.folds]}>
-      <Tap onPress={onPress ?? (() => show())} style={styles.head} accessibilityRole="button" accessibilityLabel={s.limited ? t("travel.card.label", { kind, name: tripTitle, amount: `${fmt(s.remaining_minor)} ${s.currency}` }) : t("travel.card.labelSpent", { kind, name: tripTitle, amount: `${fmt(s.spent_minor)} ${s.currency}` })}>
-        <View style={[styles.icon, { backgroundColor: themeHue(look.color) }]}><SymbolView name={look.icon} size={18} tintColor={themeTone(look.color).glyph} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.name}>{tripTitle}</Text>
-          <Text style={styles.sub}>{when}</Text>
-        </View>
-        {hero ? null : s.limited ? <AmountPill secret minor={s.remaining_minor} currency={s.currency} warn /> : <AmountPill secret minor={s.spent_minor} currency={s.currency} neutral />}
-        {expand}
-      </Tap>
+        );
+      })) : null;
+  const details = (
+    <>
       {hero ? (
         <View style={styles.hero} accessible accessibilityLabel={`${hero.value} ${hero.label}`}>
           <Text style={[styles.heroValue, { color: hero.color }]} numberOfLines={1} adjustsFontSizeToFit>{hero.value}</Text>
@@ -113,19 +99,35 @@ export function TripCard({ budget, compact, foldable, onPress, onShow }: { budge
           <ExpandButton open={open} onPress={() => setOpen((v) => !v)} label={open ? t("travel.card.hideSpent") : t("travel.card.showSpent")} />
         </Tap>
       ) : null}
-      {!compact && s.by_category.length ? <Collapsible open={open || !!foldable} lazy>{s.by_category.map((ch) => {
-        const c = cats.get(ch.category_id);
-        const name = c ? catName(c) : t("budgets.title.uncategorized");
-        return (
-          <Tap key={ch.category_id ?? "none"} onPress={() => show(ch.category_id)} style={styles.child} accessibilityRole="button" accessibilityLabel={t("travel.card.categoryLabel", { name, trip: tripTitle })}>
-            <CategoryIcon name={name} icon={c?.icon} color={c?.color} size={24} />
-            <Text style={styles.childName}>{name}</Text>
-            {s.spent_minor > 0 ? <Text style={styles.share}>{Math.round((ch.spent_minor / s.spent_minor) * 100)}%</Text> : null}
-            <Money secret minor={-ch.spent_minor} currency={s.currency} style={styles.childAmt} />
-            <SymbolView name="chevron.right" size={12} tintColor={C.tertiary} />
-          </Tap>
-        );
-      })}</Collapsible> : null}
+      {!compact && !foldable && s.by_category.length ? (
+        <Tap onPress={toggle} style={styles.fold} accessible={false}>
+          <Text style={[styles.sub, { flex: 1 }]}>{t("travel.card.byCategory")}</Text>
+          <ExpandButton open={open} onPress={toggle} label={open ? t("travel.card.hideSpent") : t("travel.card.showSpent")} />
+        </Tap>
+      ) : null}
+    </>
+  );
+  return (
+    <Surface style={[styles.card, compact && styles.compact, foldable && styles.foldable, !compact && !foldable && s.by_category.length > 0 && styles.folds]}>
+      <View style={styles.head}>
+        <Tap onPress={onPress ?? (() => show())} style={styles.headTap} accessibilityRole="button" accessibilityLabel={headLabel}>
+          <View style={[styles.icon, { backgroundColor: themeHue(look.color) }]}><SymbolView name={look.icon} size={18} tintColor={themeTone(look.color).glyph} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.name}>{tripTitle}</Text>
+            <Text style={styles.sub}>{when}</Text>
+          </View>
+          {folded && hero ? (
+            <Animated.View style={styles.mini} entering={FADE_IN} exiting={FADE_OUT}>
+              <Text style={[styles.miniValue, { color: hero.color }]}>{hero.value}</Text>
+              <Text style={styles.sub}>{hero.short}</Text>
+            </Animated.View>
+          ) : hero ? null : s.limited ? <AmountPill secret minor={s.remaining_minor} currency={s.currency} warn /> : <AmountPill secret minor={s.spent_minor} currency={s.currency} neutral />}
+        </Tap>
+        {foldable ? <ExpandButton open={open} onPress={toggle} label={open ? t("travel.card.fold") : t("travel.card.unfold")} /> : null}
+      </View>
+      {foldable ? (
+        <Collapsible open={open} lazy><View style={styles.body}>{details}{categories}</View></Collapsible>
+      ) : (<>{details}{categories ? <Collapsible open={open} lazy>{categories}</Collapsible> : null}</>)}
     </Surface>
   );
 }
@@ -142,8 +144,9 @@ const styles = themed(() => StyleSheet.create({
   heroValue: { fontFamily: Fonts.rounded, fontSize: 28, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 1 },
   heroLabel: { ...Type.footnote, color: C.secondary, flexShrink: 1 },
   folds: { paddingBottom: S.sm },
-  foldedCard: { paddingVertical: S.md },
-  foldedTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: S.sm },
+  foldable: { paddingVertical: S.md, gap: 0 },
+  headTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: S.sm },
+  body: { gap: S.sm, paddingTop: S.md },
   mini: { alignItems: "flex-end" },
   miniValue: { ...Type.headline, fontVariant: ["tabular-nums"] },
   fold: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 44, paddingTop: S.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },

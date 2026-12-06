@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { reduceMotion } from "@/lib/motion";
 import { scrollDirection, setTabBarDown } from "@/kit/tabBarMotion";
 import { useOverTabBar } from "@/kit/TabBar";
-import { EXTRUDE, tabBarClearance } from "@/kit/press";
+import { EXTRUDE, pressTravel, tabBarClearance } from "@/kit/press";
 import { PageFade } from "@/components/PageFade";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
@@ -14,7 +14,7 @@ import { Raised } from "@/kit/Raised";
 import { ButtonText, CountBadge } from "@/components/ui";
 import { PAD_BUTTON_WIDTH, columnOverhang, isPad } from "@/constants/layout";
 import { takePhoto } from "@/lib/camera";
-import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
+import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, useReducedMotion, withDelay, withSpring, withTiming } from "react-native-reanimated";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import { clampLogPoint, logSpotKey, logSpotPoint, nearestLogSpot, parseLogSpot, stepLogSpot, type LogRoom, type LogSpot } from "@/lib/logSpot";
@@ -188,7 +188,8 @@ export function FloatingLog({ visible, account, onDrag }: { visible: boolean; ac
   const menu = useLogMenu(account);
   const holdStart = () => { hold.value = withDelay(HOLD_QUIET, withTiming(1, { duration: HOLD_SHOW, easing: Easing.out(Easing.quad) })); };
   const holdEnd = () => { cancelAnimation(hold); hold.value = withTiming(0, { duration: 140 }); };
-  const ring = useAnimatedStyle(() => ({ opacity: hold.value, transform: [{ scale: 1 + 0.28 * hold.value }] }));
+  const sink = pressTravel("hero", useReducedMotion());
+  const ring = useAnimatedStyle(() => ({ opacity: hold.value, transform: [{ translateX: sink.x }, { translateY: sink.y }, { scale: 1 + 0.28 * hold.value }] }), [sink.x, sink.y]);
   const plusIcon = useAnimatedStyle(() => ({ transform: [{ rotate: `${hold.value * 45}deg` }] }));
   return (
     <>

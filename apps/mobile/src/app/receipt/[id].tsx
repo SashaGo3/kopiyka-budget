@@ -317,7 +317,7 @@ function Lines({ sharing, children }: { sharing: boolean; children: ReactNode })
   useEffect(() => { const id = setTimeout(() => ref.current?.flashScrollIndicators(), 400); return () => clearTimeout(id); }, []);
   if (sharing) return <View>{children}</View>;
   return (
-    <View style={styles.shrink}>
+    <View style={styles.linesBox}>
       <ScrollView ref={ref} style={styles.shrink} contentContainerStyle={styles.linesInner} bounces={false} keyboardShouldPersistTaps="always" scrollEventThrottle={32}
         onLayout={(e) => { size.current.box = e.nativeEvent.layout.height; update(0); }}
         onContentSizeChange={(_w, h) => { size.current.content = h; update(0); }}
@@ -388,7 +388,8 @@ const styles = themed(() => StyleSheet.create({
   transferIcon: { width: 48, height: 48, borderRadius: R.md, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   shrink: { flexShrink: 1 },
   itemsLabel: { marginBottom: S.sm },
-  linesInner: { paddingBottom: S.xs },
+  linesBox: { flexShrink: 1, marginRight: -S.md },
+  linesInner: { paddingBottom: S.xs, paddingRight: S.md },
   fade: { position: "absolute", left: 0, right: 0, height: S.xl },
   fadeTop: { top: 0 },
   fadeBottom: { bottom: 0 },
