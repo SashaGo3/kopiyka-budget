@@ -2587,7 +2587,7 @@ const catalog: Catalog = {
   "travel.trip.endIt": "End it",
   "travel.trip.endTitle": [[3,"kind",{"event":["End ",[0,"name"],"?"],"other":["End travel mode for ",[0,"name"],"?"]}]],
   "travel.trip.icon": "Icon",
-  "travel.trip.iconAuto": "Chosen from the name",
+  "travel.trip.iconAuto": "Chosen for you",
   "travel.trip.iconChosen": "Chosen by you",
   "travel.trip.keep": [[3,"kind",{"event":"Keep it on","other":"Keep travelling"}]],
   "travel.trip.name": "Name",

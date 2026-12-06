@@ -2587,7 +2587,7 @@ const catalog: Catalog = {
   "travel.trip.endIt": "Завершити",
   "travel.trip.endTitle": [[3,"kind",{"event":["Завершити «",[0,"name"],"»?"],"other":["Вимкнути режим подорожі для «",[0,"name"],"»?"]}]],
   "travel.trip.icon": "Значок",
-  "travel.trip.iconAuto": "Дібраний за назвою",
+  "travel.trip.iconAuto": "Дібраний автоматично",
   "travel.trip.iconChosen": "Вибраний вами",
   "travel.trip.keep": [[3,"kind",{"event":"Не завершувати","other":"Подорожувати далі"}]],
   "travel.trip.name": "Назва",

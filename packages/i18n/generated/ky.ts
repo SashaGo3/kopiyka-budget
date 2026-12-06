@@ -2587,7 +2587,7 @@ const catalog: Catalog = {
   "travel.trip.endIt": "Бүтүрүү",
   "travel.trip.endTitle": [[3,"kind",{"event":["«",[0,"name"],"» окуясын бүтүрөсүңбү?"],"other":["«",[0,"name"],"» үчүн саякат режимин өчүрөсүңбү?"]}]],
   "travel.trip.icon": "Белги",
-  "travel.trip.iconAuto": "Аталышы боюнча тандалды",
+  "travel.trip.iconAuto": "Автоматтык түрдө тандалды",
   "travel.trip.iconChosen": "Сиз тандадыңыз",
   "travel.trip.keep": [[3,"kind",{"event":"Улантуу","other":"Саякаттоону улантуу"}]],
   "travel.trip.name": "Аты",

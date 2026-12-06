@@ -148,7 +148,7 @@
     "currency": "Currency",
     "currencyHint": { "message": "{currency} · payments in any currency are converted" },
     "icon": "Icon",
-    "iconAuto": "Chosen from the name",
+    "iconAuto": "Chosen for you",
     "iconChosen": "Chosen by you",
     "photo": "Photo",
     "photoHint": "Add a picture to remember it by",
