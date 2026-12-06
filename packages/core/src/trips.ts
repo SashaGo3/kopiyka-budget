@@ -133,6 +133,15 @@ export function renameTrip(db: SqlDriver, budgetId: string, newName: string): Ta
   });
 }
 
+export function daySpan(start: string, end: string, today: string, fmt: (day: string, month: number, year: number | null) => string): string {
+  const [ys, ms, ds] = start.split("-").map(Number) as [number, number, number];
+  const [ye, me, de] = end.split("-").map(Number) as [number, number, number];
+  const year = (y: number) => (y === Number(today.slice(0, 4)) ? null : y);
+  if (start >= end) return fmt(String(ds), ms, year(ys));
+  if (ys === ye && ms === me) return fmt(`${ds}–${de}`, ms, year(ys));
+  return `${fmt(String(ds), ms, year(ys))} – ${fmt(String(de), me, year(ye))}`;
+}
+
 export function nameWithDay(name: string, day: string): string {
   const base = name.trim();
   return base.includes(day) ? base : base ? `${base} ${day}` : day;

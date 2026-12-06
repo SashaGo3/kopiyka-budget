@@ -3,7 +3,7 @@ import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
 import { createAccount, createBudget, createCategory, createTag, createTransaction, createTransfer, listRows, tagIdsOf } from "../src/repo";
 import { activeBudgets, budgetRows } from "../src/insights";
-import { activeTrip, activeTripTagId, addPastTrip, endFinishedTrips, tripKind, daysBetween, defaultTripEnd, endTrip, listTrips, nameWithDay, renameTrip, startTrip, tagTransactions, tripStats, withTripTag } from "../src/trips";
+import { activeTrip, activeTripTagId, daySpan, addPastTrip, endFinishedTrips, tripKind, daysBetween, defaultTripEnd, endTrip, listTrips, nameWithDay, renameTrip, startTrip, tagTransactions, tripStats, withTripTag } from "../src/trips";
 import { getRow, save } from "../src/repo";
 
 function seed() {
@@ -268,5 +268,16 @@ describe("a trip's start and end times", () => {
     expect(activeTripTagId(db, "2026-12-10", "00:00")).toBe(tag.id);
     expect(activeTripTagId(db, "2026-12-12", "23:59")).toBe(tag.id);
     expect(endFinishedTrips(db, "2026-12-12", "23:59")).toBe(0);
+  });
+});
+
+describe("daySpan", () => {
+  const fmt = (day: string, month: number, year: number | null) => `${day} m${month}${year ? ` ${year}` : ""}`;
+  test("a trip's dates in its name are as short as they can be", () => {
+    expect(daySpan("2026-12-05", "2026-12-05", "2026-12-06", fmt)).toBe("5 m12");
+    expect(daySpan("2026-12-05", "2026-12-12", "2026-12-06", fmt)).toBe("5–12 m12");
+    expect(daySpan("2026-11-28", "2026-12-03", "2026-12-06", fmt)).toBe("28 m11 – 3 m12");
+    expect(daySpan("2025-12-05", "2025-12-12", "2026-12-06", fmt)).toBe("5–12 m12 2025");
+    expect(daySpan("2025-12-30", "2026-01-02", "2026-12-06", fmt)).toBe("30 m12 2025 – 2 m1");
   });
 });

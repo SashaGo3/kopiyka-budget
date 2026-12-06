@@ -148,6 +148,7 @@
     "currencyHint": "{currency} · платежі в будь-якій валюті конвертуються",
     "dates": "Дати",
     "transactions": "Транзакції",
+    "showTransactions": "Показати транзакції",
     "addPurchases": "Додати до неї покупки",
     "addPurchasesHint": "{kind, select, event {Квитки, торт, прикраси, куплені заздалегідь} other {Квитки, готелі, куплені заздалегідь}}",
     "addPurchasesPast": "Обери покупки з тих днів",

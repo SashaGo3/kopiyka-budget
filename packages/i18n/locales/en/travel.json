@@ -149,6 +149,7 @@
     "currencyHint": { "message": "{currency} · payments in any currency are converted" },
     "dates": "Dates",
     "transactions": "Transactions",
+    "showTransactions": "Show transactions",
     "addPurchases": "Add purchases to it",
     "addPurchasesHint": "{kind, select, event {Tickets, a cake, decorations bought beforehand} other {Flights, hotels, tickets bought beforehand}}",
     "addPurchasesPast": "Pick the ones from those days",

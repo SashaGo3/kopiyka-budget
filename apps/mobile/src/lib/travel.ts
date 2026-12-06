@@ -1,11 +1,11 @@
-import { activeTrip, addPastTrip, nameWithDay, endTrip, getRow, startTrip, tripKind, tripStarted, tripStats, tripTime, type Budget, type PastTrip, type StartTrip, type TripKind, type TripStats } from "@kopiyka/core";
+import { activeTrip, addPastTrip, daySpan, nameWithDay, endTrip, getRow, startTrip, tripKind, tripStarted, tripStats, tripTime, type Budget, type PastTrip, type StartTrip, type TripKind, type TripStats } from "@kopiyka/core";
 import { HIDDEN, isPrivate } from "@/lib/privacy";
 import type { SFSymbol } from "expo-symbols";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { getBaseCurrency } from "./rates";
 import { getCurrentAccount } from "./settings";
-import { humanDayTime, todayLocal } from "./dates";
+import { humanDayTime, monthShort, todayLocal } from "./dates";
 import { t } from "@/i18n";
 
 export function tripCurrency(): string {
@@ -33,7 +33,13 @@ export function tripLine(s: TripStats): string {
 
 export function nameDay(day: string): string { return humanDayTime(day, null, undefined, true); }
 
-export function withNameDay(name: string, day: string): string { return nameWithDay(name, nameDay(day)); }
+export function nameSpan(start: string, end: string): string {
+  return daySpan(start, end, todayLocal(), (day, m, year) => (year ? t("dates.dayMonthYear", { day, month: monthShort(m), year }) : t("dates.dayMonth", { day, month: monthShort(m) })));
+}
+
+export function withSpan(name: string, start: string, end: string): string {
+  return /\d/.test(name) ? name.trim() : nameWithDay(name, nameSpan(start, end));
+}
 
 export function tripName(s: Pick<TripStats, "name" | "budget">): string { return s.name ?? t("travel.untitled", { kind: tripKind(s.budget) }); }
 

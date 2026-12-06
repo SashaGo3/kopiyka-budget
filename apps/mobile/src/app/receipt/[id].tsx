@@ -6,7 +6,8 @@ import { dismissTo, freshNonce } from "@/lib/nav";
 import { nextDay } from "@/lib/filters";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
-import { formatMinor, fromMinor, getRow, listRows, jsonIds, listPeople, receiptParts, shareItems, sharesOf, shopName, splitByReceipt } from "@kopiyka/core";
+import { formatMinor, fromMinor, getRow, listRows, jsonIds, listPeople, receiptParts, save, shareItems, sharesOf, shopName, splitByReceipt } from "@kopiyka/core";
+import { offerUndo } from "@/lib/undo";
 import { BigButton, CategoryIcon, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
 import { IconButton } from "@/kit/IconButton";
@@ -195,8 +196,17 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
     { pathname: "/search", params: { q: payee, name: shopName(payee), nonce: freshNonce() } }) : undefined;
   const showDay = () => offer(t("transaction.receipt.ask.day", { day: humanDayTime(day) }), t("transaction.receipt.ask.dayAction"),
     { pathname: "/search", params: { from: day, to: nextDay(day), nonce: freshNonce() } });
-  const showTag = (g: { id: string; name: string }) => offer(t("transaction.receipt.ask.tag", { name: g.name }), t("transaction.receipt.ask.tagAction"),
-    { pathname: "/search", params: { tag: g.id, name: g.name, nonce: freshNonce() } });
+  const untag = (keep: string[]) => {
+    const before = tx;
+    mutate((d) => save(d, "transactions", { ...before, tag_ids: JSON.stringify(keep) }));
+    offerUndo({ label: t("transaction.receipt.ask.tagRemoved", { count: jsonIds(before.tag_ids).length - keep.length }), undo: () => mutate((d) => { const now = getRow(d, "transactions", before.id); if (now) save(d, "transactions", { ...now, tag_ids: before.tag_ids }); }) });
+  };
+  const showTag = (g: { id: string; name: string }) => Alert.alert(t("transaction.receipt.ask.tag", { name: g.name }), undefined, [
+    { text: t("common.cancel"), style: "cancel" },
+    { text: t("transaction.receipt.ask.tagAction"), onPress: () => dismissTo({ pathname: "/search", params: { tag: g.id, name: g.name, nonce: freshNonce() } }) },
+    { text: t("transaction.receipt.ask.tagRemove"), style: "destructive", onPress: () => untag(jsonIds(tx.tag_ids).filter((x) => x !== g.id)) },
+    ...(tags.length > 1 ? [{ text: t("transaction.receipt.ask.tagRemoveAll"), style: "destructive" as const, onPress: () => untag([]) }] : []),
+  ]);
   const showCategory = cat ? () => offer(t("transaction.receipt.ask.category", { name: catName(cat) }), t("transaction.receipt.ask.categoryAction"),
     { pathname: "/search", params: { category: cat.id, name: catName(cat), nonce: freshNonce() } }) : undefined;
   const showPlace = tx.lat != null && tx.lon != null

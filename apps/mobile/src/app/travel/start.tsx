@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { Keypad, CalcLine, ConfirmBar, evalPartial } from "@/components/Keypad";
 import { SheetFrame, Subtle, Title, Tap } from "@/components/ui";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
-import { addPastTravel, nameDay, startTravel, tripCurrency, withNameDay } from "@/lib/travel";
+import { addPastTravel, startTravel, tripCurrency, withSpan } from "@/lib/travel";
 import { errorText } from "@/lib/errors";
 import { nextDay } from "@/lib/filters";
 import { todayLocal } from "@/lib/dates";
@@ -89,12 +89,13 @@ export default function TravelStart() {
   usePickResult<{ start: string; end: string; startTime?: string | null; endTime?: string | null }>(key, useCallback(({ start, end, startTime, endTime }: { start: string; end: string; startTime?: string | null; endTime?: string | null }) => {
     const over = end < todayLocal();
     try {
-      const trip = { name: finalName, kind, currency, amount_minor: limitless ? 0 : toMinor(value ?? 0, currency), starts: start, ends: end, people };
+      const named = withSpan(finalName, start, end);
+      const trip = { name: named, kind, currency, amount_minor: limitless ? 0 : toMinor(value ?? 0, currency), starts: start, ends: end, people };
       const { tag } = over ? addPastTravel(trip) : startTravel({ ...trip, start_time: startTime ?? null, end_time: endTime ?? null });
       const range = over ? { from: start, to: nextDay(end) } : {};
       exit(() => {
         router.dismiss(2);
-        setTimeout(() => router.push({ pathname: "/travel/backfill", params: { tag: tag.id, name: finalName, kind, ...range } }), DISMISS_MS);
+        setTimeout(() => router.push({ pathname: "/travel/backfill", params: { tag: tag.id, name: named, kind, ...range } }), DISMISS_MS);
       });
     } catch (e) {
       Alert.alert(over ? t("travel.start.addFailed") : t("travel.start.startFailed", { kind }), errorText(e));
@@ -112,13 +113,6 @@ export default function TravelStart() {
             <TextInput ref={nameRef} autoFocus value={name} onChangeText={setName} placeholder={placeholder} placeholderTextColor={C.tertiary} style={styles.input}
               onFocus={() => setNaming(true)} onBlur={() => setNaming(false)}
               returnKeyType="done" blurOnSubmit onSubmitEditing={() => nameRef.current?.blur()} accessibilityLabel={past ? t("travel.start.nameLabelPast", { kind }) : t("travel.start.nameLabel", { kind })} />
-            {past || finalName.includes(nameDay(todayLocal())) ? null : (
-              <Tap onPress={() => setName(withNameDay(name || placeCity || "", todayLocal()))} hitSlop={8} style={styles.curPill}
-                accessibilityRole="button" accessibilityLabel={t("travel.start.addDateLabel", { day: nameDay(todayLocal()) })}>
-                <SymbolView name="calendar.badge.plus" size={13} tintColor={C.tint} />
-                <Text style={styles.addDate}>{t("travel.start.addDate")}</Text>
-              </Tap>
-            )}
           </View>
           <View style={styles.amountRow}>
             <Text onPress={naming ? () => nameRef.current?.blur() : undefined} style={[styles.amount, limitless && { color: C.tertiary }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{limitless ? t("travel.start.noLimit") : shown}</Text>

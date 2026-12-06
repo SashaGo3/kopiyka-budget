@@ -2976,6 +2976,9 @@ export interface Messages {
   "transaction.receipt.ask.tag": { name: string | number };
   "transaction.receipt.ask.tagAction": undefined;
   "transaction.receipt.ask.tagHint": undefined;
+  "transaction.receipt.ask.tagRemove": undefined;
+  "transaction.receipt.ask.tagRemoveAll": undefined;
+  "transaction.receipt.ask.tagRemoved": { count: number };
   "transaction.receipt.bank": undefined;
   "transaction.receipt.category": undefined;
   "transaction.receipt.charged": undefined;
@@ -3463,6 +3466,7 @@ export interface Messages {
   "travel.trip.removeLimit": undefined;
   "travel.trip.removeThis": { kind: "event" | (string & {}) };
   "travel.trip.removeTitle": { name: string | number };
+  "travel.trip.showTransactions": undefined;
   "travel.trip.transactions": undefined;
   /** Shown as a trip's or event's name when its tag no longer exists. */
   "travel.untitled": { kind: "event" | (string & {}) };

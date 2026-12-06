@@ -10,7 +10,8 @@ import { Card, DeleteRow, Row, SectionHeader } from "@/components/ui";
 import { TripCard } from "@/components/TripCard";
 import { C, S, themed } from "@/constants/theme";
 import { humanDayTime } from "@/lib/dates";
-import { endTravel, nameDay, tripLine, tripName } from "@/lib/travel";
+import { endTravel, nameSpan, tripLine, tripName } from "@/lib/travel";
+import { freshNonce } from "@/lib/nav";
 import { nextDay } from "@/lib/filters";
 import { errorText } from "@/lib/errors";
 import { t } from "@/i18n";
@@ -55,6 +56,10 @@ export default function TripSettings() {
     ])
     : pickAmount();
   const last = trip.ended ?? trip.ends ?? trip.starts;
+  const span = nameSpan(trip.starts, last);
+  const rename = () => router.push({ pathname: "/pick/text", params: { key: keys.name, title: t("travel.trip.name"), value: s.name ?? "",
+    suffix: span, suffixLabel: t("travel.start.addDateLabel", { day: span }) } });
+  const showTransactions = () => router.push({ pathname: "/transactions", params: { tag: trip.tag_id ?? "", name: tripTitle, from: "0000", nonce: freshNonce() } });
   const addPurchases = () => router.push({ pathname: "/travel/backfill", params: { tag: trip.tag_id ?? "", name: tripTitle,
     ...(active ? {} : { from: trip.starts, to: nextDay(last) }) } });
   const end = () => Alert.alert(t("travel.trip.endTitle", { kind, name: tripTitle }), t("travel.trip.endBody", { line: tripLine(s), name: tripTitle }), [
@@ -68,14 +73,13 @@ export default function TripSettings() {
 
   return (
     <>
-      <Stack.Screen options={{ title: tripTitle }} />
+      <Stack.Screen options={{ title: "", headerLargeTitle: false }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingTop: S.md, paddingBottom: 120 }}>
-        <TripCard budget={trip} />
+        <TripCard budget={trip} onPress={rename} />
         <SectionHeader>{t("travel.trip.budget")}</SectionHeader>
         <Card raised>
           <Row icon="pencil" iconColor="#8E8E93" title={t("travel.trip.name")} subtitle={tripTitle}
-            onPress={() => router.push({ pathname: "/pick/text", params: { key: keys.name, title: t("travel.trip.name"), value: s.name ?? "",
-              suffix: nameDay(trip.starts), suffixLabel: t("travel.start.addDateLabel", { day: nameDay(trip.starts) }) } })} />
+            onPress={rename} />
           <Row icon="banknote" iconColor="#34C759" title={t("travel.trip.amount")} subtitle={s.limited ? fmt(trip.amount_minor) : t("travel.trip.noLimit")} style={styles.divider} onPress={amount} />
           <Row icon="dollarsign.circle" iconColor="#0A84FF" title={t("travel.trip.currency")} subtitle={t("travel.trip.currencyHint", { currency: trip.currency })} style={styles.divider}
             onPress={() => router.push({ pathname: "/pick/currency", params: { key: keys.currency, selected: trip.currency, title: t("travel.start.currency") } })} />
@@ -86,7 +90,8 @@ export default function TripSettings() {
         </Card>
         <SectionHeader>{t("travel.trip.transactions")}</SectionHeader>
         <Card raised>
-          <Row icon="plus.circle" iconColor="#0A84FF" title={t("travel.trip.addPurchases")} subtitle={active ? t("travel.trip.addPurchasesHint", { kind }) : t("travel.trip.addPurchasesPast")} onPress={addPurchases} />
+          <Row icon="list.bullet" iconColor="#30B0C7" title={t("travel.trip.showTransactions")} subtitle={tripLine(s)} onPress={showTransactions} />
+          <Row icon="plus.circle" iconColor="#0A84FF" style={styles.divider} title={t("travel.trip.addPurchases")} subtitle={active ? t("travel.trip.addPurchasesHint", { kind }) : t("travel.trip.addPurchasesPast")} onPress={addPurchases} />
           <Row icon="rectangle.portrait.and.arrow.right" iconColor="#5E5CE6" title={t("travel.outside.title")} style={styles.divider}
             subtitle={outsideCount ? t("travel.trip.outsideCount", { count: outsideCount, amount: fmt(s.outside_minor) }) : t("travel.outside.everything")}
             onPress={() => router.push({ pathname: "/travel/outside", params: { id: trip.id } })} />
