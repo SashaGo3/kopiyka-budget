@@ -117,7 +117,8 @@ export default function SplitEditor() {
   }, []);
   const openCat = (key: string | null, selected: string | null) => {
     editing.current = key;
-    router.push({ pathname: "/pick/category", params: { key: keys.cat, kind: kindIsIncome ? "income" : "expense", selected: selected ?? "" } });
+    const taken = [key === null ? null : main.category_id, ...rows.filter((x) => x.key !== key).map((x) => x.category_id)].filter((x): x is string => !!x && x !== selected);
+    router.push({ pathname: "/pick/category", params: { key: keys.cat, kind: kindIsIncome ? "income" : "expense", selected: selected ?? "", taken: taken.join(",") } });
   };
   const openTags = (key: string | null, selected: string[], category: string | null) => {
     editing.current = key;
@@ -304,16 +305,6 @@ export default function SplitEditor() {
           </View>
         ) : null}
 
-        {shown.length ? (
-          <Zone holder={ALL} label={byCategory ? t("transaction.split.lines") : t("people.bill.shared")}>
-            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{byCategory ? t("transaction.split.lines") : t("people.bill.shared")}</Text>{shown.length > 1 ? <SelectToggle /> : null}</View>
-            <View style={[styles.card, styles.zoneCard]}>
-              {sharedLines.length ? <BillChips items={sharedLines} /> : <Text style={styles.caption}>{byCategory ? t("transaction.split.linesEmpty") : t("people.bill.sharedEmpty")}</Text>}
-              <BillHint style={styles.caption} text={byCategory ? t("transaction.split.linesHint") : undefined} />
-            </View>
-          </Zone>
-        ) : null}
-
         {!rows.length && !friends.length ? <Text style={styles.intro}>{t("transaction.split.intro")}</Text> : null}
 
         <Zone holder={ME} label={byCategory ? partName(main.category_id) : t("people.split.youName")}>
@@ -460,6 +451,16 @@ export default function SplitEditor() {
             ) : null}
           </View>
         ) : null}
+        {shown.length ? (
+          <Zone holder={ALL} label={byCategory ? t("transaction.split.lines") : t("people.bill.shared")}>
+            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{byCategory ? t("transaction.split.lines") : t("people.bill.shared")}</Text>{shown.length > 1 ? <SelectToggle /> : null}</View>
+            <View style={[styles.card, styles.zoneCard]}>
+              {sharedLines.length ? <BillChips items={sharedLines} /> : <Text style={styles.caption}>{byCategory ? t("transaction.split.linesEmpty") : t("people.bill.sharedEmpty")}</Text>}
+              <BillHint style={styles.caption} text={byCategory ? t("transaction.split.linesHint") : undefined} />
+            </View>
+          </Zone>
+        ) : null}
+
         <SelectSpace />
       </Scroller>
       <View style={{ paddingBottom: Math.max(insets.bottom, S.md), paddingTop: S.sm, backgroundColor: C.bgGrouped }}>

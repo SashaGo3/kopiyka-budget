@@ -22,7 +22,7 @@ type Item =
   | { row: "cat"; id: string; cat: Pickable; showFolder: boolean; indent?: boolean };
 
 export default function PickCategory() {
-  const { key, kind, selected, folders: withFolders, debts: withDebts, payee, note, except } = useLocalSearchParams<{ key: string; kind?: string; selected?: string; folders?: string; debts?: string; payee?: string; note?: string; except?: string }>();
+  const { key, kind, selected, folders: withFolders, debts: withDebts, payee, note, except, taken } = useLocalSearchParams<{ key: string; kind?: string; selected?: string; folders?: string; debts?: string; payee?: string; note?: string; except?: string; taken?: string }>();
   const allowFolders = withFolders === "1";
   const [q, setQ] = useState("");
   const chosenDebt = selected?.startsWith("debt:") ? selected.slice(5) : null;
@@ -36,8 +36,9 @@ export default function PickCategory() {
     const since = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10);
     const usage = new Map(db.all<{ category_id: string; n: number }>(`SELECT category_id, COUNT(*) AS n FROM transactions WHERE deleted=0 AND category_id IS NOT NULL AND date>=? GROUP BY category_id`, [since]).map((r) => [r.category_id, r.n]));
     const wanted = !kind || kind === "expense" ? "expense" : "income";
+    const used = new Set(taken ? taken.split(",") : []);
     const list: Pickable[] = all
-      .filter((c) => c.id === selected || (!retired.has(c.id) && (allowFolders || !folders.has(c.id)) && (c.kind === wanted || (c.parent_id && byId.get(c.parent_id)?.kind === wanted))))
+      .filter((c) => c.id === selected || (!retired.has(c.id) && !used.has(c.id) && (allowFolders || !folders.has(c.id)) && (c.kind === wanted || (c.parent_id && byId.get(c.parent_id)?.kind === wanted))))
       .map((c) => {
         const folder = c.parent_id ? byId.get(c.parent_id) ?? null : null;
         return { ...c, folder, uses: usage.get(c.id) ?? 0, isFolder: folders.has(c.id), label: catName(c), folderLabel: folder ? catName(folder) : null, also: [...categorySearchNames(c), ...(folder ? categorySearchNames(folder) : [])].map((n) => n.toLowerCase()) };
@@ -62,7 +63,7 @@ export default function PickCategory() {
     const loose = list.filter((c) => !c.parent_id && !c.isFolder);
     if (loose.length) { out.push({ row: "header", id: "h-loose", title: t("pick.category.noFolder") }); for (const c of loose) out.push({ row: "cat", id: `l-${c.id}`, cat: c, showFolder: false }); }
     return { pickable: list, sections: out };
-  }, [kind, selected, allowFolders, payee, note, except]);
+  }, [kind, selected, allowFolders, payee, note, except, taken]);
 
   const ql = q.trim().toLowerCase();
   const found = useMemo(() => pickable.filter((c) => c.also.some((n) => n.includes(ql))), [pickable, ql]);
