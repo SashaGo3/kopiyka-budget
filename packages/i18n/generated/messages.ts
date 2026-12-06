@@ -1960,6 +1960,7 @@ export interface Messages {
   "pick.categories.wholeFolder": undefined;
   /** Section: the category the entry already has. */
   "pick.category.assigned": undefined;
+  "pick.category.autoPicked": { name: string | number };
   /** Row under No category: the payment is on a debt. */
   "pick.category.debt": undefined;
   /** Back from the list of debts to the categories. */
@@ -1980,6 +1981,7 @@ export interface Messages {
   /** Creates a category named what was typed. */
   "pick.category.newNamed": { name: string | number };
   "pick.category.noFolder": undefined;
+  "pick.category.picked": undefined;
   "pick.category.recent": undefined;
   "pick.category.search": undefined;
   /** Section: the categories this shop's earlier payments were filed under. */

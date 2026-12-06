@@ -57,6 +57,8 @@
     "debtBack": { "message": "Categories", "note": "Back from the list of debts to the categories." },
     "debtYouOwe": { "message": "You owe {amount}", "note": "amount is \"500.00 PLN\"." },
     "debtOwedToYou": { "message": "Owes you {amount}", "note": "amount is \"500.00 PLN\"." },
+    "picked": "Picked",
+    "autoPicked": "Picked {name}",
     "search": "Search categories",
     "assigned": {
       "message": "Assigned",

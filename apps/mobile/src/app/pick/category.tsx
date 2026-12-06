@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Field } from "@/kit/Field";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, FlatList, StyleSheet, Text, View } from "react-native";
+import * as Haptics from "expo-haptics";
+import Reanimated, { ZoomIn } from "react-native-reanimated";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { archivedCategoryIds, categorySearchNames, debtChoices, folderIds, formatMinor, listRows, payeeOptions, type Category } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { CategoryIcon, Tap, ButtonText } from "@/components/ui";
-import { C, S, themed, Fonts, Type } from "@/constants/theme";
+import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
 import { catName, orderedCategories } from "@/lib/names";
 import { t } from "@/i18n";
 
 const RECENT = 6;
+const AUTO_PICK_MS = 550;
 
 type Pickable = Category & { folder: Category | null; uses: number; isFolder: boolean; label: string; folderLabel: string | null; also: string[] };
 type Item =
@@ -67,15 +70,22 @@ export default function PickCategory() {
   const chosen = useRef(false);
   const choose = (id: string | null) => { if (chosen.current) return; chosen.current = true; resolvePick(key, id); router.back(); };
 
-  useEffect(() => {
-    if (debtStep) return;
-    if (ql.length < 3) return;
+  const hit = useMemo(() => {
+    if (ql.length < 3) return undefined;
     const leaves = pickable.filter((c) => !c.isFolder);
     const starts = leaves.filter((c) => categorySearchNames(c).some((n) => n.toLowerCase().startsWith(ql)));
     const inc = found.filter((c) => !c.isFolder);
-    const hit = starts.length === 1 ? starts[0] : starts.length === 0 ? (inc.length === 1 ? inc[0] : undefined) : undefined;
-    if (hit) choose(hit.id);
-  }, [ql]); // eslint-disable-line react-hooks/exhaustive-deps
+    return starts.length === 1 ? starts[0] : starts.length === 0 ? (inc.length === 1 ? inc[0] : undefined) : undefined;
+  }, [ql, pickable, found]);
+  const auto = debtStep ? null : hit?.id ?? null;
+
+  useEffect(() => {
+    if (!auto || !hit) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    AccessibilityInfo.announceForAccessibility(t("pick.category.autoPicked", { name: hit.label }));
+    const id = setTimeout(() => choose(auto), AUTO_PICK_MS);
+    return () => clearTimeout(id);
+  }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (debtStep) return (
     <FlatList
@@ -138,7 +148,7 @@ export default function PickCategory() {
         );
         const c = item.cat;
         return (
-          <Tap onPress={() => choose(c.id)} style={[styles.row, item.indent && styles.indent]} accessibilityRole="button" accessibilityLabel={c.isFolder ? t("pick.category.wholeA11y", { name: c.label }) : c.folderLabel ? t("pick.category.inA11y", { name: c.label, folder: c.folderLabel }) : c.label} accessibilityState={{ selected: selected === c.id }}>
+          <Tap onPress={() => choose(c.id)} style={[styles.row, item.indent && styles.indent, auto === c.id && styles.autoRow]} accessibilityRole="button" accessibilityLabel={c.isFolder ? t("pick.category.wholeA11y", { name: c.label }) : c.folderLabel ? t("pick.category.inA11y", { name: c.label, folder: c.folderLabel }) : c.label} accessibilityState={{ selected: selected === c.id }}>
             <CategoryIcon name={c.label} icon={c.icon} color={c.color} size={32} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.name}>{c.label}</Text>
@@ -149,7 +159,12 @@ export default function PickCategory() {
                 </View>
               ) : null}
             </View>
-            {selected === c.id ? <Check /> : null}
+            {auto === c.id ? (
+              <Reanimated.View entering={ZoomIn.duration(200)} style={styles.autoBadge}>
+                <SymbolView name="checkmark" size={13} weight="bold" tintColor={C.onTint} />
+                <Text style={styles.autoText}>{t("pick.category.picked")}</Text>
+              </Reanimated.View>
+            ) : selected === c.id ? <Check /> : null}
           </Tap>
         );
       }}
@@ -166,6 +181,9 @@ const styles = themed(() => StyleSheet.create({
   input: {},
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52, paddingVertical: 6 },
   indent: { paddingLeft: S.xl + S.lg },
+  autoRow: { backgroundColor: C.fill },
+  autoBadge: { flexDirection: "row", alignItems: "center", gap: S.xs, backgroundColor: C.tint, borderRadius: R.pill, paddingHorizontal: S.sm, paddingVertical: S.xs },
+  autoText: { ...Type.caption, fontFamily: Fonts.rounded, color: C.onTint },
   headerRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.xs },
   header: { ...Type.section, color: C.secondary, flexShrink: 1 },
   noIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },

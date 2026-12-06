@@ -29,6 +29,8 @@
     "debtBack": "Категорії",
     "debtYouOwe": "Ти маєш віддати {amount}",
     "debtOwedToYou": "Тобі винні {amount}",
+    "picked": "Обрано",
+    "autoPicked": "Обрано «{name}»",
     "search": "Пошук категорій",
     "assigned": "Поточна",
     "recent": "Нещодавні",

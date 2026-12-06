@@ -29,6 +29,8 @@
     "debtBack": "Категориялар",
     "debtYouOwe": "Сен {amount} карызсың",
     "debtOwedToYou": "Сага {amount} карыздар",
+    "picked": "Тандалды",
+    "autoPicked": "«{name}» тандалды",
     "search": "Категорияларды издөө",
     "assigned": "Берилген",
     "recent": "Акыркы колдонулгандар",
