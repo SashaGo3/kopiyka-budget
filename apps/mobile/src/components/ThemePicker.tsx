@@ -60,7 +60,7 @@ export function AppIconPicker() {
             <View style={[styles.iconRing, on && styles.iconRingOn]}>
               <Image source={ICON_PREVIEW[id]} style={styles.icon} />
             </View>
-            <ButtonText fit={2} style={[styles.iconName, on && styles.nameOn]}>{themeName(id)}</ButtonText>
+            <ButtonText fit={3} style={[styles.iconName, on && styles.nameOn]}>{themeName(id)}</ButtonText>
           </Tap>
         );
       })}
@@ -142,7 +142,7 @@ const tile = StyleSheet.create({
 const styles = themed(() => StyleSheet.create({
   appearance: { paddingHorizontal: S.lg, marginBottom: S.md },
   icons: { paddingHorizontal: S.lg, gap: S.md, paddingBottom: S.sm },
-  iconCell: { alignItems: "center", width: 68, gap: 6 },
+  iconCell: { alignItems: "center", width: 76, gap: 6 },
   iconRing: { padding: 3, borderRadius: 19, borderWidth: 2, borderColor: "transparent" },
   iconRingOn: { borderColor: C.tint },
   icon: { width: 56, height: 56, borderRadius: 13 },

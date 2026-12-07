@@ -11,7 +11,7 @@ test("themeOf reads ids, falls back to the default, and keeps the pre-release de
 });
 
 import { DEFAULT_THEME as DEF, THEME_IDS } from "../src/themes";
-import { apca, contrast, ICON_LC, MIN_CHROMA, oklch, SURFACE_MIN, TEXT_LC, themeColors, toneColors } from "../src/themeColors";
+import { apca, contrast, ICON_LC, MIN_CHROMA, oklch, SURFACE_MIN, TEXT_LC, themeColors, toneColors, userColors } from "../src/themeColors";
 
 const opaque = (v: string) => v.startsWith("#") && v.length === 7;
 
@@ -101,4 +101,23 @@ test("the extrusion stands off what it is drawn on, in every theme and side", ()
       expect(opaque(c.deep[side]) && opaque(c.edge[side]) && opaque(c.line[side]), where).toBe(true);
     }
   }
+});
+
+test("a category's or tag's own colour is inked to read on the card in every theme, light and dark, keeping its hue", () => {
+  const failures: string[] = [];
+  const hexes = ["#0A84FF", "#34C759", "#FF9F0A", "#FF375F", "#BF5AF2", "#64D2FF", "#FFD60A", "#5E5CE6", "#8E8E93", "#A2845E", "#FFD3B6", "#F2E394", "#1C1C1E"];
+  for (const id of THEME_IDS) {
+    const c = themeColors(THEMES[id]);
+    for (const hex of hexes) {
+      const u = userColors(THEMES[id], hex);
+      for (const side of [0, 1] as const) {
+        const lo = side ? TEXT_LC.coloured.loDark : TEXT_LC.coloured.lo;
+        const r = apca(u.ink[side], c.card[side].slice(0, 7));
+        if (r < lo - 0.5) failures.push(`${id} ${side ? "dark" : "light"} ${hex}: ${u.ink[side]} ${r.toFixed(1)}`);
+        if (oklch(hex).c > 0.05 && Math.abs(oklch(u.ink[side]).h - oklch(hex).h) > 8) failures.push(`${id} ${hex} hue moved to ${u.ink[side]}`);
+        for (const k of ["tile", "wash", "rim"] as const) if (u[k][side].slice(0, 7) !== u.ink[side]) failures.push(`${id} ${hex} ${k} not from ink`);
+      }
+    }
+  }
+  expect(failures).toEqual([]);
 });

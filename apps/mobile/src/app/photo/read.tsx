@@ -221,41 +221,41 @@ export default function PhotoRead() {
     <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, S.lg) + S.lg }} stickyHeaderIndices={[0]}>
       <View style={styles.head}>
         {parse ? (
-          <View style={styles.shop}>
-            <View style={styles.shopText}>
+          <View style={styles.shopText}>
+            <View style={styles.shop}>
               <Text style={styles.shopName}>{parse.merchant}</Text>
-              <View style={styles.meta}>
-                <Tap onPress={openDay} style={styles.day} accessibilityRole="button" accessibilityLabel={t("photo.read.dayA11y", { day: dayChipLabel(shownDay) })}>
-                  <SymbolView name="calendar" size={13} tintColor={C.tint} />
-                  <Text style={styles.dayText}>{dayChipLabel(shownDay)}</Text>
-                </Tap>
-                <Tap onPress={openTotal} style={styles.day} accessibilityRole="button" accessibilityLabel={t("photo.read.totalA11y", { amount: `${money(total)} ${itemCurrency}` })}>
-                  <Text style={[styles.totalText, totalFix !== null && { color: C.tint }]}>{money(total)} {itemCurrency}</Text>
-                  <SymbolView name="pencil" size={11} tintColor={C.tertiary} />
-                </Tap>
-              </View>
-              {!adds ? (
-                <View style={styles.warn}>
-                  <SymbolView name="exclamationmark.triangle.fill" size={13} tintColor={C.orange} />
-                  <Text style={styles.warnText}>{t("photo.read.itemsSum", { amount: `${money(itemsSum)} ${itemCurrency}` })}</Text>
-                </View>
-              ) : null}
-              {askAccount ? (
-                <View style={styles.meta}>
-                  <Tap onPress={openPay} style={styles.day} accessibilityRole="button" accessibilityLabel={t("photo.read.payA11y", { account: acctName(payAccount) ?? "" })}>
-                    <SymbolView name={accountIcon(payAccount?.type ?? "bank")} size={13} tintColor={C.tint} />
-                    <Text style={styles.dayText}>{acctName(payAccount)}</Text>
-                    <SymbolView name="chevron.down" size={11} tintColor={C.tertiary} />
-                  </Tap>
-                  {cross ? <Text style={styles.total}>{payRate ? `≈ ${formatMinor(toMinor(total * payRate, payCurrency), payCurrency)} ${payCurrency}` : t("photo.read.noRate", { currency: payCurrency })}</Text> : null}
+              {canContinue ? (
+                <View style={styles.goSlot}>
+                <Raised onPress={go} tone="accent" size="control" radius={R.pill} haptic="light" style={styles.go} accessibilityRole="button" accessibilityLabel={t("photo.read.continue")}>
+                  <ButtonText fit={1} style={styles.goText} maxFontSizeMultiplier={1.3}>{t("photo.read.continue")}</ButtonText>
+                </Raised>
                 </View>
               ) : null}
             </View>
-            {canContinue ? (
-              <View style={styles.goSlot}>
-              <Raised onPress={go} tone="accent" size="control" radius={R.pill} haptic="light" style={styles.go} accessibilityRole="button" accessibilityLabel={t("photo.read.continue")}>
-                <ButtonText fit={1} style={styles.goText} maxFontSizeMultiplier={1.3}>{t("photo.read.continue")}</ButtonText>
-              </Raised>
+            <View style={styles.pair}>
+              <Tap onPress={openDay} style={[styles.day, styles.half]} accessibilityRole="button" accessibilityLabel={t("photo.read.dayA11y", { day: dayChipLabel(shownDay) })}>
+                <SymbolView name="calendar" size={15} tintColor={C.tint} />
+                <Text style={styles.dayText}>{dayChipLabel(shownDay)}</Text>
+              </Tap>
+              <Tap onPress={openTotal} style={[styles.day, styles.half]} accessibilityRole="button" accessibilityLabel={t("photo.read.totalA11y", { amount: `${money(total)} ${itemCurrency}` })}>
+                <Text style={[styles.totalText, totalFix !== null && { color: C.tint }]}>{money(total)} {itemCurrency}</Text>
+                <SymbolView name="pencil" size={15} tintColor={C.tint} />
+              </Tap>
+            </View>
+            {!adds ? (
+              <View style={styles.warn}>
+                <SymbolView name="exclamationmark.triangle.fill" size={13} tintColor={C.orange} />
+                <Text style={styles.warnText}>{t("photo.read.itemsSum", { amount: `${money(itemsSum)} ${itemCurrency}` })}</Text>
+              </View>
+            ) : null}
+            {askAccount ? (
+              <View style={styles.meta}>
+                <Tap onPress={openPay} style={styles.day} accessibilityRole="button" accessibilityLabel={t("photo.read.payA11y", { account: acctName(payAccount) ?? "" })}>
+                  <SymbolView name={accountIcon(payAccount?.type ?? "bank")} size={13} tintColor={C.tint} />
+                  <Text style={styles.dayText}>{acctName(payAccount)}</Text>
+                  <SymbolView name="chevron.down" size={11} tintColor={C.tertiary} />
+                </Tap>
+                {cross ? <Text style={styles.total}>{payRate ? `≈ ${formatMinor(toMinor(total * payRate, payCurrency), payCurrency)} ${payCurrency}` : t("photo.read.noRate", { currency: payCurrency })}</Text> : null}
               </View>
             ) : null}
           </View>
@@ -374,10 +374,12 @@ function ReceiptText({ lines }: { lines: string[] }) {
 const styles = themed(() => StyleSheet.create({
   sheet: { flex: 1, backgroundColor: C.bgGrouped },
   head: { backgroundColor: C.bgGrouped, paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.md, gap: S.lg },
-  shop: { flexDirection: "row", alignItems: "flex-start", gap: S.md, paddingBottom: S.md },
-  shopName: { fontFamily: Fonts.rounded, color: C.label, fontSize: 20, fontWeight: "700" },
-  shopText: { flex: 1, gap: S.sm },
+  shop: { flexDirection: "row", alignItems: "flex-start", gap: S.md },
+  shopName: { fontFamily: Fonts.rounded, color: C.label, fontSize: 20, fontWeight: "700", flex: 1 },
+  shopText: { gap: S.md, paddingBottom: S.md },
   meta: { flexDirection: "row", alignItems: "center", gap: S.md },
+  pair: { flexDirection: "row", alignItems: "stretch", gap: S.md },
+  half: { flex: 1, minHeight: 44, justifyContent: "center" },
   day: { flexDirection: "row", alignItems: "center", gap: S.xs + 2, paddingHorizontal: S.md, paddingVertical: S.xs + 2, minHeight: 32, flexShrink: 1, borderRadius: R.pill, backgroundColor: C.fill },
   dayText: { ...Type.callout, fontWeight: "600", color: C.tint, flexShrink: 1 },
   total: { ...Type.footnote, color: C.secondary, fontVariant: ["tabular-nums"], flexShrink: 1 },

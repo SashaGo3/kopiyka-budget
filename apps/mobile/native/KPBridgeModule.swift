@@ -134,6 +134,9 @@ final class KPBridgeModule: Module {
     Function("setThemeColors") { (id: String) in
       KPThemeColors.apply(id)
     }
+    Function("setThemeAppearance") { (appearance: String) in
+      KPThemeColors.force(appearance)
+    }
     AsyncFunction("signalThemeColors") { (promise: Promise) in
       DispatchQueue.main.async { KPThemeColors.signal(); promise.resolve() }
     }

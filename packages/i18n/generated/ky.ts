@@ -2287,6 +2287,7 @@ const catalog: Catalog = {
   "transaction.split.notYet": "Азырынча бөлүнгөн эмес",
   "transaction.split.note": "Эскертүү",
   "transaction.split.noteA11y": ["Эскертүү: ",[0,"note"]],
+  "transaction.split.otherCategory": "Башка категория",
   "transaction.split.partA11y": [[0,"n"],"-бөлүк: ",[0,"amount"]," ",[0,"currency"],", ",[0,"category"],". Өзгөртүү үчүн бас."],
   "transaction.split.removePart": [[0,"n"],"-бөлүктү алып сал"],
   "transaction.split.rest": "калдык",

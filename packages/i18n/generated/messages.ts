@@ -3064,6 +3064,8 @@ export interface Messages {
   /** Title of the text sheet for one part's note on the split screen. */
   "transaction.split.note": undefined;
   "transaction.split.noteA11y": { note: string | number };
+  /** Button in the bar of categories shown while receipt lines are selected: pick a category not in the split yet; the lines become a new part. */
+  "transaction.split.otherCategory": undefined;
   /** n is the part's number (2, 3…); category is its name or "no category". */
   "transaction.split.partA11y": { n: string | number; amount: string | number; currency: string | number; category: string | number };
   "transaction.split.removePart": { n: string | number };

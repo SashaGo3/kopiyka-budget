@@ -7,7 +7,7 @@ import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSheetRoom, useWindowInsets } from "@/constants/layout";
-import { C, Extrude, Fonts, R, S, Type, textDepth, themeTone, themed } from "@/constants/theme";
+import { C, Extrude, Fonts, R, S, Type, textDepth, themeTone, themed, userTone } from "@/constants/theme";
 import { Raised, raisedText } from "@/kit/Raised";
 import { Surface } from "@/kit/Surface";
 import { Switch } from "@/kit/Switch";
@@ -275,10 +275,10 @@ export function PressCard({ children, style, onPress, onLongPress, accessibility
 }
 
 export function TagPill({ name, color, onPress }: { name: string; color?: string | null; onPress?: () => void }) {
-  const tint = tagColor(name, color);
+  const tone = userTone(tagColor(name, color));
   return (
-    <Tap onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={t("ui.tagA11y", { name })} style={[styles.tag, { backgroundColor: tint + "22", borderColor: tint + "55" }]}>
-      <ButtonText style={[styles.tagText, { color: tint }]}>#{name}</ButtonText>
+    <Tap onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={t("ui.tagA11y", { name })} style={[styles.tag, { backgroundColor: tone.wash, borderColor: tone.rim }]}>
+      <ButtonText style={[styles.tagText, { color: tone.ink }]}>#{name}</ButtonText>
     </Tap>
   );
 }
@@ -377,13 +377,12 @@ export function DeleteRow({ label, onPress, icon = "trash" }: { label: string; o
   );
 }
 
-export const TILE_ALPHA = "40";
-
 export function CategoryIcon({ name, icon, color, size = 30 }: { name: string; icon?: string | null; color?: string | null; size?: number }) {
   const m = iconFor(name, { icon: icon ?? null, color: color ?? null });
+  const tone = userTone(m.color);
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: m.color + TILE_ALPHA, alignItems: "center", justifyContent: "center" }}>
-      <SymbolView name={m.icon as SFSymbol} size={size * 0.55} tintColor={m.color} />
+    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: tone.tile, alignItems: "center", justifyContent: "center" }}>
+      <SymbolView name={m.icon as SFSymbol} size={size * 0.55} tintColor={tone.ink} />
     </View>
   );
 }
@@ -404,8 +403,8 @@ export function CategoryIconStack({ items, size = 30, max = 3, cutout = C.card }
             position: "absolute", left: i * step, width: tile, height: tile, borderRadius: tile * 0.28,
             backgroundColor: cutout, borderWidth: i ? 1.5 : 0, borderColor: cutout, overflow: "hidden",
           }}>
-            <View style={{ flex: 1, backgroundColor: m.color + TILE_ALPHA, alignItems: "center", justifyContent: "center" }}>
-              <SymbolView name={m.icon as SFSymbol} size={tile * 0.55} tintColor={m.color} />
+            <View style={{ flex: 1, backgroundColor: userTone(m.color).tile, alignItems: "center", justifyContent: "center" }}>
+              <SymbolView name={m.icon as SFSymbol} size={tile * 0.55} tintColor={userTone(m.color).ink} />
             </View>
           </View>
         );

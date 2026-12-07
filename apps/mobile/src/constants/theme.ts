@@ -1,5 +1,5 @@
 import { DynamicColorIOS, Platform, PlatformColor, type ColorValue, type TextStyle, type ViewStyle } from "react-native";
-import { DEFAULT_THEME, SYSTEM_FALLBACK, THEMES, THEME_IDS, isHexColor, themeColors, themeOf, toneColors, type ColorPair, type ColorRole, type Theme, type ThemeId } from "@kopiyka/core";
+import { DEFAULT_THEME, SYSTEM_FALLBACK, THEMES, THEME_IDS, isHexColor, themeColors, themeOf, toneColors, userColors, type ColorPair, type ColorRole, type Theme, type ThemeId } from "@kopiyka/core";
 import { defineThemeColors, type ThemeColorTable } from "@/lib/bridge";
 import { t } from "@/i18n";
 
@@ -116,6 +116,42 @@ function plainTone(id: ThemeId, hex: string): Tone {
   return tone;
 }
 export const themeHue = (hex: string): ColorValue => themeTone(hex).fill;
+
+export interface UserTone { ink: ColorValue; tile: ColorValue; wash: ColorValue; rim: ColorValue }
+const USER_KEYS = ["ink", "tile", "wash", "rim"] as const;
+const userTones = new Map<string, UserTone>();
+
+export function userTone(hex: string): UserTone {
+  if (!isHexColor(hex)) return { ink: hex, tile: hex, wash: hex, rim: hex };
+  const key = hex.slice(0, 7).toUpperCase();
+  if (NAMED_COLORS) {
+    let tone = userTones.get(key);
+    if (!tone) {
+      const name = (k: string) => `kp.user.${key.slice(1)}.${k}`;
+      const entries: ThemeColorTable = Object.fromEntries(USER_KEYS.map((k) => [name(k), {}]));
+      for (const id of THEME_IDS) {
+        const u = userColors(THEMES[id], key);
+        for (const k of USER_KEYS) entries[name(k)]![id] = [u[k][0], u[k][1]];
+      }
+      tone = defineThemeColors(entries)
+        ? Object.fromEntries(USER_KEYS.map((k) => [k, named(name(k))])) as unknown as UserTone
+        : plainUserTone(current.id, key);
+      userTones.set(key, tone);
+    }
+    return tone;
+  }
+  return plainUserTone(current.id, key);
+}
+function plainUserTone(id: ThemeId, hex: string): UserTone {
+  const k = `${id}:${hex}`;
+  let tone = userTones.get(k);
+  if (!tone) {
+    const u = userColors(THEMES[id], hex);
+    tone = Object.fromEntries(USER_KEYS.map((x) => [x, plain(u[x])])) as unknown as UserTone;
+    userTones.set(k, tone);
+  }
+  return tone;
+}
 
 export function themed<T extends object>(factory: () => T): T {
   let value: T | null = null;

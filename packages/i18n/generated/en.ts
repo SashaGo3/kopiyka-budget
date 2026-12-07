@@ -2287,6 +2287,7 @@ const catalog: Catalog = {
   "transaction.split.notYet": "Not a split yet",
   "transaction.split.note": "Note",
   "transaction.split.noteA11y": ["Note: ",[0,"note"]],
+  "transaction.split.otherCategory": "Other category",
   "transaction.split.partA11y": ["Part ",[0,"n"],": ",[0,"amount"]," ",[0,"currency"],", ",[0,"category"],". Tap to edit."],
   "transaction.split.removePart": ["Remove part ",[0,"n"]],
   "transaction.split.rest": "the rest",

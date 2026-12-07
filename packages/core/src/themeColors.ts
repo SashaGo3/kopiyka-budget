@@ -249,3 +249,17 @@ export function toneColors(theme: Theme, hex: string): { fill: ColorPair; glyph:
   };
   return { fill: [fill(theme.light), fill(theme.dark)], glyph: [glyph(theme.light), glyph(theme.dark)] };
 }
+
+export const USER_ALPHA = { tile: [0.16, 0.25], wash: [0.1, 0.14], rim: [0.3, 0.34] } as const;
+
+export function userColors(theme: Theme, hex: string): { ink: ColorPair; tile: ColorPair; wash: ColorPair; rim: ColorPair } {
+  const c = themeColors(theme);
+  const ink = ([0, 1] as const).map((side) => {
+    if (!isHexColor(hex)) return hex;
+    const card = c.card[side].slice(0, 7);
+    const b = TEXT_LC.coloured;
+    return isHexColor(card) ? inBand(hex.slice(0, 7), [card], side ? b.loDark : b.lo, side ? b.hiDark : b.hi, side === 1) : hex;
+  }) as unknown as ColorPair;
+  const a = (k: keyof typeof USER_ALPHA) => ([0, 1] as const).map((side) => (isHexColor(ink[side]) ? withAlpha(ink[side], USER_ALPHA[k][side]) : ink[side])) as unknown as ColorPair;
+  return { ink, tile: a("tile"), wash: a("wash"), rim: a("rim") };
+}

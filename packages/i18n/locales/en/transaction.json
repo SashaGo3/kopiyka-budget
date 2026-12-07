@@ -182,6 +182,7 @@
     "linesEmpty": { "message": "Every line has a category.", "note": "When every receipt line has been dragged onto a category." },
     "linesHint": { "message": "Hold a line and drag it onto a category, or tap it. Lines left here stay with the first one.", "note": "Under the receipt lines not yet sorted in a split." },
     "dropOn": { "message": "Drop on a category", "note": "Title of the bar of categories shown while a receipt line is dragged." },
+    "otherCategory": { "message": "Other category", "note": "Button in the bar of categories shown while receipt lines are selected: pick a category not in the split yet; the lines become a new part.", "max": 16 },
     "entries": "{count, plural, one {# entry} other {# entries}}",
     "join": { "message": "Make it one entry again", "note": "Subtitle of the save bar when every part of an existing split was removed." },
     "notYet": "Not a split yet",

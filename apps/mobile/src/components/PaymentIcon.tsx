@@ -3,8 +3,8 @@ import { SymbolView, type SFSymbol } from "expo-symbols";
 import { createNanoIconSet } from "react-native-nano-icons";
 import glyphMap from "../../assets/icons/nanoicons/kp-logos.glyphmap.json";
 import { iconFor, parsePaymentIcon, type Logo } from "@kopiyka/core";
-import { CategoryIcon, TILE_ALPHA } from "@/components/ui";
-import { C } from "@/constants/theme";
+import { CategoryIcon } from "@/components/ui";
+import { C, userTone } from "@/constants/theme";
 
 const Mark = createNanoIconSet(glyphMap);
 
@@ -39,7 +39,7 @@ export function PaymentIcon({ icon, category, size = 24, cutout = C.card, bare }
     : own.kind === "img" ? <Image source={{ uri: own.uri }} style={{ width: size, height: size, borderRadius: size * 0.28 }} />
     : own.kind === "emoji"
       ? <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: size * 0.62 }} allowFontScaling={false}>{own.emoji}</Text></View>
-      : <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: (cat?.color ?? "#8E8E93") + TILE_ALPHA, alignItems: "center", justifyContent: "center" }}><SymbolView name={own.name as SFSymbol} size={size * 0.55} tintColor={cat?.color ?? C.secondary} /></View>;
+      : <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: userTone(cat?.color ?? "#8E8E93").tile, alignItems: "center", justifyContent: "center" }}><SymbolView name={own.name as SFSymbol} size={size * 0.55} tintColor={cat ? userTone(cat.color).ink : C.secondary} /></View>;
   const showCategory = !!own && own.kind !== "category" && !!cat;
   if (bare) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{main}</View>;
   return (
@@ -49,8 +49,8 @@ export function PaymentIcon({ icon, category, size = 24, cutout = C.card, bare }
         backgroundColor: showCategory ? undefined : C.fill, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
         {showCategory
           ? <View style={{ width: "100%", height: "100%", backgroundColor: C.card, alignItems: "center", justifyContent: "center" }}>
-              <View style={{ position: "absolute", inset: 0, backgroundColor: cat!.color + "40" }} />
-              <SymbolView name={cat!.icon as SFSymbol} size={badge * 0.6} tintColor={cat!.color} />
+              <View style={{ position: "absolute", inset: 0, backgroundColor: userTone(cat!.color).tile }} />
+              <SymbolView name={cat!.icon as SFSymbol} size={badge * 0.6} tintColor={userTone(cat!.color).ink} />
             </View>
           : <SymbolView name="repeat" size={badge * 0.55} tintColor={C.secondary} />}
       </View>

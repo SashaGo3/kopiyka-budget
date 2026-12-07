@@ -4,7 +4,7 @@ import { getMeta, setMeta, themeOf, type ThemeId } from "@kopiyka/core";
 import { db } from "@/db";
 import { NAMED_COLORS, applyThemePalette } from "@/constants/theme";
 import { onAfterWrite } from "@/store";
-import { beginThemeTransition, endThemeTransition, setThemeColors, setWindowBackground } from "@/lib/bridge";
+import { beginThemeTransition, endThemeTransition, setThemeAppearance, setThemeColors, setWindowBackground } from "@/lib/bridge";
 
 export const THEME_META_KEY = "theme";
 export const APPEARANCE_META_KEY = "appearance";
@@ -15,7 +15,7 @@ applyThemePalette(current);
 void setThemeColors(current, false);
 applyWindowBackground(current);
 let appearance: AppearanceChoice = resolveAppearance();
-Appearance.setColorScheme(appearance || "unspecified");
+applyAppearance(appearance);
 const listeners = new Set<() => void>();
 
 function resolve(): ThemeId {
@@ -34,13 +34,18 @@ onAfterWrite(() => { void reloadTheme(); reloadAppearance(); });
 
 let switching: Promise<void> = Promise.resolve();
 
+function applyAppearance(choice: AppearanceChoice): void {
+  setThemeAppearance(choice);
+  Appearance.setColorScheme(choice || "unspecified");
+}
+
 export function getAppearance(): AppearanceChoice { return appearance; }
 
 function reloadAppearance(): void {
   const next = resolveAppearance();
   if (next === appearance) return;
   appearance = next;
-  Appearance.setColorScheme(next || "unspecified");
+  applyAppearance(next);
   for (const l of listeners) l();
 }
 

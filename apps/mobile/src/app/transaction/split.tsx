@@ -172,12 +172,14 @@ export default function SplitEditor() {
   const shareBillText = () => {
     if (!shares) return;
     const mine = itemsOf(lines, ME);
+    const common = byAmount(itemsOf(lines, ALL), (it) => it.amount_minor);
     const text = billText({
       title: t("people.bill.shareTitle"), total: money2(total), paidBy: payer ? t("people.bill.paidBy", { name: personName(payer) }) : null,
       lines: [
         { name: t("people.split.youName"), amount: money2(shares.me), items: mine.map((it) => `${it.name} ${money2(it.amount_minor)}`), equal: true },
         ...friends.map((f, i) => ({ name: personName(f.person_id), amount: money2(owed?.[i] ?? 0), items: friendItems(f).map((it) => `${it.name} ${money2(it.amount_minor)}`), equal: f.fixed === null })),
-      ].map(({ equal, ...l }) => (equal && shares.pool > 0 ? { ...l, items: [...l.items, t("people.bill.sharedPart", { amount: money2(Math.round(shares.pool / shares.ways)) })] } : l)),
+      ].map(({ equal, ...l }) => (equal && shares.pool > 0 ? { ...l, items: [...l.items, t("people.bill.sharedPart", { amount: money2(Math.round(shares.pool / shares.ways)) })] } : l))
+        .concat(common.length && shares.pool > 0 ? [{ name: t("people.bill.shared"), amount: money2(shares.pool), items: common.map((it) => `${it.name} ${money2(it.amount_minor)}`) }] : []),
     });
     void Share.share({ message: text });
   };
@@ -223,6 +225,12 @@ export default function SplitEditor() {
     setRows((list) => [...list, row]);
     if (byCategory) openCat(row.key, null); else openAmount(row);
   };
+  const addWithLines = (keys: string[]) => {
+    const row: Row = { key: newPickKey("part"), amount_minor: 0, category_id: null, tag_ids: [] };
+    setRows((list) => [...list, row]);
+    setBill((list) => list.map((b) => (keys.includes(b.key) ? { ...b, holder: row.key } : b)));
+    openCat(row.key, null);
+  };
   const removePart = (key: string) => {
     setRows((list) => list.filter((x) => x.key !== key));
     setBill((list) => list.map((b) => (b.holder === key ? { ...b, holder: ALL } : b)));
@@ -262,7 +270,8 @@ export default function SplitEditor() {
   const partName = (categoryId: string | null) => { const cat = categoryId ? catNames.get(categoryId) : null; return cat ? catName(cat) : t("transaction.split.noCategory"); };
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bgGrouped }}>
-    <BillDrag currency={currency} onMove={moveItem} avatar={dockAvatar} dropTitle={byCategory ? t("transaction.split.dropOn") : undefined}>
+    <BillDrag currency={currency} onMove={moveItem} avatar={dockAvatar} dropTitle={byCategory ? t("transaction.split.dropOn") : undefined}
+      other={byCategory ? { label: t("transaction.split.otherCategory"), icon: <View style={[styles.catIcon, { backgroundColor: C.fill }]}><SymbolView name="plus" size={15} tintColor={C.tint} /></View>, onPick: addWithLines } : undefined}>
       <ModalHeader title={t("transaction.split.title")} left={{ label: t("common.cancel"), onPress: () => router.back() }}
         right={{ label: t("people.toSplit.later"), onPress: () => exit(() => resolvePick(p.key, { main, parts: [], later: true, draft: draftNow } satisfies SplitResult)) }} />
       {p.photo ? (

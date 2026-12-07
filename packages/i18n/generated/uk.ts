@@ -2287,6 +2287,7 @@ const catalog: Catalog = {
   "transaction.split.notYet": "Ще не розділено",
   "transaction.split.note": "Нотатка",
   "transaction.split.noteA11y": ["Нотатка: ",[0,"note"]],
+  "transaction.split.otherCategory": "Інша категорія",
   "transaction.split.partA11y": ["Частина ",[0,"n"],": ",[0,"amount"]," ",[0,"currency"],", ",[0,"category"],". Натисни, щоб змінити."],
   "transaction.split.removePart": ["Прибрати частину ",[0,"n"]],
   "transaction.split.rest": "решта",

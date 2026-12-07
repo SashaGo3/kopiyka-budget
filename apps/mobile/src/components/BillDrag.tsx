@@ -48,8 +48,9 @@ function targetWidth(screen: number, count: number): number {
   return Math.min(96, Math.floor((room - S.sm * (n - 1)) / n));
 }
 
-export function BillDrag({ currency, onMove, avatar, dropTitle, children }: {
-  currency: string; onMove: (key: string, to: Holder) => void; avatar: (holder: Holder) => ReactNode; dropTitle?: string; children: ReactNode;
+export function BillDrag({ currency, onMove, avatar, dropTitle, other, children }: {
+  currency: string; onMove: (key: string, to: Holder) => void; avatar: (holder: Holder) => ReactNode; dropTitle?: string;
+  other?: { label: string; icon: ReactNode; onPick: (keys: string[]) => void }; children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -200,12 +201,19 @@ export function BillDrag({ currency, onMove, avatar, dropTitle, children }: {
             <Text style={styles.dockTitle}>{t("people.bill.moveSelected", { count: picked.size })}</Text>
             <View style={styles.targets}>
               {dock.map((z) => (
-                <Tap key={z.holder} onPress={() => moveAll(z.holder)} style={[styles.target, { width: targetWidth(width, dock.length) }]}
+                <Tap key={z.holder} onPress={() => moveAll(z.holder)} style={[styles.target, { width: targetWidth(width, dock.length + (other ? 1 : 0)) }]}
                   accessibilityRole="button" accessibilityLabel={t("people.bill.moveTo", { name: z.label, count: picked.size })}>
                   {avatar(z.holder)}
                   <Text style={styles.targetName}>{z.label}</Text>
                 </Tap>
               ))}
+              {other ? (
+                <Tap onPress={() => { other.onPick([...picked]); setPicked(new Set()); }} style={[styles.target, { width: targetWidth(width, dock.length + 1) }]}
+                  accessibilityRole="button" accessibilityLabel={t("people.bill.moveTo", { name: other.label, count: picked.size })}>
+                  {other.icon}
+                  <Text style={styles.targetName}>{other.label}</Text>
+                </Tap>
+              ) : null}
             </View>
           </Animated.View>
         ) : null}

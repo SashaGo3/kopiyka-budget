@@ -32,6 +32,7 @@ type Bridge = {
   setWindowBackground(light: string, dark: string): void;
   defineThemeColors(table: ThemeColorTable): boolean;
   setThemeColors(id: string): void;
+  setThemeAppearance(appearance: string): void;
   signalThemeColors(): Promise<void>;
   finishNativeWrite(request: string, ok: boolean, error: string | null, reply: Record<string, unknown>): void;
   backgroundWorkDone(): void;
@@ -55,6 +56,11 @@ export async function setThemeColors(id: string, signal: boolean): Promise<void>
     native.setThemeColors(id);
     if (signal) await native.signalThemeColors();
   } catch { }
+}
+
+export function setThemeAppearance(appearance: string): void {
+  if (Platform.OS !== "ios" || typeof native?.setThemeAppearance !== "function") return;
+  try { native.setThemeAppearance(appearance); } catch { }
 }
 
 export async function scrollToTop(): Promise<boolean> {

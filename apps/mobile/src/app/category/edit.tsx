@@ -7,9 +7,9 @@ import { COLORS, autoIcon, categoryNames, nameLooksIn, namesToStore, wantsTransl
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
-import { BusyOverlay, Card, CategoryIcon, DeleteRow, ModalHeader, Row, SectionHeader, Segmented, TILE_ALPHA, Tap, ToggleRow, runBusy, ButtonText } from "@/components/ui";
+import { BusyOverlay, Card, CategoryIcon, DeleteRow, ModalHeader, Row, SectionHeader, Segmented, Tap, ToggleRow, runBusy, ButtonText } from "@/components/ui";
 import { freshNonce } from "@/lib/nav";
-import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
+import { C, R, S, Type, themed, Fonts, userTone } from "@/constants/theme";
 import { Field } from "@/kit/Field";
 import Reanimated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
@@ -159,7 +159,7 @@ export default function CategoryEdit() {
       <ModalHeader title={existing ? (isFolder ? t("category.title.editFolder") : t("category.title.editCategory")) : isFolder ? t("category.title.newFolder") : t("category.title.newCategory")} left={{ label: t("common.cancel"), onPress: () => router.back() }} right={{ label: t("common.save"), onPress: commit, disabled: !valid }} />
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: 60 }}>
         <View style={styles.nameRow}>
-          <Tap onPress={pickIcon} style={[styles.preview, { backgroundColor: shownColor + TILE_ALPHA }]} accessibilityRole="button" accessibilityLabel={t("category.icon")}><SymbolView name={shownIcon as SFSymbol} size={26} tintColor={shownColor} /></Tap>
+          <Tap onPress={pickIcon} style={[styles.preview, { backgroundColor: userTone(shownColor).tile }]} accessibilityRole="button" accessibilityLabel={t("category.icon")}><SymbolView name={shownIcon as SFSymbol} size={26} tintColor={userTone(shownColor).ink} /></Tap>
           <Field value={name} onChangeText={setName} placeholder={isFolder ? t("category.folderName") : t("category.categoryName")} wrapStyle={styles.field} autoFocus={!existing}
             multiline submitBehavior="blurAndSubmit" returnKeyType="done" onSubmitEditing={commit} accessibilityLabel={isFolder ? t("category.folderName") : t("category.categoryName")} />
         </View>
@@ -190,7 +190,7 @@ export default function CategoryEdit() {
         <SectionHeader>{t("category.appearance")}</SectionHeader>
         <Card>
           <Row icon="app.fill" iconColor="#8E8E93" title={t("category.icon")} subtitle={icon ? icon : t("category.automatic")} onPress={pickIcon}
-            right={<View style={styles.right}><View style={[styles.rowIcon, { backgroundColor: shownColor + TILE_ALPHA }]}><SymbolView name={shownIcon as SFSymbol} size={16} tintColor={shownColor} /></View><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />
+            right={<View style={styles.right}><View style={[styles.rowIcon, { backgroundColor: userTone(shownColor).tile }]}><SymbolView name={shownIcon as SFSymbol} size={16} tintColor={userTone(shownColor).ink} /></View><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />
           <Row icon="paintpalette.fill" iconColor="#8E8E93" title={t("category.colour")} subtitle={color ? (colorName ? colorLabel(colorName) : color) : t("category.automatic")} onPress={() => router.push({ pathname: "/pick/color", params: { key: keys.color, selected: color ?? "" } })}
             style={styles.divider} right={<View style={styles.right}><View style={[styles.swatch, { backgroundColor: shownColor }]} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />
           {isFolder && hasChildren ? (

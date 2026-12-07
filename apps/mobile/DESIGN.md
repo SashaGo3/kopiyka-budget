@@ -22,8 +22,11 @@ A value the tokens do not have is a sign that the design needs a new role, not a
 token with a comment saying what it is for.
 
 Exceptions: drawing on a photo or a map (the photo viewer, the camera) sits on black whatever the
-theme, so its chrome may be white. Category, tag, account and person colours are the user's data and
-are drawn exactly as chosen (`iconFill`, `CategoryIcon`).
+theme, so its chrome may be white. Category, tag, account and person colours are the user's data:
+the hue is theirs, but a category's icon and a tag are drawn through `userTone(hex)` (core
+`userColors`), which moves the colour's lightness into the coloured-text band against the card, so a
+pale peach reads in a light theme and a deep navy in a dark one (2026-12-07). Its `tile`, `wash` and
+`rim` are the same ink at a fixed alpha; never append an alpha to the raw hex.
 
 ## 2. Colour has one job each
 

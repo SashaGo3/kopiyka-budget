@@ -15,6 +15,7 @@ enum KPThemeColors {
   nonisolated(unsafe) private static var colors: [String: UIColor] = [:]
   nonisolated(unsafe) private static var generation = 0
   nonisolated(unsafe) private static var installed = false
+  nonisolated(unsafe) private static var forced: UIUserInterfaceStyle = .unspecified
   static let prefix = "kp."
   private static let fallbackTheme = "graphite"
 
@@ -61,12 +62,20 @@ enum KPThemeColors {
     return c
   }
 
-  private static func resolve(_ name: String, _ traits: UITraitCollection) -> UIColor {
+  static func force(_ appearance: String) {
+    lock.lock(); defer { lock.unlock() }
+    forced = appearance == "dark" ? .dark : appearance == "light" ? .light : .unspecified
+  }
+
+  private static func resolve(_ name: String, _ given: UITraitCollection) -> UIColor {
     lock.lock()
     let entry = table[name]
     let pair = entry?[theme] ?? entry?[fallbackTheme] ?? entry?.values.first
+    let style = forced
     lock.unlock()
     guard let pair else { return .clear }
+    let traits = style == .unspecified || given.userInterfaceStyle == style
+      ? given : UITraitCollection(traitsFrom: [given, UITraitCollection(userInterfaceStyle: style)])
     let c = traits.userInterfaceStyle == .dark ? pair.dark : pair.light
     return c.resolvedColor(with: traits)
   }
@@ -77,7 +86,7 @@ enum KPThemeColors {
       guard seen.insert(ObjectIdentifier(view)).inserted else { return }
       if NSStringFromClass(type(of: view)).hasPrefix("RCT") {
         view.setNeedsDisplay()
-        if view.responds(to: invalidateLayer) { view.perform(invalidateLayer) }
+        if view.responds(to: invalidateLayer) { view.traitCollection.performAsCurrent { _ = view.perform(invalidateLayer) } }
       }
       for sub in view.subviews { walk(sub) }
     }
