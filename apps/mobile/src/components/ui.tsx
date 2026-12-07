@@ -14,7 +14,7 @@ import { Switch } from "@/kit/Switch";
 import { iconFor, numberFormat, tagColor } from "@kopiyka/core";
 import { t } from "@/i18n";
 import { HIDDEN, usePrivate } from "@/lib/privacy";
-import { ButtonText } from "@/kit/ButtonText";
+import { ButtonText, ShrinkGroup } from "@/kit/ButtonText";
 
 export function SheetFrame({ top, bottom, onHeight, scroll = true }: { top: ReactNode; bottom: ReactNode; onHeight?: (height: number) => void; scroll?: boolean }) {
   const insets = useSafeAreaInsets();
@@ -68,7 +68,7 @@ export function Subtle({ children, style }: { children: ReactNode; style?: Style
   return <Text style={[styles.subtle, style]}>{children}</Text>;
 }
 
-export { ButtonText };
+export { ButtonText, ShrinkGroup };
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 

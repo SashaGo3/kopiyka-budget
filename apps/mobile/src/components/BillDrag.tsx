@@ -11,7 +11,7 @@ import { ALL, byAmount, formatMinor, type BillItem, type Holder } from "@kopiyka
 import { C, Elevation, Fonts, R, S, Type, themed } from "@/constants/theme";
 import { t } from "@/i18n";
 import { rangePick } from "@/lib/rangePick";
-import { ButtonText, Tap } from "@/components/ui";
+import { ButtonText, ShrinkGroup, Tap } from "@/components/ui";
 
 interface Zone { holder: Holder; label: string; view: View | null }
 type Rect = { x: number; y: number; w: number; h: number };
@@ -42,10 +42,10 @@ const DragCtx = createContext<Ctx | null>(null);
 const LIFT_SCALE = 1.04;
 const PER_ROW = 5;
 
-function targetWidth(screen: number, count: number): number {
+function targetWidth(screen: number, count: number, fontScale: number): number {
   const room = Math.min(screen, 600) - S.lg * 2;
-  const n = Math.min(count, PER_ROW);
-  return Math.min(96, Math.floor((room - S.sm * (n - 1)) / n));
+  const n = Math.min(count, Math.max(2, Math.floor(PER_ROW / Math.max(fontScale, 1))));
+  return Math.min(96 * Math.max(fontScale, 1), Math.floor((room - S.sm * (n - 1)) / n));
 }
 
 export function BillDrag({ currency, onMove, avatar, dropTitle, other, children }: {
@@ -53,7 +53,7 @@ export function BillDrag({ currency, onMove, avatar, dropTitle, other, children 
   other?: { label: string; icon: ReactNode; onPick: (keys: string[]) => void }; children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const zones = useRef(new Map<Holder, Zone>());
   const rects = useRef(new Map<Holder, Rect>());
   const docked = useRef(new Map<Holder, Rect>());
@@ -179,42 +179,42 @@ export function BillDrag({ currency, onMove, avatar, dropTitle, other, children 
           <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} pointerEvents="none"
             style={[styles.dock, { paddingBottom: Math.max(insets.bottom, S.lg) }]}>
             <Text style={styles.dockTitle}>{dropTitle ?? t("people.bill.dropOn")}</Text>
-            <View style={styles.targets}>
+            <ShrinkGroup><View style={styles.targets}>
               {dock.map((z) => {
                 const here = z.holder === lifted.holder;
                 const on = over === z.holder && !here;
                 return (
                   <DockTarget key={z.holder} onMeasure={here ? undefined : (r) => docked.current.set(z.holder, r)}
-                    style={[styles.target, { width: targetWidth(width, dock.length) }, on && styles.targetOn, here && styles.targetHere]}>
+                    style={[styles.target, { width: targetWidth(width, dock.length, fontScale) }, on && styles.targetOn, here && styles.targetHere]}>
                     {avatar(z.holder)}
-                    <Text style={styles.targetName}>{z.label}</Text>
-                    {here ? <Text style={styles.targetNote}>{t("people.bill.here")}</Text> : null}
+                    <ButtonText style={styles.targetName}>{z.label}</ButtonText>
+                    {here ? <ButtonText style={styles.targetNote}>{t("people.bill.here")}</ButtonText> : null}
                   </DockTarget>
                 );
               })}
-            </View>
+            </View></ShrinkGroup>
           </Animated.View>
         ) : null}
         {selecting && picked.size && !lifted ? (
           <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)}
             style={[styles.dock, { paddingBottom: Math.max(insets.bottom, S.lg) }]}>
             <Text style={styles.dockTitle}>{t("people.bill.moveSelected", { count: picked.size })}</Text>
-            <View style={styles.targets}>
+            <ShrinkGroup><View style={styles.targets}>
               {dock.map((z) => (
-                <Tap key={z.holder} onPress={() => moveAll(z.holder)} style={[styles.target, { width: targetWidth(width, dock.length + (other ? 1 : 0)) }]}
+                <Tap key={z.holder} onPress={() => moveAll(z.holder)} style={[styles.target, { width: targetWidth(width, dock.length + (other ? 1 : 0), fontScale) }]}
                   accessibilityRole="button" accessibilityLabel={t("people.bill.moveTo", { name: z.label, count: picked.size })}>
                   {avatar(z.holder)}
-                  <Text style={styles.targetName}>{z.label}</Text>
+                  <ButtonText style={styles.targetName}>{z.label}</ButtonText>
                 </Tap>
               ))}
               {other ? (
-                <Tap onPress={() => { other.onPick([...picked]); setPicked(new Set()); }} style={[styles.target, { width: targetWidth(width, dock.length + 1) }]}
+                <Tap onPress={() => { other.onPick([...picked]); setPicked(new Set()); }} style={[styles.target, { width: targetWidth(width, dock.length + 1, fontScale) }]}
                   accessibilityRole="button" accessibilityLabel={t("people.bill.moveTo", { name: other.label, count: picked.size })}>
                   {other.icon}
-                  <Text style={styles.targetName}>{other.label}</Text>
+                  <ButtonText style={styles.targetName}>{other.label}</ButtonText>
                 </Tap>
               ) : null}
-            </View>
+            </View></ShrinkGroup>
           </Animated.View>
         ) : null}
         {lifted ? (

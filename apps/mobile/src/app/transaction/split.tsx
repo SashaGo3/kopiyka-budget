@@ -11,7 +11,7 @@ import { useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { ConfirmBar } from "@/components/Keypad";
 import type { AmountPick } from "@/app/pick/amount";
-import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap } from "@/components/ui";
+import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap, useLargeText } from "@/components/ui";
 import { BillChips, BillDrag, BillHint, SelectSpace, SelectToggle, useBillScroll, useBillSliding, useDropZone } from "@/components/BillDrag";
 import { usePhotoReading } from "@/lib/photoText";
 import { PersonAvatar } from "@/components/PersonAvatar";
@@ -40,6 +40,7 @@ export interface SplitResult {
 
 export default function SplitEditor() {
   const insets = useSafeAreaInsets();
+  const large = useLargeText();
   const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string; payer?: string; joined?: string }>();
   const canPayer = p.payer === "1";
   const [draft] = useState(() => splitDraft(p.draft));
@@ -319,9 +320,9 @@ export default function SplitEditor() {
         <Zone holder={ME} label={byCategory ? partName(main.category_id) : t("people.split.youName")}>
           {friends.length ? <View style={styles.header} accessibilityRole="header"><Text style={styles.headerText}>{payer ? t("people.split.youOwe", { name: personName(payer) }) : t("people.split.you")}</Text></View> : null}
           <View style={styles.card}>
-            <View style={styles.row}>
+            <View style={[styles.row, large && styles.rowLarge]}>
               {mainIcon.view}
-              <View style={styles.middle}>
+              <View style={[styles.middle, large && styles.middleLarge]}>
                 <Tap onPress={() => openCat(null, main.category_id)} hitSlop={4} accessibilityRole="button"
                   accessibilityLabel={mainIcon.cat ? t("transaction.split.restCategoryA11y", { name: catName(mainIcon.cat) }) : t("transaction.split.chooseRestCategory")}>
                   <Text style={[styles.catText, !mainIcon.cat && styles.missing]}>{mainIcon.cat ? catName(mainIcon.cat) : t("transaction.split.chooseCategory")}</Text>
@@ -337,7 +338,7 @@ export default function SplitEditor() {
                 ) : null}
               </View>
               {friends.length ? (
-                <View style={styles.right}>
+                <View style={[styles.right, large && styles.rightLarge]}>
                   <Tap onPress={openMine} hitSlop={8} accessibilityRole="button"
                     accessibilityLabel={t("people.split.yourPartA11y", { amount: formatMinor(shares?.me ?? 0, currency), currency })}>
                     {money(shares?.me ?? 0, !shares)}
@@ -350,7 +351,7 @@ export default function SplitEditor() {
                   ) : null}
                 </View>
               ) : (
-                <View style={styles.right}>
+                <View style={[styles.right, large && styles.rightLarge]}>
                   {money(rest, false, rest <= 0)}
                   {rows.length ? <Text style={styles.caption}>{t("transaction.split.rest")}</Text> : null}
                 </View>
@@ -364,17 +365,17 @@ export default function SplitEditor() {
               const own = byCategory ? shown.filter((b) => b.holder === r.key) : [];
               return (
                 <Zone key={r.key} holder={r.key} label={partName(r.category_id)}>
-                <Pressable onPress={() => (own.length ? openCat(r.key, r.category_id) : openAmount(r))} style={({ pressed }) => [styles.row, styles.divider, pressed && { backgroundColor: C.fill }]}
+                <Pressable onPress={() => (own.length ? openCat(r.key, r.category_id) : openAmount(r))} style={({ pressed }) => [styles.row, large && styles.rowLarge, styles.divider, pressed && { backgroundColor: C.fill }]}
                   accessibilityRole="button" accessibilityLabel={t("transaction.split.partA11y", { n: i + 2, amount: formatMinor(r.amount_minor, currency), currency, category: icon.cat ? catName(icon.cat) : t("transaction.split.noCategory") })}>
                   {icon.view}
-                  <View style={styles.middle}>
+                  <View style={[styles.middle, large && styles.middleLarge]}>
                     <Text style={[styles.catText, !icon.cat && styles.missing]}>{icon.cat ? catName(icon.cat) : t("transaction.split.chooseCategory")}</Text>
                     {tagLine(r.tag_ids)}
                     <Tap onPress={() => openNote(r.key, r.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={r.note ? t("transaction.split.noteA11y", { note: r.note }) : t("transaction.split.addNote")}>
                   {r.note ? <Text style={styles.noteText} numberOfLines={3}>{r.note}</Text> : <Text style={styles.tagHint}>{t("transaction.split.addNote")}</Text>}
                 </Tap>
                   </View>
-                  <View style={styles.right}>{money(r.amount_minor, !r.amount_minor)}</View>
+                  <View style={[styles.right, large && styles.rightLarge]}>{money(r.amount_minor, !r.amount_minor)}</View>
                   <Tap onPress={() => removePart(r.key)} hitSlop={10}
                     accessibilityRole="button" accessibilityLabel={t("transaction.split.removePart", { n: i + 2 })} style={styles.remove}>
                     <SymbolView name="minus.circle.fill" size={20} tintColor={C.tertiary} />
@@ -422,17 +423,17 @@ export default function SplitEditor() {
                 const theirLines = lines.filter((b) => b.holder === f.person_id);
                 return (
                   <Zone key={f.key} holder={f.person_id} label={name}>
-                  <Pressable onPress={() => openFriendAmount(f, amount)} style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && { backgroundColor: C.fill }]}
+                  <Pressable onPress={() => openFriendAmount(f, amount)} style={({ pressed }) => [styles.row, large && styles.rowLarge, i > 0 && styles.divider, pressed && { backgroundColor: C.fill }]}
                     accessibilityRole="button" accessibilityLabel={t("people.split.friendA11y", { name, amount: formatMinor(amount, currency), currency })}
                     accessibilityActions={[{ name: "items", label: t("people.split.addItems") }, { name: "remove", label: t("people.split.removeFriend", { name }) }]}
                     onAccessibilityAction={(e) => (e.nativeEvent.actionName === "remove" ? remove() : openItems(f))}>
                     {person ? <PersonAvatar person={person} /> : <View style={styles.catIcon} />}
-                    <View style={styles.middle}>
+                    <View style={[styles.middle, large && styles.middleLarge]}>
                       <Text style={styles.catText}>{name}</Text>
                       {f.items.length ? <Text style={styles.itemsText}>{byAmount(f.items, (it) => it.amount_minor).map((it) => it.name).join(", ")}</Text> : null}
                       {payer === f.person_id ? <Text style={styles.caption}>{t("people.split.paidAll")}</Text> : null}
                     </View>
-                    <View style={styles.right}>
+                    <View style={[styles.right, large && styles.rightLarge]}>
                       {money(amount, !amount)}
                       {f.fixed !== null ? (
                         <Tap onPress={() => setFriends((list) => list.map((x) => (x.key === f.key ? { ...x, fixed: null } : x)))} hitSlop={8}
@@ -517,6 +518,9 @@ const styles = themed(() => StyleSheet.create({
   noteText: { ...Type.footnote, color: C.secondary },
   tagHint: { ...Type.callout, color: C.tint },
   right: { alignItems: "flex-end", flexShrink: 0 },
+  rowLarge: { flexWrap: "wrap" },
+  middleLarge: { flexBasis: "75%" },
+  rightLarge: { flexGrow: 1, alignItems: "flex-start", marginLeft: 32 + S.md },
   amount: { ...Type.headline, color: C.label, fontVariant: ["tabular-nums"], textAlign: "right" },
   cur: { ...Type.footnote, color: C.secondary },
   caption: { ...Type.footnote, color: C.secondary },

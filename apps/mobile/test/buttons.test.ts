@@ -20,17 +20,17 @@ function files(dir: string): string[] {
   });
 }
 
-function pressables(src: string): { line: number; body: string }[] {
+function pressables(src: string, tag = "Pressable"): { line: number; body: string }[] {
   const out: { line: number; body: string }[] = [];
-  const open = /<Pressable\b/g;
+  const open = new RegExp(`<${tag}\\b`, "g");
   let m: RegExpExecArray | null;
   while ((m = open.exec(src))) {
-    const tags = /<Pressable\b|<\/Pressable>/g;
+    const tags = new RegExp(`<${tag}\\b|</${tag}>`, "g");
     tags.lastIndex = m.index;
     let depth = 0;
     let t: RegExpExecArray | null;
     while ((t = tags.exec(src))) {
-      depth += t[0] === "</Pressable>" ? -1 : 1;
+      depth += t[0].startsWith("</") ? -1 : 1;
       if (depth === 0) { out.push({ line: src.slice(0, m.index).split("\n").length, body: src.slice(m.index, t.index) }); break; }
     }
   }
@@ -65,5 +65,21 @@ describe("button labels", () => {
         .filter((m) => m[1] !== "clip")
         .map(() => relative(SRC, file)));
     expect(offenders).toEqual([]);
+  });
+
+  test("a centred label on a tappable goes through ButtonText, so a long word shrinks instead of splitting", () => {
+    const offenders: string[] = [];
+    for (const file of files(SRC)) {
+      const src = readFileSync(file, "utf8");
+      const centred = new Set([...src.matchAll(/^\s*(\w+): \{[^\n]*textAlign: "center"[^\n]*\}/gm)].map((m) => m[1]));
+      for (const tag of ["Pressable", "Tap", "Raised", "PressCard", "DockTarget"]) {
+        for (const { line, body } of pressables(src, tag)) {
+          for (const x of body.matchAll(/<(?:Animated\.)?Text\b[^>]*?style=\{\[?\s*styles\.(\w+)/g)) {
+            if (centred.has(x[1]!)) offenders.push(`${relative(SRC, file)}:${line} ${tag} styles.${x[1]}`);
+          }
+        }
+      }
+    }
+    expect([...new Set(offenders)]).toEqual([]);
   });
 });
