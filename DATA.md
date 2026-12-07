@@ -73,10 +73,35 @@ which case the photo is simply read again. Sorting a receipt's items in the phot
 nothing either; it hands the entry sheet a split, which becomes rows only when that split is kept
 (rule 11).
 
+What *was bought* is kept, though: an entry saved with a receipt read from its photo stores the
+receipt's lines in `transactions.items` (the same `[{name, amount_minor}]` a friend's share uses,
+rule 23), so the saved entry lists them without the photo (`receiptItems`,
+`packages/core/src/receipt.ts`), biggest amount first wherever they are shown (`shareItems` reads
+them that way; the stored order is not a fact anyone relies on). Amounts are the receipt's own prices in the account's currency, or,
+for a receipt in another currency, the charged amount shared out in proportion to them. On the
+split sheet a receipt's lines can be dragged onto the categories (2026-12-06): each part then costs
+what its lines add up to (`partsFromLines`, core `bill.ts`) and keeps them in `items`, and the first
+part keeps the lines left over. Before that a split's parts carried their lines in their notes, and
+those notes are left as they are. The entry's note takes only the shop's name; before
+2026-12-03 it took every line and the total, and those notes are left as they are.
+
+A saved expense without lines can take them later: Scan receipt beside Edit on the read-only entry
+(`app/receipt/[id].tsx`) opens the receipt sorter (`photo/read`, on the entry's own photo if it has
+one), and `splitByReceipt` (`packages/core/src/scanSplit.ts`) writes the answer. One category: the
+entry gains its lines and the photo, and nothing else moves. Several: the entry keeps its id and the
+first category's share (rule 11), and each other category becomes a new entry sharing its account,
+date, payee, note, place, photo and trip tag, each with its own lines in `items`. The read-only sheet
+pages between the parts through the photo they share (`receiptParts`: live rows on that account
+holding the same file name, in the order they were written); nothing else links them.
+
 One name can be held by **more than one row**: the parts of a split share the receipt that was
 photographed once (rule 11). So deleting a row is not a reason to delete its photo — `photoInUse`
 (`packages/core/src/repo.ts`) asks whether any live row still points at the file, and only the last
 one to let go takes it with them.
+
+An event's cover picture (`budgets.photo`, v32 — rule 5) is a photo like any other: a file name in
+the same folder, mirrored, bundled and counted by `photoInUse` the same way. Every list of the
+photos the data refers to is read through `photoNames`, which asks both tables.
 
 ## 5. A folder is not a category and nothing is filed into one
 
@@ -105,12 +130,30 @@ a row read by an older build is a narrower budget than intended rather than an "
 which would have silently suppressed every other budget of that currency in `freeMoney`. Keep the two
 in step with `scopedBudget` before every save.
 
-An **event** — a birthday party, a wedding, a day out — is the same row as a trip with `budgets.kind
-= 'event'` (v20; NULL or `'trip'` is a trip, and anything else is read as a trip too). Everything
-below holds for both, word for word: the kind changes the app's words, icon and colour (pink, a
-party popper) and the calendar's default of one day, never a number. Read it through `tripKind`;
-Settings → Trips & Events starts either, and only one of the two runs at a time. A backup from before
-v20 has no `kind` and is not in `ROW_DEFAULTS`, so it leaves the phone's answer alone.
+An **event** — a birthday party, a wedding, a week in Rome — is the same row a trip was, with
+`budgets.kind = 'event'` (v20). Since 1.2.0 there are only events: everything new is written as
+one, and `tripKind` reads every row as one, a `'trip'` or NULL from before included, without
+rewriting it (no `updated_at` moves, rule 15's lesson). The code keeps the word *trip* for the
+mechanism; everything below holds for events word for word. Only one runs at a time. A backup from
+before v20 has no `kind` and is not in `ROW_DEFAULTS`, so it leaves the phone's answer alone.
+
+A trip or an event may also have **times** (v30): `budgets.start_time` and `end_time`, `HH:MM` or
+NULL for the whole day, read through `tripStarted` / `tripOver` (`packages/core/src/trips.ts`, and the
+Swift copy in `KPShared.activeTripTagId`, which checks for the columns). Before `start_time` on its
+first day nothing is tagged and the card says when it starts; from `end_time` on its last day
+nothing is tagged and the sweep ends it. Set on the dates sheet, only for one not over yet. Not in
+`ROW_DEFAULTS`: a backup from before v30 leaves the phone's times alone.
+
+An event says what it is drawn with (v32): `budgets.icon`, an SF Symbol from the icon catalogue
+(`ICON_CATALOG`), or NULL for "nobody chose". NULL is answered from the event's name — "Ola's
+birthday" a cake, «Весілля» rings of a heart, "Narty" a skier — and, failing that, from its id, so
+an event nobody named in a known way still wears the same random icon every time
+(`eventLook`, `packages/core/src/eventIcons.ts`). Nothing is written for a guess, so no
+`updated_at` moves (rule 15's lesson), and a name the rules learn later changes the icon of every
+event still at NULL. A value the catalogue does not know reads as NULL. Its cover picture is
+`budgets.photo` (rule 4). Neither is in `ROW_DEFAULTS`: a backup from before v32 leaves the phone's
+icon and picture alone. Past events are drawn as a timeline by the year they started
+(`tripYears`), with what each year cost in each currency.
 
 A trip or an event may have **no limit**: `amount_minor = 0` means "only count what was spent", read
 through `tripLimited` — `tripStats` then reports `limited: false` with no remaining, allowance or
@@ -162,6 +205,13 @@ known the amount is **0** and the note says so — deliberately, because a zero 
 and the entry sheet refuses to save at zero, whereas writing the foreign number as if it were the
 account's currency silently inflates the month.
 
+The original stays editable: the entry sheet shows it under the amount ("600,00 USD · 1 USD =
+4,0601 PLN") and a tap changes it, so either number can be corrected and the stored `exchange_rate`
+is always what the two imply. Moved to an account in that very currency, the row keeps no original.
+The transfer sheet works the same way: of the amount sent, the amount received and the rate, the two
+typed last stand and the third follows (core `solveTransfer`), so the rate on a transfer is the one
+the bank actually gave, not the ECB's approximation.
+
 That zero only waits for a rate. When the app is open, it converts every row still at 0 with a foreign
 original, pending or not (the sheet cannot save a zero, so it was never a choice) (`convertWaitingCharges`, `packages/core/src/rates.ts`, run by the sweep in
 `apps/mobile/src/lib/nativeWrites.ts`). It uses the rate of the payment's own day, keeps the
@@ -201,7 +251,7 @@ already past v18), and a backup's `language` is applied only when the file's `sc
 pre-release 1.0.3 builds stored it as `kopiyka`, which `themeOf` still reads; 1.1.0 dropped six of
 1.0.3's themes — `solarized`, `gruvbox`, `nord`, `tokyonight`, `rosepine`, `github` — and a phone or
 backup still holding one reads as the default, with nothing rewritten; ids keep their first names, so
-`catppuccin` is the theme now called Una), and a restore
+`catppuccin` is the theme called Una, with her own palette since 1.2.0), and a restore
 that carries one recolours the screens where they are (each screen's content re-mounts; the navigation stays). `appearance` joined on 2026-10-03:
 `light` or `dark` keeps the theme on one side whatever the phone says, `""` (or absent) follows the
 phone. `recurring_dismissed` joined on 2026-10-15: the suggested regular payments a person said no
@@ -231,7 +281,14 @@ so the way in stays hidden after a Save until a new category named in another la
 2026-11-14: the evening reminder about the Pending queue — `HH:MM`, or `off`; absent is on at
 22:00. Scheduled only while something is pending (`schedulePendingEvenings`,
 `apps/mobile/src/lib/notifications.ts`, and the automation's `KPNotify.pendingEvenings` with the app
-closed); recurring payments are never pending and never counted. `backup.test.ts` pins the list so the
+closed); recurring payments are never pending and never counted. `hide_income` widened on 2026-12-03 into **private mode** (`apps/mobile/src/lib/privacy.ts`): the
+same key and values, so a phone that hid income is private now, but `1` also draws every total,
+balance, budget amount and forecast as dots and drops the entry sheet's balance line. Single entries
+stay readable. Nothing is written for it but the key. `log_spot` joined the same day: where the
+round Log button stands, one of six spots (`left|center|right` × `low|high`, `apps/mobile/src/lib/logSpot.ts`),
+anything else reading as `right-low`. `show_per_day` joined on 2026-12-06: `0` hides what can be spent a day from
+the top of Transactions; absent or anything else shows it. `event_card_open` joined with it: `1` keeps the
+running event's card on Transactions unfolded, anything else folds it to one row. `backup.test.ts` pins the list so the
 next drift shows up in a diff.
 
 Keys are deliberately excluded when they describe *this install* rather than your data:
@@ -253,7 +310,11 @@ your part of a bill — rule 23), `"shortcut"` (a notification automation), `"sh
 from the shop's name rather than filed before — the Pending queue shows it in the tint colour with
 "· guess"), `"shortcut-transfer"` (the other leg of a transfer the app wrote itself, because the
 bank only ever notified one side — rule 18), `"receipt"`, `"watch"`, `"siri"`, or `null` for
-hand-entered. A guess never skips the Pending queue; only history does. A shop history knows but
+hand-entered. A guess never skips the Pending queue; only history does. History is this very name, or
+since 2026-12-03 another branch of the same **chain** (`chainOf`, `packages/core/src/shops.ts`, and
+`KPShops.chain`): "Sklep Lidl 161941, Wroclaw" is the Lidl filed before under another branch number.
+Only a brand counts — a term that names a kind of place (`GENERIC_TERMS`: a bakery, a pharmacy, a
+car park) never makes two businesses one. A name that shares only its first word is still a guess. A shop history knows but
 has filed more than one way (fuel one week, a hot dog the next) is a guess too: the newest way is
 filled in, the row waits in Pending, and the category picker ("Filed here before", at its top)
 offers every way it was filed — counted without the row asking (`payeeOptions`'s `exceptId`). Picked
@@ -262,11 +323,13 @@ there from the entry sheet, a new or pending row takes that way's tags along wit
 The amount can settle which way it is (`pickByAmount`, `packages/core/src/payee.ts`, and its Swift
 copy `KPStore.pickByAmount`): one landlord takes the rent (4 323.99 every month) and the service
 charges (500–670). Past payments to the name in the same direction and currency are compared. The
-same amount filed one way only, or an amount inside one way's range (two payments or more behind
-it) and within 10 % of no other, is **sure**: that way is filled in, and the payment counts as filed
-one way (`variants` 1), so an exact name skips Pending as history does. Within 10 % of one way's range
-only is a **lead**: that way is filled in, and the row still waits as a guess. Anything else changes
-nothing. Nothing is stored for it. It is worked out from the rows each time, so there is nothing to
+same amount, to the minor unit, paid **twice or more** and filed one way only is **sure**: that way is
+filled in, and the payment counts as filed one way (`variants` 1), so an exact name skips Pending as
+history does. Anything else that points to one way only — within 10 % of its range, or its exact
+amount seen once — is a **lead**: that way is filled in, and the row still waits as a guess. A range
+never settles it (2026-12-03): a marketplace filed several ways, Allegro a lamp one week and groceries
+the next, has ranges wide enough to take almost any amount, and the choice is the person's. Anything
+else changes nothing. Nothing is stored for it. It is worked out from the rows each time, so there is nothing to
 back up or keep in step. The payee-history harness (`scripts/payee-history`) checks that the two copies agree.
 
 ## 10. Never write the database file from outside the running app
@@ -289,12 +352,19 @@ tags. A part may carry a note of its own (`SplitPart.note` — "the lamp", or th
 into it on the photo); one without shares the entry's note. The entry being edited keeps its id and takes whatever the other parts leave it (rule 1), so
 splitting an existing row never detaches its history.
 
-Nothing links the parts afterwards — there is no `split_id`, and there is deliberately nothing to
-find: each row is the entry for what it says it is, and behaves like any other from then on. Two
-consequences worth holding on to: the parts always add up to the total exactly, because the first
-one is the remainder rather than a number of its own; and a foreign original is shared out in the
-same proportions (`shareEntered`), with the first part taking the rounding, so a part still shows
-what the bank actually charged for it (rule 6).
+The parts are linked (v31): every part but the first carries `transactions.split_of` = the first
+part's id, and the first carries NULL. Each row is still the entry for what it says it is — budgets,
+totals and the list read them one by one — but the app shows them as **one entry**: the read-only
+sheet pages between them (`receiptParts`, `packages/core/src/scanSplit.ts`), and Edit on any part
+opens the whole split in the entry sheet (`splitGroup` / `wholeEntry`), with the total and its parts.
+Saving it writes every part back under its own id (rule 1), creates the new ones and deletes the
+ones taken out; deleting it deletes them all. A split saved before v31 has no link, so its parts
+are found only through the photo they share, and edit one at a time. Two consequences worth
+holding on to: the parts always add up to the total exactly, because the first one is the
+remainder rather than a number of its own; and a foreign original is shared out in the same
+proportions (`shareEntered`), with the first part taking the rounding, so a part still shows what
+the bank actually charged for it (rule 6). `split_of` is not in `ROW_DEFAULTS`: a backup from
+before v31 leaves the phone's links alone, and an older build ignores the column.
 
 ## 12. Two of your own devices meet in the backup folder
 
@@ -560,6 +630,15 @@ What is load-bearing:
 - **One leg only** becomes a transfer when its `other` is an account's number (and only one account
   claims it); the app writes the missing leg (`source = "shortcut-transfer"`), at the cached rate
   or at **0** when there is none (rule 6), and the real leg replaces it if it arrives after all.
+- **A currency exchange carries the other side's figure.** A bank's exchange office prints both
+  sums ("Wymiana w kantorze … FX103609077 USD/PLN 4.0601 2 436,06 PLN −600,00 USD"); the reader
+  keeps the other currency's sum as `bank_ref.fx` (`{minor, currency}`, always positive) and files
+  the row on an account in the currency that moved here — the USD sum says nothing about this
+  account. The inferred leg is then written at the bank's figure, never a cached rate. And here
+  alone the currency is evidence: an exchange is between your own accounts by definition, so when
+  the other number is not yet known (and is no one else's) the one live account held in that
+  currency is the other side. Two accounts in it, and nothing is guessed. A deal number glued to
+  letters ("FX103609077") or a rate ("4.0601") is never read as money.
 - **A repeat is dropped only on the balance.** The same notification delivered twice has the same
   closing balance; a second identical transfer does not. Without a balance on both, both are kept.
 - **Pairing happens in JS.** A forwarded write pairs at once; legs the automation wrote straight into
@@ -580,35 +659,53 @@ What is load-bearing:
   in another currency, which can only have learned it from a payment filed on the wrong account. A
   payment the automation converted teaches nothing. Neither column is in `ROW_DEFAULTS`: a backup from before v19 keeps what the phone knows.
 
-## 19. A payment can be pointed at a debt, and the debt counts what it was paid
+## 19. Who owes whom is one ledger, and a debt counts what it was paid
 
-A debt is not a transaction (`packages/core/src/debts.ts`): lending someone cash has already moved the
-money. But paying a loan back in parts, or a friend handing back what they borrowed, *is* money moving,
-and it is logged like any other entry — with **Debt** picked in place of a category. The category
-picker offers it under "No category" only while a debt is open, and choosing it asks which one
-(`pick/category.tsx`). The row then carries `transactions.debt_id` (v22) and, as a rule, no category.
+A debt is not a transaction (`packages/core/src/debts.ts`): it says "X owes Y an amount", where X and
+Y are you or a person. Since v29 every debt names its person (`debts.person_id`); `person` still
+holds the name, so an older build reads it. A debt between two friends carries the second one in
+`other_id` (then `direction` reads as if `other_id` were you — `debtSides`). Read the sides through
+`debtSides`, never off the columns. `listDebts` is your debts only; `listBetween` is everyone else's.
 
-- **What a debt has been paid is what its rows add up to** (`debtPaid`): money going out for one you
-  owe, money coming in for one owed to you, in the debt's currency — a row on an account in another
-  currency counts by its entered original when that is in the debt's currency, and not at all
-  otherwise. There is no running balance stored on the debt to keep in step.
-- **The payment that covers it settles it** (`settleIfPaid`, called by the entry sheet on save). Marking
-  a debt paid by hand writes a transaction only for what the linked rows left, and links that too.
-- **Budgets show it as its own line.** Debt payments are a "Debts" line in Spending, one row per debt,
-  not "Uncategorized" (`categorySpend(…, { exceptDebts: true })` leaves them out of the folders). They
-  still count against an overall budget: it is money spent this month.
-- **Not in `ROW_DEFAULTS`**: a backup from before v22 leaves the phone's link alone, and an older build
-  ignores the column.
+- **A person's balance is one number** (`personBalances`, `packages/core/src/people.ts`): their
+  shares and repayments on your accounts (rule 23) plus what is left of every open debt with them.
+  There is no second list of debts beside the people; a person's page shows both in one history.
+- **What a debt has been paid is what its rows add up to** (`debtPaid`, `debtLeft`): rows carrying
+  `transactions.debt_id` (v22), money going out for one you owe, coming in for one owed to you, in the
+  debt's currency. Nothing is stored on the debt to keep in step; `settled_date` closes it, set when
+  the rows cover it (`settleIfPaid`) or by hand ("Let it go", "Mark as paid back").
+- **Paying back covers the oldest debt first** (`payDebts`, `allocate`), one row per debt it touches;
+  whatever is left over is a repayment against the shares (rule 23).
+- **A friend who paid the whole bill is a debt, not a transaction.** Nothing left your account, so
+  nothing is written on one: your part is a debt you owe the payer, with the category it is for
+  (`debts.category_id`) and the receipt lines that were yours (`items`), and every other friend's part
+  is a debt they owe the payer. Your part counts as spending the day you pay it back: that row takes
+  the debt's category, so it sits under that category in the budgets, not on the "Debts" line
+  (`categorySpend(…, { exceptDebts: true })` keeps a debt row with a category). Only a new entry
+  offers "who paid"; a saved one is money that already left your account.
+- **Friends owing each other** net per pair (`pairBalances`) and settle in the fewest payments
+  (`settleUpPlan`). A payment between them is a debt the other way round (`recordOwe`).
+- **The v29 fold matches by name, once per arrival**, like rule 16's backfill: a debt without a
+  person finds the live person of that name, or a person is made with the id `debt:<name>` and
+  `updated_at` 1, so two phones that fold the same debt make the same person and any real edit wins
+  a merge. It runs in the migration and after every import (`debtPeopleSql`), and moves no
+  `updated_at` on the debts.
+- **Friend groups are gone** (1.2.0): a couple is one person named "Ola & Max". `people.group_id`
+  stays in the table and in backups, and nothing reads it.
+- **None of the v29 columns is in `ROW_DEFAULTS`**: a backup from before leaves the phone's alone,
+  and an older build ignores them (and shows a debt between friends as one of yours).
 
 ## 20. The bank's words and yours are two fields
 
 What a bank notification said about a payment — the reference, the shop and town as printed, the
 original currency — is `transactions.bank_note` (v23), written by the notification automation and
 never edited in the app. `notes` is the person's own, and starts empty on an automation row. The
-entry sheet shows the bank's text read-only under the note; a list row is titled by your note, with
-the payment's own words — the shop and the bank's text — underneath, and by those words only when
-there is no note (`rowText`, `apps/mobile/src/lib/rowText.ts`). A bank line that already starts with
-the shop's name stands for both, so nothing is printed twice.
+entry sheet shows the bank's text read-only under the note. A list row is two lines: titled by your
+note, else by the payment's own words (`rowText`, `apps/mobile/src/lib/rowText.ts`), and under it
+the category — with the shop beside it when a note took the title. The bank's full text, the place
+and the rate are on the entry sheet. A shop's name is tidied for display only (`shopName`, core
+`display.ts`: phone numbers dropped, a shouted name in title case); the stored `payee` and
+`bank_note` are never rewritten.
 
 - **Matching reads all three.** `payeeHistory`, recurring detection and `claimRecurring` look for a
   name in `payee`, `notes` and `bank_note`, so a row is still recognised by the bank's words after a
@@ -700,6 +797,16 @@ a stored value is only ever something a person chose.
 A savings goal's optional `params.deadline` (YYYY-MM-DD) is the same kind of thing. A build from
 before it ignores both keys, and shows a `forecast` card as one it does not know.
 
+The habit Siriusia prices is `params.future.habit_tag_id` or `habit_category_id` — one at a time,
+choosing one clears the other; a trip tag is never offered (rule 5).
+
+A card built on Insights → Build your own is kind `custom`, and what it shows lives in
+`params.block` (`BlockSpec`, `packages/core/src/blocks.ts`: what is measured, over what, when, how
+it is drawn, and an optional limit to warn over). It is read through `blockOf`, which turns anything
+it does not understand back into the default rather than breaking the card, and it reads the same
+rows the other insights do: transfers and friends' shares left out (rule 23), one currency per
+answer (rule 6). Nothing is written but the card; a warning is drawn on the card and sent nowhere.
+
 ## 23. A friend's share is theirs, and what they owe is what their rows add up to
 
 You pay 120.00 for a dinner for three. The bank took 120.00, so the account says −120.00 — but only
@@ -729,13 +836,6 @@ still add up to what left the account.
   from before v25 — leaves the phone's people alone *even when replacing*; otherwise restoring one
   would wipe every friend while their rows still name them. A debt can name a person too
   (`debts.person_id`), so their page shows it beside their shares.
-- **Friends can be kept together** (v26): `people.group_id` is shared by the members of a group — a
-  couple, flatmates — and is a fresh id with no table behind it, because a group is named after
-  whoever is in it ("Ola & Max", `groupName`) and so has nothing else to store. Read through
-  `peopleGroups`, which ignores a group of one; `groupPeople` makes a group exactly the friends
-  given and clears any group a friend left alone (`packages/core/src/people.ts`). A group adds up its
-  members' balances for display only: shares and repayments still name one person each. Not in
-  `ROW_DEFAULTS`, so a backup from before v26 leaves the phone's groups alone.
 - **`to_split = 1`** marks a payment to be split later (`toSplitQueue`); writing a split clears it.
   What was worked out before "Later" — who was there, who paid, whose each receipt line was — waits
   in `transactions.split_draft` (v28, JSON `SplitDraft`, read through `splitDraft`, `bill.ts`) and is
@@ -744,17 +844,18 @@ still add up to what left the account.
   everyone's. Everyone's, and whatever the receipt does not account for, is divided equally between
   you and every friend whose amount was not typed. Only the totals are written; a friend's lines go
   into their share's `items`.
-- **A friend may have paid.** Then nothing left your account: the entry becomes your part (your
-  spending, filed as usual), and beside it a row of theirs going in, `source = "paid-by"`, `share_of`
-  the entry — they lent you your part, so you owe them. The others' parts are theirs to settle with
-  the payer and are written nowhere (the screen shows them, and shares them as text).
+- **A friend may have paid.** Then nothing left your account and nothing is written on one: your
+  part and every other friend's are debts owed to the payer (rule 19). Rows with
+  `source = "paid-by"` are what builds before 1.2.0 wrote instead (your part as an expense, and a row
+  of theirs going in); they are still read and counted as before.
 - **A repayment belongs to a purchase.** Money back from a friend (`source = "repay"`, positive) and
   you paying one back (`"repay"`, negative) carry `share_of` = the oldest purchase still open that way
   (`repayTarget`), so they are listed with it (`purchaseLinks`, the `shares/[id]` screen). Coverage is
   oldest first (`coveredRows`), the same rule as the balance. The transaction list leaves out every
   repayment and every `"paid-by"` row (`NOT_REPAYMENT`); they are seen on the purchase and on the
-  friend's page, and deleted there. A friend is never deleted from their page: their rows would be left
-  naming nobody.
+  friend's page, and deleted there. A friend is deleted only when no live row and no debt names them
+  (`removePerson`, `packages/core/src/people.ts`; from their page or by a swipe on Debts), or their rows
+  would be left naming nobody.
 - **`budgets.people`** is who a trip or an event is with (JSON person ids, read through
   `budgetPeople`): the friends the entry sheet offers to split with while it runs.
 - **None of the new columns is in `ROW_DEFAULTS`**: a backup from before v25 leaves the phone's
@@ -819,10 +920,10 @@ back. What to tell it:
 3. Do not touch `rates`, `settings`, or any `photo` field (rules 3, 4, 7). Leave `preset` as it is: a
    renamed category stops being translated on its own (rule 16), so there is never a reason to edit it.
    Leave `bank_ref` and an account's `numbers` alone too: they are how bank notifications find
-   accounts and pair transfers (rule 18). And `debt_id`: it is what a debt counts as paid (rule 19).
+   accounts and pair transfers (rule 18). And `debt_id`, and a debt's `person_id` and `other_id`: they are what a debt counts as paid and who owes whom (rule 19).
    And `bank_note`: it is what the bank said, which nothing else records (rule 20). And `person_id`,
    `share_of`, `items` and `split_draft`: they are what a friend owes you (rule 23). And an account's
-   `deposit`: its rate and end (rule 24). `type` may be
+   `deposit`: its rate and end (rule 24). And `split_of`: it is what makes a split one entry (rule 11). `type` may be
    set to any key of `CATEGORY_TYPES`, or `"none"` (rule 21).
 4. Leave `amount_minor` and every transaction alone unless the point of the pass is the transactions.
    Leave `importance` alone too, or say nothing about it: a column the file omits keeps whatever the

@@ -6,15 +6,10 @@ import { listRows } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
 import { PickerHeader, PickerSections, Row, accountIcon, Tap } from "@/components/ui";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
-/**
- * Multi-select accounts (filters), one section per group. The section header has its own
- * check that selects or clears the whole group; with a single group (or none) there is just
- * one "All accounts" section. Resolves an array of ids; empty = any account.
- */
 export default function PickAccounts() {
   const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
   const [chosen, setChosen] = useState<string[]>(() => (selected ? selected.split(",").filter(Boolean) : []));
@@ -50,6 +45,6 @@ export default function PickAccounts() {
 
 const styles = themed(() => StyleSheet.create({
   group: { flexDirection: "row", alignItems: "center", paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: S.xs, minHeight: 44 },
-  groupTitle: { flex: 1, fontSize: 17, fontWeight: "600", color: C.label },
+  groupTitle: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, fontWeight: "600", color: C.label },
   account: { backgroundColor: "transparent", paddingLeft: S.lg + S.md },
 }));

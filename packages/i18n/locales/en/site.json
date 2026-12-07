@@ -180,15 +180,11 @@
   },
   "themes": {
     "title": "Four themes, light and dark",
-    "intro": "Each one is named after a cat: Pusik, Siri, Tadeusz & Kastuś, and Una. Each has a light side, a dark side and a matching icon.",
+    "intro": "Each one is named after a cat: Pusik, Siriusia, Tadeusz, Kastuś & Limonek, and Una. Each has a light side, a dark side and a matching icon.",
     "hint": "Tap one to try it on this page.",
     "switcher": {
       "message": "Colour theme",
       "note": "aria-label of the row of theme swatches in the footer"
-    },
-    "credits": {
-      "message": "Una's palette is after Catppuccin, under the MIT licence. Thanks to its authors.",
-      "note": "Small print under the theme previews. Keep the project name Catppuccin in Latin script."
     },
     "name": {
       "graphite": {
@@ -196,16 +192,16 @@
         "note": "The app's own default theme, graphite grey on off-white, named after a cat. Every theme is named after a cat; write the names as they sound"
       },
       "siri": {
-        "message": "Siri",
-        "note": "A theme named after a grey-fawn tabby cat called Siri (not Apple's assistant)."
+        "message": "Siriusia",
+        "note": "A theme named after a grey-brown tabby cat called Siriusia."
       },
       "tadeusz": {
-        "message": "Tadeusz & Kastuś",
-        "note": "A theme named after two ginger cats, Tadeusz and Kastuś."
+        "message": "Tadeusz, Kastuś & Limonek",
+        "note": "A theme named after three ginger cats, Tadeusz, Kastuś and Limonek."
       },
       "catppuccin": {
         "message": "Una",
-        "note": "A theme named after a cat called Una (the Catppuccin palette)."
+        "note": "A theme named after a calico cat called Una."
       }
     }
   },

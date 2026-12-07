@@ -12,12 +12,6 @@ import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "@/i18n";
 
-/**
- * Which of a trip's payments stay outside its budget. Everything carrying the tag counts until it is
- * ticked here — the flights booked months ago usually do not belong in the money for the days
- * themselves, but a hotel paid ahead sometimes does, so it is chosen one by one rather than by date.
- * Ticked payments are still the trip's: its card says them as "outside the budget".
- */
 export default function TripOutside() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const trip = getRow(db, "budgets", id);
@@ -28,7 +22,6 @@ export default function TripOutside() {
   const toggle = (tx: string) => setSelected((s) => { const n = new Set(s); if (n.has(tx)) n.delete(tx); else n.add(tx); return n; });
   const done = () => {
     const b = getRow(db, "budgets", id);
-    // Only ids that are still the trip's are kept, so a payment that lost the tag drops out of the list too.
     const live = new Set(rows.map((r) => r.id));
     if (b) mutate((d) => save(d, "budgets", { ...b, outside_ids: JSON.stringify([...selected].filter((x) => live.has(x))) }));
     exit(() => router.back());

@@ -5,21 +5,11 @@ import { Card, Row, SectionHeader } from "@/components/ui";
 import { LineChart } from "@/components/FutureChart";
 import { Siriusia, goalMood } from "@/components/Siriusia";
 import { whole } from "@/components/future/Purrphecy";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime, monthPill, todayLocal } from "@/lib/dates";
 import { getPeriodStartDay } from "@/lib/period";
 import { acctName } from "@/lib/names";
 import { t } from "@/i18n";
-
-/**
- * A savings goal with Siriusia watching it. The card is how far it has got — a bar with its quarter
- * marks — and her verdict: done, on track for the deadline, behind it (and what it would take), or
- * not moving. The details add the road there: the balance so far, carried forward at your pace to
- * the target, the milestones, and how much sooner a little more each month gets you.
- *
- * The pace is the account's own average month (core `goalForecast`): no interest, no promises —
- * what you actually did, carried forward.
- */
 
 const money = (minor: number, currency: string) => `${whole(minor, currency)} ${currency}`;
 
@@ -31,7 +21,6 @@ function useGoal(p: InsightParams): { g: GoalForecast | null; name: string } {
   }), [JSON.stringify(p), startDay]);
 }
 
-/** What Siriusia says about a goal, in one line. */
 export function goalVerdict(g: GoalForecast): string {
   const cur = g.currency;
   const left = g.target_minor - g.balance_minor;
@@ -52,7 +41,6 @@ function statusColor(g: GoalForecast): ColorValue {
   return g.status === "done" || g.status === "on_track" ? C.green : g.status === "behind" ? C.orange : C.secondary;
 }
 
-/** The goal's bar, with a tick at every quarter: the milestones are what keeps a long goal going. */
 function GoalBar({ ratio, color }: { ratio: number; color: ColorValue }) {
   return (
     <View style={styles.bar}>
@@ -81,10 +69,6 @@ export function GoalCardBody({ p, cat = true }: { p: InsightParams; cat?: boolea
   );
 }
 
-/**
- * The forecast sections at the top of a goal's details; the balance history follows them. Siriusia and
- * her verdict are not repeated here: the card drawn above these sections already says them.
- */
 export function GoalDetails({ p, hue }: { p: InsightParams; hue: ColorValue }) {
   const { g } = useGoal(p);
   if (!g || g.target_minor <= 0) return null;
@@ -92,8 +76,6 @@ export function GoalDetails({ p, hue }: { p: InsightParams; hue: ColorValue }) {
   const today = todayLocal();
   const left = Math.max(0, g.target_minor - g.balance_minor);
   const pace = g.pace_minor ?? 0;
-  // The road: the balance so far, then the pace carried forward to the target (or the deadline, when
-  // that is later), never more than five years out.
   const past = g.history.length ? g.history.map((x) => x.balance_minor) : [g.balance_minor];
   past[past.length - 1] = g.balance_minor;
   const ahead = Math.min(60, Math.max(g.months_left ?? 0, g.months_to_deadline ?? 0, 3) + 1);
@@ -154,8 +136,8 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md },
   sub: { fontSize: 13, color: C.secondary },
   line: { fontSize: 15, color: C.secondary },
-  strong: { fontSize: 17, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
-  amount: { fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
+  strong: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
+  amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   bar: { height: 10, borderRadius: 5, backgroundColor: C.fill, overflow: "hidden", marginVertical: 2 },
   barFill: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 5 },

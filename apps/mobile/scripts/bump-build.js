@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/** Increments expo.ios.buildNumber in app.json (TestFlight rejects a build number it has seen before). */
 const fs = require("fs");
 const path = require("path");
 const file = path.join(__dirname, "..", "app.json");

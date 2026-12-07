@@ -26,7 +26,7 @@ describe("default names are shown in the app's language until renamed", () => {
   test("a renamed account is the user's, in every language", () => {
     expect(accountName({ name: "Monobank" }, "uk")).toBe("Monobank");
     expect(accountName({ name: "Main card" }, "uk")).toBe("Main card");
-    expect(accountName({ name: "Особисті" }, "en")).toBe("Особисті");   // another default's name is not this one's
+    expect(accountName({ name: "Особисті" }, "en")).toBe("Особисті");
   });
 
   test("the default group follows the language; a typed one is kept; no group stays no group", () => {

@@ -2,5 +2,6 @@
   "transactions": "Операциялар",
   "budgets": "Бюджеттер",
   "insights": "Аналитика",
-  "settings": "Жөндөөлөр"
+  "settings": "Жөндөөлөр",
+  "hold": { "transactions": "Ушул айга кайтаруу", "insights": "Кошуу же тартипке салуу" }
 }

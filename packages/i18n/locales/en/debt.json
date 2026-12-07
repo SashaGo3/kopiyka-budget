@@ -14,7 +14,8 @@
   "$comment": "The debt sheet (app/debt/edit.tsx).",
   "direction": {
     "owedToMe": { "message": "They owe me", "note": "Segmented control." },
-    "iOwe": { "message": "I owe", "note": "Segmented control." }
+    "iOwe": { "message": "I owe", "note": "Segmented control." },
+    "between": { "message": "Between others", "note": "Segmented control: a debt between two friends, not you." }
   },
   "lent": { "message": "Money lent", "note": "Sheet title while no person is named yet." },
   "borrowed": { "message": "Money borrowed", "note": "Sheet title while no person is named yet." },
@@ -23,7 +24,9 @@
     "youOwe": "You owe",
     "due": { "message": "due {date}", "note": "Part of a summary joined with \" · \"; date is \"22 Sep\". Lowercase." },
     "noDue": { "message": "no due date", "note": "Part of a summary joined with \" · \". Lowercase." },
-    "reminder": { "message": "reminder at {time}", "note": "Part of a summary joined with \" · \"; time is HH:MM. Lowercase." }
+    "reminder": { "message": "reminder at {time}", "note": "Part of a summary joined with \" · \"; time is HH:MM. Lowercase." },
+    "between": { "message": "{debtor} owes {creditor}", "note": "Sheet title for a debt between two friends." },
+    "countsAs": { "message": "counts as {category} once paid back", "note": "Part of a summary joined with \" · \". Lowercase." }
   },
   "amountA11y": { "message": "Amount {amount}", "note": "VoiceOver label; amount with its currency code." },
   "who": "Who?",
@@ -53,5 +56,8 @@
     "row": "Delete debt",
     "title": "Delete debt?",
     "body": "This cannot be undone."
-  }
+  },
+  "whoOwes": "Who owes?",
+  "toWhom": "To whom?",
+  "category": { "message": "Category", "note": "Chip: the category your part counts under once you pay it back." }
 }

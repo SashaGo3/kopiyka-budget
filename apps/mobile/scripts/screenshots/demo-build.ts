@@ -1,15 +1,3 @@
-/**
- * The demo dataset itself: a Lisbon persona in EUR for English, a Kyiv persona in UAH for Ukrainian —
- * about 5 months of history, budgets sitting mid-range, a running trip and a finished one, debts,
- * insights and cached exchange rates. Written into whatever database it is handed, through the
- * core API only, so it runs anywhere core does: the screenshot CLI (demo-data.ts, on Bun) and the
- * app itself (Settings → Load test data, development builds only — src/lib/demo.ts).
- *
- * Deterministic: a small seeded PRNG over `today`, so the same day always builds the same data.
- * Nothing here reads any personal export — it is entirely invented. Words come from the `demo`
- * namespace (packages/i18n/locales/<lang>/demo.json → ./i18n/<lang>.json, passed in as `messages`);
- * amounts, coordinates and the time zone are the `PROFILES` below.
- */
 import {
   migrate, setMeta, setHome,
   createAccount, createCategory, createTag, createTransaction, createRecurring, createBudget, createInsight, createDebt, createTransfer,
@@ -21,11 +9,6 @@ import {
   type Account, type Category, type RecurringRule, type SqlDriver,
 } from "@kopiyka/core";
 
-// ---------------------------------------------------------------------------------------------
-// Per-language numbers. Amounts are major units of the profile's currency (`card` is the US-dollar
-// card's); a shop is [lat, lon, min, max]. Text for every one of these lives in the demo namespace.
-// ---------------------------------------------------------------------------------------------
-
 type Shop = readonly [lat: number, lon: number, min: number, max: number];
 const SHOP_SLOTS = ["groceries1", "groceries2", "groceries3", "groceries4", "coffee1", "coffee2", "lunch1", "lunch2", "dinner1", "dinner2", "dinner3",
   "taxi1", "taxi2", "metro", "fuel", "clothes", "electronics", "hobbies", "furniture", "household", "pharmacy", "cinema", "presents1", "presents2", "kids1", "kids2"] as const;
@@ -33,7 +16,6 @@ type ShopSlot = (typeof SHOP_SLOTS)[number];
 interface Group { target: number; ratio: number; count: number; range: [number, number] }
 interface Profile {
   currency: string;
-  /** Standard and summer UTC offsets in minutes; both cities change on the EU's last Sundays. */
   tz: [number, number];
   home: { lat: number; lon: number };
   shops: Record<ShopSlot, Shop>;
@@ -48,12 +30,9 @@ interface Profile {
   joint: { groceries: number; household: number };
   rules: { rent: number; icloud: number; spotify: number; netflix: number; gym: number; phone: number; energy: number; salary: number; carInsurance: number };
   pending: number;
-  /** Last period's insurance and tax payments: not paid yet this period, so the checklist has lines left. */
   unpaid: { insurance: number; taxes: number };
   debts: [number, number, number, number, number, number, number, number];
-  /** Rates written for every day the card was used, and for today only. */
   rates: { daily: [string, string, number][]; today: [string, string, number][] };
-  /** Entries only this language shows, placed where the screenshots catch them. */
   extras: { trousers: number; chocolate: number; gambler: number; teeth: number } | null;
 }
 
@@ -140,23 +119,17 @@ const PROFILES: Record<string, Profile> = {
 
 export interface DemoOptions {
   lang: string;
-  /** YYYY-MM-DD: the day the data is built around. */
   today: string;
-  /** The compiled `demo.*` messages for `lang` (./i18n/<lang>.json). */
   messages: Record<string, string>;
-  /** Deterministic row ids, for the screenshot pipeline's deep links. Replaces crypto.randomUUID from then on. */
   stableIds?: boolean;
 }
 
-/** Languages there is a demo persona for. */
 export const DEMO_LANGUAGES = Object.keys(PROFILES);
 
-/** Build the whole dataset into `db` (an empty database; it is migrated here), validating it on the way. */
 export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   const LANG = opts.lang;
   const TODAY = opts.today;
   const MESSAGES = opts.messages;
-  /** A `demo.*` message in this language. Missing text is an error, never an English fallback. */
   function m(key: string): string {
     const v = MESSAGES[`demo.${key}`];
     if (v === undefined) throw new Error(`demo text missing: demo.${key} (${LANG}) — add it to packages/i18n/locales/${LANG}/demo.json and run bun run i18n`);
@@ -165,14 +138,9 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
 
   const found = PROFILES[LANG];
   if (!found) throw new Error(`no demo profile for "${LANG}" — add one to PROFILES in demo-build.ts (there are ${Object.keys(PROFILES).join(", ")})`);
-  // Typed outright: a narrowed `const` is not narrowed inside the hoisted functions below.
   const P: Profile = found;
   const CUR = P.currency;
   const CARD = "USD";
-
-  // ---------------------------------------------------------------------------------------------
-  // Small seeded PRNG (mulberry32) so the same --today always builds the same file.
-  // ---------------------------------------------------------------------------------------------
 
   function seedFromString(s: string): number {
     let h = 1779033703 ^ s.length;
@@ -188,20 +156,11 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  // English keeps the seeds it always had, so its dataset is unchanged; other languages get their own.
   const SEED_SUFFIX = LANG === "en" ? "" : `-${LANG}`;
   const rand = mulberry32(seedFromString(`kopiyka-demo-${TODAY}${SEED_SUFFIX}`));
 
-  // Row ids too: @kopiyka/core's newId() calls crypto.randomUUID, which would hand out fresh ids on
-  // every run. capture.sh reads ids (the Restaurants category, the trip tag) out of the written JSON
-  // and puts them in deep links, so a JSON regenerated after the simulator was seeded used to point
-  // at rows that are not in the simulator's database — the entry sheet then opened with no category
-  // and the trip filter matched nothing. A separate stream keeps `rand` above untouched. Only for the
-  // CLI (`stableIds`): it replaces crypto.randomUUID from then on.
   if (opts.stableIds) {
     const idRand = mulberry32(seedFromString(`kopiyka-demo-ids-${TODAY}${SEED_SUFFIX}`));
-    // One PRNG draw per nibble: a float carries ~32 bits, so packing 12 hex digits out of one draw
-    // would leave the tail of every id zeroed.
     const hex = (n: number) => Array.from({ length: n }, () => Math.floor(idRand() * 16).toString(16)).join("");
     const uuid = () => `${hex(8)}-${hex(4)}-4${hex(3)}-${"89ab"[Math.floor(idRand() * 4)]}${hex(3)}-${hex(12)}` as `${string}-${string}-${string}-${string}-${string}`;
     Object.defineProperty(globalThis.crypto, "randomUUID", { value: uuid, configurable: true, writable: true });
@@ -211,14 +170,8 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(rand() * arr.length)]!;
   const randInt = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
 
-  // ---------------------------------------------------------------------------------------------
-  // Date / time helpers. Dates are YYYY-MM-DD; timestamps get the persona's real DST offset (Lisbon
-  // WET/WEST, Kyiv EET/EEST — both switch on the EU's last Sundays of March and October) computed
-  // from the date, not the machine running the script, so the file is reproducible.
-  // ---------------------------------------------------------------------------------------------
-
   function lastSundayUTC(year: number, month1to12: number): Date {
-    const last = new Date(Date.UTC(year, month1to12, 0)); // last day of that month
+    const last = new Date(Date.UTC(year, month1to12, 0));
     last.setUTCDate(last.getUTCDate() - last.getUTCDay());
     return last;
   }
@@ -247,7 +200,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
     const dow = dayOfWeek(day);
     return dow === 0 || dow === 6;
   }
-  /** All occurrences of a monthly/yearly cadence up to (and including) `today`, plus the first one after. */
   function occurrencesUpTo(startDate: string, freq: "monthly" | "yearly", today: string): { past: string[]; next: string } {
     const past: string[] = []; let d = startDate;
     let guard = 0;
@@ -261,14 +213,8 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   const YESTERDAY = addPeriod(TODAY, "daily", -1);
   const colorByName = (name: string) => COLORS.find((c) => c.name === name)!.hex;
 
-  // ---------------------------------------------------------------------------------------------
-  // Database + categories/tags
-  // ---------------------------------------------------------------------------------------------
-
   migrate(db);
 
-  // The app's own ready-made categories, named in this language; found again by their preset key
-  // (DATA.md rule 16), never by a name that changes with the language.
   seedCategories(db, LANG);
   const allCats = () => listRows(db, "categories", "deleted=0");
   function preset(key: string): Category {
@@ -306,7 +252,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   const catSalary = preset("income.salary");
   const catHobbies = preset("personal.hobbies");
 
-  // A couple of custom categories beyond the preset (per DATA.md rule 5, plain categories, not folders).
   const catPortuguese = createCategory(db, { name: m("category.classes.name"), parent_id: fPersonal.id, icon: "graduationcap.fill", color: fPersonal.color, kind: "expense", description: m("category.classes.description") });
   const catPadel = createCategory(db, { name: m("category.padel.name"), parent_id: fHealth.id, icon: "tennis.racket", color: fHealth.color, kind: "expense", description: m("category.padel.description") });
 
@@ -317,12 +262,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   const tagKids = createTag(db, { name: m("tag.kids"), color: colorByName("amber"), category_ids: JSON.stringify([fFamily.id]) });
   const tagCoffee = createTag(db, { name: m("tag.coffee"), color: colorByName("brown") });
 
-  // ---------------------------------------------------------------------------------------------
-  // Accounts
-  // ---------------------------------------------------------------------------------------------
-
-  // The 6 purchases on the US-dollar card are fixed amounts (in every language) so the opening
-  // balance can be computed exactly to land the account at ~900 USD today, per the brief.
   const revolutTx: { date: string; hh: number; amount: number; payee: string; category: Category; place?: string; lat?: number; lon?: number }[] = [
     { date: addPeriod(TODAY, "monthly", -4), hh: 9, amount: -2.99, payee: m("card.apple"), category: catSubscriptions },
     { date: addPeriod(TODAY, "monthly", -3), hh: 21, amount: -34.5, payee: m("card.amazon"), category: catElectronics },
@@ -334,20 +273,13 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   const revolutTotalMinor = revolutTx.reduce((a, t) => a + toMinor(t.amount, CARD), 0);
   const revolutOpening = toMinor(900, CARD) - revolutTotalMinor;
 
-  // Monthly Main -> Savings transfers (400 EUR in English) on the 26th, back to well before HISTORY_START; only
-  // the ones inside the demo window are actually posted, but all of them count towards "today's"
-  // Savings balance, which is why the opening balance is computed from all of them.
   const { past: allTransferDays } = occurrencesUpTo("2022-01-26", "monthly", TODAY);
   const postedTransferDays = allTransferDays.filter((d) => d >= HISTORY_START);
-  // Only the transfers actually posted (inside the demo window) move the balance we can see; the
-  // opening balance stands in for everything before that, so it is target minus just those.
   const savingsOpening = toMinor(P.savingsTarget, CUR) - postedTransferDays.length * toMinor(P.savingsMonthly, CUR);
 
   const main = createAccount(db, { name: m("account.main"), currency: CUR, type: "bank", icon: "building.columns.fill", color: colorByName("blue"), opening_balance_minor: toMinor(P.mainOpening, CUR), sort: 0 });
   const savings = createAccount(db, { name: m("account.savings"), currency: CUR, type: "savings", icon: "leaf.fill", color: colorByName("teal"), opening_balance_minor: savingsOpening, sort: 2 });
   const revolut = createAccount(db, { name: m("account.card"), currency: CARD, type: "card", icon: "creditcard.fill", color: colorByName("violet"), opening_balance_minor: revolutOpening, sort: 3 });
-  // Cash and Joint are created further down, once every spec that spends from them exists — their
-  // opening balance is computed backwards from that total so today's balance lands somewhere sane.
 
   setMeta(db, "current_account", main.id);
   setMeta(db, "budget_scope", main.id);
@@ -356,17 +288,9 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   setMeta(db, "location_enabled", "1");
   setHome(db, { lat: P.home.lat, lon: P.home.lon, place: m("home") });
   setMeta(db, "show_balance", "1");
-  // The app's language (DATA.md rule 7): it travels in the exported file's settings, so --apply and an
-  // import on a real phone both open the app in the language the data was written in.
   setMeta(db, "language", LANG);
 
-  // ---------------------------------------------------------------------------------------------
-  // Merchants (name, category, place, coordinates repeated per merchant so suggestCategoryNear
-  // would find them, amount range in the account's own currency).
-  // ---------------------------------------------------------------------------------------------
-
   interface Merchant { name: string; category: Category; place: string; lat: number; lon: number; min: number; max: number }
-  /** A shop slot as this language has it: name and place from the demo namespace, the rest from P. */
   function shop(slot: ShopSlot, category: Category): Merchant {
     const [lat, lon, min, max] = P.shops[slot];
     return { name: m(`shop.${slot}.name`), place: m(`shop.${slot}.place`), category, lat, lon, min, max };
@@ -389,9 +313,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
     kids: [shop("kids1", catKids), shop("kids2", catKids)],
   } as const satisfies Record<string, readonly Merchant[]>;
 
-  // Jokes for the notes of everyday entries (`demo.meme.*`), by the kind of shop: how many each kind
-  // has in demo.json. Drawn from their own stream, so the rest of the dataset is the same with or
-  // without them.
   const MEMES: Partial<Record<keyof typeof M, [group: string, count: number]>> = {
     coffee: ["coffee", 4], lunch: ["lunch", 4], dinner: ["dinner", 4], groceries: ["groceries", 4], taxi: ["taxi", 4],
     publicTransport: ["transport", 2], clothes: ["shopping", 4], electronics: ["shopping", 4], hobbies: ["shopping", 4],
@@ -400,16 +321,11 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   const memeOf = new Map<Merchant, [string, number]>();
   for (const [kind, list] of Object.entries(M)) { const g = MEMES[kind as keyof typeof M]; if (g) for (const merchant of list) memeOf.set(merchant, g); }
   const memeRand = mulberry32(seedFromString(`kopiyka-demo-memes-${TODAY}${SEED_SUFFIX}`));
-  /** About one entry in six gets a joke for a note, and keeps its shop as the payee. */
   function meme(merchant: Merchant): string | null {
     const g = memeOf.get(merchant);
     if (!g || memeRand() >= 0.17) return null;
     return m(`meme.${g[0]}${1 + Math.floor(memeRand() * g[1])}`);
   }
-
-  // ---------------------------------------------------------------------------------------------
-  // Transaction spec accumulator
-  // ---------------------------------------------------------------------------------------------
 
   type Acct = "Main" | "Cash" | "Revolut" | "Joint";
   interface TxSpec {
@@ -428,7 +344,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
     specs.push(s);
   }
 
-  // -- Phase A: loose weekly cadence for the months before the current period ---------------------
   for (const day of daysList(HISTORY_START, addPeriod(PERIOD_START, "daily", -1))) {
     const weekend = isWeekend(day);
     const tags = (base: string[]) => { const t = [...base]; if (weekend && chance(0.5)) t.push(tagWeekend.id); if (!weekend && chance(0.12)) t.push(tagWork.id); return t; };
@@ -446,7 +361,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
     if (weekend && chance(0.1)) addSpec(M.entertainment[0]!, day, 21, randInt(0, 20), "Cash", { tagIds: tags([]) });
     if (chance(0.015)) addSpec(pick(M.presents), day, 18, randInt(0, 40), "Main", { tagIds: [tagGift.id] });
     if (chance(0.015)) addSpec(pick(M.kids), day, 17, randInt(0, 40), "Main", { tagIds: [tagKids.id] });
-    // Weekly fixed activities: language classes on Tuesdays, padel on Wednesdays.
     weekly(day);
   }
   function weekly(day: string) {
@@ -455,7 +369,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
     if (dow === 3) specs.push({ date: day, hh: 20, mm: 30, amountMinor: -toMinor(P.weekly.padel, CUR), currency: CUR, account: "Cash", category: catPadel, notes: m("category.padel.name") });
   }
 
-  // -- A finished trip (Madrid in English): today-60 .. today-56 ----------------------------------
   const madridStart = addPeriod(TODAY, "daily", -60), madridEnd = addPeriod(TODAY, "daily", -56);
   const { budget: madridBudget, tag: madridTag } = startTrip(db, { name: m("trip.past.name"), currency: CUR, amount_minor: toMinor(P.pastTrip.budget, CUR), starts: madridStart, ends: madridEnd });
   endTrip(db, madridBudget.id, madridEnd);
@@ -467,21 +380,17 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   ];
   specs.push(...madridRows);
 
-  // -- Phase B: the current period (25 Aug -> today), dense and hitting budget targets ------------
   const periodDays = daysList(PERIOD_START, TODAY);
-  // Bias today/yesterday so both are populated — but only when they actually fall inside the period
-  // (a --today equal to the period's start day makes "yesterday" the previous period instead).
   const datePool = [...periodDays, TODAY, TODAY, YESTERDAY, YESTERDAY].filter((d) => d >= PERIOD_START);
   const periodDay = () => pick(datePool);
 
-  /** Split a target minor total across `count` transactions that sum to it exactly. */
   function splitExactly(targetMinor: number, count: number, minMajor: number, maxMajor: number): number[] {
     const raw = Array.from({ length: count }, () => randInt(Math.round(minMajor * 100), Math.round(maxMajor * 100)));
     const sum = raw.reduce((a, b) => a + b, 0) || 1;
     const scale = targetMinor / sum;
     const out = raw.map((v) => Math.round(v * scale));
     const drift = targetMinor - out.reduce((a, b) => a + b, 0);
-    out[out.length - 1] = out[out.length - 1]! + drift; // absorb rounding into the last row
+    out[out.length - 1] = out[out.length - 1]! + drift;
     return out;
   }
 
@@ -496,38 +405,29 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
     }
   }
 
-  /** A budget group's target in minor units: so much of the budget it is measured against. */
   const G = (g: Group) => Math.round(toMinor(g.target, CUR) * g.ratio);
   const R = P.groups;
-  // Groceries ~62%; Restaurants & cafés ~25%; Coffee & snacks ~108% (slightly over).
   budgetedGroup(M.groceries, G(R.groceries), R.groceries.count, [11, 19], ["Main", "Main", "Cash"], R.groceries.range);
   budgetedGroup([...M.lunch, ...M.dinner], G(R.restaurants), R.restaurants.count, [13, 21], ["Main"], R.restaurants.range, (day) => (isWeekend(day) ? [tagWeekend.id] : chance(0.6) ? [tagLunch.id] : []));
   budgetedGroup(M.coffee, G(R.coffee), R.coffee.count, [8, 17], ["Main", "Cash"], R.coffee.range, () => (chance(0.5) ? [tagCoffee.id] : []));
 
-  // Transport folder ~50%, spread across taxi/public transport/fuel.
   budgetedGroup(M.taxi, G(R.taxi), R.taxi.count, [18, 23], ["Cash", "Main"], R.taxi.range);
   budgetedGroup(M.publicTransport, G(R.metro), R.metro.count, [8, 19], ["Main"], R.metro.range);
   budgetedGroup(M.fuel, G(R.fuel), R.fuel.count, [17, 18], ["Main"], R.fuel.range);
 
-  // Entertainment ~45%.
   budgetedGroup(M.entertainment, G(R.entertainment), R.entertainment.count, [20, 22], ["Cash", "Main"], R.entertainment.range, (day) => (isWeekend(day) ? [tagWeekend.id] : []));
 
-  // Household ~50% (its own budget); the Shopping folder lands well under its limit, Household's share included.
   const householdMerchant: Merchant = shop("household", catHousehold);
   budgetedGroup([householdMerchant], G(R.household), R.household.count, [17, 19], ["Main"], R.household.range);
   budgetedGroup(M.clothes, G(R.clothes), R.clothes.count, [17, 19], ["Main"], R.clothes.range);
   budgetedGroup(M.electronics, G(R.electronics), R.electronics.count, [17, 19], ["Main"], R.electronics.range);
   budgetedGroup(M.hobbies, G(R.hobbies), R.hobbies.count, [17, 19], ["Main"], R.hobbies.range);
 
-  // A little unbudgeted padding: pharmacy, presents, kids, weekly classes, transfer and Revolut rows already add up.
   specs.push({ date: periodDay(), hh: 18, mm: 20, amountMinor: -toMinor(P.padding.pharmacy, CUR), currency: CUR, account: "Main", category: catPharmacy, notes: m("shop.pharmacy.name") });
   specs.push({ date: periodDay(), hh: 18, mm: 40, amountMinor: -toMinor(P.padding.presents, CUR), currency: CUR, account: "Main", category: catPresents, notes: m("shop.presents2.name"), tagIds: [tagGift.id] });
   specs.push({ date: periodDay(), hh: 17, mm: 10, amountMinor: -toMinor(P.padding.kids, CUR), currency: CUR, account: "Main", category: catKids, notes: m("shop.kids1.name"), tagIds: [tagKids.id] });
   for (const day of periodDays) weekly(day);
 
-  // -- The day's last four entries (the Ukrainian words asked for word for word) -----------------
-  // The last minutes of today, so they sit at the very top of the transaction list whatever the
-  // random rows land on; the dentist comes after the chocolate.
   if (P.extras) {
     const x = P.extras;
     specs.push({ date: TODAY, hh: 23, mm: 56, amountMinor: -toMinor(x.chocolate, CUR), currency: CUR, account: "Cash", category: catCoffee, notes: m("extra.chocolate") });
@@ -536,7 +436,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
     specs.push({ date: TODAY, hh: 23, mm: 59, amountMinor: -toMinor(x.teeth, CUR), currency: CUR, account: "Main", category: catDoctor, notes: m("extra.teeth") });
   }
 
-  // -- The active trip (Porto weekend in English): today-2 .. today+2 -----------------------------
   const portoStart = addPeriod(TODAY, "daily", -2), portoEnd = addPeriod(TODAY, "daily", 2);
   const T = P.trip;
   const { tag: portoTag } = startTrip(db, { name: m("trip.current.name"), currency: CUR, amount_minor: toMinor(T.budget, CUR), starts: portoStart, ends: portoEnd });
@@ -551,23 +450,15 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   if (T.extra !== null) portoRows.push({ date: TODAY, hh: 15, mm: 10, amountMinor: -toMinor(T.extra, CUR), currency: CUR, account: "Cash", category: catCoffee, notes: m("trip.current.extra"), tagIds: [portoTag.id] });
   specs.push(...portoRows);
 
-  // -- Revolut (USD) purchases ----------------------------------------------------------------------
   for (const t of revolutTx) specs.push({ date: t.date, hh: t.hh, mm: randInt(0, 55), amountMinor: toMinor(t.amount, CARD), currency: CARD, account: "Revolut", category: t.category, notes: t.payee });
 
-  // -- Joint (the one or two shared-account rows) --------------------------------------------------
   specs.push({ date: addPeriod(TODAY, "monthly", -3), hh: 11, mm: 0, amountMinor: -toMinor(P.joint.groceries, CUR), currency: CUR, account: "Joint", category: catGroceries, notes: m("shop.groceries2.name") });
   specs.push({ date: addPeriod(TODAY, "monthly", -2), hh: 17, mm: 0, amountMinor: -toMinor(P.joint.household, CUR), currency: CUR, account: "Joint", category: catHousehold, notes: m("shop.household.name") });
 
-  // Cash and Joint: opening balance computed backwards from every spec that spends from them, so
-  // today's balance lands on a sane, positive number instead of drifting wherever chance took it.
   const cashSpentMinor = specs.filter((s) => s.account === "Cash").reduce((a, s) => a + s.amountMinor, 0);
   const jointSpentMinor = specs.filter((s) => s.account === "Joint").reduce((a, s) => a + s.amountMinor, 0);
   const cash = createAccount(db, { name: m("account.cash"), currency: CUR, type: "cash", icon: "banknote.fill", color: colorByName("green"), opening_balance_minor: toMinor(P.cashTarget, CUR) - cashSpentMinor, sort: 1 });
   const joint = createAccount(db, { name: m("account.joint"), currency: CUR, type: "bank", group_name: m("account.group"), icon: "person.2.fill", color: colorByName("indigo"), opening_balance_minor: toMinor(P.jointTarget, CUR) - jointSpentMinor, sort: 0 });
-
-  // ---------------------------------------------------------------------------------------------
-  // Recurring rules + their historic postings
-  // ---------------------------------------------------------------------------------------------
 
   const accountOf: Record<Acct, Account> = { Main: main, Cash: cash, Revolut: revolut, Joint: joint };
 
@@ -583,7 +474,7 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
     rule("energy", { day: 18, category: catUtilities, autoPost: 0, freq: "monthly", time: "09:00", anchor: "2023-01-18" }),
     rule("salary", { day: 25, category: catSalary, autoPost: 1, freq: "monthly", time: "09:00", anchor: "2023-01-25" }),
   ];
-  const CAR_INSURANCE_ANCHOR = "2022-11-05"; // yearly, no occurrence inside the demo window
+  const CAR_INSURANCE_ANCHOR = "2022-11-05";
 
   const rules: RecurringRule[] = [];
 
@@ -609,10 +500,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
 
   function timeParts(hhmm: string): [number, number] { const [h, m] = hhmm.split(":").map(Number) as [number, number]; return [h, m]; }
 
-  // ---------------------------------------------------------------------------------------------
-  // Materialise every ordinary transaction spec + the monthly Main -> Savings transfer
-  // ---------------------------------------------------------------------------------------------
-
   for (const s of specs) {
     createTransaction(db, {
       account_id: accountOf[s.account].id, date: ts(s.date, s.hh, s.mm), amount_minor: s.amountMinor,
@@ -625,15 +512,9 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
     createTransfer(db, { from_account_id: main.id, to_account_id: savings.id, date: ts(day, 10, 0), from_amount_minor: toMinor(P.savingsMonthly, CUR), to_amount_minor: toMinor(P.savingsMonthly, CUR), from_currency: CUR, to_currency: CUR, notes: m("transfer") });
   }
 
-  // The one pending row Shortcuts is meant to demonstrate, written as the automation writes one: the
-  // shop as the payee, what the bank printed in `bank_note`, and no note of the person's own.
   const city = m("home").split(",").pop()!.trim();
   createTransaction(db, { account_id: main.id, date: ts(TODAY, 20, 5), amount_minor: -toMinor(P.pending, CUR), category_id: catTaxi.id, payee: m("shop.taxi2.name"),
     bank_note: `${m("shop.taxi2.name").toUpperCase()}.EU, ${city.toUpperCase()}`, pending: 1, source: "shortcut-guess" });
-
-  // ---------------------------------------------------------------------------------------------
-  // Budgets
-  // ---------------------------------------------------------------------------------------------
 
   const PB = P.budgets;
   const budgetSpecs: { category: Category; amount: number }[] = [
@@ -642,49 +523,30 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   ];
   for (const b of budgetSpecs) createBudget(db, { category_id: b.category.id, currency: CUR, amount_minor: toMinor(b.amount, CUR), period: "monthly", starts: PERIOD_START, start_day: PERIOD_START_DAY, account_id: main.id });
 
-  // ---------------------------------------------------------------------------------------------
-  // Debts
-  // ---------------------------------------------------------------------------------------------
-
-  // Open debts first (the Debts screen lists them newest-due first), then two settled ones for history.
   const D = P.debts;
   createDebt(db, { person: m("debt.d1.person"), direction: "owed_to_me", amount_minor: toMinor(D[0], CUR), currency: CUR, account_id: main.id, opened_date: addPeriod(TODAY, "daily", -9), due_date: addPeriod(TODAY, "daily", 5), notes: m("debt.d1.note"), notify: 1 });
   createDebt(db, { person: m("debt.d2.person"), direction: "i_owe", amount_minor: toMinor(D[1], CUR), currency: CUR, opened_date: addPeriod(TODAY, "daily", -20), due_date: addPeriod(TODAY, "daily", 12), notes: m("debt.d2.note") });
   createDebt(db, { person: m("debt.d3.person"), direction: "owed_to_me", amount_minor: toMinor(D[2], CARD), currency: CARD, opened_date: addPeriod(TODAY, "daily", -40), due_date: null, notes: m("debt.d3.note") });
   createDebt(db, { person: m("debt.d4.person"), direction: "owed_to_me", amount_minor: toMinor(D[3], CUR), currency: CUR, account_id: main.id, opened_date: addPeriod(TODAY, "daily", -6), due_date: addPeriod(TODAY, "daily", 20), notes: m("debt.d4.note"), notify: 1 });
   createDebt(db, { person: m("debt.d5.person"), direction: "i_owe", amount_minor: toMinor(D[4], CUR), currency: CUR, opened_date: addPeriod(TODAY, "daily", -3), due_date: null, notes: m("debt.d5.note") });
-  createDebt(db, { person: m("debt.d6.person"), direction: "owed_to_me", amount_minor: toMinor(D[5], CUR), currency: CUR, opened_date: addPeriod(TODAY, "daily", -15), due_date: addPeriod(TODAY, "daily", -2), notes: m("debt.d6.note"), notify: 1 }); // overdue
+  createDebt(db, { person: m("debt.d6.person"), direction: "owed_to_me", amount_minor: toMinor(D[5], CUR), currency: CUR, opened_date: addPeriod(TODAY, "daily", -15), due_date: addPeriod(TODAY, "daily", -2), notes: m("debt.d6.note"), notify: 1 });
   const pusik = createDebt(db, { person: m("debt.d7.person"), direction: "owed_to_me", amount_minor: toMinor(D[6], CUR), currency: CUR, opened_date: addPeriod(TODAY, "daily", -50) });
   settleDebt(db, pusik.id, { day: addPeriod(TODAY, "daily", -30) });
   const siri = createDebt(db, { person: m("debt.d8.person"), direction: "i_owe", amount_minor: toMinor(D[7], CUR), currency: CUR, opened_date: addPeriod(TODAY, "daily", -35), notes: m("debt.d8.note") });
   settleDebt(db, siri.id, { day: addPeriod(TODAY, "daily", -21) });
 
-  // ---------------------------------------------------------------------------------------------
-  // Insights
-  // ---------------------------------------------------------------------------------------------
-
   createInsight(db, { kind: "free_money", sort: 0 });
   createInsight(db, { kind: "days_to_salary", sort: 1 });
   createInsight(db, { kind: "savings_goal", sort: 2, params: JSON.stringify({ title: m("goal"), account_id: savings.id, target_minor: toMinor(P.goal, CUR) }) });
-  // Insurance and taxes were paid last period and not yet in this one, so the checklist shows two
-  // lines still to pay, with the amounts last period's payments suggest, rather than "All paid".
   const catInsurance = preset("bills.insurance");
   const catTaxes = preset("bills.taxes");
   createTransaction(db, { account_id: main.id, date: ts(addPeriod(PERIOD_START, "daily", -9), 10, 15), amount_minor: toMinor(P.unpaid.insurance, CUR), category_id: catInsurance.id });
   createTransaction(db, { account_id: main.id, date: ts(addPeriod(PERIOD_START, "daily", -4), 11, 40), amount_minor: toMinor(P.unpaid.taxes, CUR), category_id: catTaxes.id });
   createInsight(db, { kind: "checklist", sort: 3, params: JSON.stringify({ category_ids: [catRent.id, catUtilities.id, catInternet.id, catInsurance.id, catTaxes.id] }) });
-  // Subscriptions per year counts every recurring expense unless told otherwise; rent, energy and
-  // the car insurance are bills, and with them in the card shows a year's rent as "subscriptions".
   const ruleId = (key: RuleSpec["key"]) => rules[ruleSpecs.findIndex((r) => r.key === key)]!.id;
   createInsight(db, { kind: "subscriptions", sort: 4, params: JSON.stringify({ exclude_rule_ids: [ruleId("rent"), ruleId("energy"), carInsurance.id] }) });
   createInsight(db, { kind: "regular", sort: 5, params: JSON.stringify({ category_ids: [catGroceries.id], frequency: "weekly" }) });
-  // "Upcoming payments" was retired in 1.1.0 (core `retiredKind`), so the demo shows a card that is
-  // still offered in its place.
   createInsight(db, { kind: "month_vs_usual", sort: 6, params: "{}" });
-
-  // ---------------------------------------------------------------------------------------------
-  // Exchange rates (offline demo: no network needed). Frankfurter convention: rate = quote per base.
-  // ---------------------------------------------------------------------------------------------
 
   const rateDays = new Set<string>([TODAY, ...revolutTx.map((t) => t.date)]);
   for (const day of rateDays) {
@@ -692,14 +554,8 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   }
   for (const [base, quote, rate] of P.rates.today) db.run(`INSERT OR REPLACE INTO exchange_rates(base, quote, day, rate, fetched_at) VALUES (?,?,?,?,?)`, [base, quote, TODAY, rate, Date.now()]);
 
-  // ---------------------------------------------------------------------------------------------
-  // Validate: run the same core queries the app runs, and refuse to write a broken file.
-  // ---------------------------------------------------------------------------------------------
-
   function assertTrue(cond: boolean, msg: string): void { if (!cond) throw new Error(`demo-data validation failed: ${msg}`); }
 
-  // accountBalanceMinor defaults to excluding anything dated after the *real* wall-clock now, which
-  // is wrong here whenever --today is not today: pin it to the end of our fictional TODAY instead.
   const EOD_TODAY = ts(TODAY, 23, 59);
   function balanceToday(accountId: string): number { return accountBalanceMinor(db, accountId, { includePending: true, now: EOD_TODAY }); }
 
@@ -731,7 +587,6 @@ export function buildDemo(db: SqlDriver, opts: DemoOptions) {
   assertTrue(Math.abs(balanceToday(savings.id) - toMinor(P.savingsTarget, CUR)) < 1, `Savings should land on ${P.savingsTarget} ${CUR}, got ${fromMinor(balanceToday(savings.id), CUR)}`);
   assertTrue(Math.abs(balanceToday(revolut.id) - toMinor(900, CARD)) < 1, `The card should land on 900.00 USD, got ${fromMinor(balanceToday(revolut.id), CARD)}`);
   for (const a of [main, cash, joint]) assertTrue(balanceToday(a.id) > 0, `${a.name} ends below zero — raise its opening balance in PROFILES.${LANG}`);
-
 
   return { rows, debts, balanceToday, periodStart: PERIOD_START, currency: CUR };
 }

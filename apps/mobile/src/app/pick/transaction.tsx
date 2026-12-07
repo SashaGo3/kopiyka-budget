@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { categorySearchNames, formatMinor, listRows } from "@kopiyka/core";
@@ -8,33 +9,19 @@ import { rowCategory, useTransactions } from "@/components/TransactionList";
 import { useQuery } from "@/store";
 import { acctName } from "@/lib/names";
 import { t } from "@/i18n";
-import { AmountPill, CategoryIcon, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { AmountPill, CategoryIcon, Tap, cardCell } from "@/components/ui";
+import { C, S, themed, Fonts, Type, textDepth } from "@/constants/theme";
 import { humanDayTime } from "@/lib/dates";
 
-/**
- * Search past transactions and pick one. Resolves the transaction id.
- *
- * Two callers with two shapes. A rule or an insight wants any past entry as a template, and gets the
- * plain list. Booking money that came back (`returnMinor`, in `currency`) is a choice with a
- * consequence, so that mode says what will happen in a line above the search, offers only entries
- * the return can actually fit into — same currency, enough left on them, no transfers — and prints
- * the result on each row: 90.00 → 60.00, before the row is even tapped.
- */
 export default function PickTransaction() {
   const { key, title, desc, returnMinor, currency } = useLocalSearchParams<{ key: string; title?: string; desc?: string; returnMinor?: string; currency?: string }>();
   const [q, setQ] = useState("");
   const like = `%${q.trim()}%`;
-  // A return of `back` minor units needs a row of the opposite sign with at least that much left on
-  // it, in the same currency — converting money back would need a rate this screen has no business
-  // asking for. SQL does the filtering so a long history never has to be walked in JS.
   const back = Number(returnMinor ?? 0);
   const forReturn = back > 0 && !!currency;
   const conds = ["t.transfer_id IS NULL"];
   const params: (string | number)[] = [];
   if (forReturn) { conds.push("a.currency = ?", "ABS(t.amount_minor) >= ?"); params.push(currency!, back); }
-  // Category names are matched as shown too (DATA.md rule 16): a preset stored in English is found by
-  // its Ukrainian name, which SQL cannot see, so those ids are worked out here and handed to it.
   const ql = q.trim().toLowerCase();
   const shownIds = useQuery((d) => (ql ? listRows(d, "categories", "deleted=0").filter((c) => categorySearchNames(c).some((n) => n.toLowerCase().includes(ql))).map((c) => c.id) : []), [ql]);
   if (q.trim()) {
@@ -49,19 +36,15 @@ export default function PickTransaction() {
         <View>
           <Text style={styles.title}>{title ?? t("pick.transaction.title")}</Text>
           {desc ? <Text style={styles.desc}>{desc}</Text> : null}
-          <View style={styles.search}>
-            <SymbolView name="magnifyingglass" size={16} tintColor={C.tertiary} />
-            <TextInput value={q} onChangeText={setQ} placeholder={t("pick.transaction.search")} placeholderTextColor={C.tertiary} style={styles.input} autoCorrect={false} clearButtonMode="while-editing" accessibilityLabel={t("pick.transaction.searchA11y")} />
-          </View>
+          <Field icon="magnifyingglass" wrapStyle={styles.search} value={q} onChangeText={setQ} placeholder={t("pick.transaction.search")} style={styles.input} autoCorrect={false} clearButtonMode="while-editing" accessibilityLabel={t("pick.transaction.searchA11y")} />
         </View>
       }
-      renderItem={({ item: tx }) => {
+      renderItem={({ item: tx, index }) => {
         const shown = rowCategory(tx);
         const name = tx.payee || tx.notes?.split("\n")[0] || tx.bank_note?.split("\n")[0] || shown.name || shown.parent || t("pick.transaction.uncategorized");
-        // Towards zero, whichever way the row points, exactly as the entry sheet books it.
         const after = forReturn ? tx.amount_minor + (tx.amount_minor < 0 ? back : -back) : null;
         return (
-          <Tap onPress={() => { resolvePick(key, tx.id); router.back(); }} style={styles.row} accessibilityRole="button"
+          <View style={cardCell(index, rows.length)}><Tap onPress={() => { resolvePick(key, tx.id); router.back(); }} style={styles.row} accessibilityRole="button"
             accessibilityLabel={after !== null
               ? t("pick.transaction.returnA11y", { name, amount: `${formatMinor(tx.amount_minor, tx.currency)} ${tx.currency}`, after: `${formatMinor(after, tx.currency)} ${tx.currency}`, date: humanDayTime(tx.date.slice(0, 10)) })
               : `${name}, ${formatMinor(tx.amount_minor, tx.currency)} ${tx.currency}, ${humanDayTime(tx.date.slice(0, 10))}`}>
@@ -77,7 +60,7 @@ export default function PickTransaction() {
                 <Text style={styles.after}>{formatMinor(after, tx.currency)}</Text>
               </View>
             ) : <AmountPill minor={tx.amount_minor} currency={tx.currency} />}
-          </Tap>
+          </Tap></View>
         );
       }}
       ListEmptyComponent={<Text style={styles.empty}>{forReturn ? t("pick.transaction.noneReturn") : t("pick.transaction.none")}</Text>} />
@@ -85,15 +68,15 @@ export default function PickTransaction() {
 }
 
 const styles = themed(() => StyleSheet.create({
-  title: { fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingTop: S.md },
+  title: { ...Type.title3, color: C.label, textAlign: "center", ...textDepth(), paddingTop: S.md },
   desc: { fontSize: 15, color: C.secondary, textAlign: "center", paddingHorizontal: S.xl, paddingTop: S.xs, lineHeight: 19 },
-  search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
-  input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
-  row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 56, paddingVertical: 6 },
-  name: { fontSize: 17, color: C.label },
+  search: { marginHorizontal: S.lg, marginTop: S.sm, marginBottom: S.xs },
+  input: {},
+  row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.lg, minHeight: 56, paddingVertical: 6 },
+  name: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   sub: { fontSize: 12, color: C.secondary },
   change: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   before: { fontSize: 13, color: C.tertiary, fontVariant: ["tabular-nums"], textDecorationLine: "line-through" },
-  after: { fontSize: 15, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
+  after: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "700", color: C.label, fontVariant: ["tabular-nums"] },
   empty: { color: C.tertiary, textAlign: "center", padding: S.xl },
 }));

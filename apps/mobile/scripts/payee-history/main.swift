@@ -1,6 +1,3 @@
-// Swift half of the payee-history parity harness: answers the questions in questions.json with the
-// real KPStore code, so the copy that runs with the app closed can be compared against core's.
-// See README.md — run it through run.sh, never on its own.
 import Foundation
 import SQLite3
 
@@ -45,7 +42,6 @@ out["fill"] = (questions["fill"] as? [[String: Any]] ?? []).map { q -> Any in
 let encoded = try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys, .prettyPrinted])
 try encoded.write(to: URL(fileURLWithPath: args[2]))
 
-// Reading one row back is only ever needed here, so it lives with the harness rather than in KPShared.
 extension KPStore {
   static func row(_ id: String) -> [String: Any]? {
     withDatabase { db -> [String: Any]? in

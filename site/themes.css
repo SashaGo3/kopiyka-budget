@@ -5,13 +5,13 @@
 :root[data-theme="graphite"],
 [data-palette="graphite"],
 [data-palette="graphite-light"] {
-  --bg: #F4F4F1;
+  --bg: #EFF1F4;
   --card: #FFFFFF;
-  --text: #141413;
-  --muted: #6E6E73;
-  --accent: #2B2B2E;
+  --text: #12171E;
+  --muted: #4A5462;
+  --accent: #35658F;
   --on-accent: #FFFFFF;
-  --border: #D9D9D4;
+  --border: #D7DBE1;
   --red: #FF3B30;
   --green: #34C759;
   --orange: #FF9500;
@@ -20,16 +20,16 @@
 :root[data-theme="siri"],
 [data-palette="siri"],
 [data-palette="siri-light"] {
-  --bg: #EEEAE5;
-  --card: #FAF8F5;
-  --text: #2A2420;
-  --muted: #6B6159;
-  --accent: #A9573F;
+  --bg: #ECE7E0;
+  --card: #FBF9F6;
+  --text: #211B16;
+  --muted: #574B41;
+  --accent: #6F6417;
   --on-accent: #FFFFFF;
-  --border: #DCD5CD;
-  --red: #D93A2B;
-  --green: #2E9A4C;
-  --orange: #D9731A;
+  --border: #DAD2C8;
+  --red: #D23A2B;
+  --green: #2E8F47;
+  --orange: #C9621C;
 }
 
 :root[data-theme="tadeusz"],
@@ -50,42 +50,42 @@
 :root[data-theme="catppuccin"],
 [data-palette="catppuccin"],
 [data-palette="catppuccin-light"] {
-  --bg: #E6E9EF;
-  --card: #EFF1F5;
-  --text: #4C4F69;
-  --muted: #64677E;
-  --accent: #8839EF;
+  --bg: #EEEDEF;
+  --card: #FCFBFB;
+  --text: #1D1820;
+  --muted: #534E58;
+  --accent: #0D737B;
   --on-accent: #FFFFFF;
-  --border: #CCD0DA;
-  --red: #D20F39;
-  --green: #40A02B;
-  --orange: #FE640B;
+  --border: #D9D6DC;
+  --red: #D0213A;
+  --green: #2F8F3E;
+  --orange: #D06A16;
 }
 
 [data-palette="graphite-dark"] {
-  --bg: #141413;
-  --card: #1F1F1E;
-  --text: #F4F4F1;
-  --muted: #A0A09C;
-  --accent: #F4F4F1;
-  --on-accent: #141413;
-  --border: #2E2E2C;
+  --bg: #0F1217;
+  --card: #1A1F26;
+  --text: #F0F3F7;
+  --muted: #AAB4C1;
+  --accent: #9DC4E8;
+  --on-accent: #0F1217;
+  --border: #2A313B;
   --red: #FF453A;
   --green: #30D158;
   --orange: #FF9F0A;
 }
 
 [data-palette="siri-dark"] {
-  --bg: #1A1715;
-  --card: #26221F;
-  --text: #F2ECE6;
-  --muted: #ABA096;
-  --accent: #E8A089;
-  --on-accent: #1A1715;
-  --border: #3A3430;
-  --red: #FF5A4E;
-  --green: #3ED16A;
-  --orange: #FFA040;
+  --bg: #181512;
+  --card: #24201C;
+  --text: #F4EEE6;
+  --muted: #B8AC9F;
+  --accent: #D8C75A;
+  --on-accent: #181512;
+  --border: #38322C;
+  --red: #FF5D4F;
+  --green: #4CD472;
+  --orange: #FF9A45;
 }
 
 [data-palette="tadeusz-dark"] {
@@ -102,29 +102,29 @@
 }
 
 [data-palette="catppuccin-dark"] {
-  --bg: #1E1E2E;
-  --card: #313244;
-  --text: #CDD6F4;
-  --muted: #A6ADC8;
-  --accent: #CBA6F7;
-  --on-accent: #1E1E2E;
-  --border: #45475A;
-  --red: #F38BA8;
-  --green: #A6E3A1;
-  --orange: #FAB387;
+  --bg: #15121A;
+  --card: #211C27;
+  --text: #F5EFED;
+  --muted: #B6AEB8;
+  --accent: #5ED1CF;
+  --on-accent: #15121A;
+  --border: #352E3B;
+  --red: #FF5C6E;
+  --green: #5BD27A;
+  --orange: #FFA34A;
 }
 
 @media (prefers-color-scheme: dark) {
   :root,
   :root[data-theme="graphite"],
   [data-palette="graphite"] {
-    --bg: #141413;
-    --card: #1F1F1E;
-    --text: #F4F4F1;
-    --muted: #A0A09C;
-    --accent: #F4F4F1;
-    --on-accent: #141413;
-    --border: #2E2E2C;
+    --bg: #0F1217;
+    --card: #1A1F26;
+    --text: #F0F3F7;
+    --muted: #AAB4C1;
+    --accent: #9DC4E8;
+    --on-accent: #0F1217;
+    --border: #2A313B;
     --red: #FF453A;
     --green: #30D158;
     --orange: #FF9F0A;
@@ -132,16 +132,16 @@
 
   :root[data-theme="siri"],
   [data-palette="siri"] {
-    --bg: #1A1715;
-    --card: #26221F;
-    --text: #F2ECE6;
-    --muted: #ABA096;
-    --accent: #E8A089;
-    --on-accent: #1A1715;
-    --border: #3A3430;
-    --red: #FF5A4E;
-    --green: #3ED16A;
-    --orange: #FFA040;
+    --bg: #181512;
+    --card: #24201C;
+    --text: #F4EEE6;
+    --muted: #B8AC9F;
+    --accent: #D8C75A;
+    --on-accent: #181512;
+    --border: #38322C;
+    --red: #FF5D4F;
+    --green: #4CD472;
+    --orange: #FF9A45;
   }
 
   :root[data-theme="tadeusz"],
@@ -160,15 +160,15 @@
 
   :root[data-theme="catppuccin"],
   [data-palette="catppuccin"] {
-    --bg: #1E1E2E;
-    --card: #313244;
-    --text: #CDD6F4;
-    --muted: #A6ADC8;
-    --accent: #CBA6F7;
-    --on-accent: #1E1E2E;
-    --border: #45475A;
-    --red: #F38BA8;
-    --green: #A6E3A1;
-    --orange: #FAB387;
+    --bg: #15121A;
+    --card: #211C27;
+    --text: #F5EFED;
+    --muted: #B6AEB8;
+    --accent: #5ED1CF;
+    --on-accent: #15121A;
+    --border: #352E3B;
+    --red: #FF5C6E;
+    --green: #5BD27A;
+    --orange: #FFA34A;
   }
 }

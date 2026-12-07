@@ -1,11 +1,3 @@
-/**
- * Detect recurring series (subscriptions, rent, salary, insurance) so the app can
- * suggest rules. Two signals:
- *  1. Planned rows: a future-dated transaction that already exists (e.g. a template
- *     row an import created for the next occurrence) is treated as one to build the rule from.
- *  2. History: regular gaps between transactions with the same title (payee/note)
- *     or, lacking a title, the same category and amount.
- */
 import type { SqlDriver } from "./db";
 import type { Frequency } from "./models";
 import { nextOccurrenceAfter } from "./recurring";
@@ -25,14 +17,10 @@ export interface RecurringCandidate {
   occurrences: number;
   last_date: string | null;
   next_date: string;
-  /** 0..1 */
   confidence: number;
   tag_ids: string;
-  /** Future-dated placeholder transaction this rule would replace. */
   planned_tx_id: string | null;
-  /** The shop exactly as it is written on the occurrence this was built from, for `match_payee`. */
   match_payee: string | null;
-  /** HH:MM taken from the planned row or the latest occurrence. */
   time_of_day: string;
   source: "planned" | "history";
 }
@@ -53,7 +41,6 @@ export function normTitle(s: string | null | undefined): string {
   return (s ?? "").split("\n")[0]!.toLowerCase().replace(/\s+/g, " ").replace(/[^\p{L}\p{N} +]/gu, "").trim();
 }
 function titleOf(t: Tx): string | null { return t.payee?.trim() || t.notes?.split("\n")[0]?.trim() || t.bank_note?.split("\n")[0]?.trim() || null; }
-/** The shop as it was written on this row — the payee only: a note is a sentence, not a name. */
 function matchName(t: Tx): string | null { return t.payee?.trim() || null; }
 function groupKey(t: Tx): string {
   const title = normTitle(t.payee) || normTitle(t.notes) || normTitle(t.bank_note);
@@ -70,7 +57,6 @@ function periodFromGap(days: number): { frequency: Frequency; interval: number }
   for (const p of PERIODS) if (Math.abs(days - p.days) <= p.tol) return { frequency: p.frequency, interval: p.interval };
   return null;
 }
-/** "Subscription (Monthly)", "Yearly", "Weekly", "щомісяця"… */
 export function periodFromName(name: string | null | undefined): { frequency: Frequency; interval: number } | null {
   const n = (name ?? "").toLowerCase();
   if (/week|тижд|тижн/.test(n)) return { frequency: "weekly", interval: 1 };
@@ -84,18 +70,10 @@ export function periodFromName(name: string | null | undefined): { frequency: Fr
 export interface DetectOptions {
   today: string;
   skipExisting?: boolean;
-  /** Amount tolerance as a fraction when grouping by title (premiums drift). Default 0.15. */
   amountTolerance?: number;
-  /** Also return suggestions that were dismissed (`dismissSuggestion`). Off by default. */
   includeDismissed?: boolean;
 }
 
-/**
- * Suggestions a person said no to, by `RecurringCandidate.key` (the account and the normalised
- * name, or the category and amount), in `meta.recurring_dismissed` as a JSON list. A key is the
- * series, not one guess at it: the same charge going on next month stays dismissed, while the same
- * name on another account is a different question. It travels with backups (DATA.md rule 7).
- */
 export const DISMISSED_META_KEY = "recurring_dismissed";
 
 export function dismissedSuggestions(db: SqlDriver): Set<string> {
@@ -110,7 +88,6 @@ export function dismissSuggestion(db: SqlDriver, key: string): void {
   setMeta(db, DISMISSED_META_KEY, JSON.stringify([...keys]));
 }
 
-/** Brings every dismissed suggestion back. */
 export function restoreDismissedSuggestions(db: SqlDriver): void {
   setMeta(db, DISMISSED_META_KEY, "[]");
 }
@@ -131,7 +108,6 @@ export function detectRecurring(db: SqlDriver, opts: DetectOptions): RecurringCa
   const done = new Set<string>();
   const pastAll = txs.filter((t) => t.date.slice(0, 10) <= opts.today);
   const tagsOf = (t: Tx): string[] => { try { const v = JSON.parse(t.tag_ids || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
-  /** Latest past row in the same account with a similar amount that shares a tag: the previous occurrence when the note changed ("SIS1-K03X" vs "Leadenhall…"). */
   const siblingByTag = (p: Tx, near: (t: Tx) => boolean): Tx | undefined => {
     const tags = tagsOf(p);
     if (!tags.length) return undefined;
@@ -146,7 +122,6 @@ export function detectRecurring(db: SqlDriver, opts: DetectOptions): RecurringCa
     const planned = all.filter((t) => t.date.slice(0, 10) > opts.today);
     const past = all.filter((t) => t.date.slice(0, 10) <= opts.today);
     const ref = planned[0] ?? past[past.length - 1]!;
-    // keep amounts near the reference so one title with two price points stays sane
     const near = (t: Tx) => Math.sign(t.amount_minor) === Math.sign(ref.amount_minor) &&
       Math.abs(Math.abs(t.amount_minor) - Math.abs(ref.amount_minor)) <= Math.max(100, Math.abs(ref.amount_minor) * tol);
     const byDay = new Map<string, Tx>();
@@ -167,7 +142,6 @@ export function detectRecurring(db: SqlDriver, opts: DetectOptions): RecurringCa
     }
 
     if (planned.length) {
-      // Signal 1: a planned row is a template. Period: history > gap to previous > category name > monthly.
       const p = planned[0]!;
       const prev = series[series.length - 1] ?? siblingByTag(p, near);
       const period = best ?? (prev ? periodFromGap(daysBetween(prev.date, p.date)) : null) ?? periodFromName(p.category_name) ?? { frequency: "monthly" as Frequency, interval: 1 };
@@ -186,7 +160,6 @@ export function detectRecurring(db: SqlDriver, opts: DetectOptions): RecurringCa
 
     if (!best) continue;
     const last = series[series.length - 1]!;
-    // Untitled groups (category + amount) are noisier: demand a clean simple period.
     if (!titleOf(last) && (best.score < 0.75 || best.interval !== 1)) continue;
     if (covered(last, best.frequency)) continue;
     const next = nextOccurrenceAfter(last.date.slice(0, 10), best.frequency, best.interval, opts.today);
@@ -201,12 +174,7 @@ export function detectRecurring(db: SqlDriver, opts: DetectOptions): RecurringCa
   return out.filter((c) => !dismissed?.has(c.key)).sort((a, b) => (a.source === b.source ? 0 : a.source === "planned" ? -1 : 1) || a.next_date.localeCompare(b.next_date));
 }
 
-/**
- * Turn a candidate into a recurring rule. The planned placeholder row (if any) is
- * removed because the rule now owns that occurrence and will post it on the day.
- */
 export function adoptCandidate(db: SqlDriver, c: RecurringCandidate, opts: { notify?: boolean; notify_days_before?: number; auto_post?: boolean } = {}) {
-  // A planned row already stood for an automatically-posted occurrence; history-derived ones ask first.
   const auto = opts.auto_post ?? c.source === "planned";
   return db.transaction(() => {
     const rule = createRecurring(db, {
@@ -219,24 +187,12 @@ export function adoptCandidate(db: SqlDriver, c: RecurringCandidate, opts: { not
   });
 }
 
-/**
- * Start a rule from one transaction: if history shows a series with the same title
- * (or category + amount) its period is used, otherwise monthly from that date.
- *
- * The transaction pointed at is an occurrence that has *happened*, so the rule's next date is always
- * after it — whichever series it was summarised from, and even when the row is still pending and so
- * left out of the series. Change the cadence afterwards and the next date moves with it from
- * `last_date` (`nextOccurrenceAfter`), unless a date was picked by hand.
- */
 export function candidateFromTransaction(db: SqlDriver, txId: string, today: string): RecurringCandidate | null {
   const t = db.get(`SELECT t.*, a.currency, c.name AS category_name FROM transactions t JOIN accounts a ON a.id=t.account_id LEFT JOIN categories c ON c.id=t.category_id WHERE t.id=?`, [txId]) as unknown as Tx | undefined;
   if (!t) return null;
   const key = groupKey(t);
   const day = t.date.slice(0, 10);
-  // A row pointed at on purpose is a rule wanted, whatever was dismissed as a suggestion.
   const found = detectRecurring(db, { today, skipExisting: false, includeDismissed: true }).find((c) => c.key === key);
-  // The row the user pointed at is the better example of how this charge is written, whatever
-  // occurrence the series happened to be summarised from.
   if (found) {
     const last = found.last_date && found.last_date > day ? found.last_date : day;
     const next = found.next_date > last ? found.next_date : nextOccurrenceAfter(last, found.frequency, found.interval, today);

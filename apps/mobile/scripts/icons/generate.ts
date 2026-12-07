@@ -1,25 +1,4 @@
 #!/usr/bin/env bun
-/**
- * The alternate app icons, one per colour theme: the same extruded К as the primary icon
- * (assets/images/kopiyka.svg, itself drawn by scripts/make-icons.mjs), recoloured from the theme's
- * dark side. The geometry is read from that SVG rather than redrawn, so the alternates can never
- * drift from the real icon's shape.
- *
- *   bun scripts/icons/generate.ts        (from apps/mobile; or `bun run icons:themes`)
- *
- * Writes assets/icons/<id>.png (1024², what plugins/withAppIcons.js puts into the app as
- * AppIcon-<id>) and assets/icons/preview/<id>.png (180², for the in-app picker). The default theme
- * has no 1024 file: it is the primary icon, and choosing it resets to that; its preview is drawn
- * from kopiyka.svg unchanged. Theme ids name the icons
- * and are forever (packages/core/src/themes.ts), so a file here is never renamed either.
- *
- * Needs `rsvg-convert` on PATH (brew install librsvg) — the same as make-icons.mjs; `magick`, when
- * present, drops the alpha channel the rasteriser always writes, since an icon has no transparency.
- *
- * Colours: background = dark.bg; letter = dark.accent, or dark.text when the accent is under 3:1
- * against the background (WCAG contrast for graphics); extrusion = 35% of the way from the
- * background to the letter, the same "lit face over a darker body" the original draws in graphite.
- */
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -31,7 +10,6 @@ const OUT = join(ROOT, "assets/icons");
 const PREVIEW = join(OUT, "preview");
 const PREVIEW_SIZE = 180;
 
-/** The three colours kopiyka.svg is drawn in; each is replaced wholesale. */
 const ORIGINAL = { bg: "#141413", side: "#4E4E52", face: "#F4F4F1" };
 const MIN_CONTRAST = 3;
 const DEPTH = 0.35;
@@ -69,7 +47,6 @@ if (import.meta.main) {
   const tmp = join(OUT, ".tmp.svg");
   try {
     for (const id of THEME_IDS) {
-      // The default theme is the primary icon: no alternate, but the picker still wants its picture.
       const primary = id === DEFAULT_THEME;
       const colours = primary ? ORIGINAL : iconColours(id);
       const svg = source

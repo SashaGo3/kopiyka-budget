@@ -1,18 +1,5 @@
 #!/usr/bin/env node
 /* global Buffer */
-/**
- * Uploads the iPhone Duo screenshots (screenshots/Finals/<store lang>/duo/*.png, 1398 × 2034, the
- * folded outer display) to App Store Connect's APP_IPHONE_DUO slot of the version being edited.
- *
- *   node scripts/screenshots/upload-duo.mjs [version] [--lang en-US|uk] [--dry-run]
- *
- * fastlane deliver tells devices apart by pixel size and does not know the Duo's yet, so this goes
- * through the App Store Connect API instead, with the key in apps/mobile/.env (ASC_KEY_PATH,
- * ASC_KEY_ID, ASC_ISSUER_ID — the same one upload-creative.mjs uses). Per language it replaces the
- * slot's screenshots with the files, in file-name order (01-…, 02-…), and leaves every other slot
- * and the listing text alone. Run it after deliver: deliver's "overwrite screenshots" clears every
- * slot of the languages it uploads, the Duo's included.
- */
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -33,8 +20,6 @@ const ONLY_LANG = li >= 0 ? args[li + 1] : null;
 const version = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--lang") ?? null;
 
 function fail(msg) { console.error(`✗ ${msg}`); process.exit(1); }
-
-// ---------------------------------------------------------------------------------------------- auth
 
 for (const line of fs.existsSync(path.join(MOBILE_DIR, ".env")) ? fs.readFileSync(path.join(MOBILE_DIR, ".env"), "utf8").split("\n") : []) {
   const m = /^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
@@ -76,8 +61,6 @@ function pngSize(file) {
   return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`;
 }
 
-// ------------------------------------------------------------------------------------------- version
-
 const bundleId = JSON.parse(fs.readFileSync(path.join(MOBILE_DIR, "app.json"), "utf8")).expo.ios.bundleIdentifier;
 const app = (await api("GET", `/v1/apps?filter[bundleId]=${encodeURIComponent(bundleId)}&fields[apps]=bundleId`)).data[0];
 if (!app) fail(`no app with bundle id ${bundleId} on App Store Connect`);
@@ -90,8 +73,6 @@ if (!EDITABLE.has(target.attributes.appStoreState)) fail(`${target.attributes.ve
 console.log(`iPhone Duo → ${bundleId} ${target.attributes.versionString} (${target.attributes.appStoreState})${DRY ? " — dry run" : ""}`);
 
 const localizations = (await api("GET", `/v1/appStoreVersions/${target.id}/appStoreVersionLocalizations?limit=50&fields[appStoreVersionLocalizations]=locale`)).data;
-
-// --------------------------------------------------------------------------------------------- upload
 
 async function uploadOne(setId, file) {
   const bytes = fs.readFileSync(file);

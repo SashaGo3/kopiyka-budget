@@ -178,7 +178,7 @@
   "kind": {
     "free_money": { "title": "Left in budgets", "hint": "What is left of your budgets this period, and what is still to be charged" },
     "days_to_salary": { "title": "Until salary", "hint": "Days left in the period and what you can spend per day" },
-    "forecast": { "title": "Siriusia sees the future", "hint": "Your money in years: growth, a home, freedom" },
+    "forecast": { "title": "Siriusia sees the future", "hint": "Work it out: savings, a goal, a habit, a loan" },
     "savings_goal": { "title": "Savings goal", "hint": "An account growing towards a target, and when it gets there" },
     "account_balance": { "title": "Account balance", "hint": "What is left on one account, and what moved this period" },
     "checklist": { "title": "Payments checklist", "hint": "Which of these categories still have no transaction this period" },
@@ -276,5 +276,100 @@
     "located": { "message": "{pct}% of spending has a place", "note": "Under the top places: how much of the period the map covers." },
     "unnamed": { "message": "Unnamed spot", "note": "A place with coordinates but no name." },
     "all": { "message": "Places", "note": "Section on the details screen listing every place." }
+  },
+  "block": {
+    "title": { "message": "Your block", "note": "Default name of a card the person built from the sentence builder." },
+    "build": {
+      "cta": { "message": "Build your own" },
+      "ctaHint": { "message": "Pick what to count and how to show it, like a sentence" },
+      "newTitle": { "message": "Build a block" },
+      "editTitle": { "message": "Edit block" }
+    },
+    "s": {
+      "show": { "message": "Show me", "note": "Start of the builder sentence: 'Show me [how much I spent] on [McDonald's] [each month] as [bars]'. Each bracket is a tappable chip." },
+      "on": { "message": "on" },
+      "as": { "message": "as" },
+      "warn": { "message": "warn me over", "note": "Builder sentence: 'warn me over [200 PLN]'." },
+      "noLimit": { "message": "no limit" }
+    },
+    "measure": {
+      "spent": { "message": "how much I spent", "note": "A chip in the sentence after 'Show me'." },
+      "earned": { "message": "how much came in" },
+      "count": { "message": "how many times" },
+      "average": { "message": "the average purchase" }
+    },
+    "scope": {
+      "all": { "message": "everything" },
+    "everything": { "message": "Everything", "note": "First option of the 'on what' menu in the block builder." },
+      "small": { "message": "purchases under {amount}" },
+      "more": { "message": "{name} +{count}" },
+      "pickTitle": { "message": "What to count" },
+      "categories": { "message": "Categories" },
+      "tags": { "message": "Tags" },
+      "under": { "message": "Purchases under an amount" }
+    },
+    "time": {
+      "period": { "message": "this month", "note": "A chip in the sentence; lowercase." },
+      "week": { "message": "this week" },
+      "months": { "message": "each month" },
+      "weeks": { "message": "each week" },
+      "weekdays": { "message": "by day of the week" },
+      "year": { "message": "over the year" }
+    },
+    "view": {
+      "number": { "message": "a number" },
+      "bars": { "message": "bars", "note": "A chip after 'as'." },
+      "split": { "message": "a split" },
+      "streak": { "message": "a streak" }
+    },
+    "dice": { "message": "Surprise me" },
+    "diceA11y": { "message": "Surprise me: a block from your own spending" },
+    "usual": {
+      "up": { "message": "{pct} above usual" },
+      "down": { "message": "{pct} below usual" },
+      "same": { "message": "About as usual" },
+      "times": { "message": "{n}× your usual" }
+    },
+    "over": { "message": "Over your {limit} by {amount}" },
+    "heading": { "message": "Heading for {amount}, over your {limit}" },
+    "left": { "message": "{amount} left under your {limit}" },
+    "streak": {
+      "days": { "message": "{count, plural, one {# day} other {# days}}" },
+      "without": { "message": "without {name}", "note": "Under a big '32 days': without McDonald's." },
+      "today": { "message": "Last one today" },
+      "best": { "message": "Your best: {days}" },
+      "record": { "message": "Your record 🔥" },
+      "none": { "message": "Nothing like this in a year" }
+    },
+    "empty": { "message": "Nothing matches yet. Try another category or time." },
+    "count": { "message": "{count, plural, one {# time} other {# times}}" },
+    "hint": {
+      "rising": { "message": "{name} is at {n}× its usual" },
+      "habit": { "message": "Keep a streak without {name}" },
+      "small": { "message": "Small purchases add up" },
+      "weekday": { "message": "{day} takes {pct}% of your spending" },
+      "top": { "message": "Where this month's money went" }
+    },
+    "other": { "message": "Other" },
+    "noTag": { "message": "No tag" },
+    "noCategory": { "message": "No category" },
+    "wd": {
+      "mon": { "message": "Mon", "note": "Short weekday name under a bar." },
+      "tue": { "message": "Tue", "note": "Short weekday name under a bar." },
+      "wed": { "message": "Wed", "note": "Short weekday name under a bar." },
+      "thu": { "message": "Thu", "note": "Short weekday name under a bar." },
+      "fri": { "message": "Fri", "note": "Short weekday name under a bar." },
+      "sat": { "message": "Sat", "note": "Short weekday name under a bar." },
+      "sun": { "message": "Sun", "note": "Short weekday name under a bar." }
+    },
+    "wdLong": {
+      "mon": { "message": "Monday" },
+      "tue": { "message": "Tuesday" },
+      "wed": { "message": "Wednesday" },
+      "thu": { "message": "Thursday" },
+      "fri": { "message": "Friday" },
+      "sat": { "message": "Saturday" },
+      "sun": { "message": "Sunday" }
+    }
   }
 }

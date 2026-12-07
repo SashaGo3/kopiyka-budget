@@ -2,9 +2,6 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// One complication, every accessory family: the app icon's К, which opens the watch app on a
-/// blank amount (the app handles the `widgetURL` in `onOpenURL`). `Kay` is a template SVG in
-/// Assets.xcassets, so watchOS tints it like any SF Symbol in every rendering mode.
 @main
 struct KopiykaWatchWidgetBundle: WidgetBundle {
   var body: some Widget {
@@ -13,8 +10,6 @@ struct KopiykaWatchWidgetBundle: WidgetBundle {
   }
 }
 
-/// The same thing as a Control (watchOS 26): in Control Center, the Smart Stack or on the Action
-/// button, it opens the app on a blank amount without a watch face to go through.
 struct AddExpenseControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "dev.kopiyka.watch.add.control") {
@@ -27,7 +22,6 @@ struct AddExpenseControl: ControlWidget {
   }
 }
 
-/// Opens the watch app through the link the complication uses, which the app answers with a blank amount.
 struct OpenQuickAddIntent: AppIntent {
   static let title: LocalizedStringResource = "native.watch.intent.title"
   static let isDiscoverable = false
@@ -53,7 +47,6 @@ struct AddExpenseComplication: Widget {
         .containerBackground(for: .widget) { Color.clear }
         .widgetURL(KP.url("watch/add"))
     }
-    // Key literals: the watch face gallery is the system's, so these follow the phone's language.
     .configurationDisplayName(LocalizedStringKey("native.complication.name"))
     .description(LocalizedStringKey("native.complication.description"))
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
@@ -63,8 +56,6 @@ struct AddExpenseComplication: Widget {
 struct AddExpenseView: View {
   @Environment(\.widgetFamily) var family
 
-  /// The app icon's silhouette — the lit face without the extrusion, which a single tint cannot
-  /// carry — sized by its height, tinted by the complication's rendering mode.
   private func kay(_ size: CGFloat) -> some View {
     Image("Kay").resizable().renderingMode(.template).aspectRatio(contentMode: .fit).frame(height: size)
   }

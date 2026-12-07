@@ -14,11 +14,11 @@
     <link rel="apple-touch-icon" href="../img/icon-180.png" />
     <link rel="stylesheet" href="../themes.css" />
     <link rel="stylesheet" href="../styles.css" />
-    <meta name="theme-color" content="#F4F4F1" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#EFF1F4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F1217" media="(prefers-color-scheme: dark)" />
     <script>
       (function () {
-        var T = {"graphite":["#F4F4F1","#141413"],"siri":["#EEEAE5","#1A1715"],"tadeusz":["#FAEFE2","#1C120B"],"catppuccin":["#E6E9EF","#1E1E2E"]}, K = "kopiyka-budget.theme", D = "graphite";
+        var T = {"graphite":["#EFF1F4","#0F1217"],"siri":["#ECE7E0","#181512"],"tadeusz":["#FAEFE2","#1C120B"],"catppuccin":["#EEEDEF","#15121A"]}, K = "kopiyka-budget.theme", D = "graphite";
         function apply(id) {
           if (!Object.prototype.hasOwnProperty.call(T, id)) id = D;
           document.documentElement.setAttribute('data-theme', id);
@@ -79,7 +79,7 @@
         <div class="wrap">
           <a class="doc-back" href="index.html">&#8592; Копийка</a>
           <h1>Kopiyka Budget — Privacy Policy</h1>
-          <p><em>Last updated: 1 December 2026</em></p>
+          <p><em>Last updated: 7 December 2026</em></p>
           <p>Kopiyka Budget (&quot;Kopiyka&quot;, the app) is an open-source app published by <strong>Oleksandr
           Kytsiuk-Horbunov</strong>, a private individual (&quot;the developer&quot;). The source code and the issue tracker
           are at the repository linked below.</p>
@@ -135,7 +135,7 @@
           <td>The same database</td>
           </tr>
           <tr>
-          <td>Receipt photos you attach, and backups when iCloud Drive is off</td>
+          <td>Receipt photos you attach, an event&#39;s cover picture, and backups when iCloud Drive is off</td>
           <td>Files in the app&#39;s own Documents folder on your device</td>
           </tr>
           <tr>
@@ -246,7 +246,7 @@
           <li><strong>Camera.</strong> Used only to photograph a receipt and attach it to a transaction. The microphone is
           not used.</li>
           <li><strong>Photo library.</strong> Used only to attach a receipt picture you have already taken, or to choose a
-          picture as a recurring payment&#39;s icon. The app receives only the picture you pick.</li>
+          picture as a recurring payment&#39;s icon or an event&#39;s cover. The app receives only the picture you pick.</li>
           <li><strong>Contacts.</strong> Kopiyka does not read your address book. &quot;From Contacts&quot;, when you add a friend to
           split a bill with, opens Apple&#39;s own contact picker: the app receives only the one contact you
           tap, keeps that person&#39;s name (and the contact&#39;s identifier, to recognise them next time) and
@@ -300,7 +300,9 @@
           <h2>Friends you add</h2>
           <p>The names of friends you split bills with, and what each owes, are your own notes, like a paper
           ledger. They stay in your database and are not sent to the developer or to the friend. If you
-          share a split from the app, you choose who receives the text and how.</p>
+          share a split or an entry from the app (as text naming each person, what they owe and the
+          products from the receipt, or as a picture of the entry with its products and who shared it), you
+          choose who receives it and how.</p>
           <h2>Backups, export, and deleting everything</h2>
           <ul>
           <li><strong>Backups</strong> are written to your own iCloud Drive folder, described above. They are yours: open
@@ -397,8 +399,8 @@
         <span class="made">React Native жана бир аз Swift менен жасалган.</span>
         <div class="theme-switch" role="group" aria-label="Түс темасы" hidden>
           <button type="button" class="swatch" data-set-theme="graphite" aria-pressed="false" aria-label="Пусик" title="Пусик"><span data-palette="graphite"></span></button>
-          <button type="button" class="swatch" data-set-theme="siri" aria-pressed="false" aria-label="Сири" title="Сири"><span data-palette="siri"></span></button>
-          <button type="button" class="swatch" data-set-theme="tadeusz" aria-pressed="false" aria-label="Тадеуш жана Кастусь" title="Тадеуш жана Кастусь"><span data-palette="tadeusz"></span></button>
+          <button type="button" class="swatch" data-set-theme="siri" aria-pressed="false" aria-label="Сирюся" title="Сирюся"><span data-palette="siri"></span></button>
+          <button type="button" class="swatch" data-set-theme="tadeusz" aria-pressed="false" aria-label="Тадеуш, Кастусь жана Лимонек" title="Тадеуш, Кастусь жана Лимонек"><span data-palette="tadeusz"></span></button>
           <button type="button" class="swatch" data-set-theme="catppuccin" aria-pressed="false" aria-label="Уна" title="Уна"><span data-palette="catppuccin"></span></button>
         </div>
       </div>

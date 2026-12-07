@@ -6,6 +6,7 @@
     "preferences": "Preferences",
     "backup": "Backup",
     "location": "Location",
+    "dataAutomation": "Data & automation",
     "shortcuts": "Shortcuts",
     "about": "About"
   },
@@ -28,12 +29,12 @@
   "debts": {
     "title": "Debts",
     "none": "Nothing owed either way",
-    "open": { "message": "{count, plural, one {# open} other {# open}}", "note": "How many debts are not paid back yet." },
+    "open": { "message": "{count, plural, one {# person} other {# people}}", "note": "How many people you and others still owe." },
     "owedToYou": { "message": "{open} · {amount} owed to you", "note": "open is the \"3 open\" message; amount is money with its currency code (\"1 200.00 UAH\")." },
     "youOwe": { "message": "{open} · you owe {amount}", "note": "open is the \"3 open\" message; amount is money with its currency code." }
   },
   "travel": {
-    "title": "Trips & Events",
+    "title": "Events",
     "on": { "message": "On · {trip}", "note": "Travel mode is running; trip is a short line about the trip (name, days left, spent)." },
     "onPlanned": { "message": "On · {trip} · planned until {date}", "note": "The trip's last planned day has come; date is \"22 Sep\"." },
     "off": "Trips, birthdays, weddings — money kept out of the month"
@@ -56,10 +57,15 @@
     "denied": "Turned off in the Settings app",
     "ask": "Reminders before recurring payments are due"
   },
-  "hideIncome": {
-    "title": "Hide income",
-    "on": "Transactions shows expenses and transfers only",
-    "off": "Show income in the Transactions list"
+  "private": {
+    "title": "Private mode",
+    "on": "Totals, balances and income are hidden: safe to show",
+    "off": "Show every total and balance"
+  },
+  "showPerDay": {
+    "title": "Show daily amount",
+    "on": "What you can spend a day sits above the month's totals",
+    "off": "Hidden on Transactions"
   },
   "showBalance": {
     "title": "Show balance when logging",
@@ -69,11 +75,16 @@
   "location": {
     "title": "Remember location",
     "denied": "Turned off in the Settings app",
-    "on": "Suggests the category you used at the same place"
+    "on": "Suggests the category you used at the same place",
+    "off": "Off",
+    "homeSet": "No category suggestions here"
   },
   "locationIgnore": {
     "title": "Never suggest",
-    "unset": { "message": "None · e.g. Parking, Fuel, Taxi", "note": "Categories paid next to other places, so where they were paid says nothing about the place." }
+    "unset": { "message": "None · e.g. Parking, Fuel, Taxi", "note": "Categories paid next to other places, so where they were paid says nothing about the place." },
+    "add": "Add category",
+    "removeA11y": { "message": "Suggest {name} by location again", "note": "VoiceOver label of the minus button that takes a category off the Never suggest list." },
+    "hint": "Paid next to other places, so where they were paid says nothing about the place. Parking, fuel and taxis are left out already."
   },
   "home": {
     "title": "Home",
@@ -100,9 +111,7 @@
     "title": "Automate with Shortcut",
     "subtitle": "Log payments from your bank’s or Wallet’s notifications",
     "subtitleOld": { "message": "Log payments from your bank’s or Wallet’s notifications · needs iOS {version}", "note": "On an iOS too old for the automation; version is \"26\"." },
-    "settings": "Shortcut settings",
-    "beta": { "message": "Beta", "note": "Small badge beside the Shortcut row in Settings: it works, but each bank still needs support added.", "max": 6 },
-    "settingsSubtitle": "What it tells you, and what it could not read"
+    "beta": { "message": "Beta", "note": "Small badge beside the Shortcut row in Settings: it works, but each bank still needs support added.", "max": 6 }
   },
   "about": {
     "privacy": "Privacy Policy",

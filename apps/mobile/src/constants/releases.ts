@@ -1,31 +1,62 @@
 import type { Release } from "@kopiyka/core";
 import type { MessageKey } from "@/i18n";
 
-/**
- * What changed, in the user's words. Newest first; `version` must match `app.json` exactly, or the
- * entry is never shown (`releasesSince` compares against the running build).
- *
- * Three lists, and the split is the point: **Added** is something that was not there, **Improved**
- * is something that was there and is now better, **Fixed** is something that was wrong. A line that
- * does not obviously belong to one of the three is usually a line nobody needed to read.
- *
- * Write for someone who does not know the app's internals: "a transfer now shows both balances",
- * not "TransferRow renders both legs". Keep each release to a handful of lines — a changelog nobody
- * finishes is a changelog nobody reads. A release with nothing worth saying gets no entry at all
- * rather than an empty one.
- *
- * Give each line an `icon` (an SF Symbol) that says what the line is about at a glance; a bare
- * string still works and is drawn with a plain bullet.
- *
- * Each line's text is a **message key** (`whatsNew.notes.<version>.<line>`, in
- * packages/i18n/locales/<lang>/whatsNew.json), resolved when the sheet is drawn, so the notes are
- * read in the app's language — `note()` checks the key against the catalogue.
- */
 const note = (key: MessageKey & `whatsNew.notes.${string}`, icon?: string) => ({ text: key, icon });
 
-// 1.0.2 is the first App Store release, so it has nothing to be "new" against: its notes were
-// dropped on 2026-09-28.
 export const RELEASES: Release[] = [
+  {
+    version: "1.2.0",
+    date: "2026-12-06",
+    added: [
+      note("whatsNew.notes.v1_2_0.debtsLedger", "person.2"),
+      note("whatsNew.notes.v1_2_0.eventsOnly", "party.popper"),
+      note("whatsNew.notes.v1_2_0.ownRate", "arrow.left.arrow.right"),
+      note("whatsNew.notes.v1_2_0.privateMode", "eye.slash"),
+      note("whatsNew.notes.v1_2_0.themes", "paintpalette"),
+      note("whatsNew.notes.v1_2_0.blocks", "square.stack.3d.up"),
+      note("whatsNew.notes.v1_2_0.splitOne", "square.split.2x1"),
+      note("whatsNew.notes.v1_2_0.receiptLines", "doc.text.viewfinder"),
+      note("whatsNew.notes.v1_2_0.watchPending", "applewatch"),
+      note("whatsNew.notes.v1_2_0.share", "square.and.arrow.up"),
+      note("whatsNew.notes.v1_2_0.logMenu", "plus.circle"),
+      note("whatsNew.notes.v1_2_0.sorting", "arrow.up.arrow.down"),
+      note("whatsNew.notes.v1_2_0.shopFilters", "storefront"),
+      note("whatsNew.notes.v1_2_0.original", "dollarsign.arrow.circlepath"),
+      note("whatsNew.notes.v1_2_0.eventTimes", "clock"),
+    ],
+    improved: [
+      note("whatsNew.notes.v1_2_0.searchFilters", "magnifyingglass"),
+      note("whatsNew.notes.v1_2_0.receiptReader", "text.viewfinder"),
+      note("whatsNew.notes.v1_2_0.transferSheet", "rectangle.stack"),
+      note("whatsNew.notes.v1_2_0.siriusia", "sparkles"),
+      note("whatsNew.notes.v1_2_0.settings", "gearshape"),
+      note("whatsNew.notes.v1_2_0.exchange", "bell.badge"),
+      note("whatsNew.notes.v1_2_0.chain", "storefront"),
+      note("whatsNew.notes.v1_2_0.entrySheet", "arrow.up.right"),
+      note("whatsNew.notes.v1_2_0.tabDrag", "hand.draw"),
+      note("whatsNew.notes.v1_2_0.tabGestures", "hand.tap"),
+      note("whatsNew.notes.v1_2_0.logButton", "plus.circle"),
+      note("whatsNew.notes.v1_2_0.steady", "rectangle.and.pencil.and.ellipsis"),
+      note("whatsNew.notes.v1_2_0.launch", "bolt"),
+      note("whatsNew.notes.v1_2_0.largeText", "textformat.size"),
+      note("whatsNew.notes.v1_2_0.people", "person.crop.circle.badge.plus"),
+      note("whatsNew.notes.v1_2_0.autoPick", "checkmark.circle"),
+      note("whatsNew.notes.v1_2_0.removeTag", "number"),
+      note("whatsNew.notes.v1_2_0.swipeCalendar", "calendar"),
+      note("whatsNew.notes.v1_2_0.receiptPhotos", "photo.on.rectangle"),
+      note("whatsNew.notes.v1_2_0.bars", "chart.bar.fill"),
+    ],
+    fixed: [
+      note("whatsNew.notes.v1_2_0.longSheets", "arrow.up.and.down"),
+      note("whatsNew.notes.v1_2_0.overlap", "rectangle.stack"),
+      note("whatsNew.notes.v1_2_0.watchUpdates", "applewatch"),
+      note("whatsNew.notes.v1_2_0.tabs", "rectangle.on.rectangle"),
+      note("whatsNew.notes.v1_2_0.rangeBackwards", "calendar.badge.clock"),
+      note("whatsNew.notes.v1_2_0.personDelete", "person.crop.circle.badge.xmark"),
+      note("whatsNew.notes.v1_2_0.editAmount", "pencil"),
+      note("whatsNew.notes.v1_2_0.dealNumber", "number"),
+    ],
+  },
   {
     version: "1.1.3",
     date: "2026-11-29",

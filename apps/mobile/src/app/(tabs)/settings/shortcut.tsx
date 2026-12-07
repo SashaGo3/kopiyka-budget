@@ -1,13 +1,13 @@
-import { Alert, Image, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Card, Row, SectionHeader } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { AUTOMATION_MIN_IOS, AUTOMATION_SUPPORTED, IOS_VERSION } from "@/constants/features";
 import { t, useLanguage } from "@/i18n";
 import { guideImages } from "@/lib/guideImages";
 
-/** Setup steps, worded as what you actually tap, in the order the Shortcuts app (iOS 27) puts them in. */
 const steps = (): { title: string; subtitle: string }[] => [
   { title: t("automation.shortcut.step1"), subtitle: t("automation.shortcut.step1Sub") },
   { title: t("automation.shortcut.step2"), subtitle: t("automation.shortcut.step2Sub") },
@@ -20,17 +20,9 @@ const steps = (): { title: string; subtitle: string }[] => [
   { title: t("automation.shortcut.step9"), subtitle: t("automation.shortcut.step9Sub") },
 ];
 
-/** Width of a step's picture; the captures are an iPhone screen, 1206 × 2622. */
 const PIC_W = 180;
 const PIC_H = Math.round((PIC_W * 2622) / 1206);
 
-/**
- * Card payments are not an API: iOS never hands Wallet transactions to apps, and iOS 26 dropped the
- * Shortcuts "Transaction" trigger that used to stand in for one. What is left is the notification
- * automation — the bank already tells you about the payment, and Shortcuts can pass the whole
- * notification on as one variable. The reading itself is native/KPPaymentText.swift and the filing
- * native/KopiykaIntents.swift; this screen only explains the setup.
- */
 export default function ShortcutScreen() {
   const pictures = guideImages(useLanguage());
   const openShortcuts = () => {
@@ -53,7 +45,7 @@ export default function ShortcutScreen() {
         </View>
 
         <SectionHeader>{t("automation.shortcut.setUp")}</SectionHeader>
-        <Card>
+        <Card raised>
           {steps().map((s, i) => (
             <View key={s.title} style={i ? styles.divider : undefined}>
               <View style={styles.step}>
@@ -63,7 +55,6 @@ export default function ShortcutScreen() {
                   <Text style={styles.stepSub}>{s.subtitle}</Text>
                 </View>
               </View>
-              {/* The card's whole width, not the text column's: the pictures are what you follow. */}
               {pictures[i]?.length ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.picsContent}
                   accessible accessibilityRole="image" accessibilityLabel={t("automation.shortcut.guide.step", { n: i + 1 })}>
@@ -74,12 +65,12 @@ export default function ShortcutScreen() {
           ))}
         </Card>
 
-        <Card style={{ marginTop: S.lg }}>
+        <Card raised style={{ marginTop: S.lg }}>
           <Row icon="arrow.up.forward.app" title={t("automation.shortcut.open")} onPress={openShortcuts} />
         </Card>
 
         <SectionHeader>{t("automation.shortcut.expect")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="hourglass" iconColor="#FF9F0A" title={t("automation.shortcut.pending")} subtitle={t("automation.shortcut.pendingSub")} />
           <Row icon="wand.and.stars" iconColor="#30D158" title={t("automation.shortcut.known")} subtitle={t("automation.shortcut.knownSub")} style={styles.divider} />
           <Row icon="creditcard" iconColor="#0A84FF" title={t("automation.shortcut.account")} subtitle={t("automation.shortcut.accountSub")} style={styles.divider} />
@@ -102,8 +93,8 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   step: { flexDirection: "row", alignItems: "flex-start", gap: S.md, paddingHorizontal: S.lg, paddingVertical: S.md },
   num: { width: 24, height: 24, borderRadius: R.sm, backgroundColor: C.tint, alignItems: "center", justifyContent: "center" },
-  numText: { color: C.onTint, fontSize: 13, fontWeight: "600" },
-  stepTitle: { color: C.label, fontSize: 17 },
+  numText: { fontFamily: Fonts.rounded, color: C.onTint, fontSize: 13, fontWeight: "600" },
+  stepTitle: { fontFamily: Fonts.rounded, color: C.label, fontSize: 17 },
   stepSub: { color: C.secondary, fontSize: 13, marginTop: 2, lineHeight: 18 },
   picsContent: { gap: S.sm, paddingHorizontal: S.lg, paddingTop: S.xs, paddingBottom: S.lg },
   pic: { width: PIC_W, height: PIC_H, borderRadius: R.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator },

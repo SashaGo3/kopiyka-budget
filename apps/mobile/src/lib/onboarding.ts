@@ -1,4 +1,3 @@
-/** First start: the welcome flow runs until an account exists or the user finished/skipped it. */
 import { getMeta, listRows, setMeta } from "@kopiyka/core";
 import { db } from "@/db";
 import { notifyChange } from "@/store";

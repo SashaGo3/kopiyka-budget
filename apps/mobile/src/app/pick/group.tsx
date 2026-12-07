@@ -1,22 +1,16 @@
 import { useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { Field } from "@/kit/Field";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { DEFAULT_ACCOUNT_GROUP, listRows } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { resolvePick } from "@/store/pick";
-import { Row, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { Row, Tap, cardCell } from "@/components/ui";
+import { C, S, themed, Type, textDepth, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 import { groupName } from "@/lib/names";
 
-/**
- * Group picker: lists groups already in use, with how many accounts are in each, and can create a
- * new one inline. There is no "no group" — every account belongs to one — so the default group is
- * always offered, even before any account has joined it. A group is picked and stored by its stored
- * name; the default one is only *shown* in the app's language (DATA.md rule 17), and typing its shown
- * name finds it rather than creating a second group that reads the same.
- */
 export default function PickGroup() {
   const { key, selected } = useLocalSearchParams<{ key: string; selected?: string }>();
   const [q, setQ] = useState("");
@@ -36,10 +30,7 @@ export default function PickGroup() {
       ListHeaderComponent={
         <View>
           <Text style={styles.title}>{t("pick.group.title")}</Text>
-          <View style={styles.search}>
-            <SymbolView name="magnifyingglass" size={16} tintColor={C.tertiary} />
-            <TextInput value={q} onChangeText={setQ} placeholder={t("pick.group.search")} placeholderTextColor={C.tertiary} style={styles.input} autoCorrect={false} accessibilityLabel={t("pick.group.searchA11y")} />
-          </View>
+          <Field icon="magnifyingglass" wrapStyle={styles.search} value={q} onChangeText={setQ} placeholder={t("pick.group.search")} style={styles.input} autoCorrect={false} accessibilityLabel={t("pick.group.searchA11y")} />
           {canCreate ? (
             <Tap onPress={() => pick(q.trim())} style={styles.row} accessibilityRole="button" accessibilityLabel={t("pick.group.create", { name: q.trim() })}>
               <SymbolView name="plus.circle" size={20} tintColor={C.tint} />
@@ -48,19 +39,19 @@ export default function PickGroup() {
           ) : null}
         </View>
       }
-      renderItem={({ item: g }) => (
-        <Row title={g.shown} subtitle={g.count ? t("pick.group.count", { count: g.count }) : t("pick.group.empty")} style={styles.transparent} onPress={() => pick(g.name)}
-          right={selected === g.name ? <SymbolView name="checkmark" size={16} tintColor={C.tint} /> : <SymbolView name="circle" size={1} tintColor="transparent" />} />
+      renderItem={({ item: g, index }) => (
+        <View style={cardCell(index, filtered.length)}><Row title={g.shown} subtitle={g.count ? t("pick.group.count", { count: g.count }) : t("pick.group.empty")} style={styles.transparent} onPress={() => pick(g.name)}
+          right={selected === g.name ? <SymbolView name="checkmark" size={16} tintColor={C.tint} /> : <SymbolView name="circle" size={1} tintColor="transparent" />} /></View>
       )}
     />
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  title: { fontSize: 17, fontWeight: "600", color: C.label, textAlign: "center", paddingVertical: S.md },
-  search: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginBottom: S.xs, paddingHorizontal: S.md, minHeight: 44, borderRadius: R.md, backgroundColor: C.fill },
-  input: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
+  title: { ...Type.title3, color: C.label, textAlign: "center", ...textDepth(), paddingVertical: S.md },
+  search: { marginHorizontal: S.lg, marginBottom: S.xs },
+  input: {},
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 48 },
-  rowText: { flex: 1, fontSize: 17, color: C.label },
+  rowText: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label },
   transparent: { backgroundColor: "transparent" },
 }));

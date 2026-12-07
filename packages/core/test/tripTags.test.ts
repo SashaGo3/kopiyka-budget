@@ -5,10 +5,6 @@ import { createAccount, createCategory, createTag, createTransaction, remove, sa
 import { payeeHistory, payeeOptions, fillPending } from "../src/payee";
 import { addPastTrip, carriedTagIds, endTrip, listTrips, startTrip, uncarriedTagIds, withTripTag } from "../src/trips";
 
-/**
- * A trip's tag says when the money was spent, not what a shop is, so history never hands it on to a
- * new entry — only travel mode, while a trip runs, puts one there (DATA.md rule 5).
- */
 function seed() {
   const db = openBunDb(); migrate(db);
   const acc = createAccount(db, { name: "Main", currency: "PLN" });
@@ -49,7 +45,6 @@ describe("history does not hand on a trip's tag", () => {
     const { tag } = addPastTrip(db, { name: "Rome", currency: "PLN", amount_minor: 1000, starts: "2026-03-01", ends: "2026-03-07" });
     createTransaction(db, { account_id: acc.id, date: "2026-02-01T10:00:00+02:00", amount_minor: -900, payee: "Zabka", category_id: food.id });
     createTransaction(db, { account_id: acc.id, date: "2026-03-03T10:00:00+02:00", amount_minor: -900, payee: "Zabka", category_id: food.id, tag_ids: JSON.stringify([tag.id]) });
-    // With two "ways" the automation would have left every later Zabka in the queue to be asked about.
     expect(payeeOptions(db, "Zabka")).toEqual([{ category_id: food.id, tag_ids: [], count: 2 }]);
   });
 
@@ -86,11 +81,9 @@ describe("history does not hand on a trip's tag", () => {
     const { db, acc, food } = seed();
     const rome = addPastTrip(db, { name: "Rome", currency: "PLN", amount_minor: 1000, starts: "2026-03-01", ends: "2026-03-07" });
     const lisbon = startTrip(db, { name: "Lisbon", currency: "PLN", amount_minor: 1000, ends: "2026-10-09", today: "2026-10-05" });
-    // The same café, visited on both trips: last time's row carries this trip's tag and the old one's.
     createTransaction(db, { account_id: acc.id, date: "2026-10-05T09:00:00+02:00", amount_minor: -900, payee: "Cafe", category_id: food.id, tag_ids: JSON.stringify([rome.tag.id, lisbon.tag.id]) });
     const h = payeeHistory(db, "Cafe");
     expect(h.tag_ids).toEqual([]);
-    // What the automation writes: history's tags, then travel mode's (nativeWrites `addTransaction`).
     expect(withTripTag(db, h.tag_ids, "2026-10-05")).toEqual([lisbon.tag.id]);
     expect(withTripTag(db, [lisbon.tag.id], "2026-10-05")).toEqual([lisbon.tag.id]);
     endTrip(db, lisbon.budget.id, "2026-10-09");

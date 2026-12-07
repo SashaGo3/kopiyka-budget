@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { applyDigitWhole, applyKey, applyKeySigned, evalExpr, evalPartial, exprSign, formatExpr, hasOperator, negateExpr } from "../src/keypad";
+import { applyDigitWhole, applyKey, applyKeySigned, applyRateKey, evalExpr, evalPartial, evalSigned, exprSign, formatExpr, formatSigned, hasOperator, negateExpr } from "../src/keypad";
 
 function type(keys: string, start = ""): string { return [...keys].reduce((e, k) => applyKey(e, k), start); }
 function typeSigned(keys: string, negativeDefault: boolean): string {
@@ -11,8 +11,6 @@ describe("keypad", () => {
     expect(type("1234")).toBe("1234");
     expect(type("0005")).toBe("5");
     expect(type(".5")).toBe("0.5");
-    // The second point leaves the number alone — what it moves is where the next digit goes, and
-    // only the keypad knows that (`applyDigitWhole`). So typed blindly it is simply ignored.
     expect(type("1.2.3")).toBe("1.23");
     expect(type("1.999")).toBe("1.99");
   });
@@ -58,7 +56,6 @@ describe("keypad", () => {
     expect(negateExpr("")).toBe("");
   });
   test("evalPartial keeps the amount field on a number while a sum is half typed", () => {
-    // There is no "=" key: the field shows where the sum stands, so a trailing operator is dropped.
     expect(evalPartial("−90")).toBe(-90);
     expect(evalPartial("−90−")).toBe(-90);
     expect(evalPartial("−90−30")).toBe(-120);
@@ -101,20 +98,54 @@ describe("the decimal point aims the next digit, and never deletes", () => {
     expect(applyDigitWhole("12.34", "5")).toBe("125.34");
     expect(applyDigitWhole(applyDigitWhole("1.50", "2"), "3")).toBe("123.50");
     expect(applyDigitWhole("12.", "5")).toBe("125.");
-    // A lone leading zero is replaced, not built on — "0.34" is a number that starts at the cents.
     expect(applyDigitWhole("0.34", "5")).toBe("5.34");
-    // Only the number being typed: what came before the operator stays as it was.
     expect(applyDigitWhole("10+2.5", "3")).toBe("10+23.5");
-    expect(applyDigitWhole("−7.5", "1")).toBe("−71.5");   // a digit lands at the end of the whole part, as digits do
+    expect(applyDigitWhole("−7.5", "1")).toBe("−71.5");
+  });
+  test("backspace while editing the whole part takes a whole digit and keeps the cents", () => {
+    expect(applyDigitWhole("583.97", "⌫")).toBe("58.97");
+    expect(applyDigitWhole("5.97", "⌫")).toBe("0.97");
+    expect(applyDigitWhole("0.97", "⌫")).toBe("0.97");
+    expect(applyDigitWhole("10+583.97", "⌫")).toBe("10+58.97");
+    expect(applyDigitWhole("−7.5", "⌫")).toBe("−0.5");
   });
   test("with no point to aim at, or a key that is not a digit, it is the ordinary keypad", () => {
     expect(applyDigitWhole("12", "5")).toBe("125");
     expect(applyDigitWhole("", "5")).toBe("5");
     expect(applyDigitWhole("12.34", ".")).toBe("12.34");
-    expect(applyDigitWhole("12.34", "⌫")).toBe("12.3");
+    expect(applyDigitWhole("12.34", "⌫")).toBe("1.34");
     expect(applyDigitWhole("12.34", "+")).toBe("12.34+");
   });
   test("the twelve-digit ceiling is the same one", () => {
     expect(applyDigitWhole("123456789012.34", "5")).toBe("123456789012.34");
   });
+});
+
+describe("typing a rate", () => {
+  const type = (keys: string) => [...keys].reduce((e, k) => applyRateKey(e, k), "");
+  test("up to six decimals, finer than money", () => {
+    expect(type("4.0601")).toBe("4.0601");
+    expect(type("4.06012345")).toBe("4.060123");
+  });
+  test("one point, a leading zero replaced, no sums", () => {
+    expect(type("4..06")).toBe("4.06");
+    expect(type(".5")).toBe("0.5");
+    expect(type("05")).toBe("5");
+    expect(type("4+1")).toBe("41");
+  });
+  test("backspace and clear", () => {
+    expect(applyRateKey("4.06", "⌫")).toBe("4.0");
+    expect(applyRateKey("4.06", "C")).toBe("");
+  });
+});
+
+test("on the Log sheet the sign covers the whole sum: an expense of 20, + 10, is an expense of 30", () => {
+  expect(evalSigned("−20+10")).toBe(-30);
+  expect(evalSigned("−20+")).toBe(-20);
+  expect(evalSigned("20+10")).toBe(30);
+  expect(evalSigned("−")).toBeNull();
+  expect(formatSigned("−20+10")).toBe("−(20 + 10)");
+  expect(formatSigned("−20+")).toBe("−(20 +)");
+  expect(formatSigned("20×3")).toBe("20 × 3");
+  expect(formatSigned("−20")).toBe("");
 });

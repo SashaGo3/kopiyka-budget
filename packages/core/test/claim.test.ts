@@ -32,11 +32,8 @@ describe("a real charge claiming its recurring occurrence", () => {
 
     const saved = getRow(db, "transactions", tx.id)!;
     expect(saved.recurring_id).toBe(rule.id);
-    // The rule's decision fills the gaps the notification left, and with a category there is nothing
-    // left for the pending queue to ask about.
     expect(saved.category_id).toBe(cat.id);
     expect(saved.pending).toBe(0);
-    // The rule has moved on, so the day it would have posted itself never comes.
     expect(getRow(db, "recurring_rules", rule.id)!.next_date).toBe("2026-10-20");
     expect(postDueRecurring(db, TODAY, 7)).toEqual([]);
     expect(listRows(db, "transactions").length).toBe(1);
@@ -48,7 +45,7 @@ describe("a real charge claiming its recurring occurrence", () => {
     expect(claimRecurring(db, tx, { today: TODAY, waitDefault: 0 })).toBeNull();
     expect(postDueRecurring(db, TODAY, 0).flatMap((p) => p.days)).toEqual(["2026-09-20"]);
     expect(getRow(db, "recurring_rules", rule.id)!.next_date).toBe("2026-10-20");
-    expect(listRows(db, "transactions").length).toBe(2);   // the double this whole feature exists to stop
+    expect(listRows(db, "transactions").length).toBe(2);
   });
 
   test("a name the rule recognises claims a charge whose price has changed; an unrecognised one does not", () => {
@@ -103,12 +100,10 @@ describe("a real charge claiming its recurring occurrence", () => {
   });
 
   test("only the earliest unpaid occurrence is claimable, so arrears are never settled by forgetting them", () => {
-    // Three months behind and waiting: one charge pays one month, not the whole backlog.
     const { db, acc, rule } = fixture({ auto_post: 0, next_date: "2026-07-20", start_date: "2026-07-20" });
     const tx = charge(db, acc.id, { date: "2026-07-21T08:00:00+02:00", amount_minor: -1299 });
     expect(claimRecurring(db, tx, { today: TODAY, waitDefault: 7 })?.occurrence).toBe("2026-07-20");
     expect(getRow(db, "recurring_rules", rule.id)!.next_date).toBe("2026-08-20");
-    // August's is owed; September's is still inside its own window and owes nothing yet.
     expect(dueManualRules(db, TODAY, 7).flatMap((d) => d.days)).toEqual(["2026-08-20"]);
     expect(waitingRules(db, TODAY, 7).flatMap((d) => d.days)).toEqual(["2026-09-20"]);
   });
@@ -126,7 +121,7 @@ describe("what a waiting rule does while it waits", () => {
   });
 
   test("once the window closes the rule acts as it always did — automatic posts, manual asks", () => {
-    const after = "2026-09-28";   // 2026-09-20 + 7 days, and one more
+    const after = "2026-09-28";
     const auto = fixture();
     const posted = postDueRecurring(auto.db, after, 7);
     expect(posted.flatMap((p) => p.days)).toEqual(["2026-09-20"]);
@@ -145,7 +140,6 @@ describe("what a waiting rule does while it waits", () => {
       { rule_id: rules[0]!.id, occurrence: "2026-09-20", fire_day: "2026-09-18", kind: "reminder" },
       { rule_id: rules[0]!.id, occurrence: "2026-09-20", fire_day: "2026-09-28", kind: "late" },
     ]);
-    // With waiting off it is the plain "due today" notification it has always been.
     expect(plannedNotifications(rules, "2026-09-18", 30, 0).find((p) => p.occurrence === "2026-09-20" && p.kind !== "reminder"))
       .toEqual({ rule_id: rules[0]!.id, occurrence: "2026-09-20", fire_day: "2026-09-20", kind: "due" });
   });
@@ -154,16 +148,11 @@ describe("what a waiting rule does while it waits", () => {
     expect(ruleWaitDays({ wait_days: null }, 7)).toBe(7);
     expect(ruleWaitDays({ wait_days: 14 }, 7)).toBe(14);
     expect(ruleWaitDays({ wait_days: 1 }, 7)).toBe(1);
-    // 0 is not a way to opt one rule out: the setting is the switch, and 0 there turns it off for all.
     expect(ruleWaitDays({ wait_days: 0 }, 7)).toBe(7);
     expect(ruleWaitDays({ wait_days: 14 }, 0)).toBe(0);
   });
 });
 
-// Two gym passes bought at the same shop, for the same amount, on the same day — one each for two
-// people. Two rules, two bank charges minutes apart: each charge must settle one rule, neither rule
-// may take both, and the month must show two payments, not four (both posted and claimed) or two
-// still "expected" beside the two charges.
 describe("two rules for the same shop and amount (two people's gym passes)", () => {
   const GYM = "medicoversport.pl/paki, Warszawa";
   function gyms() {
@@ -202,7 +191,6 @@ describe("two rules for the same shop and amount (two people's gym passes)", () 
   test("the calendar shows the two passes paid once each, and next month two expected", () => {
     const { db, acc } = gyms();
     for (const at of ["09:23", "09:29"]) claimRecurring(db, charge(db, acc.id, { date: `2026-10-01T${at}:00+02:00`, amount_minor: -13800, payee: GYM }), opts);
-    // Waiting is on, so once the charges have claimed the day nothing posts a row of its own.
     expect(postDueRecurring(db, "2026-10-10", 3)).toEqual([]);
     const oct = recurringCalendar(db, { from: "2026-10-01", to: "2026-11-01", today: "2026-10-10" });
     expect(oct.map((c) => [c.day, c.status])).toEqual([["2026-10-01", "paid"], ["2026-10-01", "paid"]]);

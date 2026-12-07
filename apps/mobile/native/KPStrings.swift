@@ -313,6 +313,9 @@ enum L10n {
       /// VoiceOver label of the receipt camera's library button.
       /// "Choose from library"
       static var library: String { KPL.string("native.receipt.scan.library") }
+      /// Visible word on the receipt camera's button that picks a receipt picture from the photo library. Short: it sits beside the shutter.
+      /// "Photos"
+      static var photos: String { KPL.string("native.receipt.scan.photos") }
       /// VoiceOver label of the receipt camera's shutter.
       /// "Take photo"
       static var take: String { KPL.string("native.receipt.scan.take") }
@@ -339,12 +342,21 @@ enum L10n {
     /// VoiceOver: the ⌫ key.
     /// "Delete last digit"
     static var deleteDigit: String { KPL.string("native.watch.deleteDigit") }
+    /// VoiceOver: the − beside the amount, the entry is money going out.
+    /// "Expense"
+    static var expense: String { KPL.string("native.watch.expense") }
     /// VoiceOver hint on the amount.
     /// "Next: choose a category"
     static var hintNext: String { KPL.string("native.watch.hintNext") }
     /// VoiceOver hint on the empty amount.
     /// "Type an amount on the keypad below"
     static var hintType: String { KPL.string("native.watch.hintType") }
+    /// VoiceOver: the + beside the amount, the entry is money coming in.
+    /// "Income"
+    static var income: String { KPL.string("native.watch.income") }
+    /// VoiceOver hint.
+    /// "Switches between expense and income"
+    static var kindHint: String { KPL.string("native.watch.kindHint") }
     /// "Open Kopiyka on your iPhone once to sync."
     static var syncOnce: String { KPL.string("native.watch.syncOnce") }
     enum Budgets {
@@ -432,6 +444,9 @@ enum L10n {
       /// Small label above what the bank notification said about the payment.
       /// "From the bank"
       static var bankNote: String { KPL.string("native.watch.history.bankNote") }
+      /// Small label on the watch's read-only receipt of an entry.
+      /// "Category"
+      static var category: String { KPL.string("native.watch.history.category") }
       /// "Nothing today or yesterday."
       static var empty: String { KPL.string("native.watch.history.empty") }
       /// Small label above the person's own note on an entry's page.
@@ -446,6 +461,12 @@ enum L10n {
       /// Small label above where the entry was made, over a small map.
       /// "Place"
       static var place: String { KPL.string("native.watch.history.place") }
+      /// Small label on the watch's read-only receipt of an entry.
+      /// "Tags"
+      static var tags: String { KPL.string("native.watch.history.tags") }
+      /// Label beside the amount at the bottom of the watch's read-only receipt.
+      /// "Total"
+      static var total: String { KPL.string("native.watch.history.total") }
       /// On a transfer, which the watch cannot approve with a category.
       /// "Change transfers on your iPhone."
       static var transferOnPhone: String { KPL.string("native.watch.history.transferOnPhone") }
@@ -460,6 +481,35 @@ enum L10n {
       /// Watch action (Action button, Siri). Key used as a literal (phone's language).
       /// "Log expense"
       static var title: String { KPL.string("native.watch.intent.title") }
+    }
+    enum Pending {
+      /// Row: approve a pending entry that has no category.
+      /// "Approve without category"
+      static var asIs: String { KPL.string("native.watch.pending.asIs") }
+      /// Small heading over the categories this shop was filed under before.
+      /// "Filed here before"
+      static var before: String { KPL.string("native.watch.pending.before") }
+      /// Top of the Pending page: how many entries wait in the Pending queue.
+      /// "{count, plural, one {# to check} other {# to check}}"
+      static func count(count: Int) -> String { KPL.string("native.watch.pending.count", count) }
+      /// Pending page when nothing waits.
+      /// "All checked"
+      static var empty: String { KPL.string("native.watch.pending.empty") }
+      /// Raised button: approve a pending entry filed as it is, under the category shown under it.
+      /// "Approve"
+      static var keep: String { KPL.string("native.watch.pending.keep") }
+      /// Row: leave this pending entry for later and go to the next.
+      /// "Later"
+      static var later: String { KPL.string("native.watch.pending.later") }
+      /// Row: choose any category for this pending entry.
+      /// "Another category"
+      static var other: String { KPL.string("native.watch.pending.other") }
+      /// Above a pending entry being checked: which one of how many.
+      /// "{index} of {count}"
+      static func progress(index: String, count: String) -> String { KPL.string("native.watch.pending.progress", index, count) }
+      /// Raised button on the Pending page: open the first pending entry, then each next one.
+      /// "Check"
+      static var start: String { KPL.string("native.watch.pending.start") }
     }
     enum Status {
       /// "iPhone connected"

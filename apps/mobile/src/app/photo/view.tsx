@@ -14,7 +14,6 @@ import { openOnce } from "@/lib/nav";
 import { R, S } from "@/constants/theme";
 import { t } from "@/i18n";
 
-/** A line of light sweeping down the photo while its text is being read. */
 function ScanLine({ height }: { height: number }) {
   const y = useSharedValue(0);
   useEffect(() => {
@@ -32,38 +31,18 @@ function ScanLine({ height }: { height: number }) {
   );
 }
 
-/**
- * What Continue hands back to the entry sheet, which fills itself in from the receipt and saves: the
- * entry's category, the parts to carve off, and the day the receipt is for.
- */
 export interface PhotoSplit {
   category_id: string | null;
-  /** The account it was paid from, when the receipt sheet asked (a receipt in another currency). */
   account_id?: string;
-  /** YYYY-MM-DD, when it was changed on the sheet. */
   date?: string;
-  /** What `amount_minor` below was worked out against. The entry's own total can differ — a
-   *  receipt in another currency is converted only once it is filled in — and the entry sheet then
-   *  scales each part to it. */
   basis?: number;
-  /** Each with the lines of the items that made it, for its note, and the tags given to them. */
-  parts: { category_id: string; amount_minor: number; note?: string; tag_ids?: string[] }[];
-  /** The lines of the items that stayed with the entry, and the tags given to those. */
+  parts: { category_id: string; amount_minor: number; note?: string; tag_ids?: string[]; lines?: { name: string; price: number }[] }[];
   note?: string;
   tag_ids?: string[];
+  lines?: { name: string; price: number }[];
+  currency?: string;
 }
 
-/**
- * Full-screen look at a transaction's photo.
- *
- * Pinch to zoom, double-tap to zoom in on that spot and again to come back. Once it is on screen a
- * native sheet comes up over it with what the photo says (`photo/read`; lib/photoText.ts reads in
- * the background and keeps it, so a second look is instant). The photo is laid out above that
- * sheet's lowest height and stays put whatever the sheet does.
- *
- * "Remove" resolves `key` with `true` to the caller; "Replace" takes a new picture (lib/camera.ts),
- * shown here and read afresh in the sheet, and hands it to `replace`.
- */
 export default function PhotoView() {
   const p = useLocalSearchParams<{ uri: string; key?: string; split?: string; total?: string; currency?: string; category?: string; date?: string; replace?: string; account?: string }>();
   useState(() => openPhoto(p.uri));
@@ -73,7 +52,6 @@ export default function PhotoView() {
   const reading = usePhotoReading(uri);
   const imgH = Math.round(height * (1 - READ_SHEET_LOW));
 
-  // The sheet comes up once this screen has finished coming in: presented mid-transition, iOS drops it.
   const navigation = useNavigation();
   const opened = useRef(false);
   useEffect(() => {
@@ -85,7 +63,6 @@ export default function PhotoView() {
     };
     const nav = navigation as unknown as { addListener: (type: "transitionEnd", cb: (e: { data: { closing: boolean } }) => void) => () => void };
     const off = nav.addListener("transitionEnd", (e) => { if (!e.data.closing) open(); });
-    // Should the event not come, well after any presentation has settled.
     const timer = setTimeout(open, 700);
     return () => { off(); clearTimeout(timer); };
   }, [navigation, p]);
@@ -96,7 +73,6 @@ export default function PhotoView() {
     if (p.replace) resolvePick(p.replace, next);
   });
 
-  // ---- Zoom ---------------------------------------------------------------------------------------
   const zoomRef = useRef<ScrollView>(null);
   const scale = useRef(1);
   const lastTap = useRef(0);

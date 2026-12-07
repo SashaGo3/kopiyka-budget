@@ -9,22 +9,16 @@ import { kopiykaError } from "../src/errors";
 function fresh() { const db = openBunDb(); migrate(db); return db; }
 
 describe("backup", () => {
-  // A preference the app writes but this list does not name is silently lost on restore. Pinning the
-  // list means adding one is a deliberate line in a diff rather than something nobody notices until
-  // a phone comes back from a backup with its settings quietly reset.
   test("carries every preference the app stores, and no identity of the device it came from", () => {
     expect([...BACKUP_META_KEYS].sort()).toEqual([
-      "appearance", "backup_keep_days", "base_currency", "budget_scope", "budgets_sections", "category_names_seen", "category_order", "current_account",
-      "hide_income", "home_lat", "home_lon", "home_place", "insight_hints_dismissed", "language", "location_allow", "location_enabled", "location_ignore",
+      "appearance", "backup_keep_days", "base_currency", "budget_scope", "budgets_sections", "category_names_seen", "category_order", "current_account", "event_card_open",
+      "hide_income", "home_lat", "home_lon", "home_place", "insight_hints_dismissed", "language", "location_allow", "location_enabled", "location_ignore", "log_spot",
       "pending_reminder", "period_start_day", "recurring_dismissed", "recurring_notify_days_before", "recurring_wait", "recurring_wait_days",
-      "shortcut_notify", "show_balance", "theme",
+      "shortcut_notify", "show_balance", "show_per_day", "theme",
     ]);
-    // These describe the install, not the data, and must never travel with a backup.
     for (const k of ["device_id", "last_pulled_seq", "onboarded"]) expect(BACKUP_META_KEYS as readonly string[]).not.toContain(k);
   });
 
-  // 1.0.1 stored `language` as the phone's language at first launch; from v18 it is a choice made
-  // in Settings. A file that does not say it was written at v18 keeps its stale value to itself.
   test("a language from a file older than v18 is ignored, a current one is restored", () => {
     const a = fresh();
     setMeta(a, "language", "uk");
@@ -47,7 +41,6 @@ describe("backup", () => {
     db.run(`UPDATE meta SET value='17' WHERE key='schema_version'`);
     migrate(db);
     expect(getMeta(db, "language")).toBeNull();
-    // A choice made at v18 survives the next launch.
     setMeta(db, "language", "uk");
     migrate(db);
     expect(getMeta(db, "language")).toBe("uk");
@@ -61,7 +54,6 @@ describe("backup", () => {
     createTransaction(a, { account_id: acc.id, date: "2026-09-07T10:00:00+02:00", amount_minor: -500, category_id: keep.id });
     a.run(`INSERT INTO exchange_rates(base, quote, day, rate, fetched_at) VALUES (?,?,?,?,?)`, ["EUR", "PLN", "2021-03-17", 4.5, 1000]);
 
-    // What a restructuring pass hands back: one category renamed, the other gone, no rates at all.
     const edited = exportBackup(a);
     edited.categories = edited.categories.filter((c) => c.id !== drop.id).map((c) => ({ ...c, name: "Groceries", updated_at: 1 }));
     delete edited.rates;
@@ -69,9 +61,7 @@ describe("backup", () => {
     const report = importBackup(a, edited, { mode: "replace" });
     expect(report.removed).toBe(1);
     expect(getRow(a, "categories", drop.id)).toBeUndefined();
-    // The file's row is older than the phone's and still wins — that is what replace means.
     expect(getRow(a, "categories", keep.id)?.name).toBe("Groceries");
-    // The transaction it belongs to is untouched, and the rate history a rewrite knows nothing about stays.
     expect(listRows(a, "transactions", "deleted=0").length).toBe(1);
     expect(cachedRate(a, "EUR", "PLN", "2021-03-17")).toBe(4.5);
   });
@@ -92,7 +82,7 @@ describe("backup", () => {
     const acc = createAccount(a, { name: "Cash", currency: "PLN" });
     const cat = createCategory(a, { name: "Food" });
     createTransaction(a, { account_id: acc.id, date: "2026-09-07T10:00:00+02:00", amount_minor: -500, category_id: cat.id });
-    const before = exportBackupJson(a);   // the safety copy taken before a replace
+    const before = exportBackupJson(a);
 
     const wrecked = exportBackup(a);
     wrecked.categories = [];
@@ -100,7 +90,6 @@ describe("backup", () => {
     importBackup(a, wrecked, { mode: "replace" });
     expect(listRows(a, "transactions", "deleted=0").length).toBe(0);
 
-    // Going back is the same operation, pointed at the copy taken first.
     const back = importBackup(a, before, { mode: "replace" });
     expect(back.imported.transactions).toBe(1);
     expect(getRow(a, "categories", cat.id)?.name).toBe("Food");
@@ -112,13 +101,11 @@ describe("backup", () => {
     a.run(`INSERT INTO exchange_rates(base, quote, day, rate, fetched_at) VALUES (?,?,?,?,?)`, ["EUR", "PLN", "2021-03-17", 4.5, 1000]);
     a.run(`INSERT INTO exchange_rates(base, quote, day, rate, fetched_at) VALUES (?,?,?,?,?)`, ["EUR", "PLN", "2026-09-12", 4.3, 1000]);
     const b = fresh();
-    // This phone already knows a better answer for today; the backup must not undo it.
     b.run(`INSERT INTO exchange_rates(base, quote, day, rate, fetched_at) VALUES (?,?,?,?,?)`, ["EUR", "PLN", "2026-09-12", 4.31, 2000]);
     const report = importBackup(b, exportBackupJson(a));
     expect(report.rates).toBe(1);
-    expect(cachedRate(b, "EUR", "PLN", "2021-03-17")).toBe(4.5);   // the old day came across
-    expect(cachedRate(b, "EUR", "PLN", "2026-09-12")).toBe(4.31);  // the newer local one stood
-    // The inverse direction still resolves, which is what conversions actually ask for.
+    expect(cachedRate(b, "EUR", "PLN", "2021-03-17")).toBe(4.5);
+    expect(cachedRate(b, "EUR", "PLN", "2026-09-12")).toBe(4.31);
     expect(cachedRate(b, "PLN", "EUR", "2021-03-17")).toBeCloseTo(1 / 4.5, 10);
   });
 
@@ -169,7 +156,6 @@ describe("backup", () => {
     expect(getMeta(b, "base_currency")).toBe("PLN");
     expect(getMeta(b, "current_account")).toBe(acc.id);
     expect(b.all(`SELECT * FROM sync_outbox`).length).toBe(7);
-    // Importing again changes nothing.
     expect(importBackup(b, json).skipped).toBe(7);
     expect(exportBackup(b).transactions.length).toBe(1);
   });
@@ -181,9 +167,9 @@ describe("backup", () => {
 describe("compact backup", () => {
   test("round-trips: a compact export imports into an empty db to the same rows", () => {
     const a = fresh();
-    const acc = createAccount(a, { name: "Cash", currency: "PLN" }); // icon/color left null
+    const acc = createAccount(a, { name: "Cash", currency: "PLN" });
     const folder = createCategory(a, { name: "Food", icon: "cart.fill", color: "#FF9F0A" });
-    const cat = createCategory(a, { name: "Coffee", parent_id: folder.id }); // icon/color/description null
+    const cat = createCategory(a, { name: "Coffee", parent_id: folder.id });
     const tag = createTag(a, { name: "work" });
     const tx = createTransaction(a, { account_id: acc.id, date: "2026-09-07T10:00:00+02:00", amount_minor: -1250, category_id: cat.id, notes: "latte" });
     const rec = createRecurring(a, { account_id: acc.id, amount_minor: -6000, frequency: "monthly", start_date: "2026-09-10" });
@@ -212,7 +198,6 @@ describe("compact backup", () => {
     expect(Object.keys(row).sort()).toEqual(["deleted", "id", "updated_at"]);
     expect(row.deleted).toBe(1);
 
-    // Imports cleanly into an empty db and stays a tombstone (not shown among active rows).
     const b = fresh();
     const report = importBackup(b, backup);
     expect(report.imported.categories).toBe(1);
@@ -228,7 +213,7 @@ describe("compact backup", () => {
     const row = backup.categories.find((c) => c.id === cat.id) as unknown as Record<string, unknown>;
     expect(row.name).toBe("Gone");
     expect(row.icon).toBe("trash");
-    expect("color" in row).toBe(false); // null, dropped like any compact row
+    expect("color" in row).toBe(false);
   });
 });
 
@@ -255,12 +240,9 @@ describe("tags per category and place suggestions", () => {
     expect(suggestCategoryNear(db, 52.2298, 21.0123)).toEqual({ category_id: coffee.id, count: 3, place: "Cafe" });
     expect(suggestCategoryNear(db, 50, 20)).toBeNull();
     expect(listRows(db, "transactions").length).toBe(5);
-    // At home nothing is suggested; clearing home brings the suggestion back.
     setHome(db, { lat: 52.2297, lon: 21.0122, place: "Home" });
     expect(getHome(db)).toEqual({ lat: 52.2297, lon: 21.0122, place: "Home" });
     expect(suggestCategoryNear(db, 52.2298, 21.0123)).toBeNull();
-    // 50 m is the edge: with home ~66 m up the road, standing at the cafe is out of the home
-    // circle and still well inside NEAR_RADIUS_M of the rows, so the suggestion is back.
     setHome(db, { lat: 52.2303, lon: 21.0122, place: "Home" });
     expect(suggestCategoryNear(db, 52.2297, 21.0122)?.category_id).toBe(coffee.id);
     setHome(db, null);

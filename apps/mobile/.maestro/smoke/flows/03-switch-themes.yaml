@@ -1,0 +1,24 @@
+appId: dev.kopiyka.app
+name: "Settings: the kit's switch, and every theme"
+---
+- runFlow: _launch.yaml
+- tapOn: "Settings"
+- tapOn: "Show balance when logging.*"
+- takeScreenshot: 20-switch-toggled
+- tapOn: "Show balance when logging.*"
+- tapOn: "Theme.*"
+- tapOn: "Siri"
+- waitForAnimationToEnd
+- takeScreenshot: 21-theme-siri
+- tapOn: "Tadeusz & Kastuś"
+- waitForAnimationToEnd
+- takeScreenshot: 22-theme-tadeusz
+- tapOn: "Una"
+- waitForAnimationToEnd
+- takeScreenshot: 23-theme-una
+- tapOn: "Budgets"
+- takeScreenshot: 24-budgets-una
+- tapOn: "Settings"
+- tapOn: "Pusik"
+- waitForAnimationToEnd
+- takeScreenshot: 25-theme-pusik

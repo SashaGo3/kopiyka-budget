@@ -12,7 +12,6 @@ function busy() {
   const sav = createAccount(db, { name: "Savings - Euro", currency: "PLN" });
   const food = createCategory(db, { name: "Groceries" });
   const salary = createCategory(db, { name: "Salary" });
-  // Four months of salary and groceries four times a week.
   for (const m of ["07", "08", "09", "10"]) {
     createTransaction(db, { account_id: main.id, date: `2026-${m}-02T10:00:00+02:00`, amount_minor: 8000_00, category_id: salary.id });
     for (let d = 3; d <= 28; d += 2) createTransaction(db, { account_id: main.id, date: `2026-${m}-${String(d).padStart(2, "0")}T10:00:00+02:00`, amount_minor: -40_00, category_id: food.id, payee: `Shop ${d}` });
@@ -34,7 +33,6 @@ describe("suggestInsights", () => {
     expect(by.get(`regular:${food.id}`)).toMatchObject({ why: "habit", params: { category_ids: [food.id], frequency: "weekly" } });
     expect(by.get("days_to_salary")).toMatchObject({ count: 4 });
     expect(by.get("top_shops")?.count).toBeGreaterThanOrEqual(10);
-    // No budgets, no places, nothing marked: nothing to say about those.
     for (const k of ["free_money", "spending_map", "values"]) expect(by.has(k)).toBe(false);
   });
 

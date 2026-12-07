@@ -4,17 +4,7 @@ import type { Transaction } from "./models";
 import { fromMinor, toMinor } from "./money";
 import { getRow, save } from "./repo";
 
-/**
- * Exchange rates from Frankfurter (ECB data, free, no key). Only called when a
- * transfer crosses currencies. Cached per day in the local DB.
- * rate = how many `quote` units per 1 `base` unit.
- */
 export const FRANKFURTER = "https://api.frankfurter.dev/v1";
-/**
- * The Polish central bank's table A: every currency's mid rate in złoty, UAH among them. Frankfurter
- * (the ECB) has never published the hryvnia, so a card charge in Kyiv could not be converted at all.
- * Asked only for a pair Frankfurter does not know.
- */
 export const NBP = "https://api.nbp.pl/api/exchangerates/rates/a";
 
 export function todayIso(d = new Date()): string {
@@ -29,7 +19,6 @@ export function cachedRate(db: SqlDriver, base: string, quote: string, day: stri
   return inv ? 1 / inv.rate : null;
 }
 
-/** Most recent cached rate regardless of day, for offline fallback. */
 export function latestCachedRate(db: SqlDriver, base: string, quote: string): { rate: number; day: string } | null {
   if (base === quote) return { rate: 1, day: todayIso() };
   const r = db.get<{ rate: number; day: string }>(`SELECT rate, day FROM exchange_rates WHERE base=? AND quote=? ORDER BY day DESC LIMIT 1`, [base, quote]);
@@ -48,7 +37,6 @@ export async function fetchRate(db: SqlDriver, base: string, quote: string, day 
   try {
     rate = await frankfurter(b, q, day, fetchFn);
   } catch (e) {
-    // Through złoty: both sides' mid rates from the same table.
     try { rate = (await nbpMid(b, day, fetchFn)) / (await nbpMid(q, day, fetchFn)); } catch { throw e; }
   }
   db.run(`INSERT OR REPLACE INTO exchange_rates(base, quote, day, rate, fetched_at) VALUES (?,?,?,?,?)`,
@@ -65,7 +53,6 @@ async function frankfurter(b: string, q: string, day: string, fetchFn: typeof fe
   return rate;
 }
 
-/** Złoty per one unit of `code` on `day` or the last table before it (none is published at weekends). */
 async function nbpMid(code: string, day: string, fetchFn: typeof fetch): Promise<number> {
   if (code === "PLN") return 1;
   const c = code.toLowerCase();
@@ -78,7 +65,6 @@ async function nbpMid(code: string, day: string, fetchFn: typeof fetch): Promise
   return mid;
 }
 
-/** Rate with graceful offline fallback to the newest cached value; null if nothing is known. */
 export async function rateOrFallback(db: SqlDriver, base: string, quote: string, fetchFn: typeof fetch = fetch): Promise<{ rate: number; stale: boolean } | null> {
   try {
     return { rate: await fetchRate(db, base, quote, "latest", fetchFn), stale: false };
@@ -88,15 +74,6 @@ export async function rateOrFallback(db: SqlDriver, base: string, quote: string,
   }
 }
 
-/**
- * A foreign charge the notification automation logged at **0** because no rate was cached (DATA.md
- * rule 6) is converted here once a rate can be had: at the rate of the payment's own day, into the
- * account's currency, with the sign of the bank's original. Pending or not (history may have filed
- * it): the sheet cannot save a zero, so a zero with a foreign original is always the automation's
- * and never a choice. The automation's own "no exchange
- * rate" words are taken off the bank's text (they were never the bank's); the original amount stays.
- * Returns how many rows it wrote.
- */
 export async function convertWaitingCharges(db: SqlDriver, today: string, fetchFn: typeof fetch = fetch): Promise<number> {
   const rows = db.all<{ id: string; day: string; acc: string }>(
     `SELECT t.id, substr(t.date, 1, 10) AS day, a.currency AS acc FROM transactions t JOIN accounts a ON a.id = t.account_id
@@ -108,7 +85,6 @@ export async function convertWaitingCharges(db: SqlDriver, today: string, fetchF
     if (!tx || !tx.entered_currency || !tx.entered_amount_minor) continue;
     let rate: number;
     try { rate = await fetchRate(db, tx.entered_currency, r.acc, r.day < today ? r.day : "latest", fetchFn); } catch { continue; }
-    // Read again: the person may have typed an amount while the rate was on its way.
     const now = getRow(db, "transactions", r.id);
     if (!now || now.deleted || now.amount_minor !== 0) continue;
     const amount = toMinor(fromMinor(now.entered_amount_minor!, now.entered_currency!) * rate, r.acc);
@@ -119,7 +95,6 @@ export async function convertWaitingCharges(db: SqlDriver, today: string, fetchF
   return wrote;
 }
 
-/** "… · 2 272,61 UAH — no exchange rate, set the amount" → "… · 2 272,61 UAH", in any language. */
 export function withoutNoRate(bankNote: string | null, currency: string): string | null {
   if (!bankNote) return bankNote;
   const parts = bankNote.split(" · ");

@@ -6,16 +6,9 @@ import { CATEGORY_PRESET, missingPresets, presetDescription, presetKey, presetNa
 import { db } from "@/db";
 import { mutate } from "@/store";
 import { PickCheck, PickerHeader, PickerSections, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Type, Fonts } from "@/constants/theme";
 import { getLanguage, t } from "@/i18n";
 
-/**
- * The ready-made categories this phone has nothing for (`missingPresets`) — added in later versions,
- * or skipped at onboarding — to add one by one. Nothing is ticked to start with: each is a category
- * someone asked for, not a gap the app fills. A pick goes into the folder of that name if there is
- * one ("Bills"), or a new ready-made folder; each is named in the app's language and follows it
- * until renamed (DATA.md rule 16).
- */
 export default function AddPresets() {
   const lang = getLanguage();
   const [missing] = useState(() => new Set(missingPresets(db)));
@@ -51,11 +44,11 @@ export default function AddPresets() {
 }
 
 const styles = themed(() => StyleSheet.create({
-  section: { fontSize: 13, color: C.secondary, textTransform: "uppercase", letterSpacing: 0.4, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.xs },
+  section: { ...Type.section, color: C.secondary, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.xs },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52 },
   icon: { width: 28, height: 28, borderRadius: R.sm, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   text: { flex: 1, paddingVertical: 6 },
-  name: { fontSize: 17, color: C.label },
+  name: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   hint: { fontSize: 13, color: C.secondary, marginTop: 1 },
   empty: { fontSize: 15, color: C.secondary, textAlign: "center", padding: S.xl },
 }));

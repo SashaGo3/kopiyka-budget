@@ -1,20 +1,20 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ColorValue } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import {
   accountBalanceMinor, accountHistory, budgetRows, categoryChecklist, categoryImportance, checklistTotals, commitments, formatMinor, getRow, incomeSeries, incomeSources, listRows, parseInsightParams, regularSeries,
-  retiredKind, safetyBuffer, shownPaymentIcon, spendSeries, spendingPlaces, subscriptionsPerYear, toSeries, type Category, type Insight, type Series,
-} from "@kopiyka/core";
+  retiredKind, safetyBuffer, shownPaymentIcon, spendSeries, spendingPlaces, subscriptionsPerYear, toSeries, type Category, type Insight, type Series, blockOf } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { ButtonText, Card, Empty, Money, ProgressBar, Row, SectionHeader, Tap } from "@/components/ui";
+import { Card, Empty, Money, ProgressBar, Row, SectionHeader } from "@/components/ui";
 import { InsightCard } from "@/components/InsightCard";
+import { blockTitle, useBlockNames } from "@/components/BlockCard";
 import { HistoryChart } from "@/components/HistoryChart";
 import { PeriodPill } from "@/components/PeriodPill";
 import { PaymentIcon } from "@/components/PaymentIcon";
 import { SpendMap } from "@/components/SpendMap";
-import { C, S, themed, themeHue } from "@/constants/theme";
+import { C, S, Type, themed, themeHue, Fonts } from "@/constants/theme";
+import { IconButton, ownHeaderItems } from "@/kit/IconButton";
 import { humanDayTime, monthLong, todayLocal } from "@/lib/dates";
 import { anchorDay, currentPeriod, getPeriodStartDay, periodContaining, shiftPeriod, usePeriod } from "@/lib/period";
 import { getBudgetScope } from "@/lib/settings";
@@ -25,24 +25,6 @@ import { acctName, catName } from "@/lib/names";
 import { t } from "@/i18n";
 import { future } from "@/components/future/lazy";
 
-/**
- * One insight opened. The card is at the top, as it is on the Insights tab, and under it everything
- * behind its number — what a glance at the card cannot hold. Edit is in the header; the month is
- * stepped with the arrows or picked from the pill, and moves the card and every history with it.
- *
- * Each kind has its own sections, chosen for the question the card is there to answer:
- * - Budgets left: each budget's state, what is still to be charged before payday, spending by period.
- * - Days to salary: income period by period (the average, the lowest, the highest), where this
- *   period's came from, and how far what is left goes.
- * - Savings goal and Account: the balance month by month, what went in and out, and the pace.
- * - Payments checklist: every line, the ones already done included, what is paid and still to pay, and what its categories cost.
- * - Subscriptions: every recurring payment, counted and not, per month and per year.
- * - Regular spending: its own windows — per week for a weekly card — so the averages are the card's.
- * - What it went on: spending by period beside the split.
- * - Safety buffer: the accounts counted, and what a month of the comfort level has cost.
- * - Month vs usual: every folder on the card, and spending by period under it.
- * - Spending map: the map itself, and every place on it.
- */
 export default function InsightDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insight = useQuery((d) => (getRow(d, "insights", id) as Insight | undefined) ?? null, [id]);
@@ -51,7 +33,9 @@ export default function InsightDetail() {
   usePickResult<string>(monthKey, useCallback((d: string) => setPeriod(periodContaining(`${d.slice(0, 8)}${String(Math.min(getPeriodStartDay(), 28)).padStart(2, "0")}`)), [setPeriod]));
   const p = insight ? parseInsightParams(insight.params) : {};
   const kind = insight ? retiredKind(insight.kind) : null;
-  const title = insight ? p.title || kindTitle(kind ?? insight.kind) : "";
+  const names = useBlockNames();
+  const custom = insight?.kind === "custom";
+  const title = insight ? p.title || (custom ? blockTitle(blockOf(p.block), names) : kindTitle(kind ?? insight.kind)) : "";
   const hue = kind ? themeHue(INSIGHT_LOOK[kind]?.color ?? "#007AFF") : C.tint;
 
   if (!insight || insight.deleted || !kind) return (
@@ -64,14 +48,12 @@ export default function InsightDetail() {
   return (
     <>
       <Stack.Screen options={{ title, headerLargeTitle: false,
-        headerRight: () => (
-          <Tap onPress={() => router.push({ pathname: "/insight/edit", params: { id: insight.id } })} hitSlop={10} style={styles.headerText} accessibilityRole="button" accessibilityLabel={t("insights.detail.edit")}>
-            <ButtonText style={styles.headerLink} maxFontSizeMultiplier={1.3}>{t("insights.detail.edit")}</ButtonText>
-          </Tap>
+        unstable_headerRightItems: ownHeaderItems(
+          <IconButton icon="slider.horizontal.3" label={t("insights.detail.edit")} size={36} flat onPress={() => router.push({ pathname: custom ? "/insight/build" : "/insight/edit", params: { id: insight.id } })} />
         ) }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 120, paddingTop: S.sm, gap: S.md }}>
-        {/* The future has no month: Purrphecy is drawn whole, with no pill and no card above it. */}
-        {kind === "forecast" ? (() => { const { PurrphecyDetails } = future(); return <PurrphecyDetails insight={insight} />; })() : <>
+        {kind === "forecast" ? (() => { const { PurrphecyDetails } = future(); return <PurrphecyDetails insight={insight} />; })()
+          : custom ? <InsightCard insight={insight} detail /> : <>
         <View style={styles.pills}>
           <PeriodPill period={period} onPrev={() => setPeriod(shiftPeriod(period, -1))} onNext={() => setPeriod(shiftPeriod(period, 1))} onReset={() => setPeriod(currentPeriod())}
             onPick={() => router.push({ pathname: "/pick/month", params: { key: monthKey, selected: period.start, now: currentPeriod().start } })} />
@@ -84,7 +66,6 @@ export default function InsightDetail() {
   );
 }
 
-/** A titled block of the details: a section header and what goes under it. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View>
@@ -94,22 +75,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/**
- * The history chart, one currency at a time: arrows in the header step between them when money moved
- * in more than one, rather than a stack of near-identical charts down the screen.
- */
 function Histories({ series, title, hue, weekly, kind, empty }: { series: Series[]; title: (currency: string) => string; hue: ColorValue; weekly?: boolean; kind?: "spend" | "income" | "balance"; empty?: string }) {
   const [at, setAt] = useState(0);
   if (!series.length) return empty ? <Text style={styles.hint}>{empty}</Text> : null;
   const i = Math.min(at, series.length - 1), s = series[i]!;
   const arrow = (dir: -1 | 1) => {
     const to = series[i + dir];
-    return (
-      <Tap onPress={() => { if (to) setAt(i + dir); }} disabled={!to} hitSlop={10} style={[styles.arrow, !to && { opacity: 0.3 }]}
-        accessibilityRole="button" accessibilityLabel={to ? t("insights.detail.showCurrency", { currency: to.currency }) : undefined} accessibilityElementsHidden={!to}>
-        <SymbolView name={dir < 0 ? "chevron.left" : "chevron.right"} size={15} weight="semibold" tintColor={C.tint} />
-      </Tap>
-    );
+    return <IconButton icon={dir < 0 ? "chevron.left" : "chevron.right"} size={32} disabled={!to} onPress={() => { if (to) setAt(i + dir); }}
+      label={to ? t("insights.detail.showCurrency", { currency: to.currency }) : s.currency} />;
   };
   return (
     <View>
@@ -165,7 +138,6 @@ function Details({ insight, hue }: { insight: Insight; hue: ColorValue }) {
       case "safety_buffer": {
         const b = safetyBuffer(d, p, { today: day, startDay });
         if (!b) return { kind, b, accounts: [], history: [] };
-        // The comfort level's own categories, or the ones marked most important: what the card divides by.
         const cats = listRows(d, "categories", "deleted=0") as Category[];
         const level = categoryImportance(cats);
         const ids = b.basis === "chosen" ? p.category_ids ?? [] : cats.filter((c) => level.get(c.id) === 3).map((c) => c.id);
@@ -246,7 +218,6 @@ function Details({ insight, hue }: { insight: Insight; hue: ColorValue }) {
       const done = h.periods.filter((x) => !x.current);
       const pace = done.length ? Math.round(done.reduce((a, x) => a + x.net_minor, 0) / done.length) : null;
       return <>
-        {/* A goal's road, verdict and milestones (components/future/Goal.tsx); an account's pace. */}
         {data.kind === "savings_goal" ? (() => { const { GoalDetails } = future(); return <GoalDetails p={p} hue={hue} />; })() : pace !== null ? (
           <Section title={t("insights.detail.pace")}>
             <Card>
@@ -272,7 +243,6 @@ function Details({ insight, hue }: { insight: Insight; hue: ColorValue }) {
       </>;
     }
     case "checklist":
-      // The sums the card leaves out: it says only what is still to pay, roughly.
       return <>
         {data.totals.length ? (
           <Section title={t("insights.detail.checklistSums", { period: pn })}>
@@ -354,13 +324,11 @@ function Details({ insight, hue }: { insight: Insight; hue: ColorValue }) {
   }
 }
 
-/** What an account holds now, pending included — the figure the buffer counts. */
 function AccountMoney({ id, currency }: { id: string; currency: string }) {
   const minor = useQuery((d) => accountBalanceMinor(d, id, { includePending: true }), [id]);
   return <Money minor={minor} currency={currency} style={styles.amount} />;
 }
 
-/** "Mar 2026" for a calendar month, "15 Mar – 14 Apr" for a period that starts on payday. */
 function periodLabelOf(start: string, end: string): string {
   const [y, m, d] = start.split("-").map(Number) as [number, number, number];
   if (d === 1) return `${monthLong(m)} ${y}`;
@@ -370,17 +338,14 @@ function prevDay(d: string): string { const [y, m, dd] = d.split("-").map(Number
 
 const styles = themed(() => StyleSheet.create({
   pills: { flexDirection: "row", paddingHorizontal: S.lg },
-  amount: { fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
+  amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label, fontVariant: ["tabular-nums"] },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   hint: { color: C.secondary, fontSize: 13, paddingHorizontal: S.xl, marginTop: S.sm },
-  headerText: { paddingHorizontal: 12, paddingVertical: 6 },
-  headerLink: { color: C.tint, fontSize: 17 },
   budgetRow: { paddingHorizontal: S.lg, paddingVertical: S.md, gap: 6 },
   budgetTop: { flexDirection: "row", alignItems: "center", gap: S.sm },
-  rowName: { flex: 1, fontSize: 17, color: C.label },
+  rowName: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label },
   rowSub: { fontSize: 13, color: C.secondary },
-  arrows: { flexDirection: "row", alignItems: "center", gap: S.md },
-  arrow: { paddingHorizontal: 4 },
-  arrowCount: { fontSize: 13, color: C.secondary, fontVariant: ["tabular-nums"] },
+  arrows: { flexDirection: "row", alignItems: "center", gap: S.sm },
+  arrowCount: { ...Type.footnote, color: C.secondary, fontVariant: ["tabular-nums"] },
   monthRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.lg, paddingVertical: 10 },
 }));

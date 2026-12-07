@@ -1,8 +1,3 @@
-/**
- * What an alert says when something failed. Errors core throws on purpose carry a code
- * (`KopiykaError`, packages/core/src/errors.ts) and are said in the app's language; anything else is
- * the system's own message, shown as it stands because it is all there is to go on.
- */
 import { kopiykaError } from "@kopiyka/core";
 import { t } from "@/i18n";
 

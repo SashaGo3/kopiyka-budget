@@ -7,11 +7,6 @@ import { S } from "@/constants/theme";
 import { onCheer, type Moment } from "@/lib/mascot";
 import moments from "../../assets/mascot/moments.json";
 
-/**
- * The cat. Every clip is a transparent animated WebP made by scripts/mascot/make-mascot.mjs, and
- * every clip starts and ends on the same still, so a one-shot clip is swapped for the still when it
- * finishes and nothing jumps. With Reduce Motion on, only the still is ever shown.
- */
 const CLIPS: Record<Moment, number> = {
   hello: require("../../assets/mascot/hello.webp"),
   ready: require("../../assets/mascot/ready.webp"),
@@ -28,7 +23,6 @@ const STILL = require("../../assets/mascot/still.png");
 export function Mascot({ moment, size = 120 }: { moment: Moment; size?: number }) {
   const reduced = useReducedMotion();
   const { loop, ms } = moments[moment];
-  // Done playing *this* moment: a new one starts over without a reset of its own.
   const [doneWith, setDoneWith] = useState<Moment | null>(null);
   const done = doneWith === moment;
   useEffect(() => {
@@ -42,10 +36,6 @@ export function Mascot({ moment, size = 120 }: { moment: Moment; size?: number }
   );
 }
 
-/**
- * The cat that pops up over whatever screen is showing after something worth a moment — mounted
- * once in the root layout, fed by `cheer()` (lib/mascot.ts). It never takes a touch.
- */
 export function MascotToast() {
   const insets = useSafeAreaInsets();
   const [shown, setShown] = useState<{ moment: Moment; key: number } | null>(null);

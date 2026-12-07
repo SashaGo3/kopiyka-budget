@@ -9,18 +9,21 @@ export const LANGUAGES = [
     "code": "en",
     "name": "English",
     "english": "English",
+    "flag": "🇬🇧",
     "locale": "en-GB"
   },
   {
     "code": "uk",
     "name": "Українська",
     "english": "Ukrainian",
+    "flag": "🇺🇦",
     "locale": "uk-UA"
   },
   {
     "code": "ky",
     "name": "Кыргызча",
     "english": "Kyrgyz",
+    "flag": "🇰🇬",
     "locale": "ky-KG"
   }
 ] as const;

@@ -32,26 +32,14 @@
       "layout": "phone-bottom",
       "story": {
         "text": "top",
-        "phone": [
-          0.86,
-          0.78,
-          0.68,
-          11
-        ],
+        "phone": [0.86, 0.78, 0.68, 11],
         "cards": [
           {
-            "crop": [
-              40,
-              560,
-              1240,
-              250
-            ],
-            "at": [
-              0.6,
-              0.555,
-              0.59,
-              -5
-            ]
+            "crop": {
+              "en": [40, 490, 1240, 280],
+              "uk": [40, 440, 1240, 285]
+            },
+            "at": [0.6, 0.555, 0.59, -5]
           }
         ],
         "cat": {
@@ -71,37 +59,18 @@
       "story": {
         "text": "top",
         "align": "end",
-        "phone": [
-          0.7,
-          0.86,
-          0.62,
-          -7
-        ],
+        "phone": [0.7, 0.86, 0.62, -7],
         "cards": [
           {
             "crop": {
-              "en": [
-                48,
-                1632,
-                1224,
-                352
-              ],
-              "uk": [
-                48,
-                1624,
-                1224,
-                408
-              ]
+              "en": [48, 1750, 1224, 258],
+              "uk": [48, 1745, 1224, 282]
             },
-            "at": [
-              0.6,
-              0.53,
-              0.8,
-              4
-            ]
+            "at": [0.6, 0.53, 0.8, 4]
           }
         ]
-      }
+      },
+      "palette": "siri"
     },
     {
       "id": "trip",
@@ -111,37 +80,18 @@
       "layout": "phone-bottom",
       "story": {
         "text": "bottom",
-        "phone": [
-          0.5,
-          0.235,
-          0.7,
-          0
-        ],
+        "phone": [0.5, 0.235, 0.7, 0],
         "cards": [
           {
             "crop": {
-              "en": [
-                48,
-                380,
-                1224,
-                540
-              ],
-              "uk": [
-                48,
-                372,
-                1224,
-                548
-              ]
+              "en": [48, 1050, 1224, 626],
+              "uk": [48, 1097, 1224, 626]
             },
-            "at": [
-              0.5,
-              0.2,
-              0.86,
-              -4
-            ]
+            "at": [0.5, 0.2, 0.86, -4]
           }
         ]
-      }
+      },
+      "palette": "tadeusz"
     },
     {
       "id": "insights",
@@ -151,56 +101,15 @@
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [
-          0.53,
-          0.85,
-          0.68,
-          6
-        ],
+        "phone": [0.53, 0.85, 0.68, 6],
         "cards": [
           {
-            "crop": {
-              "en": [
-                48,
-                2224,
-                1224,
-                370
-              ],
-              "uk": [
-                48,
-                2316,
-                1224,
-                306
-              ]
-            },
-            "at": [
-              0.48,
-              0.5,
-              0.82,
-              -4
-            ]
+            "crop": [48, 1810, 1224, 610],
+            "at": [0.48, 0.5, 0.82, -4]
           },
           {
-            "crop": {
-              "en": [
-                48,
-                1488,
-                1224,
-                330
-              ],
-              "uk": [
-                48,
-                1592,
-                1224,
-                320
-              ]
-            },
-            "at": [
-              0.55,
-              0.665,
-              0.74,
-              3
-            ]
+            "crop": [48, 1300, 1224, 350],
+            "at": [0.55, 0.665, 0.74, 3]
           }
         ],
         "cat": {
@@ -211,47 +120,29 @@
           "sink": 0.8,
           "front": true
         }
-      }
+      },
+      "palette": "catppuccin"
     },
     {
       "id": "transactions",
       "title": "store.shots.transactions.title",
       "subtitle": "store.shots.transactions.subtitle",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone-bottom",
       "story": {
         "text": "top",
-        "phone": [
-          0.5,
-          0.86,
-          0.7,
-          -5
-        ],
+        "phone": [0.5, 0.86, 0.7, -5],
         "cards": [
           {
             "crop": {
-              "en": [
-                48,
-                1792,
-                1224,
-                400
-              ],
-              "uk": [
-                48,
-                1896,
-                1224,
-                488
-              ]
+              "en": [48, 1810, 1224, 430],
+              "uk": [48, 1915, 1224, 465]
             },
-            "at": [
-              0.5,
-              0.585,
-              0.84,
-              3
-            ]
+            "at": [0.5, 0.585, 0.84, 3]
           }
         ]
-      }
+      },
+      "site": "light"
     },
     {
       "id": "watch",
@@ -262,51 +153,28 @@
       "watch": "keypad",
       "story": {
         "text": "top",
-        "phone": [
-          0.37,
-          0.76,
-          0.6,
-          -6
-        ],
-        "watch": [
-          0.76,
-          0.66,
-          0.42,
-          6
-        ]
+        "phone": [0.37, 0.76, 0.6, -6],
+        "watch": [0.76, 0.66, 0.42, 6]
       }
     },
     {
       "id": "budgets",
       "title": "store.shots.budgets.title",
       "subtitle": "store.shots.budgets.subtitle",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [
-          0.5,
-          0.85,
-          0.72,
-          5
-        ],
+        "phone": [0.5, 0.85, 0.72, 5],
         "cards": [
           {
-            "crop": [
-              48,
-              1104,
-              1224,
-              186
-            ],
-            "at": [
-              0.5,
-              0.53,
-              0.86,
-              -3
-            ]
+            "crop": [48, 2150, 1224, 335],
+            "at": [0.5, 0.53, 0.86, -3]
           }
         ]
-      }
+      },
+      "palette": "siri",
+      "site": "light"
     },
     {
       "id": "themes",
@@ -316,12 +184,7 @@
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [
-          0.64,
-          0.84,
-          0.68,
-          7
-        ],
+        "phone": [0.64, 0.84, 0.68, 7],
         "cat": {
           "name": "proud-3",
           "x": -0.05,
@@ -335,55 +198,29 @@
       "title": "store.shots.shortcut.title",
       "subtitle": "store.shots.shortcut.subtitle",
       "note": "store.shots.shortcut.note",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [
-          0.5,
-          0.84,
-          0.74,
-          -4
-        ]
-      }
+        "phone": [0.5, 0.84, 0.74, -4]
+      },
+      "palette": "tadeusz",
+      "site": "light"
     },
     {
       "id": "data",
       "title": "store.shots.data.title",
       "subtitle": "store.shots.data.subtitle",
       "note": "store.shots.data.note",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [
-          0.66,
-          0.86,
-          0.65,
-          8
-        ],
+        "phone": [0.66, 0.86, 0.65, 8],
         "cards": [
           {
-            "crop": {
-              "en": [
-                56,
-                496,
-                1216,
-                244
-              ],
-              "uk": [
-                56,
-                496,
-                1216,
-                280
-              ]
-            },
-            "at": [
-              0.6,
-              0.605,
-              0.76,
-              -4
-            ]
+            "crop": [56, 570, 1216, 292],
+            "at": [0.6, 0.605, 0.76, -4]
           }
         ],
         "cat": {
@@ -392,7 +229,9 @@
           "w": 0.56,
           "bottom": 0.9
         }
-      }
+      },
+      "palette": "catppuccin",
+      "site": "light"
     }
   ],
   "extras": [
@@ -448,29 +287,15 @@
     "line": "store.creative.line",
     "left": {
       "id": "log",
-      "crop": [
-        40,
-        560,
-        1240,
-        250
-      ]
+      "crop": {
+        "en": [40, 490, 1240, 280],
+        "uk": [40, 440, 1240, 285]
+      }
     },
     "right": {
       "id": "insights",
-      "crop": {
-        "en": [
-          48,
-          2224,
-          1224,
-          370
-        ],
-        "uk": [
-          48,
-          2316,
-          1224,
-          306
-        ]
-      }
+      "crop": [48, 1810, 1224, 420],
+      "palette": "catppuccin"
     },
     "cat": "seer"
   },

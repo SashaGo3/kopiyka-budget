@@ -1,0 +1,7 @@
+appId: dev.kopiyka.app
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Log a transaction"
+    timeout: 20000

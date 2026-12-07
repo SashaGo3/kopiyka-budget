@@ -5,25 +5,17 @@ import { SymbolView } from "expo-symbols";
 import { formatMinor, fromMinor, shareItems, toMinor, type ShareItem } from "@kopiyka/core";
 import { resolvePick } from "@/store/pick";
 import { ModalHeader, Tap, ButtonText } from "@/components/ui";
-import { R, C, S, themed } from "@/constants/theme";
+import { R, C, S, themed, Fonts } from "@/constants/theme";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 
 type Line = { key: number; name: string; amount: string };
 
-/** "12,50" and "12.50" are the same number; anything that is not a positive amount is none. */
 function parseAmount(text: string, currency: string): number {
   const v = Number(text.replace(/\s/g, "").replace(",", "."));
   return Number.isFinite(v) && v > 0 ? toMinor(v, currency) : 0;
 }
 
-/**
- * What one friend had, line by line: the lamp, the beer. Resolves `ShareItem[]`.
- *
- * These are the things that were only theirs; the split screen adds them to the friend's equal share
- * of everything else, and their page and the reminder message quote them. A line without a name or
- * an amount is left out, so a half-typed row never becomes a debt.
- */
 export default function PickItems() {
   const p = useLocalSearchParams<{ key: string; name: string; currency: string; items?: string }>();
   const currency = p.currency ?? "EUR";
@@ -75,8 +67,8 @@ const styles = themed(() => StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: S.md },
   row: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 52 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  name: { flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
-  amount: { width: 96, fontSize: 17, color: C.label, textAlign: "right", fontVariant: ["tabular-nums"], minHeight: 44 },
-  addText: { fontSize: 17, fontWeight: "600", color: C.tint },
+  name: { fontFamily: Fonts.rounded, flex: 1, fontSize: 17, color: C.label, minHeight: 44 },
+  amount: { fontFamily: Fonts.rounded, width: 96, fontSize: 17, color: C.label, textAlign: "right", fontVariant: ["tabular-nums"], minHeight: 44 },
+  addText: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.tint },
   total: { fontSize: 13, color: C.secondary, textAlign: "center", fontVariant: ["tabular-nums"] },
 }));

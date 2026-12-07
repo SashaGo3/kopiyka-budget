@@ -1,4 +1,3 @@
-/** bun:sqlite adapter. Import from "@kopiyka/core/drivers/bun" only in Bun. */
 import { Database } from "bun:sqlite";
 import type { Row, SqlDriver, SqlParam } from "../db";
 

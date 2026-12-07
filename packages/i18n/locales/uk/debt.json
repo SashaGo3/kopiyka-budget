@@ -13,7 +13,8 @@
   "paidSoFar": "Сплачено {paid} · лишилося {left}",
   "direction": {
     "owedToMe": "Мені винні",
-    "iOwe": "Я маю віддати"
+    "iOwe": "Я маю віддати",
+    "between": "Між іншими"
   },
   "lent": "Позичені гроші",
   "borrowed": "Узяті в борг",
@@ -22,7 +23,9 @@
     "youOwe": "Ти маєш віддати",
     "due": "до {date}",
     "noDue": "без терміну",
-    "reminder": "нагадування о {time}"
+    "reminder": "нагадування о {time}",
+    "between": "{debtor} винен {creditor}",
+    "countsAs": "піде в «{category}», коли повернеш"
   },
   "amountA11y": "Сума {amount}",
   "who": "Хто?",
@@ -52,5 +55,8 @@
     "row": "Видалити борг",
     "title": "Видалити борг?",
     "body": "Це не можна скасувати."
-  }
+  },
+  "whoOwes": "Хто винен?",
+  "toWhom": "Кому?",
+  "category": "Категорія"
 }

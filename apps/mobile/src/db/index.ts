@@ -1,8 +1,3 @@
-/**
- * Phone database. Opened synchronously at module load so the first screen can
- * read data before the first paint. Lives in the App Group container when one is
- * available so WidgetKit, App Intents and the watch bridge can read the same file.
- */
 import * as SQLite from "expo-sqlite";
 import { Paths } from "expo-file-system";
 import { Platform } from "react-native";
@@ -23,8 +18,6 @@ function sharedDirectory(): string | undefined {
 }
 
 export const dbDirectory = sharedDirectory();
-// From here on the watch bridge and App Intents forward their writes to JS instead of writing the
-// file with the system SQLite (two SQLite copies in one process corrupt each other's WAL).
 KPBridge.claimDatabase();
 const native = SQLite.openDatabaseSync(DB_NAME, { useNewConnection: false }, dbDirectory);
 native.execSync("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000; PRAGMA foreign_keys = ON;");
@@ -45,9 +38,6 @@ export const db: SqlDriver = {
 
 migrate(db);
 
-
-// Indexes damaged by an earlier concurrent native write (builds before 2026-09-08) are rebuilt once;
-// `quick_check` on this small file takes a few milliseconds.
 try {
   const check = native.getFirstSync<{ quick_check: string }>("PRAGMA quick_check")?.quick_check;
   if (check && check !== "ok") { native.execSync("REINDEX"); console.warn("[db] rebuilt indexes:", check); }

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { openBunDb } from "../src/drivers/bun";
 import { migrate, setMeta } from "../src/schema";
 import { createAccount, createCategory, createTransaction, listRows } from "../src/repo";
-import { categoryUsage, getCategoryOrder, inCategoryOrder, keepOrder, orderCategories } from "../src/categoryOrder";
+import { categoryUsage, getCategoryOrder, inCategoryOrder, keepOrder, orderCategories, quickCategories } from "../src/categoryOrder";
 
 describe("category order", () => {
   const setup = () => {
@@ -44,8 +44,24 @@ describe("category order", () => {
     expect(inCategoryOrder(db, [food, car, groceries, cafe, fuel]).map((c) => c.name)).toEqual(["Car", "Fuel", "Food", "Cafe", "Groceries"]);
     const usage = inCategoryOrder(db, [food, car, groceries, cafe, fuel]);
     expect(keepOrder(db, usage)).toBeGreaterThan(0);
-    expect(keepOrder(db, usage)).toBe(0); // nothing left to change, nothing written
+    expect(keepOrder(db, usage)).toBe(0);
     setMeta(db, "category_order", "custom");
     expect(inCategoryOrder(db, listRows(db, "categories", "deleted=0")).map((c) => c.name)).toEqual(["Car", "Fuel", "Food", "Cafe", "Groceries"]);
+  });
+});
+
+describe("quickCategories", () => {
+  test("most used first, one direction, never a folder", () => {
+    const db = openBunDb(); migrate(db);
+    const acc = createAccount(db, { name: "Main", currency: "PLN" });
+    const food = createCategory(db, { name: "Food", sort: 0 });
+    const cafe = createCategory(db, { name: "Cafe", parent_id: food.id, sort: 1 });
+    const fuel = createCategory(db, { name: "Fuel", sort: 2 });
+    const salary = createCategory(db, { name: "Salary", sort: 3 });
+    const day = new Date().toISOString().slice(0, 10);
+    const add = (category_id: string, amount_minor: number, n: number) => { for (let i = 0; i < n; i++) createTransaction(db, { account_id: acc.id, date: day, amount_minor, category_id }); };
+    add(cafe.id, -100, 3); add(fuel.id, -100, 5); add(food.id, -100, 9); add(salary.id, 100, 2);
+    expect(quickCategories(db, false)).toEqual([fuel.id, cafe.id]);
+    expect(quickCategories(db, true)).toEqual([salary.id]);
   });
 });

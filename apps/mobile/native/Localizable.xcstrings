@@ -43,7 +43,7 @@
         "ky" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ дагы деле iCloud-дан жүктөлүүдө. Бир азdan кайра аракет кылып көр."
+            "value" : "%1$@ дагы деле iCloud-дан жүктөлүүдө. Бир аздан кайра аракет кылып көр."
           }
         }
       }
@@ -2655,6 +2655,30 @@
         }
       }
     },
+    "native.receipt.scan.photos" : {
+      "comment" : "Visible word on the receipt camera's button that picks a receipt picture from the photo library. Short: it sits beside the shutter.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фото"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сүрөттөр"
+          }
+        }
+      }
+    },
     "native.receipt.scan.take" : {
       "comment" : "VoiceOver label of the receipt camera's shutter.",
       "extractionState" : "manual",
@@ -3368,6 +3392,30 @@
         }
       }
     },
+    "native.watch.expense" : {
+      "comment" : "VoiceOver: the − beside the amount, the entry is money going out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expense"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Витрата"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша"
+          }
+        }
+      }
+    },
     "native.watch.hintNext" : {
       "comment" : "VoiceOver hint on the amount.",
       "extractionState" : "manual",
@@ -3608,6 +3656,30 @@
         }
       }
     },
+    "native.watch.history.category" : {
+      "comment" : "Small label on the watch's read-only receipt of an entry.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категорія"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория"
+          }
+        }
+      }
+    },
     "native.watch.history.empty" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3727,6 +3799,54 @@
         }
       }
     },
+    "native.watch.history.tags" : {
+      "comment" : "Small label on the watch's read-only receipt of an entry.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теги"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тегдер"
+          }
+        }
+      }
+    },
+    "native.watch.history.total" : {
+      "comment" : "Label beside the amount at the bottom of the watch's read-only receipt.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разом"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жалпы"
+          }
+        }
+      }
+    },
     "native.watch.history.transferOnPhone" : {
       "comment" : "On a transfer, which the watch cannot approve with a category.",
       "extractionState" : "manual",
@@ -3775,6 +3895,30 @@
         }
       }
     },
+    "native.watch.income" : {
+      "comment" : "VoiceOver: the + beside the amount, the entry is money coming in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Income"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дохід"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Киреше"
+          }
+        }
+      }
+    },
     "native.watch.intent.description" : {
       "comment" : "Key used as a literal (phone's language).",
       "extractionState" : "manual",
@@ -3819,6 +3963,294 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Чыгаша кошуу"
+          }
+        }
+      }
+    },
+    "native.watch.kindHint" : {
+      "comment" : "VoiceOver hint.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switches between expense and income"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемикає між витратою і доходом"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чыгаша менен кирешенин ортосунда которот"
+          }
+        }
+      }
+    },
+    "native.watch.pending.asIs" : {
+      "comment" : "Row: approve a pending entry that has no category.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve without category"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без категорії"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категориясыз"
+          }
+        }
+      }
+    },
+    "native.watch.pending.before" : {
+      "comment" : "Small heading over the categories this shop was filed under before.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filed here before"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тут раніше"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мурун бул жерде"
+          }
+        }
+      }
+    },
+    "native.watch.pending.count" : {
+      "comment" : "Top of the Pending page: how many entries wait in the Pending queue.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld to check"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld to check"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld на перевірку"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld на перевірку"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld на перевірку"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld на перевірку"
+                }
+              }
+            }
+          }
+        },
+        "ky" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld текшерүүгө"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld текшерүүгө"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "native.watch.pending.empty" : {
+      "comment" : "Pending page when nothing waits.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All checked"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усе перевірено"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Баары текшерилди"
+          }
+        }
+      }
+    },
+    "native.watch.pending.keep" : {
+      "comment" : "Raised button: approve a pending entry filed as it is, under the category shown under it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підтвердити"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ырастатуу"
+          }
+        }
+      }
+    },
+    "native.watch.pending.later" : {
+      "comment" : "Row: leave this pending entry for later and go to the next.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пізніше"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кийин"
+          }
+        }
+      }
+    },
+    "native.watch.pending.other" : {
+      "comment" : "Row: choose any category for this pending entry.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another category"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інша категорія"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Башка категория"
+          }
+        }
+      }
+    },
+    "native.watch.pending.progress" : {
+      "comment" : "Above a pending entry being checked: which one of how many.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ з %2$@"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "native.watch.pending.start" : {
+      "comment" : "Raised button on the Pending page: open the first pending entry, then each next one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірити"
+          }
+        },
+        "ky" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текшерүү"
           }
         }
       }

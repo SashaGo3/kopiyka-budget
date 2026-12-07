@@ -1,20 +1,3 @@
-/**
- * The Android output: `values/strings.xml` for the source language and `values-<code>/strings.xml`
- * for the rest, from the same native namespace Swift reads. Nothing consumes it yet — the Android
- * build has no native surfaces — but it is generated and checked from day one, so the first widget
- * written for Android starts with every string already translated.
- *
- * Resource names cannot contain dots: `native.watch.title` becomes `native_watch_title` (the checker
- * refuses two keys that land on one name).
- *
- * A literal `%` is doubled only in a string that takes format arguments: Android runs a resource
- * through `String.format` only when `getString`/`getQuantityString` is given arguments, and without
- * them a `%%` would show as it is.
- *
- * Exact cases (`=0`) are left out: Android's quantities are the language's plural categories, and its
- * `zero` is honoured only by a language that has one, so the number's own form shows there ("0 days"
- * rather than "Nothing"). The checker warns about each one.
- */
 import { config, outputsOf } from "../../i18n.config";
 import type { Locale } from "../load";
 import { argsOf, parse, type Node } from "../parse";
@@ -27,7 +10,6 @@ function escape(s: string): string {
 
 export function androidName(key: string): string { return key.replace(/\./g, "_"); }
 
-/** Whether anything in the message is a format argument, in any branch. */
 function formatted(ast: Node[]): boolean {
   return ast.some((n) => n.t === "arg" || n.t === "pound"
     || (n.t === "tag" && formatted(n.children))

@@ -68,7 +68,6 @@ describe("receiptSplit", () => {
   });
 
   it("measures parts against the amount on the entry, so a converted payment splits in proportion", () => {
-    // 60 EUR receipt paid as 258.00 PLN: the lamp is half of it.
     expect(receiptSplit(items, 60, 25800, null).parts).toEqual([{ category_id: "home", amount_minor: 12900 }, { category_id: "food", amount_minor: 8600 }]);
   });
 

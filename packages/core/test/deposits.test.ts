@@ -16,7 +16,6 @@ describe("deposits", () => {
     expect(plannedDepositNotifications([{ ...a, archived: 1 }], "2026-11-29")).toEqual([]);
   });
   test("simple interest to the end of the term", () => {
-    // 10 000.00 at 5 % for 73 days: 100.00.
     expect(depositInterest(1_000_000, { rate_pct: 5, ends: "2027-02-10" }, "2026-11-29")).toBe(10_000);
   });
 });

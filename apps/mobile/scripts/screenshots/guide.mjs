@@ -1,30 +1,4 @@
 #!/usr/bin/env node
-/**
- * Pictures for the notification-automation guide (Settings → Automate with Shortcut, and the
- * site's /shortcut page): simulator captures of Apple's Shortcuts app with the thing to tap ringed.
- *
- *   node scripts/screenshots/guide.mjs [--lang=en,uk]
- *
- * Reads screenshots/raw/guide/<lang>/NN.png (full-resolution `simctl io screenshot` captures of the
- * iOS 27 "Kopiyka Guide" simulator; not committed, like the rest of raw/) and
- * screenshots/guide/<lang>.json — for each capture, the rings to draw, in points ([x, y, width,
- * height], as `idb ui describe-all` reports frames), or {rect, label} for a ring with a label under
- * it. Writes:
- *
- *   assets/guide/<lang>/NN.jpg      bundled with the app (600 px wide)
- *   ../../site/img/guide/<lang>/NN.webp   for the site (the same, as WebP)
- *
- * The labels are translations, from packages/i18n/locales/<lang>/automation.json
- * (`shortcut.guide.<key>`), because a ring on "Messages" has to say it stands for your bank.
- *
- * A capture a language cannot have is copied from English and labelled: "Describe a shortcut" (02)
- * needs Apple Intelligence, which has no Ukrainian, so raw/guide/uk/02.png is the English one with
- * `shortcut.guide.edit` under the ringed button.
- *
- * The simulator has no bank app and no Wallet, so the captures use Messages as the bank — the
- * label says so. The Dynamic Island the simulator draws while a location is in use is painted
- * out, so the status bar reads the same on every picture.
- */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -39,7 +13,6 @@ const APP_OUT = path.join(MOBILE, "assets", "guide");
 const SITE_OUT = path.resolve(MOBILE, "../../site/img/guide");
 const LOCALES = path.resolve(MOBILE, "../../packages/i18n/locales");
 
-/** Points → pixels on the iPhone 17 Pro the captures come from. */
 const SCALE = 3;
 const WIDTH = 600;
 const RING = "#FF9500";
@@ -59,7 +32,6 @@ function label(lang, key) {
   throw new Error(`no label shortcut.guide.${key}`);
 }
 
-/** Whether the capture has the Dynamic Island drawn into it: dark pixels at the top centre. */
 function hasIsland(png) {
   const out = execFileSync("magick", [png, "-crop", "60x20+573+50", "-resize", "1x1!", "-format", "%[fx:mean]", "info:"]).toString();
   return Number(out) < 0.2;
@@ -70,7 +42,6 @@ function render(lang, name, marks, tmp) {
   const [w, h] = execFileSync("magick", ["identify", "-format", "%w %h", png]).toString().split(" ").map(Number);
   const parts = [];
   if (hasIsland(png)) {
-    // The status bar's own colour, from just left of the island.
     const bg = execFileSync("magick", [png, "-crop", "1x1+420+60", "-format", "#%[hex:p{0,0}]", "info:"]).toString().slice(0, 7);
     parts.push(`<rect x="${w / 2 - 200}" y="30" width="400" height="120" fill="${bg}"/>`);
   }

@@ -2,17 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
 import { createAccount, createPerson, createTransaction } from "../src/repo";
-import { ALL, ME, billFromReceipt, draftToStore, shareBill, splitDraft, type BillItem } from "../src/bill";
+import { ALL, ME, billFromReceipt, draftToStore, partsFromLines, shareBill, splitDraft, type BillItem } from "../src/bill";
 import { NOT_REPAYMENT, PAID_BY_SOURCE, REPAY_SOURCE, coveredRows, owingCounts, personBalances, purchaseLinks, repayTarget } from "../src/people";
 
 const item = (key: string, amount_minor: number, holder: string): BillItem => ({ key, name: key, amount_minor, holder });
 
 describe("sharing a bill", () => {
   test("lines go to whoever had them; the rest is divided equally, you taking the odd cent", () => {
-    // 296.00: coffee 13 for you, latte 21 for Ola, a teapot 40 for everyone, the rest unread.
     const bill = [item("coffee", 1300, ME), item("latte", 2100, "ola"), item("teapot", 4000, ALL)];
     const s = shareBill(29600, bill, [{ person_id: "ola", fixed: null, items: [] }, { person_id: "max", fixed: null, items: [] }])!;
-    // Pool: 296 − 13 − 21 = 262, three ways: 87.34 / 87.33 / 87.33.
     expect(s.pool).toBe(26200);
     expect(s.me).toBe(1300 + 8734);
     expect(s.friends).toEqual([2100 + 8733, 8733]);
@@ -22,6 +20,12 @@ describe("sharing a bill", () => {
     const s = shareBill(10000, [], [{ person_id: "a", fixed: 7000, items: [] }])!;
     expect(s).toMatchObject({ me: 3000, friends: [7000] });
     expect(shareBill(10000, [item("x", 20000, ME)], [{ person_id: "a", fixed: null, items: [] }])).toBeNull();
+  });
+  test("your own typed amount stands, and the friends without one share the rest", () => {
+    const two = [{ person_id: "a", fixed: null, items: [] }, { person_id: "b", fixed: null, items: [] }];
+    expect(shareBill(10000, [], two, 0, 2000)).toMatchObject({ me: 2000, friends: [4000, 4000] });
+    expect(shareBill(10000, [], [{ person_id: "a", fixed: 7000, items: [] }], 0, 3000)).toMatchObject({ me: 3000, friends: [7000] });
+    expect(shareBill(10000, [], [{ person_id: "a", fixed: 7000, items: [] }], 0, 1000)).toBeNull();
   });
   test("a receipt's lines are measured against its total, so a foreign one still adds up", () => {
     expect(billFromReceipt([{ name: "A", price: 10 }, { name: "B", price: 30 }], 40, 16000)).toEqual([
@@ -68,4 +72,26 @@ describe("repayments belong to a purchase", () => {
     expect(shown).toContain(lunch.id);
     expect(shown.length).toBe(5);
   });
+});
+
+describe("receipt lines sorted into a split's categories", () => {
+  const bill = [
+    { key: "a", name: "Bread", amount_minor: 300, holder: "p1" },
+    { key: "b", name: "Lamp", amount_minor: 4000, holder: "p2" },
+    { key: "c", name: "Milk", amount_minor: 250, holder: "p1" },
+    { key: "d", name: "Bag", amount_minor: 50, holder: ALL },
+  ];
+  test("a part holding lines costs what its lines add up to, and carries them", () => {
+    const out = partsFromLines([{ key: "p1", amount_minor: 0 }, { key: "p2", amount_minor: 999 }], bill);
+    expect(out.map((p) => p.amount_minor)).toEqual([550, 4000]);
+    expect(out[0]!.items).toEqual([{ name: "Bread", amount_minor: 300 }, { name: "Milk", amount_minor: 250 }]);
+  });
+  test("a part without lines keeps the amount typed for it", () => {
+    expect(partsFromLines([{ key: "p3", amount_minor: 700 }], bill)).toEqual([{ key: "p3", amount_minor: 700 }]);
+  });
+});
+
+test("receipt lines scaled to the total never add up to more than it", () => {
+  const lines = billFromReceipt([{ name: "A", price: 100 }, { name: "B", price: 100 }, { name: "C", price: 100 }], 0, 200);
+  expect(lines.reduce((a, l) => a + l.amount_minor, 0)).toBe(200);
 });

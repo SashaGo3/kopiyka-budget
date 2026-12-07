@@ -1,14 +1,3 @@
-/**
- * Development builds only: replace everything on this device with the invented demo dataset — the
- * one the App Store screenshots are taken over (scripts/screenshots/demo-build.ts), built for today
- * in the app's language (English when there is no persona for it).
- *
- * It is built in a throw-away in-memory database and brought in as a backup with **replace**, the
- * same path as Settings → Data management → "Replace everything with a file" (DATA.md rule 2), and
- * for the same reason a backup of what was here is written first and named in the result: undoing
- * it is a replace from that copy. Settings travel with it (the persona's language and home), as a
- * restored file's would.
- */
 import * as SQLite from "expo-sqlite";
 import { exportBackup, importBackup, setMeta, type Row, type SqlDriver, type SqlParam } from "@kopiyka/core";
 import { mutate } from "@/store";
@@ -22,7 +11,6 @@ const MESSAGES: Record<string, () => Record<string, string>> = {
   uk: () => require("../../scripts/screenshots/i18n/uk.json"),
 };
 
-/** A database that lives only as long as this call: nothing touches the app's file until the import. */
 function memoryDb(): { db: SqlDriver; close: () => void } {
   const native = SQLite.openDatabaseSync(":memory:");
   let depth = 0;
@@ -41,7 +29,6 @@ function memoryDb(): { db: SqlDriver; close: () => void } {
   return { db, close: () => native.closeSync() };
 }
 
-/** Replace this device's data with the demo set. Returns what happened, with the safety copy's name. */
 export async function loadDemoData(): Promise<{ summary: string; safety: string | null }> {
   if (!__DEV__) throw new Error("test data is for development builds only");
   const safety = await backupNow("before test data");

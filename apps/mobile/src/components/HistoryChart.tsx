@@ -3,30 +3,17 @@ import { Pressable, StyleSheet, Text, View, type ColorValue } from "react-native
 import * as Haptics from "expo-haptics";
 import { formatMinor, type Series, type SeriesPoint } from "@kopiyka/core";
 import { Card, Money, Row } from "@/components/ui";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { dayMonth, monthShort, periodLabel } from "@/lib/dates";
 import { t } from "@/i18n";
 
 const HEIGHT = 96;
 
-/** "Mar" for a month that starts on the 1st, "15 Mar" for a week or a period that starts on payday. */
 function pointLabel(p: SeriesPoint, weekly: boolean): string {
   const [, m, d] = p.start.split("-").map(Number) as [number, number, number];
   return weekly || d !== 1 ? dayMonth(d, m) : monthShort(m);
 }
 
-/**
- * A period-by-period history as bars, the dashed line at the average, and the numbers that sum it up
- * underneath. Only the first and last bars are labelled — a label on every bar is noise nobody reads,
- * and the question is the shape — but tapping a bar names it and its amount in the line above, so any
- * one period can still be read off exactly.
- *
- * `color` is the bars' (the card's own hue); the running period is drawn paler, because it is not
- * over yet and a short bar there is not news. `kind` only words the summary: what was spent, what came in, or a balance.
- * `limit` draws a budget's line across the bars, solid where the average is dashed, and a bar that went
- * over it is drawn orange: a budget's history is mostly the question of which months stayed under.
- * Income adds what a year at the average comes to, and says nothing about a running period of nothing yet.
- */
 export function HistoryChart({ series, color, weekly, kind = "spend", limit }: { series: Series; color: ColorValue; weekly?: boolean; kind?: "spend" | "income" | "balance"; limit?: number }) {
   const pts = series.points;
   const [picked, setPicked] = useState<number | null>(null);
@@ -83,6 +70,6 @@ const styles = themed(() => StyleSheet.create({
   avg: { position: "absolute", left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: "dashed", borderColor: C.secondary },
   axis: { flexDirection: "row", justifyContent: "space-between" },
   axisText: { fontSize: 11, color: C.secondary },
-  amount: { fontSize: 17, fontWeight: "600", color: C.label },
+  amount: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
 }));

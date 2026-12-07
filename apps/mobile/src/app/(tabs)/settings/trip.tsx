@@ -1,30 +1,29 @@
 import { useCallback, useMemo } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { budgetPeople, formatMinor, fromMinor, getRow, jsonIds, listPeople, rateOrFallback, remove, renameTrip, save, toMinor, tripKind, tripStats, type Budget } from "@kopiyka/core";
+import { budgetPeople, formatMinor, fromMinor, getRow, jsonIds, listPeople, photoInUse, rateOrFallback, remove, renameTrip, save, toMinor, tripKind, tripStats, type Budget } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
-import { Card, DeleteRow, Row, SectionHeader } from "@/components/ui";
+import { Card, DeleteRow, Row, SectionHeader, Tap } from "@/components/ui";
 import { TripCard } from "@/components/TripCard";
-import { C, S, themed } from "@/constants/theme";
+import { C, R, S, themed } from "@/constants/theme";
 import { humanDayTime } from "@/lib/dates";
-import { endTravel, nameDay, tripLine, tripName } from "@/lib/travel";
+import { endTravel, eventIcon, nameSpan, tripLine, tripName } from "@/lib/travel";
+import { choosePicture } from "@/lib/camera";
+import { deletePhoto, keepPhoto, photoUri } from "@/lib/photos";
+import { freshNonce } from "@/lib/nav";
 import { nextDay } from "@/lib/filters";
 import { errorText } from "@/lib/errors";
 import { t } from "@/i18n";
 
-/**
- * One trip, and everything that can be changed about it: its name (its tag's, core `renameTrip`), its budget (a trip rarely costs what was
- * guessed on the way to the airport, and some only want counting — no limit at all), its currency, its dates, which of its payments stay outside
- * the budget, the purchases that belong to it — and ending it, or, once it is
- * history, removing it. The card at the top is the same one Transactions shows.
- */
 export default function TripSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const trip = useQuery((d) => getRow(d, "budgets", id) ?? null, [id]);
   const s = useQuery((d) => (trip ? tripStats(d, trip) : null), [trip?.id, trip?.updated_at]);
-  const keys = useMemo(() => ({ amount: newPickKey("tripamt"), currency: newPickKey("tripcur"), people: newPickKey("trippeople"), name: newPickKey("tripname") }), []);
+  const keys = useMemo(() => ({ amount: newPickKey("tripamt"), currency: newPickKey("tripcur"), people: newPickKey("trippeople"), name: newPickKey("tripname"), icon: newPickKey("tripicon") }), []);
   const peopleNames = useQuery((d) => { const all = new Map(listPeople(d).map((x) => [x.id, x.name])); return budgetPeople(trip?.people).map((x) => all.get(x)).filter(Boolean).join(", "); }, [trip?.people]);
   const change = useCallback((patch: Partial<Budget>) => {
     const b = getRow(db, "budgets", id);
@@ -35,9 +34,22 @@ export default function TripSettings() {
     if (!name) return;
     try { mutate((d) => renameTrip(d, id, name)); } catch (e) { Alert.alert(errorText(e)); }
   }, [id]));
+  usePickResult<string | null>(keys.icon, useCallback((icon: string | null) => change({ icon: icon || null }), [change]));
+  const setPhoto = useCallback((next: string | null) => {
+    const b = getRow(db, "budgets", id);
+    if (!b) return;
+    const old = b.photo ?? null;
+    mutate((d) => save(d, "budgets", { ...b, photo: next }));
+    if (old && old !== next && !photoInUse(db, old)) deletePhoto(old);
+  }, [id]);
+  const addPhoto = useCallback(async () => {
+    const uri = await choosePicture();
+    if (!uri) return;
+    let name: string;
+    try { name = keepPhoto(uri); } catch (e) { Alert.alert(t("travel.trip.photoFailed"), errorText(e)); return; }
+    setPhoto(name);
+  }, [setPhoto]);
   usePickResult<string[]>(keys.people, useCallback((ids: string[]) => change({ people: ids.length ? JSON.stringify(ids) : null }), [change]));
-  // Another currency keeps the same budget, converted at today's rate; with no rate there is
-  // nothing honest to convert it with, so it is refused rather than guessed.
   usePickResult<string>(keys.currency, useCallback((next: string) => {
     const b = getRow(db, "budgets", id);
     if (!b || next === b.currency) return;
@@ -54,7 +66,6 @@ export default function TripSettings() {
   const outsideCount = jsonIds(trip.outside_ids).length;
   const fmt = (m: number) => `${formatMinor(m, trip.currency)} ${trip.currency}`;
   const pickAmount = () => router.push({ pathname: "/pick/amount", params: { key: keys.amount, title: t("travel.trip.amountTitle", { name: tripTitle }), currency: trip.currency, value: String(trip.amount_minor) } });
-  // A limit can be changed or taken away; no limit is "count what was spent" (core `tripLimited`).
   const amount = () => s.limited
     ? Alert.alert(t("travel.trip.amountTitle", { name: tripTitle }), undefined, [
       { text: t("travel.trip.changeLimit"), onPress: pickAmount },
@@ -63,7 +74,10 @@ export default function TripSettings() {
     ])
     : pickAmount();
   const last = trip.ended ?? trip.ends ?? trip.starts;
-  // A past trip's purchases are looked for in its own days; a running one's in the months before it.
+  const span = nameSpan(trip.starts, last);
+  const rename = () => router.push({ pathname: "/pick/text", params: { key: keys.name, title: t("travel.trip.name"), value: s.name ?? "",
+    suffix: span, suffixLabel: t("travel.start.addDateLabel", { day: span }) } });
+  const showTransactions = () => router.push({ pathname: "/search", params: { tag: trip.tag_id ?? "", name: tripTitle, from: "0000", nonce: freshNonce() } });
   const addPurchases = () => router.push({ pathname: "/travel/backfill", params: { tag: trip.tag_id ?? "", name: tripTitle,
     ...(active ? {} : { from: trip.starts, to: nextDay(last) }) } });
   const end = () => Alert.alert(t("travel.trip.endTitle", { kind, name: tripTitle }), t("travel.trip.endBody", { line: tripLine(s), name: tripTitle }), [
@@ -72,19 +86,36 @@ export default function TripSettings() {
   ]);
   const del = () => Alert.alert(t("travel.trip.removeTitle", { name: tripTitle }), t("travel.trip.removeBody", { kind }), [
     { text: t("common.cancel"), style: "cancel" },
-    { text: t("travel.trip.remove"), style: "destructive", onPress: () => { mutate((d) => remove(d, "budgets", trip.id)); router.back(); } },
+    { text: t("travel.trip.remove"), style: "destructive", onPress: () => {
+      const photo = trip.photo ?? null;
+      mutate((d) => remove(d, "budgets", trip.id));
+      if (photo && !photoInUse(db, photo)) deletePhoto(photo);
+      router.back();
+    } },
   ]);
+  const look = eventIcon(trip, s.name);
+  const pickIcon = () => router.push({ pathname: "/pick/icon", params: { key: keys.icon, selected: trip.icon ?? "", color: look.color } });
+  const photoMenu = () => trip.photo
+    ? ActionSheetIOS.showActionSheetWithOptions({ options: [t("travel.trip.photoChange"), t("travel.trip.photoRemove"), t("common.cancel")], cancelButtonIndex: 2, destructiveButtonIndex: 1 },
+      (i) => { if (i === 0) void addPhoto(); else if (i === 1) setPhoto(null); })
+    : void addPhoto();
 
   return (
     <>
-      <Stack.Screen options={{ title: tripTitle }} />
+      <Stack.Screen options={{ title: "", headerLargeTitle: false }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingTop: S.md, paddingBottom: 120 }}>
-        <TripCard budget={trip} />
+        {trip.photo ? (
+          <Tap onPress={photoMenu} style={styles.coverWrap} accessibilityRole="button" accessibilityLabel={t("travel.trip.photoA11y", { name: tripTitle })}>
+            <Image source={{ uri: photoUri(trip.photo) }} style={styles.cover} contentFit="cover" />
+          </Tap>
+        ) : null}
+        <TripCard budget={trip} onPress={rename} />
         <SectionHeader>{t("travel.trip.budget")}</SectionHeader>
-        <Card>
+        <Card raised>
           <Row icon="pencil" iconColor="#8E8E93" title={t("travel.trip.name")} subtitle={tripTitle}
-            onPress={() => router.push({ pathname: "/pick/text", params: { key: keys.name, title: t("travel.trip.name"), value: s.name ?? "",
-              suffix: nameDay(trip.starts), suffixLabel: t("travel.start.addDateLabel", { day: nameDay(trip.starts) }) } })} />
+            onPress={rename} />
+          <Row icon={look.icon} iconColor={look.color} title={t("travel.trip.icon")} subtitle={trip.icon ? t("travel.trip.iconChosen") : t("travel.trip.iconAuto")} style={styles.divider} onPress={pickIcon} />
+          <Row icon="photo" iconColor="#30B0C7" title={t("travel.trip.photo")} subtitle={trip.photo ? t("travel.trip.photoSet") : t("travel.trip.photoHint")} style={styles.divider} onPress={photoMenu} />
           <Row icon="banknote" iconColor="#34C759" title={t("travel.trip.amount")} subtitle={s.limited ? fmt(trip.amount_minor) : t("travel.trip.noLimit")} style={styles.divider} onPress={amount} />
           <Row icon="dollarsign.circle" iconColor="#0A84FF" title={t("travel.trip.currency")} subtitle={t("travel.trip.currencyHint", { currency: trip.currency })} style={styles.divider}
             onPress={() => router.push({ pathname: "/pick/currency", params: { key: keys.currency, selected: trip.currency, title: t("travel.start.currency") } })} />
@@ -94,15 +125,16 @@ export default function TripSettings() {
             onPress={() => router.push({ pathname: "/pick/people", params: { key: keys.people, selected: budgetPeople(trip.people).join(",") } })} />
         </Card>
         <SectionHeader>{t("travel.trip.transactions")}</SectionHeader>
-        <Card>
-          <Row icon="plus.circle" iconColor="#0A84FF" title={t("travel.trip.addPurchases")} subtitle={active ? t("travel.trip.addPurchasesHint", { kind }) : t("travel.trip.addPurchasesPast")} onPress={addPurchases} />
+        <Card raised>
+          <Row icon="list.bullet" iconColor="#30B0C7" title={t("travel.trip.showTransactions")} subtitle={tripLine(s)} onPress={showTransactions} />
+          <Row icon="plus.circle" iconColor="#0A84FF" style={styles.divider} title={t("travel.trip.addPurchases")} subtitle={active ? t("travel.trip.addPurchasesHint", { kind }) : t("travel.trip.addPurchasesPast")} onPress={addPurchases} />
           <Row icon="rectangle.portrait.and.arrow.right" iconColor="#5E5CE6" title={t("travel.outside.title")} style={styles.divider}
             subtitle={outsideCount ? t("travel.trip.outsideCount", { count: outsideCount, amount: fmt(s.outside_minor) }) : t("travel.outside.everything")}
             onPress={() => router.push({ pathname: "/travel/outside", params: { id: trip.id } })} />
         </Card>
         <Text style={styles.hint}>{t("travel.trip.outsideHint", { kind })}</Text>
         {active ? (
-          <Card style={{ marginTop: S.xl }}>
+          <Card raised style={{ marginTop: S.xl }}>
             <Row icon="stop.circle" iconColor="#FF3B30" title={t("travel.trip.end", { kind })} subtitle={t("travel.trip.endHint")} destructive onPress={end} />
           </Card>
         ) : (
@@ -113,8 +145,9 @@ export default function TripSettings() {
   );
 }
 
-
 const styles = themed(() => StyleSheet.create({
+  coverWrap: { marginHorizontal: S.lg, marginBottom: S.lg, borderRadius: R.card, overflow: "hidden" },
+  cover: { width: "100%", aspectRatio: 4 / 3, backgroundColor: C.fill },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   hint: { color: C.tertiary, fontSize: 13, paddingHorizontal: S.xl, paddingTop: S.sm },
 }));

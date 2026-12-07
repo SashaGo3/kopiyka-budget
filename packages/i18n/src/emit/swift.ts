@@ -1,15 +1,3 @@
-/**
- * The Swift output: `Localizable.xcstrings` (Xcode compiles it into each bundle's .lproj) and
- * `KPStrings.swift`, typed accessors over it — `L10n.Watch.title`, `L10n.Watch.daysLeft(count: 3)` —
- * that resolve through `KPL` (native/KPLocale.swift), which honours the language chosen in the app.
- *
- * Keys keep their full name in the catalogue (`native.watch.title`), so an App Intent can name one as
- * a literal `LocalizedStringResource` and iOS finds it in the same table.
- *
- * A String Catalog's plural varies the whole string, so a plural is hoisted to the top: text around
- * it is copied into every branch. `=0` becomes the catalogue's "zero" case, which iOS honours for 0 in
- * every language; any other `=N` has no Swift equivalent and is refused by the checker.
- */
 import { config, outputsOf } from "../../i18n.config";
 import type { Entry, Locale } from "../load";
 import { argsOf, parse, type Node } from "../parse";
@@ -22,7 +10,6 @@ function orderedArgs(ast: Node[]): Arg[] {
 
 function esc(s: string) { return s.replace(/%/g, "%%"); }
 
-/** Text of a node list with arguments as positional printf specifiers. */
 function flat(ast: Node[], args: Arg[], pluralArg: string | null): string {
   let s = "";
   for (const n of ast) {
@@ -34,7 +21,6 @@ function flat(ast: Node[], args: Arg[], pluralArg: string | null): string {
   return s;
 }
 
-/** The message as either one string or a set of plural branches, ready for the catalogue. */
 export function nativeForm(message: string, args: Arg[]): { value: string } | { plural: Record<string, string> } {
   const ast = parse(message);
   const idx = ast.findIndex((n) => n.t === "plural");
@@ -50,24 +36,12 @@ export function nativeForm(message: string, args: Arg[]): { value: string } | { 
 }
 
 const SWIFT_KEYWORDS = new Set(["associatedtype", "fileprivate", "typealias", "rethrows", "throws", "Protocol", "default", "in", "for", "if", "else", "return", "switch", "case", "while", "repeat", "class", "struct", "enum", "func", "var", "let", "import", "self", "Self", "true", "false", "nil", "is", "as", "where", "do", "try", "catch", "throw", "static", "private", "public", "internal", "protocol", "extension", "operator", "init", "deinit", "subscript", "break", "continue", "fallthrough", "guard", "defer", "inout", "super", "Type", "Any"]);
-/** A parameter name: a keyword in backticks, there and in the body. */
 const ident = (s: string) => (SWIFT_KEYWORDS.has(s) ? `\`${s}\`` : s);
-/**
- * A member or nested type: after a dot, `X.self`, `X.Type`, `X.Protocol` and `X.init` mean the type
- * itself (backticks or not), so those take a trailing underscore — `L10n.Type_`. Other keywords are
- * fine in backticks and need none at the call site: `L10n.Watch.default`.
- */
 const AFTER_DOT = new Set(["self", "Self", "Type", "Protocol", "init"]);
 const member = (s: string) => (AFTER_DOT.has(s) ? `${s}_` : ident(s));
 const typeName = (s: string) => member(s[0]!.toUpperCase() + s.slice(1));
-/** Code-point order, the same on every machine (localeCompare follows the machine's language). */
 const byCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/**
- * JSON the way Xcode writes a String Catalog — two-space indent and `" : "` between key and value —
- * so a save from Xcode is a no-op diff. Written out rather than patched into JSON.stringify's output,
- * where a `": ` inside a value would be rewritten too.
- */
 function xcodeJson(v: unknown, indent = ""): string {
   if (v === null || typeof v !== "object") return JSON.stringify(v);
   const inner = indent + "  ";
@@ -94,13 +68,10 @@ export function emitSwift(locales: Map<string, Locale>): Record<string, string> 
     }
     strings[e.key] = { ...(e.note ? { comment: e.note } : {}), extractionState: "manual", localizations };
   }
-  // Xcode writes the catalogue with " : " separators; matching it keeps a save from Xcode a no-op diff.
   const xcstrings = xcodeJson({ sourceLanguage: config.source, strings, version: "1.0" }) + "\n";
 
-  // Accessors, nested by key path: native.watch.title → L10n.Watch.title
   type Tree = { groups: Map<string, Tree>; leaves: Entry[] };
   const root: Tree = { groups: new Map(), leaves: [] };
-  // Accessors only for `native`: other Swift-bound namespaces (preset) are looked up by computed key.
   for (const e of entries.filter((x) => x.namespace === "native")) {
     const path = e.key.split(".").slice(1, -1);
     let t = root;
@@ -117,7 +88,6 @@ export function emitSwift(locales: Map<string, Locale>): Record<string, string> 
       lines.push(`${indent}/// "${english}"`);
       if (!args.length) lines.push(`${indent}static var ${name}: String { KPL.string(${JSON.stringify(e.key)}) }`);
       else {
-        // A keyword is a fine label but not a name to read in the body: `for` is written `\`for\`` in both.
         const params = args.map((a) => `${ident(a.name)}: ${a.kind === "plural" ? "Int" : "String"}`).join(", ");
         lines.push(`${indent}static func ${name}(${params}) -> String { KPL.string(${JSON.stringify(e.key)}, ${args.map((a) => ident(a.name)).join(", ")}) }`);
       }

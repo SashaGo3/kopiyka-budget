@@ -1,11 +1,9 @@
-/** Reports every question where the Swift answer and core's differ. Exit code 1 when any does. */
 import { readFileSync } from "node:fs";
 
 const paths = process.argv.slice(2);
 if (paths.length !== 3) { console.error("usage: bun compare.ts <questions.json> <expected.json> <actual.json>"); process.exit(2); }
 const [questions, expected, actual] = paths.map((p) => JSON.parse(readFileSync(p, "utf8")));
 
-/** JSON.stringify with object keys sorted, so key order is never a difference. */
 const norm = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(norm);
   if (v && typeof v === "object") return Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, norm((v as Record<string, unknown>)[k])]));

@@ -16,6 +16,11 @@
     "contactsFailed": "Contacts could not be opened."
   },
   "split": {
+    "yourPart": {
+      "message": "Your part",
+      "note": "Title of the amount sheet for your own share of a bill split with friends."
+    },
+    "yourPartA11y": "Your part: {amount} {currency}. Tap to type an amount.",
     "withFriends": {
       "message": "Split with friends",
       "note": "Button on the split screen.",
@@ -151,6 +156,15 @@
       "message": "{what}, {date}: {amount}",
       "note": "One line of the reminder message."
     },
+    "delete": {
+      "message": "Delete {name}",
+      "note": "Row at the bottom of a friend's page, shown only when no entry or debt names them."
+    },
+    "deleteTitle": {
+      "message": "Delete {name}?",
+      "note": "Confirmation."
+    },
+    "deleteAction": "Delete",
     "rename": "Rename",
     "renameTitle": "Name",
     "noAccount": "Add an account in this currency first.",
@@ -189,6 +203,23 @@
     "remindText5": {
       "message": "{name}, the cats have counted twice: {amount}.\n{lines}\nNo rush. They are watching, though.",
       "note": "Joking reminder message."
+    },
+    "addDebt": {
+      "message": "Add debt",
+      "note": "Action on a friend's page.",
+      "max": 16
+    },
+    "closed": {
+      "message": "Settled",
+      "note": "History line: a debt closed without the money moving."
+    },
+    "owesMeLine": {
+      "message": "Owes you",
+      "note": "History line: a debt they owe you."
+    },
+    "iOweLine": {
+      "message": "You owe",
+      "note": "History line: a debt you owe them."
     }
   },
   "row": {
@@ -202,6 +233,16 @@
     }
   },
   "list": {
+    "debts": {
+      "message": "Open debts",
+      "note": "Section header on the Debts screen: friends with something owed either way. The Friends section below lists everyone."
+    },
+    "inUseTitle": {
+      "message": "{name} is on entries or debts",
+      "note": "Alert when deleting a friend who is still named by an entry or a debt."
+    },
+    "inUseBody": "Delete those on their page first.",
+    "openPage": "Open their page",
     "title": {
       "message": "Friends",
       "note": "Section header on the Debts screen and the Budgets card."
@@ -335,6 +376,26 @@
     "sharedPart": {
       "message": "shared part {amount}",
       "note": "Last line under each person in the shared split text."
+    },
+    "dropOn": {
+      "message": "Drop on whoever had it",
+      "note": "Title of the bar of people shown while a receipt line is dragged."
+    },
+    "here": {
+      "message": "Now",
+      "note": "Under the person or group a dragged receipt line is with now."
+    },
+    "select": {
+      "message": "Select",
+      "note": "Link beside the shared receipt lines: tick several to move at once."
+    },
+    "moveSelected": {
+      "message": "Move {count, plural, one {# line} other {# lines}} to",
+      "note": "Title of the bar of people while receipt lines are ticked."
+    },
+    "moveTo": {
+      "message": "Move {count, plural, one {# line} other {# lines}} to {name}",
+      "note": "VoiceOver label of a person in that bar."
     }
   },
   "shares": {
@@ -412,5 +473,37 @@
       "message": "{count, plural, one {# entry with friends} other {# entries with friends}}. Open",
       "note": "VoiceOver."
     }
+  },
+  "between": {
+    "title": {
+      "message": "Between others",
+      "note": "Section header: what friends owe each other."
+    },
+    "owes": {
+      "message": "{debtor} owes {creditor}",
+      "note": "Row title."
+    },
+    "tapToPay": {
+      "message": "Tap when paid back",
+      "note": "Row subtitle."
+    },
+    "paidTitle": {
+      "message": "{debtor} paid {creditor}",
+      "note": "Title over the calculator."
+    },
+    "fewer": {
+      "message": "Fewest payments: {list}",
+      "note": "Footnote; list is the \"pays\" message joined with commas."
+    },
+    "pays": {
+      "message": "{debtor} → {creditor} {amount}",
+      "note": "One payment in the fewest-payments plan; amount is \"30.00 EUR\"."
+    }
+  },
+  "add": {
+    "person": "Add a person",
+    "owesMe": "Someone owes me",
+    "iOwe": "I owe someone",
+    "between": "Someone owes someone"
   }
 }

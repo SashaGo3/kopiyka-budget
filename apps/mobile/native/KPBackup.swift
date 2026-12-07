@@ -1,20 +1,14 @@
 internal import ExpoModulesCore
 import Foundation
 
-/// Expo inline module "KPBackup" (JS side: src/lib/backup.ts). File storage for the phone's own
-/// backups in the app's iCloud container (`iCloud.dev.kopiyka`, shown in Files as iCloud Drive →
-/// Kopiyka → Backups), falling back to the app's Documents folder when iCloud is off.
-/// The JS side decides *when* to back up and what to keep; this only reads and writes files.
 final class KPBackup: Module {
   func definition() -> ModuleDefinition {
     Name("KPBackup")
-    /// Where backups go. `available` = the phone is signed in to iCloud and the container exists.
     AsyncFunction("location") { () -> [String: Any] in KPBackupStore.location() }
     AsyncFunction("list") { () -> [[String: Any]] in KPBackupStore.list() }
     AsyncFunction("write") { (day: String, name: String, contents: String) throws -> String in try KPBackupStore.write(day: day, name: name, contents: contents) }
     AsyncFunction("read") { (day: String, name: String) async throws -> String in try await KPBackupStore.read(day: day, name: name) }
     AsyncFunction("remove") { (day: String, name: String) throws in try KPBackupStore.remove(day: day, name: name) }
-    /// Photo mirror (see `photosRoot`): names already kept, and copies in or out by file path.
     AsyncFunction("photos") { () -> [String] in KPBackupStore.photoNames() }
     AsyncFunction("putPhoto") { (name: String, path: String) throws in try KPBackupStore.putPhoto(name: name, from: path) }
     AsyncFunction("getPhoto") { (name: String, path: String) async throws in try await KPBackupStore.getPhoto(name: name, to: path) }
@@ -37,7 +31,6 @@ enum KPBackupStore {
     }
   }
 
-  /// Ubiquity container lookup can block on first use; callers run on Expo's background queue.
   static func root() -> (url: URL, icloud: Bool) {
     if let c = cachedRoot { return c }
     let fm = FileManager.default
@@ -62,7 +55,6 @@ enum KPBackupStore {
     return root().url.appendingPathComponent(day, isDirectory: true).appendingPathComponent(name)
   }
 
-  /// Every backup, including ones only in iCloud (placeholder `.name.icloud` files, `downloaded: false`).
   static func list() -> [[String: Any]] {
     let fm = FileManager.default
     let (dir, _) = root()
@@ -88,7 +80,6 @@ enum KPBackupStore {
     return out
   }
 
-  /// Atomic, coordinated write so iCloud never uploads a half-written file.
   static func write(day: String, name: String, contents: String) throws -> String {
     let target = try url(day: day, name: name)
     try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -101,7 +92,6 @@ enum KPBackupStore {
     return target.path
   }
 
-  /// Reads a backup, fetching it from iCloud first when only the placeholder is here (waits up to a minute).
   static func read(day: String, name: String) async throws -> String {
     let target = try url(day: day, name: name)
     let fm = FileManager.default
@@ -123,15 +113,6 @@ enum KPBackupStore {
     return text ?? ""
   }
 
-  // MARK: - Photos
-
-  /// Photos sit beside the backups (iCloud Drive → Kopiyka → **Photos**), not inside them.
-  ///
-  /// A photo file is written once under a name nobody reuses and never modified afterwards
-  /// (src/lib/photos.ts), so one copy in the container serves every backup that mentions it. Putting
-  /// the image in the JSON instead would re-upload every photo in every backup — several a day — and
-  /// turn a file that is meant to stay small into tens of megabytes of base64. Here each photo costs
-  /// its own size, once, and iCloud uploads only the ones that are new.
   static func photosRoot() -> URL {
     root().url.deletingLastPathComponent().appendingPathComponent("Photos", isDirectory: true)
   }
@@ -141,8 +122,6 @@ enum KPBackupStore {
     return photosRoot().appendingPathComponent(name)
   }
 
-  /// Names already in the container, including ones iCloud has not downloaded to this device
-  /// (a `.name.icloud` placeholder still means "we have it").
   static func photoNames() -> [String] {
     guard let files = try? FileManager.default.contentsOfDirectory(at: photosRoot(), includingPropertiesForKeys: nil) else { return [] }
     return files.compactMap { f in
@@ -152,8 +131,6 @@ enum KPBackupStore {
     }
   }
 
-  /// Copy a local photo in. Already there means already done — the file never changes, so this is
-  /// what makes the mirror cheap to run after every backup.
   static func putPhoto(name: String, from path: String) throws {
     let target = try photoURL(name)
     let fm = FileManager.default
@@ -168,7 +145,6 @@ enum KPBackupStore {
     if let e = coordError ?? copyError { throw e }
   }
 
-  /// Copy one back out to the device, fetching it from iCloud first when only the placeholder is here.
   static func getPhoto(name: String, to path: String) async throws {
     let source = try photoURL(name)
     let fm = FileManager.default

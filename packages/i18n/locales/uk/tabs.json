@@ -2,5 +2,6 @@
   "transactions": "Транзакції",
   "budgets": "Бюджети",
   "insights": "Аналітика",
-  "settings": "Налаштування"
+  "settings": "Налаштування",
+  "hold": { "transactions": "Скинути до цього місяця", "insights": "Додати або впорядкувати" }
 }

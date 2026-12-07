@@ -57,6 +57,8 @@
     "debtBack": { "message": "Categories", "note": "Back from the list of debts to the categories." },
     "debtYouOwe": { "message": "You owe {amount}", "note": "amount is \"500.00 PLN\"." },
     "debtOwedToYou": { "message": "Owes you {amount}", "note": "amount is \"500.00 PLN\"." },
+    "picked": "Picked",
+    "autoPicked": "Picked {name}",
     "search": "Search categories",
     "assigned": {
       "message": "Assigned",
@@ -207,6 +209,8 @@
   },
   "time": {
     "now": "Now",
+    "hours": "Hours",
+    "minutes": "Minutes",
     "use": {
       "message": "Use {time}",
       "note": "time is HH:MM."
@@ -227,6 +231,9 @@
     "empty": "Empty"
   },
   "month": {
+    "chooseYear": "Choose a year",
+    "earlierYears": "Earlier years",
+    "laterYears": "Later years",
     "previousYear": "Previous year",
     "nextYear": "Next year",
     "thisMonth": "This month"
@@ -243,6 +250,16 @@
       "note": "Default title of the text entry sheet."
     }
   },
+  "values": {
+    "noMatch": "Nothing matches “{q}”.",
+    "shops": "Shops",
+    "places": "Places",
+    "searchShops": "Search shops",
+    "searchPlaces": "Search places",
+    "noShops": "No shops yet. They come from your payments and bank notifications.",
+    "noPlaces": "No places yet. A payment gets one when it is saved with a location.",
+    "count": { "message": "{count, plural, one {# payment} other {# payments}}", "note": "Under a shop or place in the filter picker." }
+  },
   "tags": {
     "title": "Tags",
     "search": "Search or type a new tag",
@@ -258,13 +275,14 @@
       "note": "Section shown while searching: tags set up for a different category than the entry's."
     },
     "travel": {
-      "message": "Trips & Events",
+      "message": "Events",
       "note": "Section of trip tags."
     },
     "empty": "No tags yet. Type a name above to create one."
   },
   "location": {
     "title": "Location",
+    "viewTitle": "Where it was",
     "search": "Search for a place",
     "here": {
       "message": "Here",

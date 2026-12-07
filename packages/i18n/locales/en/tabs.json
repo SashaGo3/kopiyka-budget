@@ -3,5 +3,9 @@
   "transactions": { "message": "Transactions", "max": 12 },
   "budgets": { "message": "Budgets", "max": 12 },
   "insights": { "message": "Insights", "max": 12 },
-  "settings": { "message": "Settings", "max": 12 }
+  "settings": { "message": "Settings", "max": 12 },
+  "hold": {
+    "transactions": { "message": "Reset to this month", "note": "VoiceOver action on the Transactions tab: the same as holding it (filters cleared, current month, all accounts)." },
+    "insights": { "message": "Add or reorder insights", "note": "VoiceOver action on the Insights tab: the same as holding it." }
+  }
 }

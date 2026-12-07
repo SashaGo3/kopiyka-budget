@@ -37,10 +37,14 @@ export interface Messages {
   "account.excluded": undefined;
   /** Chip: the account counts towards net worth. */
   "account.inNetWorth": undefined;
+  /** Chip on the account sheet that shows the less used settings (net worth, current, group, card numbers). */
+  "account.more": undefined;
   /** VoiceOver label of the corner button that holds Archive and Delete when the account sheet is short of room. */
   "account.moreA11y": undefined;
+  "account.moreOptionsA11y": undefined;
   /** Chip that opens the name field while the account has none. */
   "account.name": undefined;
+  "account.namePlaceholder": undefined;
   /** Title of the text field that names an account. */
   "account.nameTitle": undefined;
   "account.newTitle": undefined;
@@ -55,6 +59,8 @@ export interface Messages {
   "account.openingBecomes": { amount: string | number };
   /** Under the balance of an existing account; amount is formatted with its currency code. */
   "account.openingIs": { amount: string | number };
+  /** VoiceOver label of the account sheet's title, which opens the name field. */
+  "account.renameA11y": { name: string | number };
   /** VoiceOver hint. */
   "account.screen.adjustHint": undefined;
   /** Followed by the balance once planned and pending entries are counted. */
@@ -269,6 +275,7 @@ export interface Messages {
   "budgets.edit.notInPlanned": undefined;
   /** Budget sheet subtitle part; account is an account name. */
   "budgets.edit.onlyFor": { account: string | number };
+  "budgets.edit.perDay": { amount: string | number };
   /** Budget sheet subtitle part; day is 2–28. */
   "budgets.edit.periodStart": { day: string | number };
   "budgets.edit.suggested": undefined;
@@ -277,6 +284,11 @@ export interface Messages {
   "budgets.edit.tagPickerTitle": undefined;
   "budgets.edit.tapToAdd": undefined;
   "budgets.edit.tapToSave": undefined;
+  "budgets.edit.whatCategories": undefined;
+  "budgets.edit.whatEverything": undefined;
+  "budgets.edit.whatHint": undefined;
+  "budgets.edit.whatTag": undefined;
+  "budgets.edit.whatTitle": undefined;
   "budgets.empty": undefined;
   /** account is an account name. */
   "budgets.emptyFor": { account: string | number };
@@ -285,10 +297,8 @@ export interface Messages {
   "budgets.exceeded": { count: number };
   /** Note above the budgets, a period that is over. */
   "budgets.exceededEnded": { count: number };
-  /** Section header; period is "Aug 2026" or "15 Aug – 14 Sep". */
-  "budgets.monthly": { period: string | number };
-  /** Same, with the account or group being shown. */
-  "budgets.monthlyScoped": { period: string | number; scope: string | number };
+  /** Section header over Planned and Available on the Budgets screen. */
+  "budgets.monthlyTitle": undefined;
   /** Lowercase, after a dot in a budget subtitle: this budget is left out of the Planned total. */
   "budgets.notInPlanned": undefined;
   /** VoiceOver label of a budget card. */
@@ -474,11 +484,16 @@ export interface Messages {
   /** Hint on top of the categories reorder screen. */
   "category.reorder.hint": undefined;
   "category.reorder.income": undefined;
+  "category.reorder.moveA11y": undefined;
   "category.reorder.moveTitle": { name: string | number };
   /** names is a comma-separated list of category names. */
   "category.reorder.stayedBody": { names: string | number };
   "category.reorder.stayedTitle": undefined;
   "category.reorder.title": undefined;
+  /** Section on the category and tag sheets: transactions, convert, archive. */
+  "category.section.manage": undefined;
+  /** Section on the category sheet: shop type, location and description, what the app reads to file a payment here. */
+  "category.section.matching": undefined;
   /** Segmented control: this row is a category inside a folder. */
   "category.shape.category": undefined;
   /** Segmented control: this row is a folder. */
@@ -600,10 +615,13 @@ export interface Messages {
   "data.diagnostics.shareFailed": undefined;
   "data.diagnostics.title": undefined;
   "data.diagnostics.version": undefined;
+  "data.export.all": undefined;
+  "data.export.allSubtitle": undefined;
   "data.export.bundle": undefined;
   "data.export.bundleSubtitle": undefined;
   /** count is how many receipt photos there are. */
   "data.export.bundleSubtitleCount": { count: number };
+  "data.export.choose": undefined;
   "data.export.csv": undefined;
   "data.export.csvSubtitle": undefined;
   "data.export.failed": undefined;
@@ -630,6 +648,8 @@ export interface Messages {
   "data.icloud.keepMonths": { days: string | number; months: number };
   /** How long backups are kept, and how many files there are. */
   "data.icloud.keepState": { days: number; files: number };
+  /** As upToDate, when iCloud Drive is off on the phone. */
+  "data.icloud.localOnly": { last: string | number };
   "data.icloud.merge": undefined;
   /** Unfolds under mergeShort. */
   "data.icloud.mergeMore": undefined;
@@ -648,6 +668,8 @@ export interface Messages {
   "data.icloud.nothingNewMessage": undefined;
   "data.icloud.nothingNewTitle": undefined;
   "data.icloud.off": undefined;
+  "data.icloud.options": undefined;
+  "data.icloud.optionsSubtitle": undefined;
   "data.icloud.photos": undefined;
   /** count is how many receipt photos. */
   "data.icloud.photosAll": { count: string | number };
@@ -673,6 +695,14 @@ export interface Messages {
   "data.icloud.statePending": { last: string | number; count: string | number };
   /** As state, with changes pending and without iCloud. */
   "data.icloud.statePendingLocal": { last: string | number; count: string | number };
+  /** Under Back up to iCloud; last is "Last backup Today at 19:21". */
+  "data.icloud.upToDate": { last: string | number };
+  /** As upToDate, with newer changes. */
+  "data.icloud.waiting": { last: string | number };
+  "data.import.ai": undefined;
+  "data.import.aiCopied": undefined;
+  "data.import.aiCopiedMessage": undefined;
+  "data.import.aiSubtitle": undefined;
   "data.import.bundle": undefined;
   "data.import.bundleDone": undefined;
   /** name is the picked file's name. */
@@ -692,6 +722,8 @@ export interface Messages {
   "data.import.confirmTitle": undefined;
   "data.import.done": undefined;
   "data.import.failed": undefined;
+  "data.import.file": undefined;
+  "data.import.fileSubtitle": undefined;
   /** Unfolds under hintShort. */
   "data.import.hintMore": undefined;
   /** Footnote under the import rows; the ⓘ unfolds hintMore. */
@@ -717,6 +749,7 @@ export interface Messages {
   /** summary is what the import did; name is the safety backup's file name. */
   "data.import.savedAs": { summary: string | number; name: string | number };
   "data.import.section": undefined;
+  "data.import.transfer": undefined;
   /** when is "Today at 19:21" or "22 Sep at 19:21". */
   "data.lastBackup": { when: string | number };
   /** Joins list items before the last one. */
@@ -783,6 +816,8 @@ export interface Messages {
   "debt.amountA11y": { amount: string | number };
   /** Sheet title while no person is named yet. */
   "debt.borrowed": undefined;
+  /** Chip: the category your part counts under once you pay it back. */
+  "debt.category": undefined;
   "debt.confirm.add": undefined;
   "debt.confirm.amount": undefined;
   "debt.confirm.save": undefined;
@@ -790,6 +825,8 @@ export interface Messages {
   "debt.delete.body": undefined;
   "debt.delete.row": undefined;
   "debt.delete.title": undefined;
+  /** Segmented control: a debt between two friends, not you. */
+  "debt.direction.between": undefined;
   /** Segmented control. */
   "debt.direction.iOwe": undefined;
   /** Segmented control. */
@@ -816,6 +853,10 @@ export interface Messages {
   "debt.reopen.body": undefined;
   "debt.reopen.confirm": undefined;
   "debt.reopen.title": undefined;
+  /** Sheet title for a debt between two friends. */
+  "debt.summary.between": { debtor: string | number; creditor: string | number };
+  /** Part of a summary joined with " · ". Lowercase. */
+  "debt.summary.countsAs": { category: string | number };
   /** Part of a summary joined with " · "; date is "22 Sep". Lowercase. */
   "debt.summary.due": { date: string | number };
   /** Part of a summary joined with " · ". Lowercase. */
@@ -824,7 +865,45 @@ export interface Messages {
   /** Part of a summary joined with " · "; time is HH:MM. Lowercase. */
   "debt.summary.reminder": { time: string | number };
   "debt.summary.youOwe": undefined;
+  "debt.toWhom": undefined;
   "debt.who": undefined;
+  "debt.whoOwes": undefined;
+  "future.calc.fromData": undefined;
+  "future.calc.habit": undefined;
+  /** Under the habit chosen: its average monthly spending. */
+  "future.calc.habitAvg": { amount: string | number };
+  "future.calc.have": undefined;
+  /** Siriusia's answer; amount is "12 000 PLN". */
+  "future.calc.haveSays": { count: number; amount: string | number };
+  "future.calc.keep": undefined;
+  /** Segment: money kept as cash, no growth. */
+  "future.calc.keepIn.cash": undefined;
+  /** Segment: a bank deposit. */
+  "future.calc.keepIn.deposit": undefined;
+  /** Segment: invested in the market. */
+  "future.calc.keepIn.market": undefined;
+  "future.calc.loan": undefined;
+  /** Siriusia's answer for a loan. */
+  "future.calc.loanSays": { count: number; amount: string | number };
+  "future.calc.loanTotal": undefined;
+  "future.calc.monthly": undefined;
+  /** Under the progress bar towards the amount. */
+  "future.calc.progress": { have: string | number; pct: string | number };
+  "future.calc.q.habit": undefined;
+  "future.calc.q.have": undefined;
+  "future.calc.q.loan": undefined;
+  "future.calc.q.when": undefined;
+  "future.calc.rate": undefined;
+  "future.calc.step1": undefined;
+  "future.calc.step2": undefined;
+  "future.calc.step3": undefined;
+  "future.calc.target": undefined;
+  /** VoiceOver label of a chart point. */
+  "future.calc.whenAt": { year: string | number; total: string | number };
+  "future.calc.whenDone": undefined;
+  "future.calc.whenNever": undefined;
+  /** when is "Mar 2029"; span is "2 years 3 months". */
+  "future.calc.whenSays": { amount: string | number; when: string | number; span: string | number };
   "future.card.noData": undefined;
   /** Forecast card on the Insights tab, first line. */
   "future.card.teaser": undefined;
@@ -833,25 +912,6 @@ export interface Messages {
   /** Chart axis label for thousands: "350k". n is already formatted. */
   "future.compact.thousand": { n: string | number };
   "future.disclaimer": undefined;
-  "future.freedom.at": { year: string | number; total: string | number; pct: string | number };
-  "future.freedom.explain": { rate: string | number; times: string | number };
-  "future.freedom.leanSooner": { span: string | number; amount: string | number };
-  /** Label on the target line of the chart. */
-  "future.freedom.line": undefined;
-  "future.freedom.never": undefined;
-  "future.freedom.noChange": undefined;
-  "future.freedom.noData": undefined;
-  "future.freedom.number": undefined;
-  "future.freedom.pot": { rate: string | number };
-  "future.freedom.progress": { pct: string | number; have: string | number };
-  "future.freedom.road": undefined;
-  "future.freedom.saveMore": { amount: string | number };
-  "future.freedom.sooner": { span: string | number };
-  "future.freedom.spendLess": undefined;
-  "future.freedom.when": { year: string | number; span: string | number };
-  "future.freedom.withdraw": undefined;
-  "future.freedom.yearly": undefined;
-  "future.freedom.yearlySub": undefined;
   "future.goal.atAhead": { month: string | number; amount: string | number };
   "future.goal.atPast": { month: string | number; amount: string | number };
   "future.goal.behind": { need: string | number; pace: string | number };
@@ -883,166 +943,39 @@ export interface Messages {
   "future.goal.target": undefined;
   /** Line above the columns for the touched year. */
   "future.grow.at": { year: string | number; total: string | number; put: string | number; grew: string | number };
-  "future.grow.cross": { year: string | number };
-  "future.grow.crossSub": undefined;
-  /** years is a formatted decimal, "10.2". */
-  "future.grow.doubles": { years: string | number };
-  "future.grow.doublesSub": undefined;
-  "future.grow.inputs": undefined;
   "future.grow.itGrew": undefined;
   "future.grow.mine": undefined;
-  "future.grow.monthly": undefined;
-  "future.grow.noCross": undefined;
-  "future.grow.raise": undefined;
-  "future.grow.real": { rate: string | number };
-  "future.grow.result": { count: number };
-  /** Siriusia's speech bubble on the Compound interest tab. */
-  "future.grow.says": { count: number; total: string | number; grew: string | number };
-  "future.grow.start": undefined;
   "future.grow.total": undefined;
   "future.grow.youPut": undefined;
-  "future.habit.average": { category: string | number };
-  "future.habit.averageSub": undefined;
   "future.habit.cut": undefined;
   "future.habit.freed": undefined;
   "future.habit.inYears": { count: number };
-  "future.habit.invested": { rate: string | number };
   "future.habit.none": undefined;
   /** Chip that opens the category picker. */
   "future.habit.other": undefined;
   "future.habit.says": { category: string | number; amount: string | number };
-  "future.habit.which": undefined;
-  "future.home.down": undefined;
-  "future.home.downTitle": { amount: string | number };
-  "future.home.extra": undefined;
-  "future.home.extraHint": undefined;
-  "future.home.fastLegend": undefined;
-  "future.home.inputs": undefined;
   "future.home.instalment": undefined;
   "future.home.interest": undefined;
-  "future.home.interestSub": { pct: string | number };
-  "future.home.loanTitle": { amount: string | number };
-  "future.home.monthly": undefined;
-  "future.home.never": undefined;
-  "future.home.overpay": undefined;
-  "future.home.owed": { year: string | number; owed: string | number };
-  "future.home.owedFast": { year: string | number; owed: string | number; fast: string | number };
-  "future.home.owedLegend": undefined;
-  "future.home.price": undefined;
-  "future.home.progress": { have: string | number; down: string | number; pct: string | number };
   "future.home.rate": undefined;
-  "future.home.ready": undefined;
-  "future.home.saved": undefined;
-  "future.home.saves": undefined;
   "future.home.share": { pct: string | number };
-  "future.home.sooner": { span: string | number };
-  "future.home.total": undefined;
-  "future.home.when": { when: string | number; span: string | number };
   "future.home.years": undefined;
-  /** when = "Feb 2029", span = "2 years 3 months". */
-  "future.inMonths": { when: string | number; span: string | number };
-  "future.inflation.at": { year: string | number; market: string | number; deposit: string | number; cash: string | number };
-  "future.inflation.hint": undefined;
-  "future.inflation.keep": { count: number };
-  "future.inflation.keepSub": undefined;
-  "future.inflation.rate": undefined;
-  "future.inflation.says": { count: number; amount: string | number; real: string | number };
-  "future.inflation.title": undefined;
-  /** Label on the line marking today's value. */
-  "future.inflation.today": undefined;
   "future.milestones": undefined;
   "future.never": undefined;
   /** Left end of a forecast chart's axis. */
   "future.now": undefined;
-  "future.nudge.late": undefined;
-  "future.nudge.lateSub": undefined;
-  "future.nudge.more": { amount: string | number };
-  "future.nudge.moreSub": { count: number };
-  "future.nudge.title": undefined;
-  /** Chart legend and row. rate = "4%". */
-  "future.path.deposit": { rate: string | number };
-  /** Chart legend and row. rate = "7%". */
-  "future.path.market": { rate: string | number };
-  "future.path.mattress": undefined;
-  "future.rate.deposit": undefined;
-  "future.rate.market": undefined;
-  "future.real.subtitle": { rate: string | number };
-  "future.real.title": undefined;
   "future.setup.accounts": undefined;
   /** Value of the Accounts row: every account counts. */
   "future.setup.accountsAll": undefined;
   "future.setup.accountsSome": { count: number };
   "future.setup.currency": undefined;
-  "future.setup.have": undefined;
-  "future.setup.haveSub": undefined;
   /** list = "USD, EUR". */
   "future.setup.missing": { list: string | number };
-  "future.setup.monthly": undefined;
-  /** Under "You put away a month": where the number comes from. */
-  "future.setup.pace": { count: number; income: string | number; spend: string | number };
-  "future.setup.title": undefined;
-  "future.setup.yours": undefined;
-  /** Row when there are none. */
-  "future.soon.addDeposit": undefined;
-  /** Under the row. */
-  "future.soon.addDepositSub": undefined;
-  /** Section header. */
-  "future.soon.ask": undefined;
-  /** VoiceOver for a bar. */
-  "future.soon.at": { year: string | number; total: string | number };
-  /** Section header. */
-  "future.soon.deposits": undefined;
-  /** Row. */
-  "future.soon.depositsGrow": undefined;
-  /** Under a deposit. */
-  "future.soon.ends": { when: string | number };
-  /** Legend. */
-  "future.soon.interest": undefined;
-  /** Row with the monthly amount. */
-  "future.soon.monthly": undefined;
-  /** Under the monthly amount. */
-  "future.soon.monthlySub": undefined;
-  /** Row. */
-  "future.soon.now": undefined;
-  /** Under the row. */
-  "future.soon.nowSub": { amount: string | number };
-  /** Row. */
-  "future.soon.put": { amount: string | number };
-  /** Section header. */
-  "future.soon.result": { count: number };
-  /** Legend. */
-  "future.soon.saved": undefined;
-  /** Siriusia's sentence. */
-  "future.soon.says": { count: number; amount: string | number };
-  /** Row. */
-  "future.soon.total": undefined;
   /** "2 years 3 months"; both parts already formatted. */
   "future.span.both": { years: string | number; months: string | number };
   "future.span.months": { count: number };
   "future.span.years": { count: number };
-  /** Forecast tab chip: financial independence. */
-  "future.tab.freedom": undefined;
-  /** Forecast tab chip. */
-  "future.tab.grow": undefined;
-  /** Forecast tab chip: what cutting a category would grow into. */
-  "future.tab.habit": undefined;
-  /** Forecast tab chip: the home-buying calculator. */
-  "future.tab.home": undefined;
-  /** Forecast tab chip. */
-  "future.tab.inflation": undefined;
-  /** First tab of Siriusia's forecast. */
-  "future.tab.soon": undefined;
-  /** Forecast tab chip: your own forecast. */
-  "future.tab.you": undefined;
   "future.yearsCount": { count: number };
   "future.yearsLabel": undefined;
-  /** Line above the chart for the touched year. */
-  "future.you.at": { year: string | number; market: string | number; deposit: string | number; mattress: string | number };
-  "future.you.negative": undefined;
-  "future.you.paths": { count: number };
-  "future.you.putInSub": undefined;
-  /** Siriusia's speech bubble on the You tab. */
-  "future.you.says": { count: number; amount: string | number; grew: string | number };
   "insights.add": undefined;
   /** What came in and went out this period. */
   "insights.balance.inOut": { income: string | number; spent: string | number };
@@ -1050,6 +983,92 @@ export interface Messages {
   "insights.balance.left": { account: string | number };
   /** amount is the balance once the pending entries are counted. */
   "insights.balance.leftPending": { account: string | number; amount: string | number };
+  "insights.block.build.cta": undefined;
+  "insights.block.build.ctaHint": undefined;
+  "insights.block.build.editTitle": undefined;
+  "insights.block.build.newTitle": undefined;
+  "insights.block.count": { count: number };
+  "insights.block.dice": undefined;
+  "insights.block.diceA11y": undefined;
+  "insights.block.empty": undefined;
+  "insights.block.heading": { amount: string | number; limit: string | number };
+  "insights.block.hint.habit": { name: string | number };
+  "insights.block.hint.rising": { name: string | number; n: string | number };
+  "insights.block.hint.small": undefined;
+  "insights.block.hint.top": undefined;
+  "insights.block.hint.weekday": { day: string | number; pct: string | number };
+  "insights.block.left": { amount: string | number; limit: string | number };
+  "insights.block.measure.average": undefined;
+  "insights.block.measure.count": undefined;
+  "insights.block.measure.earned": undefined;
+  /** A chip in the sentence after 'Show me'. */
+  "insights.block.measure.spent": undefined;
+  "insights.block.noCategory": undefined;
+  "insights.block.noTag": undefined;
+  "insights.block.other": undefined;
+  "insights.block.over": { limit: string | number; amount: string | number };
+  "insights.block.s.as": undefined;
+  "insights.block.s.noLimit": undefined;
+  "insights.block.s.on": undefined;
+  /** Start of the builder sentence: 'Show me [how much I spent] on [McDonald's] [each month] as [bars]'. Each bracket is a tappable chip. */
+  "insights.block.s.show": undefined;
+  /** Builder sentence: 'warn me over [200 PLN]'. */
+  "insights.block.s.warn": undefined;
+  "insights.block.scope.all": undefined;
+  "insights.block.scope.categories": undefined;
+  /** First option of the 'on what' menu in the block builder. */
+  "insights.block.scope.everything": undefined;
+  "insights.block.scope.more": { name: string | number; count: string | number };
+  "insights.block.scope.pickTitle": undefined;
+  "insights.block.scope.small": { amount: string | number };
+  "insights.block.scope.tags": undefined;
+  "insights.block.scope.under": undefined;
+  "insights.block.streak.best": { days: string | number };
+  "insights.block.streak.days": { count: number };
+  "insights.block.streak.none": undefined;
+  "insights.block.streak.record": undefined;
+  "insights.block.streak.today": undefined;
+  /** Under a big '32 days': without McDonald's. */
+  "insights.block.streak.without": { name: string | number };
+  "insights.block.time.months": undefined;
+  /** A chip in the sentence; lowercase. */
+  "insights.block.time.period": undefined;
+  "insights.block.time.week": undefined;
+  "insights.block.time.weekdays": undefined;
+  "insights.block.time.weeks": undefined;
+  "insights.block.time.year": undefined;
+  /** Default name of a card the person built from the sentence builder. */
+  "insights.block.title": undefined;
+  "insights.block.usual.down": { pct: string | number };
+  "insights.block.usual.same": undefined;
+  "insights.block.usual.times": { n: string | number };
+  "insights.block.usual.up": { pct: string | number };
+  /** A chip after 'as'. */
+  "insights.block.view.bars": undefined;
+  "insights.block.view.number": undefined;
+  "insights.block.view.split": undefined;
+  "insights.block.view.streak": undefined;
+  /** Short weekday name under a bar. */
+  "insights.block.wd.fri": undefined;
+  /** Short weekday name under a bar. */
+  "insights.block.wd.mon": undefined;
+  /** Short weekday name under a bar. */
+  "insights.block.wd.sat": undefined;
+  /** Short weekday name under a bar. */
+  "insights.block.wd.sun": undefined;
+  /** Short weekday name under a bar. */
+  "insights.block.wd.thu": undefined;
+  /** Short weekday name under a bar. */
+  "insights.block.wd.tue": undefined;
+  /** Short weekday name under a bar. */
+  "insights.block.wd.wed": undefined;
+  "insights.block.wdLong.fri": undefined;
+  "insights.block.wdLong.mon": undefined;
+  "insights.block.wdLong.sat": undefined;
+  "insights.block.wdLong.sun": undefined;
+  "insights.block.wdLong.thu": undefined;
+  "insights.block.wdLong.tue": undefined;
+  "insights.block.wdLong.wed": undefined;
   /** On an opened Safety buffer; accounts is a list of account names. */
   "insights.buffer.accounts": { accounts: string | number; amount: string | number };
   /** pct is a whole number. */
@@ -1442,6 +1461,7 @@ export interface Messages {
   "keypad.delete": undefined;
   "keypad.divide": undefined;
   "keypad.multiply": undefined;
+  "keypad.saved": undefined;
   "keypad.subtract": undefined;
   "keypad.tags": undefined;
   /** names is a comma-separated list of tag names. */
@@ -1579,7 +1599,7 @@ export interface Messages {
   /** The app's name, as the big title of the first screen. */
   "onboarding.welcome.title": undefined;
   "pending.approve": undefined;
-  "pending.approveAll": { count: string | number };
+  "pending.approveAll": undefined;
   "pending.approveAllA11y": { count: string | number };
   "pending.category": undefined;
   "pending.changeA11y": { category: string | number };
@@ -1587,12 +1607,16 @@ export interface Messages {
   "pending.editA11y": { title: string | number };
   "pending.emptyHint": undefined;
   "pending.emptyTitle": undefined;
+  "pending.fileA11y": { category: string | number };
   /** The category was guessed from the shop's name, not chosen. */
   "pending.guess": { category: string | number };
   "pending.guessA11y": { category: string | number };
+  "pending.guessChipA11y": { category: string | number };
   "pending.intro": { count: number };
   /** <sum> is replaced by the formatted total of the entries; its text is ignored. */
   "pending.introSum": { count: number };
+  /** Opens the category picker for a pending entry whose category was guessed. */
+  "pending.otherCategory": undefined;
   "pending.setCategory": undefined;
   "pending.source.receipt": undefined;
   /** Where a pending entry came from: the notification automation (a Shortcut). */
@@ -1607,14 +1631,40 @@ export interface Messages {
   "pending.transfer.fill": undefined;
   /** Title of a pending transfer between two of your accounts, found in bank notifications. */
   "pending.transfer.title": undefined;
+  "people.add.between": undefined;
+  "people.add.iOwe": undefined;
+  "people.add.owesMe": undefined;
+  "people.add.person": undefined;
+  /** Footnote; list is the "pays" message joined with commas. */
+  "people.between.fewer": { list: string | number };
+  /** Row title. */
+  "people.between.owes": { debtor: string | number; creditor: string | number };
+  /** Title over the calculator. */
+  "people.between.paidTitle": { debtor: string | number; creditor: string | number };
+  /** One payment in the fewest-payments plan; amount is "30.00 EUR". */
+  "people.between.pays": { debtor: string | number; creditor: string | number; amount: string | number };
+  /** Row subtitle. */
+  "people.between.tapToPay": undefined;
+  /** Section header: what friends owe each other. */
+  "people.between.title": undefined;
+  /** Title of the bar of people shown while a receipt line is dragged. */
+  "people.bill.dropOn": undefined;
+  /** Under the person or group a dragged receipt line is with now. */
+  "people.bill.here": undefined;
   /** Under the shared receipt lines. */
   "people.bill.hint": undefined;
   /** VoiceOver label of a receipt line chip. */
   "people.bill.itemA11y": { name: string | number; amount: string | number };
   /** VoiceOver hint of a receipt line chip. */
   "people.bill.itemHint": undefined;
+  /** Title of the bar of people while receipt lines are ticked. */
+  "people.bill.moveSelected": { count: number };
+  /** VoiceOver label of a person in that bar. */
+  "people.bill.moveTo": { count: number; name: string | number };
   /** In the shared split text's first line. */
   "people.bill.paidBy": { name: string | number };
+  /** Link beside the shared receipt lines: tick several to move at once. */
+  "people.bill.select": undefined;
   /** Link under the friends: sends who owes what. */
   "people.bill.share": undefined;
   /** First line of the shared split text. */
@@ -1661,7 +1711,13 @@ export interface Messages {
   "people.items.title": { name: string | number };
   /** amount is "52,00 PLN". */
   "people.items.total": { amount: string | number };
+  /** Section header on the Debts screen: friends with something owed either way. The Friends section below lists everyone. */
+  "people.list.debts": undefined;
   "people.list.even": undefined;
+  "people.list.inUseBody": undefined;
+  /** Alert when deleting a friend who is still named by an entry or a debt. */
+  "people.list.inUseTitle": { name: string | number };
+  "people.list.openPage": undefined;
   /** Line under Friends on Debts. */
   "people.list.oweYouCount": { count: number };
   /** Under a friend's name when you owe them. */
@@ -1672,9 +1728,20 @@ export interface Messages {
   "people.list.title": undefined;
   /** Line under Friends on Debts. */
   "people.list.youOweCount": { count: number };
+  /** Action on a friend's page. */
+  "people.page.addDebt": undefined;
   /** Running balance after a history line; amount is "85,00 PLN". */
   "people.page.after": { amount: string | number };
+  /** History line: a debt closed without the money moving. */
+  "people.page.closed": undefined;
+  /** Row at the bottom of a friend's page, shown only when no entry or debt names them. */
+  "people.page.delete": { name: string | number };
+  "people.page.deleteAction": undefined;
+  /** Confirmation. */
+  "people.page.deleteTitle": { name: string | number };
   "people.page.history": undefined;
+  /** History line: a debt you owe them. */
+  "people.page.iOweLine": undefined;
   /** Button on a friend's page when you owe them. */
   "people.page.iPaid": undefined;
   /** Title over the calculator. */
@@ -1687,6 +1754,8 @@ export interface Messages {
   "people.page.letGoBody": { amount: string | number; name: string | number };
   "people.page.letGoTitle": undefined;
   "people.page.noAccount": undefined;
+  /** History line: a debt they owe you. */
+  "people.page.owesMeLine": undefined;
   /** Over a friend's balance. */
   "people.page.owesYou": undefined;
   "people.page.paidBack": undefined;
@@ -1805,6 +1874,9 @@ export interface Messages {
   "people.split.youName": undefined;
   /** Header over your own part when a friend paid the bill. */
   "people.split.youOwe": { name: string | number };
+  /** Title of the amount sheet for your own share of a bill split with friends. */
+  "people.split.yourPart": undefined;
+  "people.split.yourPartA11y": { amount: string | number; currency: string | number };
   "people.toSplit.empty": undefined;
   "people.toSplit.emptyHint": undefined;
   /** Header button on the split screen: save the entry marked to split later. */
@@ -1814,6 +1886,7 @@ export interface Messages {
   "people.toSplit.markedA11y": undefined;
   /** Screen of payments marked to be split later. */
   "people.toSplit.title": undefined;
+  "period.calendar.jumpHint": undefined;
   "period.calendar.next": undefined;
   "period.calendar.previous": undefined;
   /** currencies is a list of codes, "USD, PLN". */
@@ -1843,6 +1916,10 @@ export interface Messages {
   /** VoiceOver label of the full-screen photo. */
   "photo.attached": undefined;
   "photo.libraryError": undefined;
+  /** Button under a read receipt's lines that adds one the reader missed. */
+  "photo.read.addLine": undefined;
+  /** Same button when the lines add up to less than the total; amount is the difference. */
+  "photo.read.addMissing": { amount: string | number };
   /** Button over a read receipt: save it as the entry, split by the items' categories. Short. */
   "photo.read.continue": undefined;
   "photo.read.copied": undefined;
@@ -1851,6 +1928,12 @@ export interface Messages {
   "photo.read.dayA11y": { day: string | number };
   /** Tab under the full-screen photo: the receipt's lines. */
   "photo.read.items": { count: number };
+  /** Warning under a read receipt's total when its lines do not add up to it. */
+  "photo.read.itemsSum": { amount: string | number };
+  /** Title of the sheet that names or renames a receipt line. */
+  "photo.read.lineName": undefined;
+  /** Name of a receipt line added for the missing amount before it is named. */
+  "photo.read.missingName": undefined;
   /** Beside the account chip when the receipt cannot be converted into the account's currency yet. */
   "photo.read.noRate": { currency: string | number };
   "photo.read.noText": undefined;
@@ -1858,8 +1941,22 @@ export interface Messages {
   "photo.read.noteTotal": { amount: string | number };
   /** Receipt sheet, a receipt in another currency: the account chip. */
   "photo.read.payA11y": { account: string | number };
+  /** VoiceOver hint on a receipt line. */
+  "photo.read.priceHint": undefined;
+  /** VoiceOver label of the minus button on a misread receipt line. */
+  "photo.read.remove": { name: string | number };
+  /** VoiceOver action on a receipt line that changes its name. */
+  "photo.read.rename": undefined;
+  /** Button on the receipt reader: forget what was read from this photo and read it from scratch. */
+  "photo.read.reread": undefined;
+  /** VoiceOver label of the button that undoes removing a receipt line. */
+  "photo.read.restore": { name: string | number };
   /** Tab under the full-screen photo: the text read from it. */
   "photo.read.text": undefined;
+  /** VoiceOver label of the read receipt's total, which can be corrected. */
+  "photo.read.totalA11y": { amount: string | number };
+  /** Title of the amount sheet that corrects a misread receipt total. */
+  "photo.read.totalTitle": undefined;
   "photo.read.uncategorized": undefined;
   "photo.read.zoomA11y": undefined;
   "photo.remove": undefined;
@@ -1887,6 +1984,7 @@ export interface Messages {
   "pick.categories.wholeFolder": undefined;
   /** Section: the category the entry already has. */
   "pick.category.assigned": undefined;
+  "pick.category.autoPicked": { name: string | number };
   /** Row under No category: the payment is on a debt. */
   "pick.category.debt": undefined;
   /** Back from the list of debts to the categories. */
@@ -1907,6 +2005,7 @@ export interface Messages {
   /** Creates a category named what was typed. */
   "pick.category.newNamed": { name: string | number };
   "pick.category.noFolder": undefined;
+  "pick.category.picked": undefined;
   "pick.category.recent": undefined;
   "pick.category.search": undefined;
   /** Section: the categories this shop's earlier payments were filed under. */
@@ -2031,6 +2130,10 @@ export interface Messages {
   "pick.location.tapMap": undefined;
   "pick.location.title": undefined;
   "pick.location.use": undefined;
+  "pick.location.viewTitle": undefined;
+  "pick.month.chooseYear": undefined;
+  "pick.month.earlierYears": undefined;
+  "pick.month.laterYears": undefined;
   "pick.month.nextYear": undefined;
   "pick.month.previousYear": undefined;
   "pick.month.thisMonth": undefined;
@@ -2065,6 +2168,8 @@ export interface Messages {
   "pick.tags.usedWith": undefined;
   /** Default title of the text entry sheet. */
   "pick.text.title": undefined;
+  "pick.time.hours": undefined;
+  "pick.time.minutes": undefined;
   "pick.time.now": undefined;
   /** time is HH:MM. */
   "pick.time.use": { time: string | number };
@@ -2076,6 +2181,15 @@ export interface Messages {
   "pick.transaction.searchA11y": undefined;
   "pick.transaction.title": undefined;
   "pick.transaction.uncategorized": undefined;
+  /** Under a shop or place in the filter picker. */
+  "pick.values.count": { count: number };
+  "pick.values.noMatch": { q: string | number };
+  "pick.values.noPlaces": undefined;
+  "pick.values.noShops": undefined;
+  "pick.values.places": undefined;
+  "pick.values.searchPlaces": undefined;
+  "pick.values.searchShops": undefined;
+  "pick.values.shops": undefined;
   /** Name of the first account, set up in onboarding (DATA.md rule 17: shown translated until renamed). Not a category. */
   "preset.account.name": undefined;
   /** The group every account is in until given another (DATA.md rule 17). Not a category. */
@@ -2356,7 +2470,7 @@ export interface Messages {
   "settings.data.off": { inventory: string | number };
   "settings.data.title": undefined;
   "settings.debts.none": undefined;
-  /** How many debts are not paid back yet. */
+  /** How many people you and others still owe. */
   "settings.debts.open": { count: number };
   /** open is the "3 open" message; amount is money with its currency code ("1 200.00 UAH"). */
   "settings.debts.owedToYou": { open: string | number; amount: string | number };
@@ -2365,9 +2479,6 @@ export interface Messages {
   "settings.debts.youOwe": { open: string | number; amount: string | number };
   "settings.foot": undefined;
   "settings.footICloud": undefined;
-  "settings.hideIncome.off": undefined;
-  "settings.hideIncome.on": undefined;
-  "settings.hideIncome.title": undefined;
   /** Alert message; radius is a number of metres. */
   "settings.home.explain": { radius: string | number };
   "settings.home.forget": undefined;
@@ -2381,8 +2492,14 @@ export interface Messages {
   "settings.home.useCurrent": undefined;
   "settings.home.useCurrentInstead": undefined;
   "settings.location.denied": undefined;
+  "settings.location.homeSet": undefined;
+  "settings.location.off": undefined;
   "settings.location.on": undefined;
   "settings.location.title": undefined;
+  "settings.locationIgnore.add": undefined;
+  "settings.locationIgnore.hint": undefined;
+  /** VoiceOver label of the minus button that takes a category off the Never suggest list. */
+  "settings.locationIgnore.removeA11y": { name: string | number };
   "settings.locationIgnore.title": undefined;
   /** Categories paid next to other places, so where they were paid says nothing about the place. */
   "settings.locationIgnore.unset": undefined;
@@ -2390,19 +2507,21 @@ export interface Messages {
   "settings.notifications.denied": undefined;
   "settings.notifications.granted": undefined;
   "settings.notifications.title": undefined;
+  "settings.private.off": undefined;
+  "settings.private.on": undefined;
+  "settings.private.title": undefined;
   /** How many recurring rules (payments) are switched on. */
   "settings.recurring.subtitle": { count: number };
   "settings.recurring.title": undefined;
   "settings.section.about": undefined;
   "settings.section.backup": undefined;
+  "settings.section.dataAutomation": undefined;
   "settings.section.location": undefined;
   "settings.section.preferences": undefined;
   "settings.section.shortcuts": undefined;
   "settings.section.tracking": undefined;
   /** Small badge beside the Shortcut row in Settings: it works, but each bank still needs support added. */
   "settings.shortcut.beta": undefined;
-  "settings.shortcut.settings": undefined;
-  "settings.shortcut.settingsSubtitle": undefined;
   "settings.shortcut.subtitle": undefined;
   /** On an iOS too old for the automation; version is "26". */
   "settings.shortcut.subtitleOld": { version: string | number };
@@ -2410,6 +2529,9 @@ export interface Messages {
   "settings.showBalance.off": undefined;
   "settings.showBalance.on": undefined;
   "settings.showBalance.title": undefined;
+  "settings.showPerDay.off": undefined;
+  "settings.showPerDay.on": undefined;
+  "settings.showPerDay.title": undefined;
   "settings.startDay.anyDay": undefined;
   /** Row subtitle when the budget month starts on the 1st. */
   "settings.startDay.calendar": undefined;
@@ -2508,6 +2630,7 @@ export interface Messages {
   "settingsLists.categories.presets.count": { count: number };
   "settingsLists.categories.presets.none": undefined;
   "settingsLists.categories.presets.title": undefined;
+  "settingsLists.categories.setUp": undefined;
   "settingsLists.categories.title": undefined;
   /** Section header on Settings → Categories over the rows that need an answer; count = categories waiting. */
   "settingsLists.categories.toSort": { count: string | number };
@@ -2515,6 +2638,7 @@ export interface Messages {
   "settingsLists.categories.typesAll": undefined;
   /** Categories a well-known shop cannot be matched to yet. */
   "settingsLists.categories.typesMissing": { count: number };
+  "settingsLists.categories.yours": undefined;
   "settingsLists.debts.add": undefined;
   "settingsLists.debts.addA11y": undefined;
   "settingsLists.debts.emptyHint": undefined;
@@ -2641,6 +2765,10 @@ export interface Messages {
   /** categories is a comma-separated list of category names. */
   "settingsLists.tags.usesOnly": { count: number; categories: string | number };
   "tabs.budgets": undefined;
+  /** VoiceOver action on the Insights tab: the same as holding it. */
+  "tabs.hold.insights": undefined;
+  /** VoiceOver action on the Transactions tab: the same as holding it (filters cleared, current month, all accounts). */
+  "tabs.hold.transactions": undefined;
   "tabs.insights": undefined;
   "tabs.settings": undefined;
   "tabs.transactions": undefined;
@@ -2710,13 +2838,13 @@ export interface Messages {
   "theme.icon.title": undefined;
   /** VoiceOver label of the light-mode preview tile of a theme. */
   "theme.light": undefined;
-  /** A theme named after a cat called Una: soft lavender and pastels (the Catppuccin palette). */
+  /** A theme named after a calico cat called Una: grey and white, with the teal, crimson and gold of her embroidered hat. */
   "theme.name.catppuccin": undefined;
-  /** The default theme, graphite grey on off-white (and the reverse in dark mode), named after a cat called Pusik. */
+  /** The default theme, named after a white cat called Pusik: white with his blue-grey eyes. */
   "theme.name.graphite": undefined;
-  /** A theme named after a grey-fawn tabby cat called Siri: warm grey with a terracotta accent. A cat's name, not Apple's assistant. */
+  /** A theme named after a grey-brown tabby cat called Siriusia: warm taupe with her olive-gold eyes. */
   "theme.name.siri": undefined;
-  /** A theme named after two ginger cats, Tadeusz and Kastuś: cream and ginger. Two cats' names joined by 'and'. */
+  /** A theme named after three ginger cats, Tadeusz, Kastuś and Limonek: cream and ginger. */
   "theme.name.tadeusz": undefined;
   /** Settings row and screen title; the colour theme of the app. */
   "theme.title": undefined;
@@ -2804,20 +2932,20 @@ export interface Messages {
   "transaction.entry.kind.expense": undefined;
   "transaction.entry.kind.income": undefined;
   "transaction.entry.kind.transfer": undefined;
-  /** VoiceOver label of the pill that switches between expense, income and transfer; kind is one of transaction.entry.kind.*. */
-  "transaction.entry.kindA11y": { kind: string | number };
   /** VoiceOver label: the entry has map coordinates but no place name. */
   "transaction.entry.locationPinned": undefined;
-  "transaction.entry.makeTransfer.action": undefined;
-  /** Turning a saved expense or income into a transfer. */
-  "transaction.entry.makeTransfer.convert": undefined;
-  "transaction.entry.makeTransfer.empty": undefined;
-  "transaction.entry.makeTransfer.moved": { amount: string | number; currency: string | number };
-  "transaction.entry.makeTransfer.title": undefined;
   "transaction.entry.noRate": undefined;
   /** VoiceOver label of the note line; note is what the user typed. */
   "transaction.entry.noteA11y": { note: string | number };
   "transaction.entry.notePlaceholder": undefined;
+  /** Line on the entry sheet of a payment the bank charged in another currency: the original and the rate it implies, always as 1 of the dearer currency. */
+  "transaction.entry.original": { amount: string | number; currency: string | number; from: string | number; rate: string | number; to: string | number };
+  /** VoiceOver label of that line; tapping it edits the original amount. */
+  "transaction.entry.originalA11y": { amount: string | number; currency: string | number };
+  /** Same line while the amount in the account's currency is not known yet. */
+  "transaction.entry.originalOnly": { amount: string | number; currency: string | number };
+  /** Title of the amount sheet that edits the original of a foreign payment. */
+  "transaction.entry.originalTitle": { currency: string | number };
   "transaction.entry.photo": undefined;
   "transaction.entry.photoA11y": undefined;
   /** A photo was just taken and is kept only when the entry is saved. */
@@ -2863,6 +2991,45 @@ export interface Messages {
   /** Closing an existing entry after adding or removing its photo without saving. */
   "transaction.entry.unsavedPhoto.body": undefined;
   "transaction.entry.unsavedPhoto.removed": undefined;
+  "transaction.receipt.account": undefined;
+  "transaction.receipt.ask.category": { name: string | number };
+  "transaction.receipt.ask.categoryAction": undefined;
+  "transaction.receipt.ask.categoryHint": undefined;
+  "transaction.receipt.ask.day": { day: string | number };
+  "transaction.receipt.ask.dayAction": undefined;
+  "transaction.receipt.ask.dayHint": undefined;
+  "transaction.receipt.ask.placeHint": undefined;
+  "transaction.receipt.ask.shop": { name: string | number };
+  "transaction.receipt.ask.shopAction": undefined;
+  "transaction.receipt.ask.shopHint": undefined;
+  "transaction.receipt.ask.tag": { name: string | number };
+  "transaction.receipt.ask.tagAction": undefined;
+  "transaction.receipt.ask.tagHint": undefined;
+  "transaction.receipt.ask.tagRemove": undefined;
+  "transaction.receipt.ask.tagRemoveAll": undefined;
+  "transaction.receipt.ask.tagRemoved": { count: number };
+  "transaction.receipt.bank": undefined;
+  "transaction.receipt.category": undefined;
+  "transaction.receipt.charged": undefined;
+  "transaction.receipt.debt": undefined;
+  "transaction.receipt.items": { count: number };
+  "transaction.receipt.note": undefined;
+  /** Page of a receipt split into several entries; swipe or tap a dot. */
+  "transaction.receipt.part": { n: string | number; total: string | number };
+  "transaction.receipt.pending": undefined;
+  "transaction.receipt.photo": undefined;
+  "transaction.receipt.recurring": undefined;
+  /** Button beside Edit on a saved expense: photograph its receipt to add what was bought. */
+  "transaction.receipt.scan": undefined;
+  /** Icon button on the read-only entry: share it as a picture. */
+  "transaction.receipt.share": undefined;
+  "transaction.receipt.shareFailed": undefined;
+  /** Label above the friends who share this purchase, with their parts. */
+  "transaction.receipt.splitWith": undefined;
+  "transaction.receipt.tags": undefined;
+  "transaction.receipt.total": undefined;
+  /** The friend this share belongs to. */
+  "transaction.receipt.whose": undefined;
   /** Under a part on the split screen; without one, the part shares the entry's note. */
   "transaction.split.addNote": undefined;
   "transaction.split.addPart": undefined;
@@ -2874,6 +3041,8 @@ export interface Messages {
   "transaction.split.changeTotal": undefined;
   "transaction.split.chooseCategory": undefined;
   "transaction.split.chooseRestCategory": undefined;
+  /** Title of the bar of categories shown while a receipt line is dragged. */
+  "transaction.split.dropOn": undefined;
   "transaction.split.entries": { count: number };
   "transaction.split.hint.addPart": undefined;
   "transaction.split.hint.needAmount": undefined;
@@ -2882,11 +3051,21 @@ export interface Messages {
   /** Title over the calculator that sets one part's amount. */
   "transaction.split.howMuch": undefined;
   "transaction.split.intro": undefined;
+  /** Subtitle of the save bar when every part of an existing split was removed. */
+  "transaction.split.join": undefined;
+  /** Header over the receipt lines not yet dragged onto a category in a split. */
+  "transaction.split.lines": undefined;
+  /** When every receipt line has been dragged onto a category. */
+  "transaction.split.linesEmpty": undefined;
+  /** Under the receipt lines not yet sorted in a split. */
+  "transaction.split.linesHint": undefined;
   "transaction.split.noCategory": undefined;
   "transaction.split.notYet": undefined;
   /** Title of the text sheet for one part's note on the split screen. */
   "transaction.split.note": undefined;
   "transaction.split.noteA11y": { note: string | number };
+  /** Button in the bar of categories shown while receipt lines are selected: pick a category not in the split yet; the lines become a new part. */
+  "transaction.split.otherCategory": undefined;
   /** n is the part's number (2, 3…); category is its name or "no category". */
   "transaction.split.partA11y": { n: string | number; amount: string | number; currency: string | number; category: string | number };
   "transaction.split.removePart": { n: string | number };
@@ -2904,14 +3083,11 @@ export interface Messages {
   "transaction.split.wasTotal": { amount: string | number; currency: string | number };
   /** Under the total once a tip is added; tap to change it. */
   "transaction.split.withTip": { amount: string | number; currency: string | number };
-  /** One converted amount and the rate used. */
-  "transactions.approx.at": { amount: string | number; currency: string | number; rate: string | number };
+  /** One converted amount, the rate used and what it came to in the total's currency. */
+  "transactions.approx.at": { amount: string | number; currency: string | number; rate: string | number; converted: string | number };
   "transactions.approx.expensesBody": { lines: string | number; currency: string | number };
   "transactions.approx.expensesTitle": undefined;
-  "transactions.approx.incomeBody": { lines: string | number; currency: string | number };
-  "transactions.approx.incomeTitle": undefined;
   "transactions.approx.noRate": { amount: string | number; currency: string | number };
-  "transactions.approx.show": undefined;
   "transactions.bar.byAmount": undefined;
   "transactions.bar.byDate": undefined;
   "transactions.bar.category": undefined;
@@ -2925,6 +3101,7 @@ export interface Messages {
   "transactions.bar.filtersA11y": undefined;
   "transactions.bar.filtersActiveA11y": { count: string | number };
   "transactions.bar.filtersHint": undefined;
+  "transactions.bar.filtersLabel": undefined;
   "transactions.bar.noteA11y": { count: string | number };
   "transactions.bar.sortByAmount": undefined;
   "transactions.bar.sortByDate": undefined;
@@ -2961,26 +3138,36 @@ export interface Messages {
   "transactions.filter.any": undefined;
   "transactions.filter.anyAccount": undefined;
   "transactions.filter.anyCategory": undefined;
+  "transactions.filter.anyPlace": undefined;
+  "transactions.filter.anyShop": undefined;
   "transactions.filter.anyTag": undefined;
   "transactions.filter.anyTravel": undefined;
   "transactions.filter.categories": undefined;
   "transactions.filter.category": undefined;
   "transactions.filter.clear": undefined;
+  "transactions.filter.clearAll": undefined;
   "transactions.filter.completed": undefined;
   "transactions.filter.expenses": undefined;
   "transactions.filter.from": { day: string | number };
   "transactions.filter.fromEmpty": undefined;
   "transactions.filter.hint": undefined;
+  "transactions.filter.inMonth": { month: string | number };
   "transactions.filter.income": undefined;
   "transactions.filter.lastMonth": undefined;
   "transactions.filter.lastPeriod": { range: string | number };
   "transactions.filter.oneOff": undefined;
   "transactions.filter.pending": undefined;
   "transactions.filter.period": undefined;
+  "transactions.filter.pickYear": undefined;
+  "transactions.filter.places": undefined;
   "transactions.filter.recurring": undefined;
   "transactions.filter.recurringHint": undefined;
+  "transactions.filter.removeA11y": { name: string | number };
+  "transactions.filter.searchAll": undefined;
   "transactions.filter.selectedMonth": undefined;
+  "transactions.filter.shops": undefined;
   "transactions.filter.show": undefined;
+  "transactions.filter.sortA11y": undefined;
   "transactions.filter.source": undefined;
   "transactions.filter.status": undefined;
   /** Stands in for a tag that has been deleted. */
@@ -3002,12 +3189,13 @@ export interface Messages {
   "transactions.filter.upcoming": undefined;
   "transactions.filter.where": undefined;
   "transactions.income": undefined;
+  /** VoiceOver label of the Income total on Transactions: tapping it filters the list to income, tapping again clears it. */
+  "transactions.incomeFilterA11y": undefined;
   /** In place of a category on a payment made on a debt. */
   "transactions.list.debt": { person: string | number };
   "transactions.list.emptyHint": undefined;
   /** A payment the bank charged in another currency: the original amount. */
   "transactions.list.entered": { amount: string | number; currency: string | number };
-  "transactions.list.enteredRate": { amount: string | number; currency: string | number; rate: string | number };
   /** VoiceOver label of the placeholder row shown while a bank notification is being read. */
   "transactions.list.incomingA11y": undefined;
   "transactions.list.pending": undefined;
@@ -3024,6 +3212,9 @@ export interface Messages {
   "transactions.noteTitle": undefined;
   "transactions.pending.sub": undefined;
   "transactions.pending.title": { count: number };
+  "transactions.perDay.a11y": { amount: string | number; count: number };
+  /** Beside the amount left per day at the top of Transactions (budgets left ÷ days left in the period). */
+  "transactions.perDay.line": { count: number };
   "transactions.range.allTime": undefined;
   "transactions.range.since": { day: string | number };
   /** A range with no start; day is like "22 Sep". */
@@ -3043,6 +3234,12 @@ export interface Messages {
   "transactions.selectAll": undefined;
   /** Screen title in selection mode. */
   "transactions.selected": { count: string | number };
+  "transactions.sort.a11y": { sort: string | number };
+  "transactions.sort.amount": undefined;
+  "transactions.sort.date": undefined;
+  "transactions.sort.name": undefined;
+  "transactions.sort.oldest": undefined;
+  "transactions.sort.smallest": undefined;
   "transactions.title": undefined;
   /** Under the count of payments marked Split later, on Transactions. */
   "transactions.toSplitSub": undefined;
@@ -3055,7 +3252,6 @@ export interface Messages {
   "transfer.backA11y": undefined;
   "transfer.balanceA11y": { balance: string | number; currency: string | number };
   "transfer.balanceAfterA11y": { balance: string | number; after: string | number; currency: string | number };
-  "transfer.category": undefined;
   "transfer.chooseAccount": undefined;
   /** Label of the disabled confirm button until both accounts of a transfer are chosen. */
   "transfer.chooseAccounts": undefined;
@@ -3069,6 +3265,10 @@ export interface Messages {
   "transfer.difference": { amount: string | number; currency: string | number };
   /** One-currency transfer whose received amount was typed higher than the sent one. */
   "transfer.differenceMore": { amount: string | number; currency: string | number };
+  /** Keypad key while the rate is typed: go back to the amount. */
+  "transfer.editAmount": undefined;
+  /** Keypad key while an amount is typed: type the exchange rate instead. */
+  "transfer.editRate": undefined;
   /** Keypad key: type the amount that arrives instead. */
   "transfer.editReceiving": undefined;
   /** Keypad key: type the amount that leaves instead. */
@@ -3082,22 +3282,33 @@ export interface Messages {
   "transfer.pickA11y": { role: string | number; account: string | number };
   /** Title of the picker where both accounts of a transfer (From and To) are chosen together. */
   "transfer.pickTitle": undefined;
-  "transfer.rate.cached": { from: string | number; rate: string | number; to: string | number };
-  /** ECB is the European Central Bank, where the rate comes from. */
-  "transfer.rate.ecb": { from: string | number; rate: string | number; to: string | number };
+  /** VoiceOver label of the rate row; tapping it types a rate. */
+  "transfer.rate.a11y": { line: string | number; source: string | number };
   "transfer.rate.fetching": undefined;
-  /** The receiving amount was typed by hand, so this is the rate it implies. */
-  "transfer.rate.manual": { from: string | number; rate: string | number; to: string | number };
+  /** Small label over the exchange rate on the transfer sheet. */
+  "transfer.rate.label": undefined;
+  /** Exchange rate on the transfer sheet; from/to are currency codes. */
+  "transfer.rate.line": { from: string | number; rate: string | number; to: string | number };
   /** Under a cross-currency transfer when no rate could be fetched or found cached. */
   "transfer.rate.none": undefined;
-  /** Exchange rate line; from/to are currency codes. */
-  "transfer.rate.plain": { from: string | number; rate: string | number; to: string | number };
+  /** The rate is the last one saved on the phone (offline). */
+  "transfer.rate.source.cached": undefined;
+  /** The rate is the European Central Bank's. */
+  "transfer.rate.source.ecb": undefined;
+  /** The rate is what the two typed amounts imply. */
+  "transfer.rate.source.implied": undefined;
+  /** The rate was typed by hand. */
+  "transfer.rate.source.typed": undefined;
+  /** Small label beside the amount that reaches the To account. */
+  "transfer.received": undefined;
   /** Heading of the transfer sheet for a transfer the notification automation found, still pending. */
   "transfer.reviewTitle": undefined;
   /** Hint when both sides of a transfer are the same account. */
   "transfer.sameAccount": undefined;
   /** Chip (one currency, both amounts typed): make the arriving amount equal the sent one again. */
   "transfer.sameAmount": undefined;
+  /** Small label beside the amount that leaves the From account. */
+  "transfer.sent": undefined;
   /** VoiceOver label of the small button between the two sides of a transfer. */
   "transfer.swapA11y": undefined;
   "transfer.tags": undefined;
@@ -3107,8 +3318,8 @@ export interface Messages {
   "transfer.title": undefined;
   /** Label of the card for the account the money arrives in. */
   "transfer.to": undefined;
-  /** Chip after both amounts were typed: let the side not being typed follow the exchange rate again. */
-  "transfer.useRate": undefined;
+  /** Chip: drop the typed rate or amount and follow the fetched exchange rate again. */
+  "transfer.useMarket": undefined;
   "travel.backfill.addTo": { kind: "event" | (string & {}) };
   "travel.backfill.addToName": { name: string | number };
   "travel.backfill.filters": undefined;
@@ -3129,6 +3340,8 @@ export interface Messages {
   "travel.backfill.whatWas": undefined;
   /** A past one: which of those days' expenses were part of it. */
   "travel.backfill.whatWasName": { name: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.aDay": undefined;
   "travel.card.byCategory": undefined;
   /** VoiceOver; name is a category, trip the trip's or event's name. */
   "travel.card.categoryLabel": { name: string | number; trip: string | number };
@@ -3136,6 +3349,8 @@ export interface Messages {
   /** A trip that has outrun its planned last day; date is "22 Sep". */
   "travel.card.dayPlanned": { day: string | number; date: string | number };
   "travel.card.exact": undefined;
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.fold": undefined;
   "travel.card.hideSpent": undefined;
   /** VoiceOver label of the card's head. */
   "travel.card.label": { kind: "event" | (string & {}); name: string | number; amount: string | number };
@@ -3151,6 +3366,8 @@ export interface Messages {
   "travel.card.over": undefined;
   /** Verdict of a finished trip. */
   "travel.card.overPlan": { amount: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.overShort": undefined;
   /** Spending per day against the planned pace. */
   "travel.card.pace": { amount: string | number; planned: string | number };
   /** A finished trip with no budget limit: what it cost per day. */
@@ -3163,13 +3380,23 @@ export interface Messages {
   "travel.card.spent": { spent: string | number; limit: string | number; currency: string | number };
   /** Under a trip or event that has no budget limit. */
   "travel.card.spentNoLimit": { spent: string | number; currency: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.spentShort": undefined;
   /** Beside the big number on a running trip or event with no budget limit. */
   "travel.card.spentSoFar": undefined;
   /** On the card of a trip or event set up ahead; date is "20 Sep". */
   "travel.card.startsOn": { date: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.todayShort": undefined;
   /** amounts is a list like "12.00 THB, 5.00 USD". */
   "travel.card.unconverted": { amounts: string | number };
+  /** Short label on a folded event card or its expand button. */
+  "travel.card.unfold": undefined;
   "travel.dates.add": undefined;
+  /** The chip once an end time is set. */
+  "travel.dates.endAt": { time: string | number };
+  /** Chip on the dates sheet: an optional hour it ends on its last day. */
+  "travel.dates.endTime": undefined;
   /** Calendar hint for an event: one tap is a one-day event. */
   "travel.dates.hintEvent": undefined;
   "travel.dates.hintPast": undefined;
@@ -3184,6 +3411,10 @@ export interface Messages {
   /** from/to are "22 Sep". */
   "travel.dates.span": { from: string | number; to: string | number; count: number };
   "travel.dates.start": { kind: "event" | (string & {}) };
+  /** The chip once a start time is set; time is "18:00". */
+  "travel.dates.startAt": { time: string | number };
+  /** Chip on the dates sheet: an optional hour the trip or event starts on its first day. */
+  "travel.dates.startTime": undefined;
   "travel.dates.tapLast": undefined;
   "travel.dates.tapLastCalendar": undefined;
   "travel.dates.title": { kind: "event" | (string & {}) };
@@ -3191,6 +3422,8 @@ export interface Messages {
   "travel.dates.whenIsName": { name: string | number };
   "travel.dates.whenWas": undefined;
   "travel.dates.whenWasName": { name: string | number };
+  /** In the time picker opened from a trip date: no time, the whole day counts. */
+  "travel.dates.wholeDay": undefined;
   /** Length of a trip. */
   "travel.days": { count: number };
   "travel.error.nameRequired": undefined;
@@ -3273,6 +3506,9 @@ export interface Messages {
   "travel.trip.endHint": undefined;
   "travel.trip.endIt": undefined;
   "travel.trip.endTitle": { kind: "event" | (string & {}); name: string | number };
+  "travel.trip.icon": undefined;
+  "travel.trip.iconAuto": undefined;
+  "travel.trip.iconChosen": undefined;
   "travel.trip.keep": { kind: "event" | (string & {}) };
   "travel.trip.name": undefined;
   /** Subtitle of the Amount row when the trip or event has no budget. */
@@ -3280,12 +3516,20 @@ export interface Messages {
   "travel.trip.noRateBody": undefined;
   "travel.trip.outsideCount": { count: number; amount: string | number };
   "travel.trip.outsideHint": { kind: "event" | (string & {}) };
+  "travel.trip.photo": undefined;
+  "travel.trip.photoA11y": { name: string | number };
+  "travel.trip.photoChange": undefined;
+  "travel.trip.photoFailed": undefined;
+  "travel.trip.photoHint": undefined;
+  "travel.trip.photoRemove": undefined;
+  "travel.trip.photoSet": undefined;
   "travel.trip.remove": undefined;
   "travel.trip.removeBody": { kind: "event" | (string & {}) };
   /** Action: take the budget away so the trip only counts what is spent. */
   "travel.trip.removeLimit": undefined;
   "travel.trip.removeThis": { kind: "event" | (string & {}) };
   "travel.trip.removeTitle": { name: string | number };
+  "travel.trip.showTransactions": undefined;
   "travel.trip.transactions": undefined;
   /** Shown as a trip's or event's name when its tag no longer exists. */
   "travel.untitled": { kind: "event" | (string & {}) };
@@ -3295,6 +3539,16 @@ export interface Messages {
   "ui.log": undefined;
   "ui.logA11y": undefined;
   "ui.logHint": undefined;
+  "ui.logMenu.debt": undefined;
+  "ui.logMenu.event": undefined;
+  "ui.logMenu.open": undefined;
+  "ui.logMenu.scan": undefined;
+  "ui.logMenu.title": undefined;
+  "ui.logMenu.trip": undefined;
+  "ui.logMove.down": undefined;
+  "ui.logMove.left": undefined;
+  "ui.logMove.right": undefined;
+  "ui.logMove.up": undefined;
   /** VoiceOver label of a row's drag handle; title is the row's name. */
   "ui.reorderA11y": { title: string | number };
   /** VoiceOver label of the Delete button a row reveals when swiped left. */
@@ -3382,6 +3636,49 @@ export interface Messages {
   "whatsNew.notes.v1_1_3.repayments": undefined;
   "whatsNew.notes.v1_1_3.undoToast": undefined;
   "whatsNew.notes.v1_1_3.whoPaid": undefined;
+  "whatsNew.notes.v1_2_0.autoPick": undefined;
+  "whatsNew.notes.v1_2_0.bars": undefined;
+  "whatsNew.notes.v1_2_0.blocks": undefined;
+  "whatsNew.notes.v1_2_0.chain": undefined;
+  "whatsNew.notes.v1_2_0.dealNumber": undefined;
+  "whatsNew.notes.v1_2_0.debtsLedger": undefined;
+  "whatsNew.notes.v1_2_0.editAmount": undefined;
+  "whatsNew.notes.v1_2_0.entrySheet": undefined;
+  "whatsNew.notes.v1_2_0.eventTimes": undefined;
+  "whatsNew.notes.v1_2_0.eventsOnly": undefined;
+  "whatsNew.notes.v1_2_0.exchange": undefined;
+  "whatsNew.notes.v1_2_0.largeText": undefined;
+  "whatsNew.notes.v1_2_0.launch": undefined;
+  "whatsNew.notes.v1_2_0.logButton": undefined;
+  "whatsNew.notes.v1_2_0.logMenu": undefined;
+  "whatsNew.notes.v1_2_0.longSheets": undefined;
+  "whatsNew.notes.v1_2_0.original": undefined;
+  "whatsNew.notes.v1_2_0.overlap": undefined;
+  "whatsNew.notes.v1_2_0.ownRate": undefined;
+  "whatsNew.notes.v1_2_0.people": undefined;
+  "whatsNew.notes.v1_2_0.personDelete": undefined;
+  "whatsNew.notes.v1_2_0.privateMode": undefined;
+  "whatsNew.notes.v1_2_0.rangeBackwards": undefined;
+  "whatsNew.notes.v1_2_0.receiptLines": undefined;
+  "whatsNew.notes.v1_2_0.receiptPhotos": undefined;
+  "whatsNew.notes.v1_2_0.receiptReader": undefined;
+  "whatsNew.notes.v1_2_0.removeTag": undefined;
+  "whatsNew.notes.v1_2_0.searchFilters": undefined;
+  "whatsNew.notes.v1_2_0.settings": undefined;
+  "whatsNew.notes.v1_2_0.share": undefined;
+  "whatsNew.notes.v1_2_0.shopFilters": undefined;
+  "whatsNew.notes.v1_2_0.siriusia": undefined;
+  "whatsNew.notes.v1_2_0.sorting": undefined;
+  "whatsNew.notes.v1_2_0.splitOne": undefined;
+  "whatsNew.notes.v1_2_0.steady": undefined;
+  "whatsNew.notes.v1_2_0.swipeCalendar": undefined;
+  "whatsNew.notes.v1_2_0.tabDrag": undefined;
+  "whatsNew.notes.v1_2_0.tabGestures": undefined;
+  "whatsNew.notes.v1_2_0.tabs": undefined;
+  "whatsNew.notes.v1_2_0.themes": undefined;
+  "whatsNew.notes.v1_2_0.transferSheet": undefined;
+  "whatsNew.notes.v1_2_0.watchPending": undefined;
+  "whatsNew.notes.v1_2_0.watchUpdates": undefined;
   /** Beside an older version's heading, when more than one release is shown. */
   "whatsNew.skipped": undefined;
   "whatsNew.title": undefined;

@@ -1,7 +1,6 @@
 const hex: string[] = [];
 for (let i = 0; i < 256; i++) hex.push((i + 0x100).toString(16).slice(1));
 
-/** RFC 4122 v4 UUID. Uses crypto.randomUUID when present, otherwise getRandomValues. */
 export function newId(): string {
   const c = globalThis.crypto as Crypto | undefined;
   if (c?.randomUUID) return c.randomUUID();

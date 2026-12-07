@@ -1,8 +1,3 @@
-/**
- * Default SF Symbol + colour for a category, matched from its name so imported
- * categories look right without manual setup. Cheap keyword matching, English,
- * Polish and Ukrainian. Returns null when nothing matches.
- */
 export interface IconMatch { icon: string; color: string }
 
 const RULES: [RegExp, string, string][] = [
@@ -43,8 +38,6 @@ const RULES: [RegExp, string, string][] = [
   [/sodastream|water|вода|drink|напо/i, "drop.fill", "#64D2FF"],
   [/legal|legalis|документ|visa|віза|passport|паспорт|accountant|бухгалт/i, "doc.text.fill", "#8E8E93"],
   [/charity|donat|благодій|church|церкв/i, "heart.fill", "#FF375F"],
-  // Appended rather than slotted in: the first rule to match wins, so a new one at the end can
-  // only ever name something that used to fall through to the generic fallback.
   [/dentist|dentyst|стоматолог|\bteeth\b|зуб/i, "mouth.fill", "#64D2FF"],
   [/\bvet\b|ветеринар|weterynarz/i, "pawprint.fill", "#FF9F0A"],
   [/delivery|courier|кур'?єр|доставк|parcel|paczk|post office|пошт|poczt/i, "shippingbox.fill", "#FF9F0A"],
@@ -64,7 +57,6 @@ export function autoIcon(name: string): IconMatch | null {
   return null;
 }
 
-/** Fallback when nothing matches: a stable colour from the name, generic icon. */
 export function fallbackIcon(name: string): IconMatch {
   const palette = ["#0A84FF", "#34C759", "#FF9F0A", "#FF375F", "#BF5AF2", "#64D2FF", "#FFD60A", "#5E5CE6"];
   let h = 0;
@@ -72,12 +64,6 @@ export function fallbackIcon(name: string): IconMatch {
   return { icon: "tag.fill", color: palette[h % palette.length]! };
 }
 
-/**
- * Tag colours: one stable hue per name. A tag with no colour of its own used to be drawn in the
- * same indigo as every other one, so a row of tags read as a single block; deriving the colour from
- * the name instead tells them apart until the user picks one. Renaming a tag re-rolls it, which is
- * the point — the colour follows the word, not a value nobody chose.
- */
 const TAG_PALETTE = ["#0A84FF", "#34C759", "#FF9F0A", "#FF375F", "#BF5AF2", "#64D2FF", "#FFD60A", "#5E5CE6", "#FF2D55", "#30D158", "#FF9500", "#AF52DE"];
 
 export function tagColor(name: string, explicit?: string | null): string {
@@ -86,12 +72,10 @@ export function tagColor(name: string, explicit?: string | null): string {
   if (!key) return TAG_PALETTE[0]!;
   let h = 2166136261;
   for (const ch of key) { h = (h ^ ch.charCodeAt(0)) >>> 0; h = Math.imul(h, 16777619) >>> 0; }
-  // Neighbouring names ("food", "fool") differ in the low bits only; one avalanche step spreads them.
   h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13;
   return TAG_PALETTE[(h >>> 0) % TAG_PALETTE.length]!;
 }
 
-/** An explicit colour always wins, even when the name also auto-matches a rule (auto only supplies the icon then). */
 export function iconFor(name: string, explicit?: { icon: string | null; color: string | null }): IconMatch {
   if (explicit?.icon) return { icon: explicit.icon, color: explicit.color ?? fallbackIcon(name).color };
   const auto = autoIcon(name);
@@ -117,18 +101,7 @@ export type IconGroup = (typeof ICON_GROUPS)[number];
 
 export interface CatalogIcon { name: string; group: IconGroup; keywords: string }
 
-/**
- * Icon catalogue for the icon picker. Every symbol is available on iOS 18 (SF Symbols 6.0 or
- * earlier), which is the app's own minimum — `test/icons.test.ts` checks every name against the
- * list shipped with `sf-symbols-typescript`, because a name with a typo in it renders as nothing
- * at all and TypeScript cannot catch it (`expo-symbols` takes a plain string).
- *
- * `group` is what the picker shows as a heading while nothing is typed; `keywords` is what
- * `searchIcons` matches, in English, Polish and Ukrainian, because a category is named in the
- * language its owner thinks in.
- */
 export const ICON_CATALOG: CatalogIcon[] = [
-  // Food & drink
   { name: "fork.knife", group: "Food & drink", keywords: "restaurant food dinner eat lunch meal ресторан їжа restauracja" },
   { name: "takeoutbag.and.cup.and.straw.fill", group: "Food & drink", keywords: "fast food takeout takeaway delivery street food фастфуд доставка" },
   { name: "cup.and.saucer.fill", group: "Food & drink", keywords: "coffee cafe tea drink espresso кава кафе kawa" },
@@ -148,7 +121,6 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "waterbottle.fill", group: "Food & drink", keywords: "water bottle drinks sport пляшка butelka" },
   { name: "takeoutbag.and.cup.and.straw", group: "Food & drink", keywords: "lunch canteen work meal обід lunch" },
   { name: "refrigerator.fill", group: "Food & drink", keywords: "groceries fridge home food холодильник lodówka" },
-  // Shopping
   { name: "bag.fill", group: "Shopping", keywords: "shopping bag retail purchases покупки zakupy" },
   { name: "tshirt.fill", group: "Shopping", keywords: "clothes clothing fashion apparel одяг ubrania" },
   { name: "shoe.fill", group: "Shopping", keywords: "shoes footwear sneakers boots взуття buty" },
@@ -169,7 +141,6 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "shippingbox", group: "Shopping", keywords: "returns parcel post повернення paczka" },
   { name: "scissors.badge.ellipsis", group: "Shopping", keywords: "tailor alterations repairs ательє krawiec" },
   { name: "sparkles.tv.fill", group: "Shopping", keywords: "electronics appliances техніка elektronika" },
-  // Home & bills
   { name: "house.fill", group: "Home & bills", keywords: "home rent mortgage house дім житло dom mieszkanie" },
   { name: "key.fill", group: "Home & bills", keywords: "keys rent deposit real estate letting оренда wynajem" },
   { name: "bolt.fill", group: "Home & bills", keywords: "electricity utility power bill світло prąd" },
@@ -196,7 +167,6 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "cabinet.fill", group: "Home & bills", keywords: "furniture storage home шафа szafa" },
   { name: "spigot.fill", group: "Home & bills", keywords: "plumbing water repairs сантехніка hydraulik" },
   { name: "hand.raised.fingers.spread.fill", group: "Home & bills", keywords: "cleaning help service послуги usługi" },
-  // Transport
   { name: "car.fill", group: "Transport", keywords: "car auto taxi parking drive авто машина samochód" },
   { name: "fuelpump.fill", group: "Transport", keywords: "fuel petrol gas gasoline station бензин паливо paliwo" },
   { name: "bolt.car.fill", group: "Transport", keywords: "electric car charging ev зарядка ładowanie" },
@@ -220,12 +190,12 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "tirepressure", group: "Transport", keywords: "tyres car service шини opony" },
   { name: "airplane.circle.fill", group: "Transport", keywords: "flights airline travel авіа lotnisko" },
   { name: "figure.walk.motion", group: "Transport", keywords: "commute walking exercise прогулянка spacer" },
-  // Travel
   { name: "suitcase.fill", group: "Travel", keywords: "travel luggage business trip валіза walizka" },
   { name: "map.fill", group: "Travel", keywords: "travel navigation trip map карта mapa" },
   { name: "beach.umbrella.fill", group: "Travel", keywords: "vacation beach holiday відпустка wakacje" },
   { name: "mountain.2.fill", group: "Travel", keywords: "hiking mountains outdoors nature гори góry" },
   { name: "tent.fill", group: "Travel", keywords: "camping outdoors festival кемпінг namiot" },
+  { name: "sailboat.fill", group: "Travel", keywords: "sailing boat cruise yacht вітрильник яхта żaglówka rejs" },
   { name: "globe.europe.africa.fill", group: "Travel", keywords: "abroad international travel world за кордоном zagranica" },
   { name: "binoculars.fill", group: "Travel", keywords: "sightseeing tour excursion екскурсія wycieczka" },
   { name: "ticket.fill", group: "Travel", keywords: "tickets booking entry event квиток bilet" },
@@ -234,7 +204,6 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "sun.max.fill", group: "Travel", keywords: "holiday summer weather відпустка wakacje" },
   { name: "snowflake", group: "Travel", keywords: "winter holiday ski зима zima" },
   { name: "building.2.crop.circle.fill", group: "Travel", keywords: "city break hotel місто miasto" },
-  // Health
   { name: "cross.case.fill", group: "Health", keywords: "pharmacy medicine health first aid аптека apteka" },
   { name: "pills.fill", group: "Health", keywords: "medicine pills pharmacy health ліки leki" },
   { name: "stethoscope", group: "Health", keywords: "doctor medical health checkup лікар lekarz" },
@@ -252,9 +221,10 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "figure.strengthtraining.traditional", group: "Health", keywords: "gym training fitness тренування trening" },
   { name: "drop.degreesign.fill", group: "Health", keywords: "health tests clinic аналізи" },
   { name: "eye.fill", group: "Health", keywords: "optician eye test vision зір wzrok" },
-  // Family & pets
   { name: "person.2.fill", group: "Family & pets", keywords: "family people relationship сім'я rodzina" },
   { name: "person.3.fill", group: "Family & pets", keywords: "group friends social event друзі znajomi" },
+  { name: "party.popper.fill", group: "Family & pets", keywords: "party celebration event festive вечірка свято impreza" },
+  { name: "tree.fill", group: "Family & pets", keywords: "christmas tree holiday xmas ялинка різдво choinka święta" },
   { name: "figure.and.child.holdinghands", group: "Family & pets", keywords: "kids children baby family діти dzieci" },
   { name: "stroller.fill", group: "Family & pets", keywords: "baby stroller kids infant коляска wózek" },
   { name: "teddybear.fill", group: "Family & pets", keywords: "toys kids children baby іграшки zabawki" },
@@ -270,7 +240,6 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "figure.child.circle.fill", group: "Family & pets", keywords: "childcare nursery kids садок przedszkole" },
   { name: "gift.circle.fill", group: "Family & pets", keywords: "presents celebrations подарунки prezenty" },
   { name: "person.crop.circle.fill", group: "Family & pets", keywords: "personal me myself особисте osobiste" },
-  // Sport & hobbies
   { name: "figure.run", group: "Sport & hobbies", keywords: "gym fitness sport running exercise біг bieganie" },
   { name: "dumbbell.fill", group: "Sport & hobbies", keywords: "gym weights fitness workout зал siłownia" },
   { name: "soccerball", group: "Sport & hobbies", keywords: "football soccer sport футбол piłka" },
@@ -307,7 +276,6 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "surfboard.fill", group: "Sport & hobbies", keywords: "surfing watersport sport серфінг" },
   { name: "mic.fill", group: "Sport & hobbies", keywords: "podcast karaoke recording мікрофон" },
   { name: "ticket", group: "Sport & hobbies", keywords: "events shows concerts квитки bilety" },
-  // Tech & work
   { name: "laptopcomputer", group: "Tech & work", keywords: "tech computer work laptop ноутбук laptop" },
   { name: "desktopcomputer", group: "Tech & work", keywords: "computer tech electronics комп'ютер komputer" },
   { name: "iphone", group: "Tech & work", keywords: "phone handset device mobile телефон telefon" },
@@ -329,7 +297,6 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "simcard.fill", group: "Tech & work", keywords: "sim mobile plan telecom сім-карта karta sim" },
   { name: "network", group: "Tech & work", keywords: "internet hosting domain хостинг domena" },
   { name: "chart.bar.fill", group: "Tech & work", keywords: "reports analytics work статистика statystyki" },
-  // Money
   { name: "banknote.fill", group: "Money", keywords: "salary income cash payroll зарплата wynagrodzenie" },
   { name: "banknote", group: "Money", keywords: "cash money готівка gotówka" },
   { name: "creditcard.fill", group: "Money", keywords: "credit card payment картка karta" },
@@ -355,7 +322,6 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "arrow.down.circle.fill", group: "Money", keywords: "income received deposit надходження wpływ" },
   { name: "arrow.up.circle.fill", group: "Money", keywords: "expense paid outgoing витрата wydatek" },
   { name: "exclamationmark.triangle.fill", group: "Money", keywords: "fine penalty overdue штраф mandat" },
-  // Education & documents
   { name: "graduationcap.fill", group: "Education & documents", keywords: "education school university tuition навчання studia" },
   { name: "pencil.and.ruler.fill", group: "Education & documents", keywords: "school supplies education stationery канцтовари przybory" },
   { name: "backpack.fill", group: "Education & documents", keywords: "school backpack bag education рюкзак plecak" },
@@ -377,19 +343,11 @@ export const ICON_CATALOG: CatalogIcon[] = [
   { name: "bookmark.fill", group: "Education & documents", keywords: "saved marked other закладка zakładka" },
 ];
 
-/**
- * Fold a word down to what a search should match: case and accents off, so "Kawa", "kawa" and
- * "kawą" are one word. Polish ł has no decomposed form, so it is mapped by hand.
- */
 function fold(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0142/g, "l").toLowerCase();
 }
 
-/** Where a word matched, smaller being better; null when it did not match at all. */
 function rankWord(word: string, name: string, keys: string[]): number | null {
-  // A whole word, either a keyword or one of the symbol name's dotted parts ("car.fill" → "car",
-  // "fill"). This is what puts `car.fill` above `carrot.fill` for "car": both names begin with
-  // those three letters, but only one of them *is* them.
   const parts = name.split(".");
   if (keys.includes(word) || parts.includes(word)) return 0;
   if (keys.some((k) => k.startsWith(word)) || parts.some((part) => part.startsWith(word))) return 1;
@@ -397,12 +355,6 @@ function rankWord(word: string, name: string, keys: string[]): number | null {
   return null;
 }
 
-/**
- * The catalogue filtered by a search box. Every word has to match something — "car wash" finds
- * what both words describe rather than everything to do with cars — and whole words and prefixes
- * are ranked above a substring hit anywhere, so "car" leads with `car.fill` instead of burying it
- * under `carrot.fill`. A blank query is the whole catalogue, in catalogue order.
- */
 export function searchIcons(query: string, catalog: readonly CatalogIcon[] = ICON_CATALOG): CatalogIcon[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return [...catalog];
@@ -418,20 +370,11 @@ export function searchIcons(query: string, catalog: readonly CatalogIcon[] = ICO
     }
     if (score >= 0) hits.push({ icon, score });
   }
-  // Sort is stable, so equally good matches keep their catalogue order (and their grouping with it).
   return hits.sort((a, b) => a.score - b.score).map((h) => h.icon);
 }
 
-/** Preset symbols offered in the category editor. */
 export const ICON_PRESETS: string[] = ICON_CATALOG.map((i) => i.name);
 
-/**
- * 24 clearly distinct colours: 12 evenly spaced hues (red → pink) at a saturated, medium
- * lightness, then 10 darker/pastel variants of a subset of those hues, ending with neutral
- * grey and brown. Hex values are pre-computed (HSL→hex) so the list stays static; `name` is
- * the accessibility label ("Colour teal") and doubles as the hue family (stripped of its
- * " dark"/" pastel" suffix) so no two consecutive entries read as the same colour.
- */
 export const COLORS: { hex: string; name: string }[] = [
   { hex: "#DB3624", name: "red" },
   { hex: "#E3791C", name: "orange" },

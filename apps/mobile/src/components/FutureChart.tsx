@@ -5,28 +5,11 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-g
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { currencyDecimals, numberFormat } from "@kopiyka/core";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 
-/**
- * Small charts for the Purrphecy screen and the savings goal: lines (`LineChart`) for paths that are
- * compared, stacked columns (`StackChart`) for a total made of parts — what you put in, and what grew.
- *
- * Plain views, no drawing library (nothing native to link or start at launch), built to stay cheap:
- * - **Few views.** A line is drawn through at most `MAX_DRAWN` points whatever its length (a 50-year
- *   series is thinned; the readout still reads every year), and its wash is one strip per segment.
- * - **Touch never re-renders the chart.** The finger is a gesture on the UI thread moving a shared
- *   value; the rule, the dots and the highlight follow it as animated styles. JS hears only when the
- *   point under the finger *changes*, and only the readout line re-renders then.
- * - **One animation per chart.** Lines are revealed by a single clip, columns grow by a single scale;
- *   a slider dragged afterwards redraws them directly, with nothing to animate.
- * Reduce Motion shows them whole at once.
- */
-
-/** No line is drawn through more points than this; the data behind it keeps every point. */
 const MAX_DRAWN = 24;
 
-/** "1.2M", "350k" — an axis label, not an amount; amounts go through `formatMinor`. */
 export function compactMinor(minor: number, currency?: string): string {
   const major = Math.abs(minor) / 10 ** (currency ? currencyDecimals(currency) : 2);
   const sign = minor < 0 ? "−" : "";
@@ -37,7 +20,6 @@ export function compactMinor(minor: number, currency?: string): string {
   return sign + String(Math.round(major));
 }
 
-/** The indices a line is drawn through: all of them when few, else evenly thinned, always both ends. */
 function drawn(len: number): number[] {
   if (len <= MAX_DRAWN) return Array.from({ length: len }, (_, i) => i);
   const out: number[] = [];
@@ -45,10 +27,6 @@ function drawn(len: number): number[] {
   return [...new Set(out)];
 }
 
-/**
- * A finger on the chart, on the UI thread: a horizontal drag (a vertical one is left to the page's
- * scroll) or a tap moves `pos` to the nearest point, and `onIndex` runs on JS only when it changes.
- */
 function useScrub(n: number, width: number, onIndex: (i: number) => void) {
   const pos = useSharedValue(-1);
   const pick = (x: number) => {
@@ -62,7 +40,6 @@ function useScrub(n: number, width: number, onIndex: (i: number) => void) {
   return { pos, gesture: Gesture.Race(pan, tap) };
 }
 
-/** The line above a chart saying what is under the finger; the only part that re-renders on touch. */
 function Readout({ ref, n, describe }: { ref: Ref<{ show: (i: number) => void }>; n: number; describe: (i: number) => string }) {
   const [at, setAt] = useState<number | null>(null);
   useImperativeHandle(ref, () => ({ show: setAt }), []);
@@ -70,7 +47,6 @@ function Readout({ ref, n, describe }: { ref: Ref<{ show: (i: number) => void }>
   return <Text style={[styles.pickLine, i === null && { color: C.secondary }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{n ? describe(i ?? n - 1) : " "}</Text>;
 }
 
-/** Everything a chart shares: the readout's channel, the haptic, the VoiceOver steps. */
 function useChartTouch(n: number, width: number) {
   const api = useRef<{ show: (i: number) => void } | null>(null);
   const current = useRef<number | null>(null);
@@ -93,14 +69,11 @@ export interface LineSeries {
   color: ColorValue;
   values: number[];
   dashed?: boolean;
-  /** A wash under the line, down to the axis. */
   fill?: boolean;
   width?: number;
-  /** Where on the x axis the first value sits: a projection that carries on from where history ends. */
   offset?: number;
 }
 
-/** The dot that rides a series under the finger. */
 function Dot({ pos, xs, ys, offset, color }: { pos: SharedValue<number>; xs: number[]; ys: number[]; offset: number; color: ColorValue }) {
   const style = useAnimatedStyle(() => {
     const k = pos.value - offset;
@@ -118,15 +91,12 @@ function Rule({ pos, xs, height }: { pos: SharedValue<number>; xs: number[]; hei
 export function LineChart({ series, height = 120, describe, startLabel, endLabel, target, interactive = true, legend, currency }: {
   series: LineSeries[];
   height?: number;
-  /** What the point at `i` is, for the line above the chart; the last point when nothing is touched. */
   describe?: (i: number) => string;
   startLabel?: string;
   endLabel?: string;
-  /** A level drawn across the chart: a goal, a freedom number. */
   target?: { minor: number; color?: ColorValue; label?: string };
   interactive?: boolean;
   legend?: ReactNode;
-  /** For the axis label's units; amounts are minor units of it. */
   currency?: string;
 }) {
   const [w, setW] = useState(0);
@@ -146,7 +116,6 @@ export function LineChart({ series, height = 120, describe, startLabel, endLabel
   const xs = Array.from({ length: n }, (_, i) => (n > 1 ? (i / (n - 1)) * w : 0));
   const base = y(Math.max(bottom, 0));
 
-  // The drawing: rebuilt when the data or the size changes (the React Compiler memoises it), never on touch.
   const lines = !w ? null : series.flatMap((s) => {
     const out: ReactNode[] = [];
     const th = s.width ?? 2;
@@ -191,7 +160,6 @@ export function LineChart({ series, height = 120, describe, startLabel, endLabel
   );
 }
 
-/** The band behind the column under the finger. */
 function Highlight({ pos, n, w }: { pos: SharedValue<number>; n: number; w: number }) {
   const col = n ? w / n : 0;
   const style = useAnimatedStyle(() => ({ opacity: pos.value >= 0 ? 1 : 0, transform: [{ translateX: Math.max(0, pos.value) * col }] }));
@@ -199,7 +167,6 @@ function Highlight({ pos, n, w }: { pos: SharedValue<number>; n: number; w: numb
 }
 
 export function StackChart({ stacks, colors, height = 120, describe, startLabel, endLabel, target, legend, currency }: {
-  /** Each column's parts, bottom first, aligned with `colors`. */
   stacks: number[][];
   colors: ColorValue[];
   height?: number;
@@ -229,7 +196,6 @@ export function StackChart({ stacks, colors, height = 120, describe, startLabel,
         <GestureDetector gesture={gesture}>
           <View style={{ height }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} {...a11y}>
             <View style={[styles.grid, { top: height - peak * scale }]} />
-            <Text style={[styles.axisMax, { top: height - peak * scale + 2 }]}>{compactMinor(peak, currency)}</Text>
             {w ? <Highlight pos={pos} n={n} w={w} /> : null}
             {target ? <View style={[styles.target, { top: height - target.minor * scale, borderColor: target.color ?? C.label }]} /> : null}
             {target?.label ? <Text style={[styles.targetLabel, { top: height - target.minor * scale - 15, color: target.color ?? C.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{target.label}</Text> : null}
@@ -240,6 +206,7 @@ export function StackChart({ stacks, colors, height = 120, describe, startLabel,
                 </View>
               ))}
             </Animated.View>
+            <Text style={[styles.axisMax, styles.axisMaxBars, { top: height - peak * scale + 2 }]}>{compactMinor(peak, currency)}</Text>
           </View>
         </GestureDetector>
       </GestureHandlerRootView>
@@ -249,7 +216,6 @@ export function StackChart({ stacks, colors, height = 120, describe, startLabel,
   );
 }
 
-/** A row of coloured keys under a chart: "● You put in  ● It grew". */
 export function Legend({ items }: { items: { color: ColorValue; label: string; dashed?: boolean }[] }) {
   return (
     <View style={styles.legend}>
@@ -269,8 +235,9 @@ const styles = themed(() => StyleSheet.create({
   clip: { position: "absolute", left: 0, top: 0, overflow: "hidden" },
   grid: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: C.separator },
   axisMax: { position: "absolute", right: 0, fontSize: 11, color: C.secondary, fontVariant: ["tabular-nums"] },
+  axisMaxBars: { right: undefined, left: 0, paddingRight: S.xs, backgroundColor: C.card },
   target: { position: "absolute", left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: "dashed", opacity: 0.8 },
-  targetLabel: { position: "absolute", left: 0, fontSize: 11, fontWeight: "600" },
+  targetLabel: { fontFamily: Fonts.rounded, position: "absolute", left: 0, fontSize: 11, fontWeight: "600" },
   rule: { position: "absolute", left: 0, top: 0, width: 1, backgroundColor: C.secondary },
   dot: { position: "absolute", left: 0, top: 0, width: 8, height: 8, borderRadius: 4, borderWidth: 2, backgroundColor: C.card },
   band: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: C.fill, borderRadius: 3 },

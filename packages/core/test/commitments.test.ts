@@ -61,7 +61,6 @@ describe("what is still coming", () => {
     createRecurring(db, { account_id: acc.id, amount_minor: -4999, frequency: "monthly", start_date: "2026-09-25", payee: "Rent", auto_post: 1 });
     expect(committedMinor(db, WINDOW)).toEqual([{ currency: "PLN", minor: 4999 }]);
     expect(postDueRecurring(db, "2026-09-25")).toHaveLength(1);
-    // next_date has moved past it, which is the whole double-counting argument.
     expect(committedMinor(db, WINDOW)).toEqual([]);
   });
 
@@ -103,7 +102,6 @@ describe("what is still coming", () => {
     createRecurring(db, { account_id: acc.id, amount_minor: -4999, frequency: "monthly", start_date: "2026-09-25", category_id: netflix.id });
     createDebt(db, { person: "Anna", amount_minor: 20000, currency: "PLN", opened_date: "2026-08-01", due_date: "2026-09-28", direction: "i_owe" });
     expect(committedMinor(db, WINDOW)).toEqual([{ currency: "PLN", minor: 24999 }]);
-    // A folder stands for what is inside it.
     expect(committedMinor(db, { ...WINDOW, categoryIds: [subs.id] })).toEqual([{ currency: "PLN", minor: 4999 }]);
   });
 

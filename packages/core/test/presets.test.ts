@@ -34,7 +34,6 @@ describe("category preset", () => {
     expect(groceries.description).toContain("supermarket");
     expect(listRows(db, "categories", "deleted=0 AND id=?", [groceries.parent_id!])[0]!.name).toBe("food");
     expect(seedCategories(db).created).toBe(0);
-    // Seeding again in another language finds what is there by key, and adds nothing.
     expect(seedCategories(db, "uk").created).toBe(0);
     expect(listRows(db, "categories", "deleted=0 AND kind='income'").length).toBeGreaterThan(3);
   });
@@ -83,14 +82,13 @@ describe("a preset category is translated only while it keeps the preset's name"
 describe("v18 backfill", () => {
   test("tags what an earlier build seeded in English, leaves renamed and user rows alone, and does not touch updated_at", () => {
     const db = openBunDb();
-    // A database as 1.0.2 left it: migrated to v17, English preset rows, one renamed, one of the user's own.
     db.run(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
     db.transaction(() => { for (const stmt of MIGRATIONS.slice(0, 17).flat()) db.run(stmt); });
     db.run(`INSERT INTO meta(key, value) VALUES ('schema_version', '17')`);
     const add = (id: string, name: string, parent: string | null) =>
       db.run(`INSERT INTO categories (id, updated_at, deleted, name, parent_id) VALUES (?, 1000, 0, ?, ?)`, [id, name, parent]);
     add("f", "Food", null); add("g", "Groceries", "f"); add("r", "Eating out", "f");
-    add("t", "Transport", null); add("x", "Groceries", "t");   // the right name in the wrong folder
+    add("t", "Transport", null); add("x", "Groceries", "t");
     add("mine", "Climbing", null);
     migrate(db);
     const preset = (id: string) => getRow(db, "categories", id)!.preset ?? null;
@@ -111,7 +109,6 @@ describe("the preset key travels", () => {
     const b = openBunDb(); migrate(b);
     importBackup(b, exportBackup(a));
     expect(listRows(b, "categories", "preset='food.groceries'")).toHaveLength(1);
-    // An older build's newer copy of the row, without the column: the key stays.
     const row = listRows(b, "categories", "preset='food.groceries'")[0]!;
     const { preset: _drop, ...old } = row;
     importBackup(b, { ...exportBackup(b), categories: [{ ...old, color: "#000000", updated_at: row.updated_at + 1 }] });
@@ -121,15 +118,12 @@ describe("the preset key travels", () => {
 });
 
 describe("a backup from before v18 restored into a fresh database", () => {
-  // The v18 migration tags what is already on the phone; a 1.0.2 backup restored afterwards writes
-  // its categories with no `preset`, so the import runs the same backfill.
   for (const mode of ["merge", "replace"] as const) {
     test(`${mode}: its ready-made categories are tagged, its own are not, and updated_at is untouched`, () => {
       const a = openBunDb(); migrate(a);
       seedCategories(a);
       createCategory(a, { name: "Climbing", parent_id: null });
       const file = exportBackup(a);
-      // As 1.0.2 wrote it: no `preset` column, no `schema`.
       file.categories = file.categories.map(({ preset: _p, ...c }) => c as typeof c & { preset?: string | null });
       delete file.schema;
 
@@ -154,7 +148,7 @@ describe("adding ready-made categories later", () => {
     expect(missing).toContain("bills.services");
     expect(seedCategories(db, "en", new Set(["bills.services"])).created).toBe(1);
     const made = listRows(db, "categories", "deleted=0 AND preset='bills.services'")[0]!;
-    expect(made.parent_id).toBe(bills.id); // the folder already there, found by its name
+    expect(made.parent_id).toBe(bills.id);
     expect(missingPresets(db)).not.toContain("bills.services");
   });
 });
@@ -178,7 +172,6 @@ describe("a category of your own can be named in each language (v27)", () => {
 
   test("stored only when it says something", () => {
     expect(namesToStore({ uk: " ", en: "Cats" }, { name: "Cats" })).toBeNull();
-    // «Коти» is what "Cats" reads in Ukrainian anyway; keeping "Cats" is a choice, and stored.
     expect(namesToStore({ uk: "Коти " }, { name: "Cats" })).toBeNull();
     expect(namesToStore({ uk: "Cats" }, { name: "Cats" })).toBe(JSON.stringify({ uk: "Cats" }));
     expect(namesToStore({ uk: "Котики" }, { name: "Cats" })).toBe(JSON.stringify({ uk: "Котики" }));

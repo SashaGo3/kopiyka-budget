@@ -1,29 +1,14 @@
 #!/usr/bin/env node
-/**
- * Generates the mascot (the cat in the sheep hood holding the К) through a local ComfyUI server.
- * Nothing here is hand-drawn: one flat 2D still is made from the cat photo and the app icon, then
- * every moment in MOMENTS is animated from that still and cut out to a transparent animated WebP.
- *
- *   node scripts/mascot/make-mascot.mjs still            # 4 candidate stills → ComfyUI output/kopiyka_mascot/
- *   node scripts/mascot/make-mascot.mjs pick <file.png>  # copy the chosen still to assets/mascot/still.png
- *   node scripts/mascot/make-mascot.mjs clips [id ...]   # animate (all moments, or the ones named)
- *
- * Needs ComfyUI on COMFY_URL (default http://127.0.0.1:8188) with Qwen Image 2.1 (turbo), Wan 2.2
- * i2v 14B + the lightx2v 4-step LoRAs, and BiRefNet in models/background_removal.
- *
- * Each clip starts and ends on the still (Wan first-last-frame), so a looping clip has no seam and a
- * one-shot clip settles back to the pose the app shows when the animation is off (reduced motion).
- */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = resolve(ROOT, "assets/mascot");
-const SITE = resolve(ROOT, "../../site/img/mascot"); // the website waves with the same clip
+const SITE = resolve(ROOT, "../../site/img/mascot");
 const COMFY = process.env.COMFY_URL ?? "http://127.0.0.1:8188";
 const COMFY_OUTPUT = process.env.COMFY_OUTPUT ?? `${process.env.HOME}/Documents/ComfyUI/output`;
-const CAT_PHOTO = "cat_icon_source.png"; // in ComfyUI's input folder
+const CAT_PHOTO = "cat_icon_source.png";
 const APP_ICON = "kopiyka_k_icon.png";
 
 const LOOK =
@@ -37,7 +22,6 @@ const STILL_PROMPT =
   "Flat colours, clean smooth outlines, minimal soft cel shading, simple shapes that read at small sizes, like a modern app illustration. " +
   "Centered with generous margin on all sides, plain pure white background, nothing else in the picture, no floor, no shadow, no text other than the К.";
 
-/** One clip per moment the app shows the cat. `loop` clips play until the view goes; the rest play once. */
 export const MOMENTS = [
   { id: "hello", loop: false, action: "waves one front paw at the viewer twice, blinks and tilts its head in greeting" },
   { id: "ready", loop: false, action: "jumps up with joy lifting the К above its head, lands and hugs the К again" },
@@ -58,8 +42,6 @@ const NEGATIVE =
   "色调艳丽，过曝，细节模糊不清，字幕，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，畸形的，毁容的，形态畸形的肢体，手指融合，杂乱的背景，三条腿，" +
   "3d render, photo, realistic fur, camera movement, zoom, background scenery, text, watermark";
 
-// ---- graphs (ComfyUI API format) ----
-
 function stillGraph(seed) {
   return {
     unet: { class_type: "UNETLoader", inputs: { unet_name: "qwen_image_2.1_turbo_int8_convrot.safetensors", weight_dtype: "default" } },
@@ -68,7 +50,6 @@ function stillGraph(seed) {
     cache: { class_type: "QwenImage21Cache", inputs: { model: ["unet", 0], device: "auto", dtype: "default" } },
     cat: { class_type: "LoadImage", inputs: { image: CAT_PHOTO } },
     icon: { class_type: "LoadImage", inputs: { image: APP_ICON } },
-    // resolution 1024 also keeps the VAE's attention under the MPS tensor-size limit
     enc: { class_type: "TextEncodeQwenImage21", inputs: { clip: ["clip", 0], vae: ["vae", 0], prompt: STILL_PROMPT, negative_prompt: "", resolution: 1024, "images.image_1": ["cat", 0], "images.image_2": ["icon", 0] } },
     latent: { class_type: "EmptyLatentImage", inputs: { width: 1024, height: 1024, batch_size: 1 } },
     noise: { class_type: "RandomNoise", inputs: { noise_seed: seed } },
@@ -81,9 +62,9 @@ function stillGraph(seed) {
   };
 }
 
-const SIZE = 480; // Wan 480p; the app shows the cat at ≤160pt, so this is 3x
+const SIZE = 480;
 const FPS = 16;
-const FRAMES = 49; // 3 s; Wan wants 4n+1
+const FRAMES = 49;
 
 function clipGraph(moment, still, seed) {
   const prompt = `The flat 2D cartoon mascot cat (${LOOK}) hugging a big dark letter К ${moment.action}. ${MOTION}`;
@@ -117,14 +98,11 @@ function clipGraph(moment, still, seed) {
     preview: { class_type: "SaveAnimatedWEBP", inputs: { images: ["decode", 0], filename_prefix: `kopiyka_mascot/${moment.id}_raw`, fps: FPS, lossless: false, quality: 85, method: "default" } },
     bgModel: { class_type: "LoadBackgroundRemovalModel", inputs: { bg_removal_name: "birefnet.safetensors" } },
     fg: { class_type: "RemoveBackground", inputs: { bg_removal_model: ["bgModel", 0], image: ["decode", 0] } },
-    // JoinImageWithAlpha takes an inverted mask (ComfyUI's convention), same as the BiRefNet template
     inv: { class_type: "InvertMask", inputs: { mask: ["fg", 0] } },
     cut: { class_type: "JoinImageWithAlpha", inputs: { image: ["decode", 0], alpha: ["inv", 0] } },
     save: { class_type: "SaveAnimatedWEBP", inputs: { images: ["cut", 0], filename_prefix: `kopiyka_mascot/${moment.id}`, fps: FPS, lossless: false, quality: 80, method: "default" } },
   };
 }
-
-// ---- ComfyUI client ----
 
 async function run(graph) {
   const res = await fetch(`${COMFY}/prompt`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: graph }) });

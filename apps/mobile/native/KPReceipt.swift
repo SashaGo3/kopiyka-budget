@@ -6,12 +6,6 @@ import SQLite3
 import FoundationModels
 #endif
 
-/// Receipt reading for the "Scan receipt" Shortcut and the in-app camera.
-/// 1. Vision reads the text (rows are rebuilt from the boxes so "item … price" stays on one line).
-/// 2. The on-device Foundation model (Apple Intelligence, iOS 26) turns it into merchant, total,
-///    currency, date, items and one category chosen from the user's list (name + description).
-///    Without the model, keywords from the category names and descriptions decide.
-/// Nothing here touches the network.
 enum KPReceipt {
   typealias Item = KPReceiptText.Item
   typealias Parse = KPReceiptText.Parse
@@ -24,7 +18,6 @@ enum KPReceipt {
     }
   }
 
-  // MARK: - Pipeline
 
   static func analyze(image: UIImage) async throws -> Parse {
     let lines = try await readText(image: image)
@@ -32,17 +25,13 @@ enum KPReceipt {
     return await analyze(lines: lines)
   }
 
-  /// Vision only: the photo's text as rows, top to bottom. The fast half of `analyze`, which the photo
-  /// viewer shows (and lets you copy) before the slower understanding below has finished.
   static func readText(image: UIImage) async throws -> [String] {
     guard let cg = normalized(image) else { throw Failure.noImage }
     return try await recognize(cg)
   }
 
-  /// The second half of `analyze`, from text already read.
   static func analyze(lines: [String]) async -> Parse {
     let cats = KPStore.categoryRefs()
-    // Polish fiscal receipts have a fixed layout: parse them deterministically, ask the model only for the category.
     var parse: Parse
     if KPReceiptText.isFiscal(lines), let f = KPReceiptText.fiscal(lines: lines) { parse = f }
     else if let p = await understand(lines: lines, categories: cats) { parse = p }
@@ -53,29 +42,23 @@ enum KPReceipt {
         parse.category_id = c.id; parse.category_name = c.path
       }
     }
-    // The parser (KPReceiptParse.swift, also built on its own by scripts/receipt-parse) names a shop
-    // it could not read "Receipt"; the name is saved as the payee, so it is put in the app's language here.
     if parse.merchant == "Receipt" { parse.merchant = L10n.Receipt.untitled }
-    parse.items = KPReceiptText.reconcile(parse.items, lines: lines)
-    // Items that add up to the total are right; the model's that do not, beside the layout reader's
-    // that do, are replaced by those.
-    if parse.method == "intelligence" {
-      let sum = { (xs: [Item]) in xs.reduce(0) { $0 + $1.price } }
-      let plain = KPReceiptText.heuristic(lines: lines).items
-      if abs(sum(parse.items) - parse.total) > 0.02, !plain.isEmpty, abs(sum(plain) - parse.total) <= 0.02 { parse.items = plain }
+    parse.items = KPReceiptText.foldDiscounts(KPReceiptText.reconcile(parse.items, lines: lines))
+    let sum = { (xs: [Item]) in xs.reduce(0) { $0 + $1.price } }
+    if abs(sum(parse.items) - parse.total) > 0.02 {
+      let others = [parse.method == "fiscal" ? nil : KPReceiptText.fiscal(lines: lines)?.items, KPReceiptText.heuristic(lines: lines).items]
+        .compactMap { $0 }.map { KPReceiptText.foldDiscounts(KPReceiptText.reconcile($0, lines: lines)) }
+      if let fit = others.first(where: { !$0.isEmpty && abs(sum($0) - parse.total) <= 0.02 }) { parse.items = fit }
     }
+    parse.items = KPReceiptText.fitTotal(parse.items, lines: lines, total: parse.total)
     parse.address = KPReceiptText.address(in: lines)
     parse.summary = summary(parse)
     parse.text = lines.joined(separator: "\n")
     return parse
   }
 
-  /// Upright, and no larger than ~12 MP or 4096 px on the long side. The limit used to be 2000 px on the
-  /// long side, which left a long, narrow receipt a few hundred pixels wide — too small for its print,
-  /// and the cause of most misread words. Area is what costs Vision time, so that is what is capped.
   static func normalized(_ image: UIImage) -> CGImage? {
     let w = image.size.width * image.scale, h = image.size.height * image.scale
-    // In points with a renderer scale of 1, so `size` below is the output in pixels.
     let scale = min(1, 4096 / max(w, h), (12_000_000 / max(w * h, 1)).squareRoot()) * image.scale
     let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
     let fmt = UIGraphicsImageRendererFormat.default(); fmt.scale = 1
@@ -83,27 +66,10 @@ enum KPReceipt {
     return out.cgImage
   }
 
-  /// Text lines top to bottom; boxes on the same row are joined left to right with two spaces.
   static func recognize(_ cg: CGImage) async throws -> [String] {
-    var req = RecognizeTextRequest()
-    req.recognitionLevel = .accurate
-    req.usesLanguageCorrection = true
-    req.automaticallyDetectsLanguage = true
-    let obs = try await req.perform(on: cg)
-    struct Box { let text: String; let rect: CGRect }
-    let boxes = obs.compactMap { o -> Box? in
-      guard let t = o.topCandidates(1).first?.string.trimmingCharacters(in: .whitespaces), !t.isEmpty else { return nil }
-      return Box(text: t, rect: o.boundingBox.cgRect)
-    }.sorted { $0.rect.midY > $1.rect.midY }   // Vision's origin is bottom-left
-    var rows: [[Box]] = []
-    for b in boxes {
-      if let last = rows.last?.first, abs(last.rect.midY - b.rect.midY) < max(last.rect.height, b.rect.height) * 0.6 { rows[rows.count - 1].append(b) }
-      else { rows.append([b]) }
-    }
-    return rows.map { $0.sorted { $0.rect.minX < $1.rect.minX }.map(\.text).joined(separator: "  ") }
+    try await KPReceiptText.recognize(cg)
   }
 
-  // MARK: - On-device model
 
   #if canImport(FoundationModels)
   @available(iOS 26.0, *)
@@ -117,7 +83,7 @@ enum KPReceipt {
     @Guide(description: "Grand total actually paid, as a number") var total: Double
     @Guide(description: "ISO 4217 currency code (PLN, EUR, USD, UAH…) if printed or implied, else empty") var currency: String
     @Guide(description: "Purchase date as YYYY-MM-DD if printed, else empty") var date: String
-    @Guide(description: "Purchased items with prices; skip tax, subtotal, change and payment lines", .maximumCount(30)) var items: [ModelItem]
+    @Guide(description: "Purchased items with prices; skip tax, subtotal, change and payment lines; a discount line (OPUST, RABAT, minus amount) is subtracted from the item above it, never listed as an item", .maximumCount(30)) var items: [ModelItem]
     @Guide(description: "Exactly one category name copied from the list") var category: String
   }
   #endif
@@ -153,7 +119,6 @@ enum KPReceipt {
   struct ModelCategory { @Guide(description: "Exactly one category name copied from the list") var category: String }
   #endif
 
-  /// Category only, for receipts already parsed by layout: merchant + items → one name from the user's list.
   static func categorize(_ p: Parse, categories: [CategoryRef]) async -> CategoryRef? {
     #if canImport(FoundationModels)
     guard #available(iOS 26.0, *) else { return nil }
@@ -182,9 +147,6 @@ enum KPReceipt {
   struct ModelItemCategories { @Guide(description: "One entry per purchased item", .maximumCount(40)) var items: [ModelItemCategory] }
   #endif
 
-  /// One category per item, in the items' order (nil where nothing fits), for sorting a mixed receipt —
-  /// dinner and a lamp — into the parts of a split. The on-device model when there is one; otherwise
-  /// only the items whose own words name a category are answered. Saves nothing.
   static func categorize(items: [Item], merchant: String) async -> [String?] {
     let cats = KPStore.categoryRefs()
     guard !items.isEmpty, !cats.isEmpty else { return items.map { _ in nil } }
@@ -208,9 +170,7 @@ enum KPReceipt {
     return out
   }
 
-  // MARK: - Keyword fallback
 
-  /// The category whose name/description words appear most in the receipt; most-used category breaks ties, nil when nothing matches.
   static func keywordCategory(text: String, categories: [CategoryRef]) -> CategoryRef? {
     let hay = text.lowercased()
     func words(_ s: String?) -> [String] {
@@ -232,12 +192,8 @@ enum KPReceipt {
     return categories.first { $0.name.lowercased() == leaf } ?? categories.first { $0.parent != nil && ($0.name.lowercased().contains(leaf) || leaf.contains($0.name.lowercased())) }
   }
 
-  /// The note a scanned receipt is saved with, in the app's language:
-  /// "Żabka · 2 items: Kanapka … 10.99, … · total 22.98 PLN · paid 23.48". `KPReceiptText.summary` is
-  /// the same in English, kept for the parse harness, which builds without the String Catalog.
   static func summary(_ p: Parse) -> String {
     let cur = p.currency ?? ""
-    // The language's decimal mark, like `KPFormat.money` ("10.99" / "10,99"); no grouping, as printed.
     let fmt: (Double) -> String = { String(format: "%.2f", locale: KPL.numberLocale, $0) }
     var parts: [String] = [p.merchant]
     if !p.items.isEmpty {
@@ -249,11 +205,9 @@ enum KPReceipt {
     return parts.joined(separator: " · ")
   }
 
-  // MARK: - Saving (Shortcut path: straight into the database as a pending row)
 
   struct Saved { let id: String; let amountMinor: Int; let currency: String; let converted: Bool; let parse: Parse }
 
-  /// Save the receipt as a pending expense on the account (converted with a cached rate when the receipt currency differs).
   static func save(_ p: Parse, account: (id: String, currency: String)) async -> Saved? {
     var amount = p.total, converted = false
     if let rc = p.currency, rc != account.currency, let rate = KPStore.cachedRate(from: rc, to: account.currency) { amount = p.total * rate; converted = true }

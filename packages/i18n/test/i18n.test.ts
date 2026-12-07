@@ -14,7 +14,6 @@ import { emitAndroid } from "../src/emit/android";
 import { emitFlat } from "../src/emit/flat";
 import { config } from "../i18n.config";
 
-/** Message files in a temporary directory, loaded the way the real ones are. */
 function load(files: Record<string, Record<string, unknown>>) {
   const dir = mkdtempSync(join(tmpdir(), "i18n-"));
   for (const [path, json] of Object.entries(files)) {
@@ -26,7 +25,6 @@ function load(files: Record<string, Record<string, unknown>>) {
 }
 
 describe("plural rules", () => {
-  // Bun ships full ICU, so its Intl.PluralRules is the reference the hand-written rules must match.
   for (const lang of Object.keys(CATEGORIES)) {
     test(`${lang} agrees with Intl.PluralRules`, () => {
       const ref = new Intl.PluralRules(lang);
@@ -189,7 +187,6 @@ describe("fixes", () => {
       "en/native": { type: { for: "For {for} in {in}", self: "Self" } },
       "uk/native": { type: { for: "Для {for} у {in}", self: "Сам" } },
     }));
-    // `L10n.Type` would be the metatype, backticks or not.
     expect(swift).toContain("enum Type_ {");
     expect(swift).toContain('static func `for`(`for`: String, `in`: String) -> String { KPL.string("native.type.for", `for`, `in`) }');
     expect(swift).toContain("static var self_: String");
@@ -207,7 +204,6 @@ describe("fixes", () => {
   });
 
   test("the length check sees the longest branch however many plurals there are", () => {
-    // 2^8 combinations; the long branch is the last case of each, beyond any enumeration cap.
     const many = Array.from({ length: 8 }, (_, i) => `{a${i}, select, x {.} other {${i === 7 ? "a much longer branch" : "."}}}`).join("");
     expect(longest(parse(many))).toBe(".......a much longer branch");
     const out = check(load({ "en/x": { m: { message: many, max: 20 } }, "uk/x": { m: many } }));
@@ -217,7 +213,6 @@ describe("fixes", () => {
 
 describe("the real messages", () => {
   test("pass the checker and every generated file is up to date", () => {
-    // build() throws with the full list when a message is wrong.
     const files = build();
     const stale = [...files].filter(([path, contents]) => {
       try { return require("node:fs").readFileSync(path, "utf8") !== contents; } catch { return true; }

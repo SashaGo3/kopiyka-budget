@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { activeBudgets, budgetRows, formatMinor, getRow, listRows, save, sumInBase, type Budget } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { Card, ModalHeader, StatPair, ToggleRow } from "@/components/ui";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Type } from "@/constants/theme";
 import { budgetTitle, nameMaps } from "@/lib/budgetName";
 import { getBudgetScope } from "@/lib/settings";
 import { scopeAccount, scopeAccountIds } from "@/lib/scope";
@@ -12,16 +12,6 @@ import { todayLocal } from "@/lib/dates";
 import { currentPeriod } from "@/lib/period";
 import { t } from "@/i18n";
 
-/**
- * What the Planned number is made of, and a switch per budget.
- *
- * Reached by tapping Planned, because that is where the question is asked — "why is this bigger
- * than I expected?" — and the answer and the fix belong in the same place. Switching a budget off
- * leaves it on the Budgets screen with its own bar and its own spending; it only stops counting
- * towards Planned and Available (and towards free money, which is the same number spread over the
- * days to salary). Each toggle writes immediately: there is nothing here to get wrong and no
- * reason to make it a two-step.
- */
 export default function BudgetPlanned() {
   const period = currentPeriod();
   const base = useQuery(() => getBaseCurrency());
@@ -77,6 +67,6 @@ export default function BudgetPlanned() {
 
 const styles = themed(() => StyleSheet.create({
   intro: { color: C.secondary, fontSize: 15, lineHeight: 20, paddingHorizontal: S.xl, paddingTop: S.sm, paddingBottom: S.md },
-  sh: { color: C.secondary, fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.xs },
+  sh: { ...Type.section, color: C.secondary, paddingHorizontal: S.xl, paddingTop: S.md, paddingBottom: S.xs },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
 }));

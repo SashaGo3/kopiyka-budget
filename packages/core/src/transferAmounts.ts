@@ -1,26 +1,38 @@
-/**
- * The two figures of a transfer on the transfer sheet: what leaves one account and what reaches the
- * other. Either can be typed; the rule is that a figure the person typed is never recalculated.
- *
- * - Neither typed: nothing to show.
- * - One typed: the other follows it at `rate` (destination units per source unit; 1 for one
- *   currency), or stays unknown (null) when there is no rate — never invented.
- * - Both typed: both stand exactly as typed. A bank's own conversion, or a fee taken on the way, is
- *   the truth of what happened, and a rate the app fetched has no business overruling it.
- */
 export type Side = "from" | "to";
+export type TransferField = Side | "rate";
 
-export function deriveTransfer(o: { from: number | null; to: number | null; typed: Record<Side, boolean>; rate: number | null }): { from: number | null; to: number | null } {
-  const from = o.typed.from ? o.from : null;
-  const to = o.typed.to ? o.to : null;
-  const ok = o.rate !== null && Number.isFinite(o.rate) && o.rate > 0;
-  if (o.typed.from && o.typed.to) return { from, to };
-  if (o.typed.from) return { from, to: from !== null && ok ? round2(from * o.rate!) : null };
-  if (o.typed.to) return { from: to !== null && ok ? round2(to / o.rate!) : null, to };
-  return { from: null, to: null };
+export interface TransferFigures {
+  from: number | null;
+  to: number | null;
+  rate: number | null;
+  rateFrom: "typed" | "implied" | "market" | null;
 }
 
-/** To the cent, as the sheet shows money (toMinor rounds again for currencies without cents). */
+export function solveTransfer(o: { from: number | null; to: number | null; rate: number | null; typed: TransferField[]; market: number | null }): TransferFigures {
+  const ok = (v: number | null): v is number => v !== null && Number.isFinite(v) && v > 0;
+  const lead = new Set(o.typed.slice(-2));
+  const from = lead.has("from") ? o.from : null;
+  const to = lead.has("to") ? o.to : null;
+  const rate = lead.has("rate") && ok(o.rate) ? o.rate : null;
+  if (lead.has("from") && lead.has("to")) {
+    const both = ok(from) && ok(to);
+    return { from, to, rate: both ? to / from : null, rateFrom: both ? "implied" : null };
+  }
+  if (lead.has("rate")) {
+    if (lead.has("from")) return { from, to: ok(from) && rate ? round2(from * rate) : null, rate, rateFrom: rate ? "typed" : null };
+    if (lead.has("to")) return { from: ok(to) && rate ? round2(to / rate) : null, to, rate, rateFrom: rate ? "typed" : null };
+    return { from: null, to: null, rate, rateFrom: rate ? "typed" : null };
+  }
+  const market = ok(o.market) ? o.market : null;
+  if (lead.has("from")) return { from, to: ok(from) && market ? round2(from * market) : null, rate: market, rateFrom: market ? "market" : null };
+  if (lead.has("to")) return { from: ok(to) && market ? round2(to / market) : null, to, rate: market, rateFrom: market ? "market" : null };
+  return { from: null, to: null, rate: market, rateFrom: market ? "market" : null };
+}
+
+export function touchField(typed: TransferField[], field: TransferField): TransferField[] {
+  return [...typed.filter((f) => f !== field), field];
+}
+
 function round2(v: number): number {
   return Math.round(v * 100) / 100;
 }

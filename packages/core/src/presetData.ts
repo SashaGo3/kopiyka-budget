@@ -1,12 +1,3 @@
-/**
- * The shape of the ready-made categories — keys, icons, colours — importing nothing from core, so the
- * schema's v18 backfill can read it without a cycle (schema → presets → repo → schema). Names and descriptions
- * are translations and live in packages/i18n/locales/<lang>/preset.json under the same keys:
- * `preset.food.name`, `preset.food.groceries.name`, `preset.food.groceries.description`.
- *
- * A key is forever. It is what `categories.preset` holds, and renaming one orphans every category
- * created from it on every phone (they would quietly stop being translated).
- */
 import { formatToString } from "@kopiyka/i18n";
 import { catalog, SOURCE } from "@kopiyka/i18n/generated";
 
@@ -78,7 +69,6 @@ export const CATEGORY_PRESET: PresetFolder[] = [
   ] },
 ];
 
-/** `categories.preset` for a folder ("food") or a category in one ("food.groceries"). */
 export const presetKey = (folder: string, category?: string) => (category ? `${folder}.${category}` : folder);
 
 function text(lang: string, key: string): string | null {
@@ -86,31 +76,15 @@ function text(lang: string, key: string): string | null {
   return m === undefined ? null : formatToString(lang, m);
 }
 
-/** A preset's name in `lang` ("food" → "Їжа"). Null for a key no preset has (a newer build's, say). */
 export function presetName(preset: string, lang: string): string | null { return text(lang, `preset.${preset}.name`); }
-/** A preset's receipt-matching keywords in `lang`. */
 export function presetDescription(preset: string, lang: string): string | null { return text(lang, `preset.${preset}.description`); }
 
-/**
- * Names a preset was seeded under before its translation changed. A row still holding one is as
- * untouched as one holding the current name, so it keeps following the language (DATA.md rule 16).
- * Changing a preset's name in any language means adding the old one here, and to `KPPreset.former`
- * in native/KPLocale.swift.
- */
 export const FORMER_PRESET_NAMES: Record<string, readonly string[]> = {
   "home.utilities": ["Комунальні"],
   bills: ["Платежі"],
-  // 1.1.2 split bank fees out of taxes into a type of their own (bills.fees).
   "bills.taxes": ["Taxes & fees", "Податки й комісії"],
 };
 
-/**
- * v18: tag the categories an earlier build seeded in English with their preset key, so they start
- * following the app's language. Matched on the English name under the matching folder — matching by
- * name is otherwise off limits (DATA.md rule 1), and is allowed here only because it labels a row and
- * never merges or replaces one. `updated_at` is left alone on purpose: forty untouched categories
- * stamped "just now" would win the next merge against the other phone (rule 15's warning).
- */
 export function presetBackfillSql(): string[] {
   const en = (k: string) => presetName(k, "en")!.toLowerCase().replace(/'/g, "''");
   const out: string[] = [];

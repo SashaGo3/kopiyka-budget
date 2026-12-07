@@ -14,28 +14,36 @@
   "balanceA11y": "Баланс {balance} {currency}",
   "balanceAfterA11y": "Баланс {balance}, кийин — {after} {currency}",
   "rate": {
-    "plain": "1 {from} = {rate} {to}",
-    "cached": "1 {from} = {rate} {to} (сакталган курс)",
-    "manual": "1 {from} = {rate} {to} (кол менен)",
-    "ecb": "1 {from} = {rate} {to} (ЕЦБ)",
+    "line": "1 {from} = {rate} {to}",
+    "label": "Курс",
     "fetching": "Курс алынууда",
-    "none": "Курс табылган жок. Түшкөн сумманы жаз."
+    "none": "Курс табылган жок. Түшкөн сумманы же курсту жаз.",
+    "source": {
+      "ecb": "ЕЦБ",
+      "cached": "сакталган курс",
+      "typed": "сенин курсуң",
+      "implied": "суммалардан"
+    },
+    "a11y": "Курс {line}, {source}"
   },
-  "category": "Категория",
   "tags": "Тегдер",
-  "editReceiving": "Түшкөн сумма",
-  "sameAmount": "Суммасы бирдей",
-  "editSending": "Чыккан сумма",
+  "editReceiving": "Түшкөнү",
+  "editSending": "Чыкканы",
   "tapToSave": "Сактоо үчүн бас",
   "tapToTransfer": "Которуу үчүн бас",
   "enterAmount": "Сумманы жаз",
   "delete": "Которууну өчүрүү",
   "deleteTitle": "Которууну өчүрөсүңбү?",
-  "useRate": "Курс боюнча",
   "sameAccount": "Эки башка эсеп танда.",
   "difference": "Жөнөтүлгөндөн {amount} {currency} аз келди.",
   "differenceMore": "Жөнөтүлгөндөн {amount} {currency} көп келди.",
   "swapA11y": "Эсептерди алмаштыруу",
   "reviewTitle": "Которууну текшерүү",
-  "approve": "Ырастатуу үчүн бас"
+  "approve": "Ырастатуу үчүн бас",
+  "sent": "Чыкты",
+  "received": "Түштү",
+  "useMarket": "Рыноктук курсту алуу",
+  "editRate": "Курс",
+  "editAmount": "Сумма",
+  "sameAmount": "Суммасы бирдей"
 }

@@ -1,0 +1,26 @@
+appId: dev.kopiyka.app
+name: "Entry sheet: raised keys, our alert, our action sheet, saving"
+---
+- runFlow: _launch.yaml
+- tapOn: "Log a transaction"
+- tapOn: "4"
+- tapOn: "2"
+- assertVisible: "Tap to add, −42.00.*"
+- takeScreenshot: 10-entry-sheet
+# The kit's alert (was UIKit's): Cancel keeps the amount.
+- tapOn: "Clear"
+- assertVisible: "Clear amount?"
+- takeScreenshot: 11-alert
+- tapOn: "Cancel"
+- assertNotVisible: "Clear amount?"
+- assertVisible: "Tap to add, −42.00.*"
+# The kit's action sheet (was ActionSheetIOS).
+- tapOn: "Type: Expense"
+- assertVisible: "Income"
+- takeScreenshot: 12-action-sheet
+- tapOn: "Cancel"
+- assertNotVisible: "Income"
+- tapOn: "Tap to add, −42.00.*"
+- waitForAnimationToEnd
+- assertVisible: "Log a transaction"
+- takeScreenshot: 13-after-save

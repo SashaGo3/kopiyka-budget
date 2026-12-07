@@ -14,14 +14,12 @@
     "cleared": "{count, plural, one {Фильтр өчүрүлдү} other {# фильтр өчүрүлдү}}",
     "defaults": "Ушул айга жана бардык эсептерге кайтуу"
   },
+  "perDay": { "line": "{count, plural, one {күнүнө · дагы # күн} other {күнүнө · дагы # күн}}", "a11y": "Күнүнө {amount}, {count, plural, one {дагы # күн} other {дагы # күн}}. Бюджеттерди ачат" },
   "approx": {
-    "incomeTitle": "Киреше болжолчолонот",
     "expensesTitle": "Чыгашалар болжолчолонот",
-    "at": "{amount} {currency}, курс: {rate}",
+    "at": "{amount} {currency}, курс: {rate} ≈ {converted}",
     "noRate": "{amount} {currency} — курс жок",
-    "incomeBody": "{lines}\n\nБүгүнкү курс менен {currency} валютасына которулду. Кирешенин калган суммалары {currency} валютасында эле.",
-    "expensesBody": "{lines}\n\nБүгүнкү курс менен {currency} валютасына которулду. Чыгашанын калган суммалары {currency} валютасында эле.",
-    "show": "Аларды көрсөт"
+    "expensesBody": "{lines}\n\nБүгүнкү курс менен {currency} валютасына которулду."
   },
   "empty": {
     "title": "Операциялар жок",
@@ -57,6 +55,7 @@
     "sub": "Текшерип, ырастатуу үчүн бас"
   },
   "bar": {
+    "filtersLabel": "Фильтрлөр",
     "category": "Категория",
     "categoryA11y": "Тандалган {count} жазуунун категориясын белгиле",
     "tagsA11y": "Тандалган {count} жазуунун тегдерин түзөт",
@@ -83,7 +82,6 @@
     "transfer": "Которуу",
     "transferNote": "Которуу · {note}",
     "entered": "{amount} {currency} киргизилген",
-    "enteredRate": "{amount} {currency} {rate} курсу менен киргизилген",
     "returned": "{paid} төлөндү, {back} кайтты",
     "tagsA11y": "тегдер {names}",
     "pendingA11y": "текшерүүнү күтүүдө",
@@ -95,7 +93,18 @@
     "until": "{day} чейин",
     "since": "{day} баштап"
   },
+  "sort": {
+    "date": "Жаңылар",
+    "oldest": "Эскилер",
+    "amount": "Эң чоңдор",
+    "smallest": "Эң кичинелер",
+    "name": "Аты боюнча",
+    "a11y": "Иреттөө: {sort}"
+  },
   "filter": {
+    "removeA11y": "Чыпканы алып салуу: {name}",
+    "clearAll": "Баарын тазалоо",
+    "sortA11y": "Иреттөө",
     "title": "Фильтрлер",
     "clear": "Тазалоо",
     "type": "Тиби",
@@ -119,6 +128,7 @@
     "thisMonth": "Бул ай",
     "lastMonth": "Өткөн ай",
     "thisYear": "Бул жыл",
+    "pickYear": "Жылды тандоо",
     "from": "{day} баштап",
     "fromEmpty": "Баштап",
     "to": "{day} чейин",
@@ -132,12 +142,19 @@
     "category": "Категория",
     "tags": "Тегдер",
     "anyTag": "Каалаган тег",
+    "shops": "Дүкөндөр",
+    "anyShop": "Каалаган дүкөн",
+    "places": "Жерлер",
+    "anyPlace": "Каалаган жер",
     "tag": "тег",
     "travel": "Саякат же окуя",
     "anyTravel": "Каалаганы",
     "tripRange": "{from} → {to}",
     "tripRangeNow": "{from} → {to} · азыр",
+    "inMonth": "{month} гана. Издөө бардык айлардан издейт.",
+    "searchAll": "Бардык айлардан издөө",
     "hint": "Папка өзүнүн бардык категорияларын камтыйт. Бир нече эсептер, категориялар же тегдер «же» деген сөз менен айкалышат.",
     "show": "Операцияларды көрсөт"
-  }
+  },
+  "incomeFilterA11y": "Киреше, киреше гана көрсөтүү"
 }

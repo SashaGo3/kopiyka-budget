@@ -1,10 +1,10 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { FloatingAction, useScrollHide } from "@/components/BottomBar";
 import { accountBalanceMinor, depositOf, listRows, numberFormat, type Account } from "@kopiyka/core";
 import { humanDayTime } from "@/lib/dates";
 import { useQuery } from "@/store";
-import { Card, Money, Row, ScreenNote, SectionHeader, accountIcon, Empty, Tap } from "@/components/ui";
+import { Card, Money, Row, ScreenNote, SectionHeader, accountIcon, Empty, AppearList } from "@/components/ui";
 import { NetWorth } from "@/components/AccountsSummary";
 import { C, S, themed } from "@/constants/theme";
 import { getCurrentAccount } from "@/lib/settings";
@@ -12,10 +12,10 @@ import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
 const TYPES = ["cash", "bank", "card", "investment", "savings", "deposit", "other"] as const;
-/** "Card", "Готівка": an account's type as shown; anything unknown reads as Other. */
 const typeLabel = (type: string) => t(`settingsLists.accounts.type.${(TYPES as readonly string[]).includes(type) ? (type as (typeof TYPES)[number]) : "other"}`);
 
 export default function AccountsSettings() {
+  const { visible, onScroll } = useScrollHide();
   const data = useQuery((db) => {
     const current = getCurrentAccount();
     const accounts = listRows(db, "accounts", "deleted=0", [], "archived, sort, name").map((a) => ({ ...a, balance: accountBalanceMinor(db, a.id), label: depositLine(a) ?? (a.id === current ? t("settingsLists.accounts.current", { type: typeLabel(a.type) }) : typeLabel(a.type)) }));
@@ -28,24 +28,25 @@ export default function AccountsSettings() {
   const archived = data.accounts.filter((a) => a.archived);
   return (
     <>
-      <Stack.Screen options={{ title: t("settingsLists.accounts.title"), headerRight: () => <Tap onPress={() => router.push({ pathname: "/account/edit", params: { id: "new" } })} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("settingsLists.accounts.add")}><SymbolView name="plus" size={20} tintColor={C.tint} /></Tap> }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 180 }}>
+      <Stack.Screen options={{ title: t("settingsLists.accounts.title") }} />
+      <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 180 }}>
+        <AppearList>
         <ScreenNote more={t("settingsLists.accounts.introMore")}>{t("settingsLists.accounts.introShort")}</ScreenNote>
         {data.accounts.length ? <NetWorth totals={data.totals} /> : <Empty title={t("settingsLists.accounts.emptyTitle")} hint={t("settingsLists.accounts.emptyHint")} />}
         {[...groups].map(([group, accounts]) => (
           <SectionGroup key={group} title={groupName(group) || t("settingsLists.accounts.group")} accounts={accounts} />
         ))}
-        {/* A deposit is an account with a rate and an end (core deposits.ts): its own way in, so it is found. */}
-        <Card style={{ marginTop: S.lg }}>
+        <Card raised style={{ marginTop: S.lg }}>
           <Row title={t("settingsLists.accounts.addDeposit")} icon="lock.square" onPress={() => router.push({ pathname: "/account/edit", params: { id: "new", type: "deposit" } })} />
         </Card>
         {archived.length ? <SectionGroup title={t("settingsLists.accounts.archived")} accounts={archived} disabled /> : null}
+      </AppearList>
       </ScrollView>
+      <FloatingAction visible={visible} icon="plus" label={t("settingsLists.accounts.add")} a11y={t("settingsLists.accounts.add")} onPress={() => router.push({ pathname: "/account/edit", params: { id: "new" } })} />
     </>
   );
 }
 
-/** "Deposit · 5,5 % · until 12 Mar 2027" for a deposit; null for any other account. */
 function depositLine(a: Account): string | null {
   const terms = a.type === "deposit" ? depositOf(a) : null;
   if (!terms) return null;
@@ -57,10 +58,10 @@ function SectionGroup({ title, accounts, disabled }: { title: string; accounts: 
   return (
     <>
       <SectionHeader right={accounts.length > 1 ? <GroupTotal accounts={accounts} /> : undefined}>{title}</SectionHeader>
-      <Card>
+      <Card raised>
         {accounts.map((a, i) => (
-          <Row key={a.id} title={acctName(a)} subtitle={disabled ? t("settingsLists.accounts.archivedType", { type: typeLabel(a.type) }) : a.label} icon={accountIcon(a.type)} iconFill={a.color}
-            right={<Money minor={a.balance} currency={a.currency} />} onPress={() => router.push({ pathname: "/accounts/[id]", params: { id: a.id } })}
+          <Row appear key={a.id} title={acctName(a)} subtitle={disabled ? t("settingsLists.accounts.archivedType", { type: typeLabel(a.type) }) : a.label} icon={accountIcon(a.type)} iconFill={a.color}
+            right={<Money secret minor={a.balance} currency={a.currency} />} onPress={() => router.push({ pathname: "/accounts/[id]", params: { id: a.id } })}
             style={[i > 0 ? styles.divider : undefined, disabled && styles.disabled]} />
         ))}
       </Card>
@@ -68,7 +69,6 @@ function SectionGroup({ title, accounts, disabled }: { title: string; accounts: 
   );
 }
 
-/** Per-currency sum for a group's header row; currencies are never added together (see NetWorth). */
 function GroupTotal({ accounts }: { accounts: { balance: number; currency: string }[] }) {
   const totals = new Map<string, number>();
   for (const a of accounts) totals.set(a.currency, (totals.get(a.currency) ?? 0) + a.balance);
@@ -80,7 +80,7 @@ function GroupTotal({ accounts }: { accounts: { balance: number; currency: strin
       {shown.map(([currency, minor], i) => (
         <View key={currency} style={styles.totalItem}>
           {i > 0 ? <Text style={styles.totalSep}>·</Text> : null}
-          <Money minor={minor} currency={currency} style={styles.totalMoney} />
+          <Money secret minor={minor} currency={currency} style={styles.totalMoney} />
         </View>
       ))}
       {extra > 0 ? <Text style={styles.totalSep}>+{extra}</Text> : null}

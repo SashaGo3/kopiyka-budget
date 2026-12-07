@@ -22,7 +22,6 @@ describe("bulk edits", () => {
     const t = tx(db, acc.id, { category_id: food.id });
     const before = getRow(db, "transactions", t.id)!.updated_at;
     expect(applyBulk(db, [t.id], { kind: "category", category_id: food.id })).toBe(0);
-    // An untouched row must not get a fresh updated_at: that is what decides a merge (DATA.md rule 2).
     expect(getRow(db, "transactions", t.id)!.updated_at).toBe(before);
   });
 
@@ -76,7 +75,6 @@ describe("bulk edits", () => {
     const legs = listRows(db, "transactions", "deleted=0 AND transfer_id IS NOT NULL");
     expect(legs.length).toBe(2);
     expect(withTransferLegs(db, [legs[0]!.id]).sort()).toEqual(legs.map((l) => l.id).sort());
-    // Both legs chosen by hand must not be listed twice.
     expect(withTransferLegs(db, legs.map((l) => l.id)).length).toBe(2);
   });
 
@@ -86,7 +84,7 @@ describe("bulk edits", () => {
     const ids = rows.map((r) => r.id);
     const change = { kind: "category", category_id: food.id } as const;
     const previewed = bulkAffected(db, ids, change);
-    expect(previewed.length).toBe(2);   // the one already filed under Food is not in the list
+    expect(previewed.length).toBe(2);
     expect(applyBulk(db, ids, change)).toBe(previewed.length);
     for (const { row, patch } of previewed) expect(getRow(db, "transactions", row.id)!.category_id).toBe(patch.category_id!);
   });

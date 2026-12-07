@@ -36,17 +36,18 @@
     "cleared": { "message": "{count, plural, one {Filter cleared} other {# filters cleared}}", "note": "Undo toast after holding the Filter button (or double-tapping the tab) cleared the filters.", "max": 32 },
     "defaults": { "message": "Back to this month, all accounts", "note": "Undo toast after the list went back to the current month and every account.", "max": 40 }
   },
+  "perDay": {
+    "line": { "message": "{count, plural, one {a day · # day left} other {a day · # days left}}", "note": "Beside the amount left per day at the top of Transactions (budgets left ÷ days left in the period)." },
+    "a11y": "{amount} a day to spend, {count, plural, one {# day left} other {# days left}}. Opens budgets"
+  },
   "approx": {
-    "incomeTitle": "Income is approximate",
     "expensesTitle": "Expenses are approximate",
     "at": {
-      "message": "{amount} {currency} at {rate}",
-      "note": "One converted amount and the rate used."
+      "message": "{amount} {currency} at {rate} ≈ {converted}",
+      "note": "One converted amount, the rate used and what it came to in the total's currency."
     },
     "noRate": "{amount} {currency} — no rate yet",
-    "incomeBody": "{lines}\n\nConverted into {currency} at today''s rate. Everything else in this income total was already in {currency}.",
-    "expensesBody": "{lines}\n\nConverted into {currency} at today''s rate. Everything else in this expenses total was already in {currency}.",
-    "show": "Show them"
+    "expensesBody": "{lines}\n\nConverted into {currency} at today''s rate."
   },
   "empty": {
     "title": "No transactions",
@@ -88,6 +89,7 @@
     "sub": "Tap to check and approve"
   },
   "bar": {
+    "filtersLabel": { "message": "Filters", "max": 14 },
     "category": {
       "message": "Category",
       "max": 12
@@ -138,7 +140,6 @@
       "message": "entered {amount} {currency}",
       "note": "A payment the bank charged in another currency: the original amount."
     },
-    "enteredRate": "entered {amount} {currency} @ {rate}",
     "returned": {
       "message": "paid {paid}, {back} came back",
       "note": "Part of the payment was returned; both are formatted amounts."
@@ -162,7 +163,18 @@
     },
     "since": "Since {day}"
   },
+  "sort": {
+    "date": "Newest",
+    "oldest": "Oldest",
+    "amount": "Largest",
+    "smallest": "Smallest",
+    "name": "By name",
+    "a11y": "Sort: {sort}"
+  },
   "filter": {
+    "removeA11y": "Remove filter: {name}",
+    "clearAll": "Clear all",
+    "sortA11y": "Sort",
     "title": "Filters",
     "clear": "Clear",
     "type": "Type",
@@ -219,6 +231,7 @@
     "thisMonth": "This month",
     "lastMonth": "Last month",
     "thisYear": "This year",
+    "pickYear": "Pick a year",
     "from": "From {day}",
     "fromEmpty": "From",
     "to": "To {day}",
@@ -232,6 +245,10 @@
     "category": "Category",
     "tags": "Tags",
     "anyTag": "Any tag",
+    "shops": "Shops",
+    "anyShop": "Any shop",
+    "places": "Places",
+    "anyPlace": "Any place",
     "tag": {
       "message": "tag",
       "note": "Stands in for a tag that has been deleted."
@@ -243,7 +260,10 @@
       "message": "{from} → {to} · now",
       "note": "A trip that is still running."
     },
+    "inMonth": "Only {month}. Search looks through every month.",
+    "searchAll": "Search every month",
     "hint": "A folder includes all its categories. Several accounts, categories or tags are combined with “or”.",
     "show": "Show transactions"
-  }
+  },
+  "incomeFilterA11y": {"message": "Income, show only income", "note": "VoiceOver label of the Income total on Transactions: tapping it filters the list to income, tapping again clears it."}
 }

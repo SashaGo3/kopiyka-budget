@@ -1,0 +1,53 @@
+appId: dev.kopiyka.app
+name: "Pickers: the kit's calendar, time wheel, search field, slider"
+---
+- runFlow: _launch.yaml
+- openLink: "kopiyka:///pick/date?key=smoke"
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 8000
+- takeScreenshot: 30-date
+- tapOn: "Previous month"
+- takeScreenshot: 31-date-prev
+- tapOn: "Today"
+- openLink: "kopiyka:///pick/time?key=smoke&selected=09:30"
+- extendedWaitUntil:
+    visible: "Use 09:30"
+    timeout: 8000
+- swipe:
+    start: "35%, 40%"
+    end: "35%, 30%"
+- waitForAnimationToEnd
+- takeScreenshot: 32-time
+- tapOn: "Use .*"
+- openLink: "kopiyka:///pick/category?key=smoke"
+- waitForAnimationToEnd
+- takeScreenshot: 33-category-search
+- inputText: "foo"
+- takeScreenshot: 34-category-typed
+- runFlow:
+    when:
+      visible: "Done.*"
+    commands:
+      - tapOn: "Done.*"
+- runFlow:
+    when:
+      visible: "Cancel"
+    commands:
+      - tapOn: "Cancel"
+- tapOn: "Insights"
+- runFlow:
+    when:
+      visible: "Siriusia sees the future.*"
+    commands:
+      - tapOn: "Siriusia sees the future.*"
+      - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element: "Years ahead.*"
+          direction: DOWN
+          timeout: 8000
+      - takeScreenshot: 35-forecast-sliders
+      - swipe:
+          from: "Years ahead.*"
+          direction: RIGHT
+      - takeScreenshot: 36-forecast-slid

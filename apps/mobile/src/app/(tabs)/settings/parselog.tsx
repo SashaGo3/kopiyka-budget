@@ -1,35 +1,24 @@
 import { useCallback, useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { Stack, useFocusEffect } from "expo-router";
 import { File, Paths } from "expo-file-system";
 import { SymbolView } from "expo-symbols";
 import { Card, Empty, Row, SectionHeader, Tap } from "@/components/ui";
-import { C, R, S, themed } from "@/constants/theme";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { dayMonth, todayLocal } from "@/lib/dates";
 import { t } from "@/i18n";
 import { clearParseLog, parseLogCsv, readParseLog, type ParseEntry, type ParseOutcome } from "@/lib/parselog";
 
-/** Why nothing was written, in words and in a colour. Red is a purchase that may have been lost. */
 const outcomes = (): Record<ParseOutcome, { label: string; color: string; why: string }> => ({
   unreadable: { label: t("automation.log.unreadable"), color: "#FF453A", why: t("automation.log.unreadableWhy") },
   failed: { label: t("automation.log.failed"), color: "#FF453A", why: t("automation.log.failedWhy") },
   ignored: { label: t("automation.log.ignored"), color: "#8E8E93", why: t("automation.log.ignoredWhy") },
 });
 
-/**
- * The notifications the automation could not turn into a transaction.
- *
- * It is deliberately silent — it runs with the app closed and must not interrupt a payment to say it
- * worked. The cost of that silence is that a bank whose wording the reader does not know yet loses
- * purchases without anyone noticing, so the ones it could not use are written down instead
- * (`native/KPParseLog.swift`). The ones it could are not: a transaction is its own record.
- *
- * The CSV is for working through a batch of them properly.
- */
 export default function ParseLogScreen() {
   const [entries, setEntries] = useState<ParseEntry[]>([]);
   const [open, setOpen] = useState<string | null>(null);
-  // Re-read on every visit: the automation appends to the file while this screen is not on screen.
   useFocusEffect(useCallback(() => { setEntries(readParseLog()); }, []));
   const OUTCOME = outcomes();
   const missed = useMemo(() => entries.filter((e) => e.outcome !== "ignored").length, [entries]);
@@ -86,7 +75,7 @@ export default function ParseLogScreen() {
           <Empty title={t("automation.log.noneTitle")} hint={t("automation.log.noneHint")} />
         ) : null}
 
-        <Card style={{ marginTop: S.lg }}>
+        <Card raised style={{ marginTop: S.lg }}>
           <Row icon="square.and.arrow.up" iconColor="#0A84FF" title={t("automation.log.export")} subtitle={entries.length ? t("automation.log.exportSubCount", { count: entries.length }) : t("automation.log.exportSub")} onPress={exportCsv} />
           <Row icon="trash" iconColor="#FF453A" title={t("automation.log.clear")} subtitle={t("automation.log.clearSub")} onPress={clear} style={styles.divider} destructive />
         </Card>
@@ -95,7 +84,6 @@ export default function ParseLogScreen() {
   );
 }
 
-/** "14:32 · 15 Sep", or the raw stamp if the automation ever writes one this cannot read. */
 function when(at: string): string {
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return at;
@@ -108,9 +96,9 @@ const styles = themed(() => StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   head: { flexDirection: "row", alignItems: "center", gap: S.sm },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: R.sm },
-  badgeText: { fontSize: 12, fontWeight: "700" },
+  badgeText: { fontFamily: Fonts.rounded, fontSize: 12, fontWeight: "700" },
   when: { flex: 1, color: C.secondary, fontSize: 13 },
-  amount: { color: C.label, fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  amount: { fontFamily: Fonts.rounded, color: C.label, fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
   text: { color: C.label, fontSize: 15, lineHeight: 19 },
   detail: { gap: 3, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   why: { color: C.secondary, fontSize: 13, fontStyle: "italic" },

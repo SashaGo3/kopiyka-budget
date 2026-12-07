@@ -1,20 +1,15 @@
-import { ActionSheetIOS, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { formatMinor, getRow, listRows, purchaseLinks, remove, save, type PurchaseLink } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { Card, Empty, ModalHeader, Money, Row, SectionHeader } from "@/components/ui";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { offerUndo } from "@/lib/undo";
-import { C, S, themed } from "@/constants/theme";
+import { C, S, themed, Fonts } from "@/constants/theme";
 import { humanDayTime } from "@/lib/dates";
 import { t } from "@/i18n";
 
-/**
- * One purchase and the money between you and friends about it (core/people.ts `purchaseLinks`):
- * each friend's share with how much of it is paid back, each repayment, and the friend who paid your
- * part. Repayments are not in the transaction list (DATA.md rule 23), so this is where they are seen,
- * opened or deleted — the transaction list's friend rows and the purchase's own sheet both lead here.
- */
 export default function PurchaseShares() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useQuery((db) => {
@@ -27,7 +22,6 @@ export default function PurchaseShares() {
   const shares = data.links.filter((l) => l.kind === "share" || l.kind === "lent");
   const moves = data.links.filter((l) => l.kind === "repaid" || l.kind === "paidThem");
 
-  // Deleting a row is undone from the toast rather than asked about first (DESIGN.md rule 5).
   const del = (l: PurchaseLink) => {
     mutate((db) => remove(db, "transactions", l.row.id));
     offerUndo({ label: t("misc.deleted", { count: 1 }), undo: () => mutate((db) => save(db, "transactions", { ...l.row, deleted: 0 })) });
@@ -79,6 +73,6 @@ export default function PurchaseShares() {
 const styles = themed(() => StyleSheet.create({
   content: { paddingBottom: S.xxl, paddingTop: S.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
-  money: { fontSize: 17, fontWeight: "600" },
+  money: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600" },
   hint: { fontSize: 13, color: C.secondary, paddingHorizontal: S.xl, marginTop: S.md },
 }));

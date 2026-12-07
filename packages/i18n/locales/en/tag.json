@@ -37,7 +37,7 @@
     "body": { "message": "{count, plural, one {# transaction will get the category “{name}” and lose the tag.} other {# transactions will get the category “{name}” and lose the tag.}} The tag is removed.", "note": "name is the tag, which becomes the category's name." },
     "bodyFolder": { "message": "{count, plural, one {# transaction will get the category “{name}” in {folder} and lose the tag.} other {# transactions will get the category “{name}” in {folder} and lose the tag.}} The tag is removed.", "note": "name is the tag, folder the folder the new category goes into." },
     "confirm": "Convert",
-    "busy": "{count, plural, one {Converting # transaction…} other {Converting # transactions…}}"
+    "busy": "{count, plural, one {Converting # transaction} other {Converting # transactions}}"
   },
   "archive": {
     "header": "Archive",

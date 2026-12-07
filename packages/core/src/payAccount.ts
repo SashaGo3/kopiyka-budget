@@ -1,18 +1,5 @@
 import type { SqlDriver } from "./db";
 
-/**
- * The account a payment in `currency` is most likely made from — a receipt photographed abroad, say.
- * Nothing is stored for it (DATA.md rule 9's arrangement): it is read off the expenses each time, so
- * paying once from another account is what teaches it, and there is nothing to back up or keep in step.
- *
- * 1. The account of the newest expense in that currency: one on an account held in it, or one
- *    converted from it (`entered_currency`). A transfer, a friend's share or a deleted row says
- *    nothing about how you pay.
- * 2. Failing that, an account held in that currency (the first in your order).
- * 3. Failing that, `fallback` — the account the sheet was opened on.
- *
- * Archived accounts are never offered.
- */
 export function payAccountFor(db: SqlDriver, currency: string, fallback: string | null): string | null {
   const live = "a.deleted=0 AND a.archived=0";
   const last = db.get<{ id: string }>(

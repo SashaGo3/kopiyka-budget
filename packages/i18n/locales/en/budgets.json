@@ -12,8 +12,6 @@
   "empty": "No budgets yet",
   "emptyFor": { "message": "No budgets for {account} yet", "note": "account is an account name." },
   "emptyHint": "Set a limit for a category or for everything; it renews every period.",
-  "monthly": { "message": "Monthly · {period}", "note": "Section header; period is \"Aug 2026\" or \"15 Aug – 14 Sep\"." },
-  "monthlyScoped": { "message": "Monthly · {period} · {scope}", "note": "Same, with the account or group being shown." },
   "notInPlanned": { "message": "not in Planned", "note": "Lowercase, after a dot in a budget subtitle: this budget is left out of the Planned total." },
   "spentOf": { "message": "{spent} of {limit} {currency}", "note": "Under a budget bar: \"1 200 of 3 000 EUR\"." },
   "openLabel": { "message": "{name}, open details", "note": "VoiceOver label of a budget card." },
@@ -66,6 +64,12 @@
     "tag": { "message": "tag", "note": "Fallback after # when a budget's tag is gone." }
   },
   "edit": {
+    "whatTitle": "What is this budget for?",
+    "whatHint": "Its suggestions come from what you spent there.",
+    "whatEverything": "All spending in the month",
+    "whatCategories": "One or more categories or folders",
+    "whatTag": "Everything carrying one tag",
+    "perDay": "About {amount} a day",
     "noTag": { "message": "No tag", "note": "First option of the tag picker on a tag budget: back to categories." },
     "noTagSubtitle": { "message": "Count categories instead" },
     "categoriesCount": "{count, plural, one {# category} other {# categories}}",
@@ -116,5 +120,6 @@
     "budgetsSection": "Section · your budgets, in this order",
     "spendingSection": "Section · what each category cost",
     "travelSection": "Section · past trip and event budgets"
-  }
+  },
+  "monthlyTitle": { "message": "Monthly budgets", "note": "Section header over Planned and Available on the Budgets screen." }
 }

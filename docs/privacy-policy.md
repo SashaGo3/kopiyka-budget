@@ -1,6 +1,6 @@
 # Kopiyka Budget — Privacy Policy
 
-_Last updated: 1 December 2026_
+_Last updated: 7 December 2026_
 
 Kopiyka Budget ("Kopiyka", the app) is an open-source app published by **Oleksandr
 Kytsiuk-Horbunov**, a private individual ("the developer"). The source code and the issue tracker
@@ -47,7 +47,7 @@ and "TestFlight" below.
 | What a bank notification said, if you set up the Shortcuts automation (amount, shop, the last digits of an account or card) | The same database |
 | The last 300 notifications the automation could not turn into an entry, so you can see what it missed | A file in the App Group, not included in backups; you can view, export or clear it in Settings |
 | Friends you split bills with: the name you typed or picked from Contacts, and what each owes | The same database |
-| Receipt photos you attach, and backups when iCloud Drive is off | Files in the app's own Documents folder on your device |
+| Receipt photos you attach, an event's cover picture, and backups when iCloud Drive is off | Files in the app's own Documents folder on your device |
 | The text read from a receipt photo | A cache on your device, which iOS may empty at any time; it is read again when needed |
 | Backups (on unless you turn them off in Settings → Data management) | **Your own iCloud Drive**, in a folder named **Kopiyka** — visible to you in the Files app. This is your Apple Account's storage, not the developer's. With iCloud Drive turned off, backups stay in the app's folder on the device instead. |
 
@@ -164,7 +164,7 @@ time in the iOS Settings app.
 - **Camera.** Used only to photograph a receipt and attach it to a transaction. The microphone is
   not used.
 - **Photo library.** Used only to attach a receipt picture you have already taken, or to choose a
-  picture as a recurring payment's icon. The app receives only the picture you pick.
+  picture as a recurring payment's icon or an event's cover. The app receives only the picture you pick.
 - **Contacts.** Kopiyka does not read your address book. "From Contacts", when you add a friend to
   split a bill with, opens Apple's own contact picker: the app receives only the one contact you
   tap, keeps that person's name (and the contact's identifier, to recognise them next time) and
@@ -229,7 +229,9 @@ Keep a passcode on your device.
 
 The names of friends you split bills with, and what each owes, are your own notes, like a paper
 ledger. They stay in your database and are not sent to the developer or to the friend. If you
-share a split from the app, you choose who receives the text and how.
+share a split or an entry from the app (as text naming each person, what they owe and the
+products from the receipt, or as a picture of the entry with its products and who shared it), you
+choose who receives it and how.
 
 ## Backups, export, and deleting everything
 

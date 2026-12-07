@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { COLORS, activeTripTagId, convertTagToCategory, createTag, getRow, jsonIds, listRows, remove, save, tagColor, type Tag } from "@kopiyka/core";
@@ -7,24 +8,21 @@ import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { BusyOverlay, Card, DeleteRow, ModalHeader, Row, SectionHeader, TagPill, runBusy } from "@/components/ui";
-import { dismissTo } from "@/lib/nav";
+import { freshNonce } from "@/lib/nav";
 import { C, R, S, themed } from "@/constants/theme";
+import { Field } from "@/kit/Field";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { catName, catNameById } from "@/lib/names";
 import { colorLabel } from "@/app/pick/color";
 import { t } from "@/i18n";
 
-/** Tag editor: name, colour, and which categories (or whole folders) it belongs to. */
 export default function TagEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const existing = id === "new" ? null : getRow(db, "tags", id) ?? null;
   const [name, setName] = useState(existing?.name ?? "");
   const [color, setColor] = useState<string | null>(existing?.color ?? null);
   const [scope, setScope] = useState<string[]>(() => (existing ? jsonIds(existing.category_ids) : []));
-  // The write is one synchronous transaction over every transaction carrying the tag, so the screen
-  // cannot render while it runs: the overlay goes up first and the work starts two frames later.
   const [converting, setConverting] = useState(false);
-  // Closing with changes asks first (lib/discard.ts); saving, deleting and converting leave through `leave`.
   const exit = useDiscardGuard(useDirty([name, color, scope]));
   const leave = useCallback(() => exit(() => router.back()), [exit]);
   const cats = useQuery((d) => new Map(listRows(d, "categories", "deleted=0", [], "sort, name").map((c) => [c.id, c])));
@@ -46,12 +44,9 @@ export default function TagEdit() {
       ) },
     ]);
   }, [existing, uses, leave]));
-  // Jump to this tag's transactions: Search, filtered to it over every month (see
-  // the same jump in category/edit.tsx). One navigation rather than a dismissal and a timer — see
-  // `lib/nav.ts` for what the timer cost.
   const showTransactions = () => {
     if (!existing) return;
-    dismissTo({ pathname: "/search", params: { tag: existing.id, name: existing.name, nonce: String(Date.now()) } });
+    router.push({ pathname: "/search", params: { tag: existing.id, name: existing.name, back: "1", nonce: freshNonce() } });
   };
   const convert = () => {
     const folders = [...cats.values()].filter((c) => !c.parent_id);
@@ -67,17 +62,6 @@ export default function TagEdit() {
       : createTag(d, { name: name.trim(), color, category_ids: JSON.stringify(scope) }));
     leave();
   };
-  /**
-   * Retire the tag: every transaction keeps it, a budget on it still counts, and it simply stops
-   * being offered — in the tag picker, on the watch, and to the Shortcut automation, which drops it
-   * from what a shop's history would otherwise hand a new payment.
-   *
-   * Two things are in the way of that and are checked rather than discovered later. **Travel mode**
-   * is a trip tagging everything you buy, so its tag is being applied right now and archiving it
-   * would leave the trip tagging with something the app says is retired — the trip has to be ended
-   * first. **Recurring rules** carrying the tag would go on writing it onto every occurrence, which
-   * is not wrong but is worth knowing before rather than after.
-   */
   const onTrip = useQuery((d) => (existing ? activeTripTagId(d) === existing.id : false), [existing?.id]);
   const rules = useQuery((d) => (existing ? listRows(d, "recurring_rules", "deleted=0 AND active=1").filter((r) => jsonIds(r.tag_ids).includes(existing.id)).length : 0), [existing?.id]);
   const archive = () => {
@@ -104,40 +88,24 @@ export default function TagEdit() {
     <View style={{ flex: 1, backgroundColor: C.bgGrouped }}>
       <ModalHeader title={existing ? (existing.archived ? t("tag.title.archived") : t("tag.title.edit")) : t("tag.title.new")} left={{ label: t("common.cancel"), onPress: () => router.back() }} right={{ label: t("common.save"), onPress: commit, disabled: !valid }} />
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: 60 }}>
-        {/* The field on its own line and the preview under it: side by side, a long name's pill took
-            half the width and left the text being edited too narrow to read or select. Multiline so a
-            long name wraps whole instead of scrolling sideways; Return still saves, never a new line. */}
         <View style={styles.nameBlock}>
-          <TextInput value={name} onChangeText={setName} placeholder={t("tag.name")} placeholderTextColor={C.tertiary} style={styles.input} autoFocus={!existing}
+          <Field value={name} onChangeText={setName} placeholder={t("tag.name")} autoFocus={!existing}
             multiline submitBehavior="blurAndSubmit" returnKeyType="done" onSubmitEditing={commit} autoCapitalize="none" accessibilityLabel={t("tag.name")} />
           <View style={styles.preview}><TagPill name={name || t("tag.pillPlaceholder")} color={color} /></View>
         </View>
-        <SectionHeader>{t("tag.appearance")}</SectionHeader>
         <Card>
           <Row icon="paintpalette.fill" iconColor="#8E8E93" title={t("tag.colour")} subtitle={color ? (colorName ? colorLabel(colorName) : color) : t("tag.automatic")} onPress={() => router.push({ pathname: "/pick/color", params: { key: keys.color, selected: color ?? "" } })}
             right={<View style={styles.right}><View style={[styles.swatch, { backgroundColor: tagColor(name, color) }]} /><SymbolView name="chevron.right" size={13} tintColor={C.tertiary} /></View>} />
-        </Card>
-        <Text style={styles.hint}>{t("tag.automaticHint")}</Text>
-        <SectionHeader>{t("tag.scope.header")}</SectionHeader>
-        <Card>
-          <Row icon="folder" iconColor="#FF9F0A" title={t("tag.scope.categories")} subtitle={scopeLabel} onPress={() => router.push({ pathname: "/pick/categories", params: { key: keys.cats, selected: scope.join(","), title: t("tag.scope.pickTitle") } })} />
+          <Row icon="folder" iconColor="#FF9F0A" title={t("tag.scope.categories")} subtitle={scopeLabel} style={styles.divider} onPress={() => router.push({ pathname: "/pick/categories", params: { key: keys.cats, selected: scope.join(","), title: t("tag.scope.pickTitle") } })} />
         </Card>
         <Text style={styles.hint}>{scope.length ? t("tag.scope.some") : t("tag.scope.all")}</Text>
         {existing ? (
           <>
-            <SectionHeader>{t("tag.transactions.header")}</SectionHeader>
-            <Card><Row icon="list.bullet" iconColor="#8E8E93" title={t("tag.transactions.count", { count: uses })} subtitle={t("tag.transactions.subtitle")} onPress={uses ? showTransactions : undefined} /></Card>
-            <SectionHeader>{t("tag.convert.header")}</SectionHeader>
+            <SectionHeader>{t("category.section.manage")}</SectionHeader>
             <Card>
-              <Row icon="arrow.turn.down.right" iconColor="#5E5CE6" title={t("tag.convert.row")} subtitle={t("tag.convert.rowSubtitle", { count: uses })} onPress={convert} />
-            </Card>
-          </>
-        ) : null}
-        {existing ? (
-          <>
-            <SectionHeader>{t("tag.archive.header")}</SectionHeader>
-            <Card>
-              <Row icon={existing.archived ? "tray.and.arrow.up" : "archivebox"} iconColor="#FF9F0A"
+              <Row icon="list.bullet" iconColor="#8E8E93" title={t("tag.transactions.count", { count: uses })} subtitle={t("tag.transactions.subtitle")} onPress={uses ? showTransactions : undefined} />
+              <Row icon="arrow.turn.down.right" iconColor="#5E5CE6" title={t("tag.convert.row")} subtitle={t("tag.convert.rowSubtitle", { count: uses })} onPress={convert} style={styles.divider} />
+              <Row icon={existing.archived ? "tray.and.arrow.up" : "archivebox"} iconColor="#FF9F0A" style={styles.divider}
                 title={existing.archived ? t("tag.archive.restore") : t("tag.archive.row")}
                 subtitle={existing.archived ? t("tag.archive.restoreSubtitle")
                   : onTrip ? t("tag.archive.tripSubtitle")
@@ -156,8 +124,8 @@ export default function TagEdit() {
 const styles = themed(() => StyleSheet.create({
   hint: { color: C.tertiary, fontSize: 13, paddingHorizontal: S.xl, paddingTop: S.sm },
   nameBlock: { gap: S.sm, padding: S.lg },
-  input: { backgroundColor: C.card, borderRadius: R.md, paddingHorizontal: S.md, paddingTop: 13, paddingBottom: 13, minHeight: 50, fontSize: 17, color: C.label },
   preview: { flexDirection: "row", paddingHorizontal: S.xs },
   right: { flexDirection: "row", alignItems: "center", gap: S.sm },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   swatch: { width: 24, height: 24, borderRadius: R.pill },
 }));

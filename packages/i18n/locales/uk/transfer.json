@@ -14,28 +14,36 @@
   "balanceA11y": "Баланс {balance} {currency}",
   "balanceAfterA11y": "Баланс {balance}, після — {after} {currency}",
   "rate": {
-    "plain": "1 {from} = {rate} {to}",
-    "cached": "1 {from} = {rate} {to} (збережений курс)",
-    "manual": "1 {from} = {rate} {to} (вручну)",
-    "ecb": "1 {from} = {rate} {to} (ЄЦБ)",
+    "line": "1 {from} = {rate} {to}",
+    "label": "Курс",
     "fetching": "Отримуємо курс",
-    "none": "Курсу немає. Введи суму, що надійшла."
+    "none": "Курсу немає. Введи суму, що надійшла, або курс.",
+    "source": {
+      "ecb": "ЄЦБ",
+      "cached": "збережений курс",
+      "typed": "твій курс",
+      "implied": "з твоїх сум"
+    },
+    "a11y": "Курс {line}, {source}"
   },
-  "category": "Категорія",
   "tags": "Теги",
-  "editReceiving": "Сума зарахування",
-  "sameAmount": "Та сама сума",
-  "editSending": "Сума списання",
+  "editReceiving": "Зарахування",
+  "editSending": "Списання",
   "tapToSave": "Натисни, щоб зберегти",
   "tapToTransfer": "Натисни, щоб переказати",
   "enterAmount": "Введи суму",
   "delete": "Видалити переказ",
   "deleteTitle": "Видалити переказ?",
-  "useRate": "За курсом",
   "sameAccount": "Обери два різні рахунки.",
   "difference": "Надійшло на {amount} {currency} менше, ніж відправлено.",
   "differenceMore": "Надійшло на {amount} {currency} більше, ніж відправлено.",
   "swapA11y": "Поміняти рахунки місцями",
   "reviewTitle": "Переказ на перевірку",
-  "approve": "Натисни, щоб підтвердити"
+  "approve": "Натисни, щоб підтвердити",
+  "sent": "Списано",
+  "received": "Зараховано",
+  "useMarket": "Взяти ринковий курс",
+  "editRate": "Курс",
+  "editAmount": "Сума",
+  "sameAmount": "Та сама сума"
 }

@@ -40,6 +40,34 @@ else
     CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM" -quiet
 fi
 
+echo "▸ Adding dSYMs for the prebuilt React Native and Hermes frameworks"
+RN_VERSION=$(node -p "require(require.resolve('react-native/package.json')).version")
+HERMES_VERSION=$(sed -n 's/^  - hermes-engine (\(.*\)):$/\1/p' ios/Podfile.lock | head -1)
+MAVEN=https://repo1.maven.org/maven2/com/facebook
+SYMS=build/dsyms/$RN_VERSION-$HERMES_VERSION
+add_dsym() {
+  local name=$1 url=$2 slice=$3
+  local bin; bin=$(find "$ARCHIVE/Products/Applications" -path "*/Frameworks/$name.framework/$name" | head -1)
+  [[ -z "$bin" ]] && return 0
+  mkdir -p "$SYMS/$name"
+  if [[ ! -d "$SYMS/$name/$slice/$name.framework.dSYM" ]]; then
+    curl -sfL "$url" | tar -xz -C "$SYMS/$name" || { echo "  ! could not download $name dSYM"; return 0; }
+  fi
+  local dsym="$SYMS/$name/$slice/$name.framework.dSYM"
+  local want got
+  want=$(dwarfdump --uuid "$bin" | awk '{print $2}' | sort)
+  got=$(dwarfdump --uuid "$dsym" 2>/dev/null | awk '{print $2}' | sort)
+  if [[ -n "$want" && "$want" == "$got" ]]; then
+    rm -rf "$ARCHIVE/dSYMs/$name.framework.dSYM" && cp -R "$dsym" "$ARCHIVE/dSYMs/"
+    echo "  ✓ $name"
+  else
+    echo "  ! $name dSYM does not match the archived binary; skipped"
+  fi
+}
+add_dsym React "$MAVEN/react/react-native-artifacts/$RN_VERSION/react-native-artifacts-$RN_VERSION-reactnative-core-dSYM-release.tar.gz" ios-arm64
+add_dsym ReactNativeDependencies "$MAVEN/react/react-native-artifacts/$RN_VERSION/react-native-artifacts-$RN_VERSION-reactnative-dependencies-dSYM-release.tar.gz" ios-arm64
+add_dsym hermesvm "$MAVEN/hermes/hermes-ios/$HERMES_VERSION/hermes-ios-$HERMES_VERSION-hermes-framework-dSYM-release.tar.gz" iphoneos
+
 DEST=$([[ "$MODE" == "ipa" ]] && echo export || echo upload)
 mkdir -p build
 cat > build/ExportOptions.plist <<PLIST

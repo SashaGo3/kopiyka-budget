@@ -1,15 +1,19 @@
-Kopiyka speaks Kyrgyz now, and counts in som. Салам, Бишкек! It also knows your shops: Globus, Navat, Faiza, Neman, MegaCom and friends are filed the first time you pay there.
+The biggest Kopiyka yet. The cats held a meeting about it and approved it unanimously, mostly because nobody woke them up.
 
-Splitting a bill grew up. Photograph the receipt, open Split, and drag every line to whoever ate it. Cappuccino to you, tartare to your friend, and the pot of tea that nobody admits to ordering is shared equally between everyone. Fair, finally.
+Trips are events now: a birthday, a wedding, a week in Rome. Each one picks an icon from its name (a cake for a birthday, a skier for a ski week), takes a cover photo, and the past ones line up on a timeline by year, with what each year cost. Brace yourself.
 
-Somebody else paid? Pick who paid: only your part is saved, as what you owe them, and the whole bill goes out as text so the others can see what they owe too. Hit Later and every line stays where you dragged it.
+Debts are one list of people: who owes whom, what each friend has paid back, and debts between friends settled in the fewest payments. A friend who paid the whole bill becomes a debt, not an expense, so your budget stops thinking you ate three dinners.
 
-Repayments stopped cluttering your list. They live with the purchase they pay off: open the dinner and see who has paid back, and fix or delete anything right there. A friend's page opens each purchase, has "Pay back" for the days you are the forgetful one, and Remind now sends one of a few messages approved by the cats.
+Receipts got serious. Scan one onto an entry you already saved and sort its lines by category. Splitting with friends, drag a line onto a person, or tick several and move them all at once. Rename a line the reader misspelled, add one it missed, or tap Read again if it had a bad day. A split is now one entry, edited together.
 
-Deposits. Add one with its rate and end date, see what it will earn, get a nudge a week before it ends, and Top up moves money onto it.
+Every amount has a caret. Drag the number left or right, like holding the space bar, to jump between whole units and cents.
 
-Siriusia got simpler. The first tab is "In 5 years": tell her how much you put away a month, and she shows what you will have, deposits included. No more twenty-year numbers that look like a lottery ticket.
+Siriusia now sees five years ahead, with a what-if slider and milestones to light up. She would like you to know she saw this coming. Or build your own insight like a sentence: what, on what, when, and how it is drawn.
 
-All new payments in one notification: what was logged and how many need a look.
+Private mode, for showing the app to a friend: totals, balances and budgets turn into dots. Your coffee habit stays between you and Siriusia.
 
-And the small stuff: the Undo message has its background back, and a friend's history no longer leans on the edges of the card.
+On the watch: pending payments, budgets with their icons, an entry as a receipt and a bigger keypad.
+
+New colours for the cats' themes: Pusik in white, Siriusia in taupe, Una in the colours of her hat, and Limonek joins Tadeusz and Kastuś.
+
+And a pile of smaller things: share an entry as a picture of its receipt, a round Log button you can drag to wherever your thumb lives (hold it for more), sorting by amount or name, filters for shop and place, This month that follows your payday, a double tap on the tab bar to jump to the top, a faster launch, and Lidl 161941 is finally the same Lidl as all the others.
