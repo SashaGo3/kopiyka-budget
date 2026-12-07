@@ -1,6 +1,6 @@
 # Kopiyka Budget — Privacy Policy
 
-_Last updated: 6 December 2026_
+_Last updated: 7 December 2026_
 
 Kopiyka Budget ("Kopiyka", the app) is an open-source app published by **Oleksandr
 Kytsiuk-Horbunov**, a private individual ("the developer"). The source code and the issue tracker
@@ -229,8 +229,9 @@ Keep a passcode on your device.
 
 The names of friends you split bills with, and what each owes, are your own notes, like a paper
 ledger. They stay in your database and are not sent to the developer or to the friend. If you
-share a split or an entry from the app (as text, or as a picture of the entry with its products
-and who shared it), you choose who receives it and how.
+share a split or an entry from the app (as text naming each person, what they owe and the
+products from the receipt, or as a picture of the entry with its products and who shared it), you
+choose who receives it and how.
 
 ## Backups, export, and deleting everything
 
