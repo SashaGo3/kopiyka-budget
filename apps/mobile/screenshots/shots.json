@@ -69,7 +69,8 @@
             "at": [0.6, 0.53, 0.8, 4]
           }
         ]
-      }
+      },
+      "palette": "siri"
     },
     {
       "id": "trip",
@@ -89,7 +90,8 @@
             "at": [0.5, 0.2, 0.86, -4]
           }
         ]
-      }
+      },
+      "palette": "tadeusz"
     },
     {
       "id": "insights",
@@ -118,13 +120,14 @@
           "sink": 0.8,
           "front": true
         }
-      }
+      },
+      "palette": "catppuccin"
     },
     {
       "id": "transactions",
       "title": "store.shots.transactions.title",
       "subtitle": "store.shots.transactions.subtitle",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone-bottom",
       "story": {
         "text": "top",
@@ -138,7 +141,8 @@
             "at": [0.5, 0.585, 0.84, 3]
           }
         ]
-      }
+      },
+      "site": "light"
     },
     {
       "id": "watch",
@@ -157,7 +161,7 @@
       "id": "budgets",
       "title": "store.shots.budgets.title",
       "subtitle": "store.shots.budgets.subtitle",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone",
       "story": {
         "text": "top",
@@ -168,7 +172,9 @@
             "at": [0.5, 0.53, 0.86, -3]
           }
         ]
-      }
+      },
+      "palette": "siri",
+      "site": "light"
     },
     {
       "id": "themes",
@@ -192,19 +198,21 @@
       "title": "store.shots.shortcut.title",
       "subtitle": "store.shots.shortcut.subtitle",
       "note": "store.shots.shortcut.note",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone",
       "story": {
         "text": "top",
         "phone": [0.5, 0.84, 0.74, -4]
-      }
+      },
+      "palette": "tadeusz",
+      "site": "light"
     },
     {
       "id": "data",
       "title": "store.shots.data.title",
       "subtitle": "store.shots.data.subtitle",
       "note": "store.shots.data.note",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone",
       "story": {
         "text": "top",
@@ -221,7 +229,9 @@
           "w": 0.56,
           "bottom": 0.9
         }
-      }
+      },
+      "palette": "catppuccin",
+      "site": "light"
     }
   ],
   "extras": [
@@ -284,7 +294,8 @@
     },
     "right": {
       "id": "insights",
-      "crop": [48, 1810, 1224, 420]
+      "crop": [48, 1810, 1224, 420],
+      "palette": "catppuccin"
     },
     "cat": "seer"
   },

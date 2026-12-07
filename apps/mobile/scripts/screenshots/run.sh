@@ -158,6 +158,7 @@ if has frame; then
     cp "$src"/ipad-13/*.png "$dst/ipad/" 2>/dev/null || true
     cp "$src"/watch/*.png "$dst/watch/" 2>/dev/null || true
     cp "$src"/creative/*.png "$dst/creative/" 2>/dev/null || true
+    cp "$src"/creative/*.mp4 "$dst/creative/" 2>/dev/null || true
     log "Finals: $dst ($(ls "$dst/iphone" | wc -l | tr -d ' ') iPhone 6.9\", $(ls "$dst/iphone-6.3" | wc -l | tr -d ' ') iPhone 6.3\", $(ls "$dst/ipad" | wc -l | tr -d ' ') iPad, $(ls "$dst/watch" | wc -l | tr -d ' ') watch, $(ls "$dst/creative" | wc -l | tr -d ' ') creative, $(ls "$dst/duo" 2>/dev/null | wc -l | tr -d ' ') iPhone Duo)"
   done
 fi

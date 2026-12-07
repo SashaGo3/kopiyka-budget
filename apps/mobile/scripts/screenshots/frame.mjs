@@ -269,7 +269,7 @@ function loadFrame(meta, warnings) {
 const phone = (args) => (args.frameHref ? phoneFramed(args) : phoneDrawn(args));
 const watchDevice = (args) => (args.frameHref ? watchFramed(args) : watchDrawn(args));
 
-function phoneFramed({ uid, x, y, w, href, frameHref }) {
+function phoneFramed({ uid, x, y, w, href, frameHref, extrude }) {
   const f = PHONE_FRAME;
   const k = w / f.body.w;
   const h = f.body.h * k;
@@ -286,9 +286,9 @@ function phoneFramed({ uid, x, y, w, href, frameHref }) {
     h,
     svg: `
   <g>
-    <g filter="url(#f-shadow)">
+    ${extrude ? `<rect x="${(x + w * 0.035).toFixed(2)}" y="${(y + w * 0.04).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx="${shadowR.toFixed(2)}" fill="${extrude}"/>` : `<g filter="url(#f-shadow)">
       <rect x="${(x + w * 0.035).toFixed(2)}" y="${(y + h * 0.022).toFixed(2)}" width="${(w - w * 0.07).toFixed(2)}" height="${h.toFixed(2)}" rx="${shadowR.toFixed(2)}" fill="#000" opacity="0.34"/>
-    </g>
+    </g>`}
     <clipPath id="clip-${uid}"><rect x="${sx.toFixed(2)}" y="${sy.toFixed(2)}" width="${sw.toFixed(2)}" height="${sh.toFixed(2)}" rx="${sr.toFixed(2)}"/></clipPath>
     <g clip-path="url(#clip-${uid})">
       <rect x="${sx.toFixed(2)}" y="${sy.toFixed(2)}" width="${sw.toFixed(2)}" height="${sh.toFixed(2)}" fill="#000"/>
@@ -481,7 +481,7 @@ function watchDrawn({ uid, x, y, w, href, imgW, imgH }) {
   };
 }
 
-function ipadDrawn({ uid, x, y, w, href, imgW, imgH, shadow = true, bezelFrac = IPAD_BEZEL, corner = 0.026, camera = true }) {
+function ipadDrawn({ uid, x, y, w, href, imgW, imgH, shadow = true, bezelFrac = IPAD_BEZEL, corner = 0.026, camera = true, extrude }) {
   const bezel = w * bezelFrac;
   const sw = w - 2 * bezel;
   const sh = sw * (imgH / imgW);
@@ -496,7 +496,7 @@ function ipadDrawn({ uid, x, y, w, href, imgW, imgH, shadow = true, bezelFrac = 
     h,
     svg: `
   <g>
-    ${shadow ? `<g filter="url(#f-shadow)">
+    ${extrude ? `<rect x="${(x + w * 0.022).toFixed(2)}" y="${(y + w * 0.027).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx="${orx.toFixed(2)}" fill="${extrude}"/>` : shadow ? `<g filter="url(#f-shadow)">
       <rect x="${(x + w * 0.03).toFixed(2)}" y="${(y + h * 0.02).toFixed(2)}" width="${(w - w * 0.06).toFixed(2)}" height="${h.toFixed(2)}" rx="${orx.toFixed(2)}" fill="#000" opacity="0.32"/>
     </g>` : ""}
     <rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx="${orx.toFixed(2)}" fill="url(#g-frame-${uid})"/>
@@ -729,7 +729,7 @@ function buildSlide({ shot, W, H, device = PHONE_DEVICE, phoneImg, watchImg, dev
 }
 
 const SERIF = "'.New York', 'New York', Georgia, serif";
-const STORY = { bg: "#F6F1EA", ink: "#1E1A17", accent: "#B84A08", sub: "#6B5D52", shadow: "#5A3A20" };
+const STORY = { bg: "#F6F1EA", ink: "#1E1A17", accent: "#B84A08", sub: "#6B5D52", shadow: "#5A3A20", extrude: "#DCCDBB", line: "#E4D8CA" };
 const CAT_DIR = path.resolve(SHOTS_DIR, "../assets/siriusia");
 const STORY_TYPE = { title: 0.128, sub: 0.04, note: 0.032, mx: 0.072, top: 0.07, bottom: 0.94 };
 
@@ -772,7 +772,7 @@ function storyText({ shot, x, y, W, size, align = "start", width }) {
 
 function storyPhone({ uid, cx, cy, w, rot, img, frames }) {
   const h = phoneHeightFor(w);
-  const p = phone({ uid, x: cx - w / 2, y: cy - h / 2, w, href: img.href, frameHref: frames.phone, imgW: img.w, imgH: img.h });
+  const p = phone({ uid, x: cx - w / 2, y: cy - h / 2, w, href: img.href, frameHref: frames.phone, imgW: img.w, imgH: img.h, extrude: STORY.extrude });
   return `<g transform="rotate(${rot} ${cx.toFixed(1)} ${cy.toFixed(1)})">${p.svg}</g>`;
 }
 
@@ -792,9 +792,10 @@ function storyCard({ uid, rawFile, crop, cx, cy, w, rot }) {
   return {
     top: y,
     svg: `<g transform="rotate(${rot} ${cx.toFixed(1)} ${cy.toFixed(1)})">
-    <g filter="url(#f-pop)"><rect x="${x.toFixed(1)}" y="${(y + h * 0.05).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r.toFixed(1)}" fill="${STORY.shadow}" opacity="0.3"/></g>
+    <rect x="${(x + w * 0.022).toFixed(1)}" y="${(y + w * 0.027).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r.toFixed(1)}" fill="${STORY.extrude}"/>
     <clipPath id="clip-${uid}"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r.toFixed(1)}"/></clipPath>
     <image clip-path="url(#clip-${uid})" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="none" href="${href}" xlink:href="${href}"/>
+    <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r.toFixed(1)}" fill="none" stroke="${STORY.line}" stroke-width="${(w * 0.003).toFixed(2)}"/>
   </g>`,
   };
 }
@@ -820,6 +821,11 @@ const storyDefs = (W) => `<defs>
     <filter id="f-shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${(W * 0.021).toFixed(2)}"/></filter>
     <filter id="f-pop" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${(W * 0.015).toFixed(2)}"/></filter>
   </defs>`;
+
+const rawTheme = ({ palette, theme }) => {
+  const side = theme === "dark" ? "dark" : "light";
+  return palette && palette !== "graphite" ? `${palette}-${side}` : side;
+};
 
 const cropFor = (crop, lang) => (Array.isArray(crop) ? crop : crop[lang] ?? crop.en);
 
@@ -873,7 +879,7 @@ function renderStoryPhones(entries, { frames, lang, warnings, loadWatch }) {
     const titleSize = storyTitleSize(entries.map((e) => e.shot), W * STORY_TYPE.title, W * (1 - 2 * STORY_TYPE.mx));
     const bodies = [];
     entries.forEach(({ shot }, n) => {
-      const rawFile = path.join(RAW_DIR, "iphone", shot.theme === "dark" ? "dark" : "light", `${shot.id}.png`);
+      const rawFile = path.join(RAW_DIR, "iphone", rawTheme(shot), `${shot.id}.png`);
       if (!fs.existsSync(rawFile)) {
         warnings.push(`story: missing raw ${short(rawFile)} — slide ${n + 1} drawn without its phone`);
         return;
@@ -915,12 +921,18 @@ function buildStorySlide({ shot, W, H, device, phoneImg, rawFile, frames, titleS
   const text = storyText({ shot, x: W / 2, y: H * 0.06, W: W * (duo ? 0.8 : 0.62), size: titleSize, align: "middle", width: col });
   const dw = W * (duo ? 0.74 : 0.78);
   const top = H * 0.06 + text.h + H * 0.05;
-  const d = device.render({ uid, x: (W - dw) / 2, y: top, w: dw, href: phoneImg.href, imgW: phoneImg.w, imgH: phoneImg.h });
+  const d = device.render({ uid, x: (W - dw) / 2, y: top, w: dw, href: phoneImg.href, imgW: phoneImg.w, imgH: phoneImg.h, extrude: STORY.extrude });
   const body = [text.svg];
+  const lift = duo ? shot.story?.cards?.[0] : null;
+  const liftRaw = lift && path.join(RAW_DIR, "iphone", rawTheme(shot), `${shot.id}.png`);
   const cat = shot.story?.cat;
   const catW = W * 0.24;
   const catLayer = cat ? storyCat({ name: cat.name, x: -W * 0.02, y: H - catW * catImage(cat.name).ratio * 0.85, w: catW }) : "";
   body.push(d.svg, catLayer);
+  if (lift && fs.existsSync(liftRaw)) {
+    const rot = lift.at?.[3] ?? 0;
+    body.push(storyCard({ uid: `dk-${uid}`, rawFile: liftRaw, crop: cropFor(lift.crop, lang), cx: W / 2 + Math.sign(rot || 1) * W * 0.03, cy: top + d.h * 0.58, w: W * 0.86, rot: rot * 0.6 }).svg);
+  }
   return {
     bg: STORY.bg,
     svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${storyDefs(W)}
@@ -951,25 +963,75 @@ function buildStoryCreative({ size, slogan, line, left, right, catName, frames }
   const ph = phoneHeightFor(pw);
   const cy = Math.max(H * 0.14, safe.y - ph * 0.12) + ph / 2;
   const devices = [];
+  const moving = [];
   for (const [f, sgn] of [[left, -1], [right, 1]]) {
     if (!f) continue;
     const pcx = sgn < 0 ? safe.x - side / 2 - pw * 0.02 : safe.x + safe.w + side / 2 + pw * 0.02;
+    moving.push({ kind: "phone", sgn, start: devices.length });
     devices.push(storyPhone({ uid: `cr-${f.id}-${W}`, cx: pcx, cy, w: pw, rot: sgn * 8, img: f.img, frames }));
-    if (f.crop) devices.push(storyCard({ uid: `crk-${f.id}-${W}`, rawFile: f.rawFile, crop: f.crop, cx: pcx - sgn * pw * 0.12, cy: cy + ph * 0.06, w: pw * 0.98, rot: sgn * 4 }).svg);
+    if (f.crop) {
+      const rot = sgn * 8;
+      const a = (rot * Math.PI) / 180;
+      const dx = -sgn * pw * 0.06;
+      const dy = ((f.crop[1] + f.crop[3] / 2) / readPngSize(f.rawFile).h - 0.5) * ph - ph * 0.012;
+      moving.push({ kind: "card", sgn, start: devices.length });
+      devices.push(storyCard({ uid: `crk-${f.id}-${W}`, rawFile: f.rawFile, crop: f.crop, cx: pcx + dx * Math.cos(a) - dy * Math.sin(a), cy: cy + dx * Math.sin(a) + dy * Math.cos(a), w: pw * 1.04, rot: sgn * 4 }).svg);
+    }
   }
   const catW = safe.w * 0.32;
   const catLayer = catName ? storyCat({ name: catName, x: cx - catW / 2, y: H - catW * catImage(catName).ratio * 0.78, w: catW }) : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${storyDefs(pw * 4)}
-  <rect width="${W}" height="${H}" fill="${STORY.bg}"/>
+  const wrap = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${storyDefs(pw * 4)}
+  ${inner}
+</svg>`;
+  const svg = wrap(`<rect width="${W}" height="${H}" fill="${STORY.bg}"/>
   ${devices.join("\n  ")}
   ${catLayer}
-  ${body.join("\n  ")}
-</svg>`;
+  ${body.join("\n  ")}`);
+  const layers = moving.map((m) => ({ ...m, svg: wrap(devices[m.start]) }));
+  return { svg, layers, top: wrap(`${catLayer}\n  ${body.join("\n  ")}`) };
+}
+
+const LOOP = { seconds: 12, fps: 30, phone: { period: 6, amp: 0.006 }, card: { period: 4, amp: 0.01 } };
+
+function creativeLoop({ layers, top, W, H, out, tag }) {
+  const files = [];
+  const layer = (svg, name) => {
+    const f = path.join(TMP, `${tag}-${name}.png`);
+    rasterizeLayer(svg, { W, H, out: f, tag: `${tag}-${name}` });
+    files.push(f);
+    return f;
+  };
+  const inputs = layers.map((l, i) => layer(l.svg, `l${i}`));
+  const topFile = layer(top, "top");
+  const args = ["-y", "-f", "lavfi", "-i", `color=c=${STORY.bg.replace("#", "0x")}:s=${W}x${H}:r=${LOOP.fps}:d=${LOOP.seconds}`];
+  for (const f of [...inputs, topFile]) args.push("-loop", "1", "-framerate", String(LOOP.fps), "-i", f);
+  const chain = [];
+  let last = "0:v";
+  layers.forEach((l, i) => {
+    const m = LOOP[l.kind];
+    const phase = (l.sgn < 0 ? 0 : Math.PI) + (l.kind === "card" ? Math.PI / 2 : 0);
+    const amp = (H * m.amp).toFixed(1);
+    chain.push(`[${last}][${i + 1}:v]overlay=x=0:y='${amp}*sin(2*PI*t/${m.period}+${phase.toFixed(3)})':eval=frame:shortest=1[v${i}]`);
+    last = `v${i}`;
+  });
+  chain.push(`[${last}][${layers.length + 1}:v]overlay=0:0:shortest=1,format=yuv420p[out]`);
+  args.push("-filter_complex", chain.join(";"), "-map", "[out]", "-t", String(LOOP.seconds), "-r", String(LOOP.fps), "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-profile:v", "high", "-movflags", "+faststart", "-an", out);
+  execFileSync("ffmpeg", args, { stdio: "pipe" });
+  for (const f of files) fs.rmSync(f, { force: true });
+}
+
+function rasterizeLayer(svg, { W, H, out, tag }) {
+  const svgPath = path.join(TMP, `${tag}.svg`);
+  const assets = externalize(svg, svgPath, tag);
+  fs.writeFileSync(svgPath, assets.svg);
+  execFileSync(RSVG, ["-w", String(W), "-h", String(H), "--format", "png", "-o", out, svgPath], { stdio: "pipe" });
+  fs.rmSync(svgPath, { force: true });
+  for (const f of assets.files) fs.rmSync(f, { force: true });
 }
 
 const CREATIVE_SIZES = [
-  { file: "header-21x9", w: 3840, h: 1646, safe: { x: 1097, y: 493, w: 1646, h: 661 }, stage: { w: 0.8, labelY: 0.25, phone: 0.92, watch: false }, label: "product page header (21:9)" },
-  { file: "search-results-3x2", w: 3840, h: 2560, safe: { x: 836, y: 765, w: 2168, h: 1030 }, stage: { w: 0.84, labelY: 0.1, phone: 0.92, watchAt: 0.3 }, label: "search results (3:2)" },
+  { file: "header-21x9", video: true, w: 3840, h: 1646, safe: { x: 1097, y: 493, w: 1646, h: 661 }, stage: { w: 0.8, labelY: 0.25, phone: 0.92, watch: false }, label: "product page header (21:9)" },
+  { file: "search-results-3x2", video: true, w: 3840, h: 2560, safe: { x: 836, y: 765, w: 2168, h: 1030 }, stage: { w: 0.84, labelY: 0.1, phone: 0.92, watchAt: 0.3 }, label: "search results (3:2)" },
   { file: "universal-16x9", w: 5244, h: 2950, safe: { x: 1921, y: 660, w: 1402, h: 962 }, stage: { w: 0.8, labelY: 0.14, phone: 0.92, watchAt: 0.3 }, label: "header or search results (16:9)" },
 ];
 
@@ -1265,7 +1327,7 @@ function frameLanguage(shotList, lang) {
       console.log("");
       for (const shot of phoneShots) {
         if (ONLY_SET && !ONLY_SET.has(shot.id)) continue;
-        const theme = shot.theme === "dark" ? "dark" : "light";
+        const theme = (shot.site ?? shot.theme) === "dark" ? "dark" : "light";
         const rawFile = path.join(RAW_DIR, "iphone", theme, `${shot.id}.png`);
         if (!fs.existsSync(rawFile)) {
           warnings.push(`skip bare/iphone/${shot.id}: missing raw ${short(rawFile)}`);
@@ -1331,7 +1393,7 @@ function frameLanguage(shotList, lang) {
   if (CREATIVE && creative && !ONLY_SET && STYLE === "story") {
     const side = (f) => {
       if (!f) return null;
-      const rawFile = path.join(RAW_DIR, "iphone", "light", `${f.id}.png`);
+      const rawFile = path.join(RAW_DIR, "iphone", rawTheme({ ...f, theme: f.theme ?? "light" }), `${f.id}.png`);
       if (!fs.existsSync(rawFile)) {
         warnings.push(`creative: missing raw ${short(rawFile)}; that phone is left out`);
         return null;
@@ -1345,7 +1407,12 @@ function frameLanguage(shotList, lang) {
     fs.mkdirSync(outDir, { recursive: true });
     console.log("");
     for (const size of CREATIVE_SIZES) {
-      const svg = buildStoryCreative({ size, slogan: creative.slogan, line: creative.line, left, right, catName: creative.cat, frames });
+      const { svg, layers, top } = buildStoryCreative({ size, slogan: creative.slogan, line: creative.line, left, right, catName: creative.cat, frames });
+      if (size.video) {
+        const mp4 = path.join(outDir, `${size.file}.mp4`);
+        creativeLoop({ layers, top, W: size.w, H: size.h, out: mp4, tag: `loop-${size.file}` });
+        console.log(`ok   creative/${size.file}.mp4  ${size.w}x${size.h} ${LOOP.seconds}s ${LOOP.fps}fps loop  -> ${size.label}`);
+      }
       const out = path.join(outDir, `${size.file}.png`);
       rasterize(svg, { W: size.w, H: size.h, out, bg: STORY.bg, tag: `creative-${size.file}` });
       const v = verify(out, size.w, size.h);
