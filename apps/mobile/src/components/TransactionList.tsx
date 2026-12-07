@@ -8,11 +8,11 @@ import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { ENTER_MS, ENTER_WINDOW_MS } from "@/lib/listMotion";
 import { rangePick } from "@/lib/rangePick";
-import { NOT_REPAYMENT, formatMinor, jsonIds, paidAmountMinor, shopName, type Transaction } from "@kopiyka/core";
+import { NOT_REPAYMENT, formatMinor, iconFor, jsonIds, paidAmountMinor, shopName, type Transaction } from "@kopiyka/core";
 import { useQuery, useFreshOnFocus } from "@/store";
 import { useCloudRefresh } from "@/lib/backup";
 import { AmountPill, CategoryIcon, Empty, Money, TagPill, useLargeText } from "@/components/ui";
-import { C, R, S, themed, Fonts } from "@/constants/theme";
+import { C, R, S, themed, Fonts, userTone } from "@/constants/theme";
 import { dayLabel, humanDayTime, timeLabel, todayLocal } from "@/lib/dates";
 import { useIncoming } from "@/lib/incoming";
 import { t } from "@/i18n";
@@ -71,8 +71,8 @@ export function sortByAmount(rows: TxRow[]): TxRow[] {
   return [...rows].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? b.amount_minor - a.amount_minor : Math.abs(b.amount_minor) - Math.abs(a.amount_minor)));
 }
 
-export function TransactionList({ rows, header, empty, showAccount = true, resetKey, flat, onScroll, selected, onToggle, onSelect, onSelectMany, keyboardDismissMode, incoming, enterFrom, scrollEnabled = true }: {
-  rows: TxRow[]; header?: React.ReactElement; empty?: React.ReactElement; showAccount?: boolean; resetKey?: string; flat?: boolean; onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+export function TransactionList({ rows, header, empty, resetKey, flat, onScroll, selected, onToggle, onSelect, onSelectMany, keyboardDismissMode, incoming, enterFrom, scrollEnabled = true }: {
+  rows: TxRow[]; header?: React.ReactElement; empty?: React.ReactElement; resetKey?: string; flat?: boolean; onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   selected?: Set<string>; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
   onSelectMany?: (ids: Set<string>) => void;
   keyboardDismissMode?: "none" | "on-drag" | "interactive";
@@ -156,7 +156,7 @@ export function TransactionList({ rows, header, empty, showAccount = true, reset
       renderSectionFooter={({ section }) => section.total !== 0 ? <Text style={styles.sum}>{t("transactions.list.sum")} <Money minor={section.total} currency={section.currency} style={[styles.sumVal, { color: section.total < 0 ? C.red : C.green }]} /></Text> : <View style={{ height: S.sm }} />}
       renderItem={({ item: tx, index, section }) => tx === INCOMING ? <IncomingRow first={index === 0} last={index === section.data.length - 1} /> : (
         <Animated.View key={resetKey} entering={entering ?? (track.fresh.has(tx.id) ? NEW_ROW : undefined)}>
-          <TxItem tx={tx} tags={tagsFor.get(tx.id) ?? EMPTY_TAGS} flat={!!flat} showAccount={showAccount} first={index === 0} last={index === section.data.length - 1}
+          <TxItem tx={tx} tags={tagsFor.get(tx.id) ?? EMPTY_TAGS} flat={!!flat} first={index === 0} last={index === section.data.length - 1}
             mode={mode} a11ySelecting={a11ySelecting} on={selected?.has(tx.id) ?? false} onToggle={onToggle} onSelect={onSelect} />
         </Animated.View>
       )}
@@ -340,8 +340,8 @@ function useHeldScroll(key: boolean, list: string | undefined, top: RefObject<Vi
 
 const TxItem = memo(TxItemView, sameItem);
 
-function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelecting, on, onToggle, onSelect }: {
-  tx: TxRow; tags: TagRef[]; flat: boolean; showAccount: boolean; first: boolean; last: boolean; mode: SelectMode; a11ySelecting: boolean; on: boolean; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
+function TxItemView({ tx, tags, flat, first, last, mode, a11ySelecting, on, onToggle, onSelect }: {
+  tx: TxRow; tags: TagRef[]; flat: boolean; first: boolean; last: boolean; mode: SelectMode; a11ySelecting: boolean; on: boolean; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
 }) {
   const slide = useSelectStyles(mode.progress);
   const stacked = useLargeText();
@@ -355,8 +355,10 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
     : (text.title ? shopName(text.title) : null) || names.name || names.parent || debtLabel || t("common.noCategory");
   const category = names.name ?? names.parent ?? debtLabel;
   const shopUnderNote = note && !tx.transfer_id && tx.payee?.trim() ? shopName(tx.payee) : null;
-  const sub = tx.to_account ? `${acctName({ name: tx.account_name })} → ${acctName({ name: tx.to_account })}`
-    : [showAccount ? acctName({ name: tx.account_name }) : null, category, shopUnderNote].filter(Boolean).join(" · ");
+  const transferSub = tx.to_account ? `${acctName({ name: tx.account_name })} → ${acctName({ name: tx.to_account })}` : null;
+  const sub = transferSub ?? ([category, shopUnderNote].filter(Boolean).join(" · ") || null);
+  const catInk = !transferSub && !tx.person_id && (names.name ?? names.parent)
+    ? userTone(iconFor(tx.category_name ?? tx.parent_name ?? "?", { icon: tx.cat_icon ?? tx.parent_icon ?? null, color: tx.cat_color ?? tx.parent_color ?? null }).color).ink : null;
   const original = tx.to_currency && tx.to_currency !== tx.currency && tx.to_amount != null ? `→ ${formatMinor(Math.abs(tx.to_amount), tx.to_currency)} ${tx.to_currency}`
     : tx.entered_currency && tx.entered_currency !== tx.currency && tx.entered_amount_minor
     ? `${formatMinor(Math.abs(tx.entered_amount_minor), tx.entered_currency)} ${tx.entered_currency}` : null;
@@ -409,7 +411,9 @@ function TxItemView({ tx, tags, flat, showAccount, first, last, mode, a11ySelect
       </View>
       <View style={styles.text}>
         <Text style={styles.title}>{title}</Text>
-        {sub ? <Text style={styles.sub}>{sub}</Text> : null}
+        {transferSub ? <Text style={styles.sub}>{transferSub}</Text>
+          : category ? <Text style={styles.sub}><Text style={catInk ? [styles.cat, { color: catInk as unknown as string }] : styles.cat}>{category}</Text>{shopUnderNote ? ` · ${shopUnderNote}` : ""}</Text>
+          : shopUnderNote ? <Text style={styles.sub}>{shopUnderNote}</Text> : null}
         {tags.length ? <View style={styles.tagRow}>{tags.map((tag) => <TagPill key={tag.id} name={tag.name} color={tag.color} />)}</View> : null}
         {returned ? <Text style={[styles.sub, { color: C.green as unknown as string }]}>↩ {returned}</Text> : null}
         {stacked ? right : null}
@@ -438,6 +442,7 @@ const styles = themed(() => StyleSheet.create({
   transferIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
   title: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label },
   sub: { fontSize: 13, color: C.secondary },
+  cat: { fontWeight: "500" },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 2 },
   right: { alignItems: "flex-end", gap: 4 },
   rightStacked: { alignItems: "flex-start", paddingTop: 4 },

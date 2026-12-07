@@ -25,7 +25,7 @@ export default function AccountScreen() {
     <>
       <Stack.Screen options={{ title: acctName(acc), headerLargeTitle: false,
         unstable_headerRightItems: ownHeaderItems(<IconButton icon="pencil" label={t("account.screen.edit")} size={36} flat onPress={edit} />) }} />
-      <TransactionList rows={rows} showAccount={false} header={
+      <TransactionList rows={rows} header={
         <View style={styles.head}>
           <PressCard onPress={edit} style={styles.hero} accessibilityLabel={t("account.balanceA11y", { amount: `${secretMinor(acc.balance, acc.currency)} ${acc.currency}` })} accessibilityHint={t("account.screen.adjustHint")}>
             <View style={[styles.heroIcon, { backgroundColor: acc.color ?? (C.tint as unknown as string) }]}>
