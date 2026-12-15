@@ -22,7 +22,7 @@ import { ScopePill } from "@/components/ScopePill";
 import { ButtonText, Chip, Empty, Money, StatPair, Tap } from "@/components/ui";
 import { IconButton, ownHeaderItems } from "@/kit/IconButton";
 import { scrollToTop } from "@/lib/bridge";
-import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
+import { C, Extrude, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, filterChips, rangeLabel, type TxFilter, type TxType, sameFilter, parseFilter } from "@/lib/filters";
 import { monthOnly } from "@/lib/monthFilter";
 import { todayLocal } from "@/lib/dates";
@@ -414,7 +414,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
           ) : null}
           {pending.n > 0 ? (
             <Raised onPress={() => router.push("/pending")} accessibilityRole="button" accessibilityLabel={`${t("transactions.pending.title", { count: pending.n })}. ${t("transactions.pending.sub")}`}
-              flat radius={R.card} style={styles.banner}>
+              size="card" face={C.card} under={C.orange} radius={R.card} style={[styles.banner, styles.raisedBanner]}>
               <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.orangeWash]} />
               <SymbolView name="clock.badge.exclamationmark" size={20} tintColor={C.orange} />
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -463,6 +463,7 @@ const styles = themed(() => StyleSheet.create({
   trip: { paddingTop: S.sm },
   banner: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.md, paddingHorizontal: S.md, paddingVertical: S.md, minHeight: 56 },
   orangeWash: { backgroundColor: C.orangeSoft, borderRadius: R.card },
+  raisedBanner: { marginRight: S.lg + Extrude.card.x, marginBottom: Extrude.card.y },
   redWash: { backgroundColor: C.redSoft, borderRadius: R.card },
   dueSum: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700", color: C.red },
   pendingTitle: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },
