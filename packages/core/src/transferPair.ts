@@ -8,7 +8,7 @@ export const PAIR_WINDOW_MINUTES = 180;
 export const SWEEP_DAYS = 14;
 export const SYNTH_SOURCE = "shortcut-transfer";
 
-export interface BankRef { own?: string; other?: string; balance?: number; fx?: BankFx }
+export interface BankRef { own?: string; other?: string; balance?: number; fx?: BankFx; apart?: true }
 export interface BankFx { minor: number; currency: string }
 
 function readFx(v: unknown): BankFx | null {
@@ -32,22 +32,32 @@ export function readBankRef(raw: string | null | undefined): BankRef | null {
     const other = typeof v.other === "string" ? last4(v.other) : null;
     const balance = typeof v.balance === "number" && Number.isFinite(v.balance) ? v.balance : null;
     const fx = readFx(v.fx);
-    return own || other || fx ? { ...(own ? { own } : {}), ...(other ? { other } : {}), ...(balance !== null ? { balance } : {}), ...(fx ? { fx } : {}) } : null;
+    return own || other || fx ? { ...(own ? { own } : {}), ...(other ? { other } : {}), ...(balance !== null ? { balance } : {}), ...(fx ? { fx } : {}), ...(v.apart === true ? { apart: true as const } : {}) } : null;
   } catch { return null; }
 }
 
-export function writeBankRef(ref: { own?: string | null; other?: string | null; balance?: number | null; fx?: { minor?: number | null; currency?: string | null } | null }): string | null {
+export function writeBankRef(ref: { own?: string | null; other?: string | null; balance?: number | null; fx?: { minor?: number | null; currency?: string | null } | null; apart?: boolean }): string | null {
   const own = last4(ref.own), other = last4(ref.other);
   const fx = readFx(ref.fx);
   if (!own && !other && !fx) return null;
   const balance = typeof ref.balance === "number" && Number.isFinite(ref.balance) ? ref.balance : null;
-  return JSON.stringify({ ...(own ? { own } : {}), ...(other ? { other } : {}), ...(balance !== null ? { balance } : {}), ...(fx ? { fx } : {}) });
+  return JSON.stringify({ ...(own ? { own } : {}), ...(other ? { other } : {}), ...(balance !== null ? { balance } : {}), ...(fx ? { fx } : {}), ...(ref.apart ? { apart: true } : {}) });
 }
 
 function exchangeAccount(db: SqlDriver, fx: BankFx | undefined, notId: string): Account | null {
   if (!fx) return null;
   const hits = listRows(db, "accounts", "deleted=0 AND archived=0 AND currency=? AND id<>?", [fx.currency, notId]);
-  return hits.length === 1 ? hits[0]! : null;
+  if (hits.length === 1) return hits[0]!;
+  const unnumbered = hits.filter((a) => accountNumbers(a).length === 0);
+  return unnumbered.length === 1 ? unnumbered[0]! : null;
+}
+
+function inferredHolder(db: SqlDriver, digits: string | undefined, row: Transaction): Account | null {
+  if (!digits) return null;
+  const holders = new Set(listRows(db, "transactions", "deleted=0 AND source=? AND transfer_id IS NOT NULL AND bank_ref IS NOT NULL AND account_id<>?", [SYNTH_SOURCE, row.account_id])
+    .filter((c) => readBankRef(c.bank_ref)?.own === digits && minutesApart(c.date, row.date) <= PAIR_WINDOW_MINUTES)
+    .map((c) => c.account_id));
+  return holders.size === 1 ? getRow(db, "accounts", [...holders][0]!) ?? null : null;
 }
 
 export function accountNumbers(a: Pick<Account, "numbers"> | { numbers?: string | null }): string[] {
@@ -126,7 +136,7 @@ export function pairTransferLeg(db: SqlDriver, id: string): PairOutcome {
   const found = getRow(db, "transactions", id);
   if (!found || found.deleted || found.transfer_id || found.recurring_id || found.pending !== 1 || found.amount_minor === 0) return null;
   const ref = readBankRef(found.bank_ref);
-  if (!ref) return null;
+  if (!ref || ref.apart) return null;
   const row = rehome(db, found, ref);
   const outgoing = row.amount_minor < 0;
   const rowCur = currencyOf(db, row.account_id);
@@ -134,7 +144,7 @@ export function pairTransferLeg(db: SqlDriver, id: string): PairOutcome {
   const near = listRows(db, "transactions", `deleted=0 AND bank_ref IS NOT NULL AND id<>? AND account_id<>? AND ${outgoing ? "amount_minor>0" : "amount_minor<0"}`, [row.id, row.account_id])
     .filter((c) => {
       const r = readBankRef(c.bank_ref);
-      return !!r && !c.recurring_id && refsPair(ref, r) && minutesApart(c.date, row.date) <= PAIR_WINDOW_MINUTES;
+      return !!r && !r.apart && !c.recurring_id && refsPair(ref, r) && minutesApart(c.date, row.date) <= PAIR_WINDOW_MINUTES;
     });
 
   const dup = ref.balance === undefined ? undefined : listRows(db, "transactions", "deleted=0 AND id<>? AND account_id=? AND amount_minor=? AND transfer_id IS NOT NULL AND bank_ref IS NOT NULL", [row.id, row.account_id, row.amount_minor])
@@ -163,7 +173,7 @@ export function pairTransferLeg(db: SqlDriver, id: string): PairOutcome {
   }
 
   if (near.length) return null;
-  const other = accountForNumber(db, ref.other) ?? (accountNumbersKnown(db, ref.other) ? null : exchangeAccount(db, ref.fx, row.account_id));
+  const other = accountForNumber(db, ref.other) ?? (accountNumbersKnown(db, ref.other) ? null : exchangeAccount(db, ref.fx, row.account_id) ?? inferredHolder(db, ref.other, row));
   if (!other || other.id === row.account_id) return null;
   const day = row.date.slice(0, 10);
   const rate = rowCur === other.currency ? 1 : (rowCur ? cachedRate(db, rowCur, other.currency, day) ?? latestCachedRate(db, rowCur, other.currency)?.rate ?? null : null);
@@ -183,9 +193,15 @@ export function pairTransferLegs(db: SqlDriver, now = new Date()): number {
   const waiting = db.all<{ id: string }>(
     `SELECT id FROM transactions WHERE deleted=0 AND pending=1 AND transfer_id IS NULL AND bank_ref IS NOT NULL AND date>=? ORDER BY date, rowid`, [since]);
   let n = 0;
-  for (const { id } of waiting) {
-    const before = getRow(db, "transactions", id)?.account_id;
-    if (pairTransferLeg(db, id) || getRow(db, "transactions", id)?.account_id !== before) n++;
+  for (let pass = 0; pass < 3; pass++) {
+    let changed = 0;
+    for (const { id } of waiting) {
+      const now = getRow(db, "transactions", id);
+      if (!now || now.deleted || now.transfer_id || now.pending !== 1) continue;
+      if (pairTransferLeg(db, id) || getRow(db, "transactions", id)?.account_id !== now.account_id) changed++;
+    }
+    n += changed;
+    if (!changed) break;
   }
   return n;
 }
@@ -250,4 +266,39 @@ export function updateTransfer(db: SqlDriver, transfer_id: string, p: {
     if (!out.pending) { learnFromRow(db, out); learnFromRow(db, inn); }
     return { out, in: inn };
   });
+}
+
+export interface Separated { rows: Transaction[] }
+
+export function separateTransfer(db: SqlDriver, transfer_id: string): Separated | null {
+  const legs = listRows(db, "transactions", "deleted=0 AND transfer_id=?", [transfer_id]);
+  if (!legs.length) return null;
+  return db.transaction(() => {
+    for (const l of legs) {
+      if (l.source === SYNTH_SOURCE) { remove(db, "transactions", l.id); continue; }
+      const ref = readBankRef(l.bank_ref);
+      save(db, "transactions", {
+        ...l, transfer_id: null, pending: 1, entered_amount_minor: null, entered_currency: null, exchange_rate: null,
+        bank_ref: ref ? writeBankRef({ ...ref, apart: true }) : l.bank_ref,
+      });
+    }
+    return { rows: legs };
+  });
+}
+
+export function undoSeparate(db: SqlDriver, s: Separated): void {
+  db.transaction(() => { for (const r of s.rows) save(db, "transactions", { ...r, deleted: 0 }); });
+}
+
+export type TransferOrigin =
+  | { kind: "paired"; numbers: string[] }
+  | { kind: "inferred"; bankAccountId: string; workedOutAccountId: string; exchange: boolean };
+
+export function transferOrigin(legs: Transaction[]): TransferOrigin | null {
+  const synth = legs.find((l) => l.source === SYNTH_SOURCE);
+  const real = legs.find((l) => l.source !== SYNTH_SOURCE && l.bank_ref);
+  if (!real) return null;
+  if (synth) return { kind: "inferred", bankAccountId: real.account_id, workedOutAccountId: synth.account_id, exchange: !!readBankRef(real.bank_ref)?.fx };
+  const numbers = [...new Set(legs.map((l) => readBankRef(l.bank_ref)?.own).filter((x): x is string => !!x))];
+  return legs.every((l) => l.bank_ref) ? { kind: "paired", numbers } : null;
 }

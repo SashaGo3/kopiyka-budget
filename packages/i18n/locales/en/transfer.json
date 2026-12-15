@@ -156,5 +156,31 @@
   "timeA11y": {
     "message": "Time, {time}",
     "note": "VoiceOver label of the time chip on the transfer sheet; time is 14:30."
+  },
+  "origin": {
+    "paired": {
+      "message": "Matched from two bank notifications by account numbers {numbers}.",
+      "note": "Under a transfer made from bank notifications; numbers is \"••3203 ↔ ••5837\"."
+    },
+    "inferred": {
+      "message": "The bank only told about {bank}. The {other} side was worked out from the account number.",
+      "note": "Under a transfer where one leg was written by the app; bank and other are account names."
+    },
+    "exchange": {
+      "message": "An exchange the bank reported on {bank}. The {other} side was worked out from the currency it sold.",
+      "note": "Under an exchange-office transfer where the sold side was written by the app; bank and other are account names."
+    }
+  },
+  "keepApart": {
+    "message": "Keep as separate entries",
+    "note": "Link under an automatic transfer: undo the pairing, leaving an expense and an income to review."
+  },
+  "keepApartHint": {
+    "message": "Undoes the pairing. Entries the app wrote for the other side are removed.",
+    "note": "VoiceOver hint of Keep as separate entries."
+  },
+  "keptApart": {
+    "message": "Kept as separate entries",
+    "note": "Undo toast after Keep as separate entries."
   }
 }

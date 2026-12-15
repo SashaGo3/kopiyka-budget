@@ -3367,9 +3367,21 @@ export interface Messages {
   "transfer.enterAmount": undefined;
   /** Label of the card for the account the money leaves. */
   "transfer.from": undefined;
+  /** Link under an automatic transfer: undo the pairing, leaving an expense and an income to review. */
+  "transfer.keepApart": undefined;
+  /** VoiceOver hint of Keep as separate entries. */
+  "transfer.keepApartHint": undefined;
+  /** Undo toast after Keep as separate entries. */
+  "transfer.keptApart": undefined;
   /** VoiceOver label of one side; role is "From" or "To". */
   "transfer.legA11y": { role: string | number; account: string | number; amount: string | number; currency: string | number };
   "transfer.noAccount": undefined;
+  /** Under an exchange-office transfer where the sold side was written by the app; bank and other are account names. */
+  "transfer.origin.exchange": { bank: string | number; other: string | number };
+  /** Under a transfer where one leg was written by the app; bank and other are account names. */
+  "transfer.origin.inferred": { bank: string | number; other: string | number };
+  /** Under a transfer made from bank notifications; numbers is "••3203 ↔ ••5837". */
+  "transfer.origin.paired": { numbers: string | number };
   "transfer.pickA11y": { role: string | number; account: string | number };
   /** Title of the picker where both accounts of a transfer (From and To) are chosen together. */
   "transfer.pickTitle": undefined;

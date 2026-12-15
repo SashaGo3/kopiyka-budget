@@ -11,6 +11,7 @@ import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { SELF, entryRoot, formatMinor, fromMinor, getRow, listRows, jsonIds, listPeople, purchaseBill, receiptParts, save, shareItems, shopName, splitByReceipt } from "@kopiyka/core";
 import { partStatus } from "@/lib/shareWords";
+import { TransferOrigin } from "@/components/TransferOrigin";
 import { offerUndo } from "@/lib/undo";
 import { BigButton, CategoryIcon, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
@@ -151,6 +152,7 @@ function TransferPage({ transferId, sharing }: { transferId: string; sharing: bo
         {rate ? <Line label={t("transfer.rate.label")}>{t("transfer.rate.line", { from: fromCur, to: toCur, rate: trimRate(rate) })}</Line> : null}
         {note && !sharing ? <Block label={t("transaction.receipt.note")}>{note}</Block> : null}
         {bank && !sharing ? <Block label={t("transaction.receipt.bank")} mono>{bank}</Block> : null}
+        {!sharing ? <TransferOrigin transferId={transferId} onSeparated={() => undefined} /> : null}
         <Perforation />
         <View style={styles.totalRow} accessible accessibilityLabel={`${t("transaction.receipt.total")}, ${formatMinor(sent, fromCur)} ${fromCur}`}>
           <Text style={styles.totalLabel}>{t("transaction.receipt.total")}</Text>

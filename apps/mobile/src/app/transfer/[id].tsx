@@ -14,6 +14,7 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { Keypad, CalcLine, ConfirmBar, evalPartial, hasOperator } from "@/components/Keypad";
 import { ButtonText, Chip, SheetFrame, ChipRow, Tap, accountIcon, useTextScale } from "@/components/ui";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
+import { TransferOrigin } from "@/components/TransferOrigin";
 import { dayLabel, dayWithNow, localIso, timeLabel, todayLocal, withTime } from "@/lib/dates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
@@ -218,6 +219,7 @@ export default function TransferSheet() {
             {legs.length ? <Tap onPress={del} hitSlop={10} style={[styles.trash, { width: 32 * k, height: 32 * k }]} accessibilityRole="button" accessibilityLabel={t("transfer.delete")}><SymbolView name="trash" size={Math.round(15 * k)} tintColor={C.red} /></Tap> : null}
             {stacked ? <Tap onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("transfer.backA11y")} style={styles.back}><SymbolView name="chevron.left" size={13} tintColor={C.tint} /><ButtonText style={styles.backText} maxFontSizeMultiplier={1.3}>{t("common.back")}</ButtonText></Tap> : null}
           </View>
+          {legs.length && p.id ? <TransferOrigin transferId={p.id} onSeparated={() => exit(() => router.back())} /> : null}
           <View style={styles.card}>
             <Leg side="from" account={from} label={t("transfer.sent")} amount={fromShown} expr={exprs.from} whole={wholeFor === "from"} onWhole={(w) => setWholeFor(w ? "from" : null)} onExpr={(next) => onKey(next)} active={ready && active === "from"} derived={derived("from")}
               onPress={() => (from ? activate("from") : pickPair("from"))} onPickAccount={() => pickPair("from")}

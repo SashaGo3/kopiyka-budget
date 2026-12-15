@@ -638,7 +638,17 @@ What is load-bearing:
   account. The inferred leg is then written at the bank's figure, never a cached rate. And here
   alone the currency is evidence: an exchange is between your own accounts by definition, so when
   the other number is not yet known (and is no one else's) the one live account held in that
-  currency is the other side. Two accounts in it, and nothing is guessed. A deal number glued to
+  currency is the other side. With several, the one whose numbers are not known yet is (since
+  1.2.1: an account with known numbers would have been found by them); otherwise nothing is guessed.
+- **A number an exchange just placed names that account for the legs around it** (1.2.1). Salary
+  moved to a second USD account (••3203 → ••0010) and then sold from it (••0010 → PLN) arrives as
+  two notifications naming ••0010, which no account claims yet. Once the exchange has put its
+  inferred leg on an account, a leg within `PAIR_WINDOW_MINUTES` naming the same number goes to
+  that account too (`inferredHolder`), and the sweep repeats until nothing more pairs, so the
+  order the notifications came in does not matter. Approving teaches the account the number.
+- **"Keep as separate entries" undoes a pairing** (`separateTransfer`): the legs the app wrote are
+  deleted, the bank's own legs go back to a pending expense and income, and their `bank_ref` gains
+  `apart: true` so no sweep pairs them again. `undoSeparate` puts every row back. A deal number glued to
   letters ("FX103609077") or a rate ("4.0601") is never read as money.
 - **A repeat is dropped only on the balance.** The same notification delivered twice has the same
   closing balance; a second identical transfer does not. Without a balance on both, both are kept.
