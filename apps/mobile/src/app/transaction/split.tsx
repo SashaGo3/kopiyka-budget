@@ -15,7 +15,8 @@ import type { AmountPick } from "@/app/pick/amount";
 import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap, useLargeText } from "@/components/ui";
 import { BillChips, BillDrag, BillHint, SelectAll, SelectSpace, useBillScroll, useBillSliding, useDropZone } from "@/components/BillDrag";
 import { OrderToggle } from "@/components/OrderToggle";
-import { Alert } from "@/kit/Dialog";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
+import { IconButton } from "@/kit/IconButton";
 import { db } from "@/db";
 import { usePhotoReading } from "@/lib/photoText";
 import { PersonAvatar } from "@/components/PersonAvatar";
@@ -143,6 +144,15 @@ export default function SplitEditor() {
     editing.current = key;
     const taken = [key === null ? null : main.category_id, ...rows.filter((x) => x.key !== key).map((x) => x.category_id)].filter((x): x is string => !!x && x !== selected);
     router.push({ pathname: "/pick/category", params: { key: keys.cat, kind: kindIsIncome ? "income" : "expense", selected: selected ?? "", taken: taken.join(",") } });
+  };
+  const editMain = () => {
+    const choices = [
+      { label: t("transaction.receipt.category"), run: () => openCat(null, main.category_id) },
+      { label: t("transaction.receipt.tags"), run: () => openTags(null, main.tag_ids, main.category_id) },
+      ...(main.note !== undefined ? [{ label: t("transaction.split.note"), run: () => openNote(null, main.note) }] : []),
+    ];
+    ActionSheetIOS.showActionSheetWithOptions({ options: [...choices.map((c) => c.label), t("common.cancel")], cancelButtonIndex: choices.length },
+      (i) => choices[i]?.run());
   };
   const openTags = (key: string | null, selected: string[], category: string | null) => {
     editing.current = key;
@@ -373,12 +383,7 @@ export default function SplitEditor() {
                     <Text style={styles.noteText} numberOfLines={3}>{main.note}</Text>
                   </Tap>
                 ) : null}
-                {!main.tag_ids.length || (main.note !== undefined && !main.note) ? (
-                  <View style={styles.pills}>
-                    {!main.tag_ids.length ? <Chip raised compact icon="number" label={t("transaction.split.addTags")} a11yLabel={t("transaction.split.addRestTags")} onPress={() => openTags(null, main.tag_ids, main.category_id)} /> : null}
-                    {main.note !== undefined && !main.note ? <Chip raised compact icon="text.alignleft" label={t("transaction.split.addNote")} onPress={() => openNote(null, main.note)} /> : null}
-                  </View>
-                ) : null}
+
               </View>
               {friends.length ? (
                 <View style={[styles.right, large && styles.rightLarge]}>
@@ -399,7 +404,7 @@ export default function SplitEditor() {
                   {rows.length ? <Text style={styles.caption}>{t("transaction.split.rest")}</Text> : null}
                 </View>
               )}
-              <View style={styles.remove} />
+              <IconButton icon="pencil" label={t("common.edit")} size={40} onPress={editMain} style={styles.edit} />
             </View>
             {(friends.length || byCategory) && mineLines.length ? <View style={styles.lines}><BillChips items={mineLines} /></View> : null}
 
@@ -418,7 +423,7 @@ export default function SplitEditor() {
                       <Tap onPress={() => openNote(r.key, r.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={t("transaction.split.noteA11y", { note: r.note })}>
                         <Text style={styles.noteText} numberOfLines={3}>{r.note}</Text>
                       </Tap>
-                    ) : <View style={styles.pills}><Chip raised compact icon="text.alignleft" label={t("transaction.split.addNote")} onPress={() => openNote(r.key, r.note)} /></View>}
+                    ) : null}
                   </View>
                   <View style={[styles.right, large && styles.rightLarge]}>{money(r.amount_minor, !r.amount_minor)}</View>
                   <Tap onPress={() => removePart(r.key)} hitSlop={10}
@@ -570,6 +575,7 @@ const styles = themed(() => StyleSheet.create({
   tags: { flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" },
   noteText: { ...Type.footnote, color: C.secondary },
   tagHint: { ...Type.callout, color: C.tint },
+  edit: { marginLeft: S.sm },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: S.sm, paddingTop: S.xs, paddingBottom: S.xs },
   right: { alignItems: "flex-end", flexShrink: 0 },
   rowLarge: { flexWrap: "wrap" },
