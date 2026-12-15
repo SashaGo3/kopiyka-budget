@@ -737,12 +737,25 @@ const plainLine = (l) => l.replace(/\*/g, "");
 const richLine = (l, accent) =>
   l.split(/(\*[^*]+\*)/).filter(Boolean).map((p) => (p.startsWith("*") ? `<tspan fill="${accent}">${esc(p.slice(1, -1))}</tspan>` : esc(p))).join("");
 
+const titleWidths = new Map();
+let measureDir = null;
+function titleWidth(line) {
+  if (!line.trim()) return 0;
+  if (titleWidths.has(line)) return titleWidths.get(line);
+  const ref = 200;
+  measureDir ??= fs.mkdtempSync(path.join(os.tmpdir(), "kp-measure-"));
+  const svg = path.join(measureDir, "line.svg");
+  const png = path.join(measureDir, "line.png");
+  fs.writeFileSync(svg, `<svg xmlns="http://www.w3.org/2000/svg" width="${ref * 40}" height="${ref * 2}"><text x="${ref / 2}" y="${ref * 1.3}" font-family="${SERIF}" font-weight="700" font-size="${ref}" letter-spacing="${-ref * 0.025}" fill="#000">${esc(line)}</text></svg>`);
+  execFileSync(RSVG, ["-o", png, svg], { stdio: "pipe" });
+  const w = Number(execFileSync(MAGICK, [png, "-trim", "-format", "%w", "info:"], { encoding: "utf8" })) / ref;
+  titleWidths.set(line, w);
+  return w;
+}
+
 function storyTitleSize(list, max, width) {
-  let size = max;
-  const factor = (l) => (/[\u0400-\u04FF]/.test(l) ? 1.1 : 0.96);
-  const fits = (s) => list.every((shot) => String(shot.title ?? "").split("\n").every((l) => textWidth(plainLine(l), s, true, -s * 0.025) * factor(l) <= width));
-  while (!fits(size) && size > 10) size *= 0.97;
-  return size;
+  const widest = Math.max(0, ...list.flatMap((shot) => String(shot.title ?? "").split("\n").map((l) => titleWidth(plainLine(l)))));
+  return widest ? Math.min(max, width / widest) : max;
 }
 
 function storyText({ shot, x, y, W, size, align = "start", width }) {
