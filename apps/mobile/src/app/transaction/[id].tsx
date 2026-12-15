@@ -24,6 +24,7 @@ import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { useSheetFit } from "@/lib/sheetFit";
 import { dayChipLabel, dayWithNow, localIso, timeLabel, todayLocal, withTime } from "@/lib/dates";
 import { DISMISS_MS, dismissTo, openOnce } from "@/lib/nav";
+import { announceCreated } from "@/lib/justCreated";
 import { readPhoto, usePhotoReading } from "@/lib/photoText";
 import { noteWithReceipt, receiptNote } from "@/lib/receiptFill";
 import type { PhotoSplit } from "@/app/photo/view";
@@ -479,6 +480,7 @@ export default function TransactionSheet() {
     const over = newlyOver(before, overBudgetIds());
     void Haptics.notificationAsync(over ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success);
     setSaved(true);
+    if (isNew && savedId.current) announceCreated({ id: savedId.current, date });
     const pages = isNew && parts.some((x) => !x.person_id) ? savedId.current : null;
     setTimeout(() => {
       router.back();

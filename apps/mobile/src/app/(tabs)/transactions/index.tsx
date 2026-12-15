@@ -26,6 +26,7 @@ import { C, Extrude, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, filterChips, rangeLabel, type TxFilter, type TxType, sameFilter, parseFilter } from "@/lib/filters";
 import { monthOnly } from "@/lib/monthFilter";
 import { todayLocal } from "@/lib/dates";
+import { onCreated } from "@/lib/justCreated";
 import { anchorDay, currentPeriod, getPeriodStartDay, getSelectedPeriod, periodContaining, shiftPeriod, usePeriod, type Period } from "@/lib/period";
 import { ENTER_WINDOW_MS, filterShape, listKey, slideDirection } from "@/lib/listMotion";
 import { getBaseCurrency, useRates } from "@/lib/rates";
@@ -97,6 +98,18 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   useEffect(() => { onScreen.current = { filter, sort }; }, [filter, sort]);
   const shown = useRef({ filter, period, sort: "date" as TxSort });
   useEffect(() => { shown.current = { filter, period, sort }; }, [filter, period, sort]);
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    if (isSearch) return;
+    return onCreated(({ id, date }) => {
+      const tabs = navigation.getParent()?.getState();
+      if (tabs && tabs.routes[tabs.index]?.name !== "transactions") return;
+      const day = date.slice(0, 10);
+      const { filter: f, period: per } = shown.current;
+      if (!f.from && !f.to && (day < per.start || day >= per.end)) setPeriod(periodContaining(day));
+      setFlash(id);
+    });
+  }, [isSearch, navigation, setPeriod]);
   const showEverything = useCallback(() => {
     setBudgetScope("");
     setFilter({ ...EMPTY_FILTER });
@@ -364,7 +377,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
         headerSearchBarOptions: isSearch ? { ref: searchRef, hideNavigationBar: false, placeholder: t("transactions.searchPlaceholder"), hideWhenScrolling: false, autoFocus: typing,
           onChangeText: (e) => { const text = e?.nativeEvent?.text ?? ""; setFilter((f) => (f.q === text ? f : { ...f, q: text })); },
           onCancelButtonPress: () => setFilter((f) => (f.q ? { ...f, q: "" } : f)) } : undefined }} />
-      <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null, filterShape(filter, sort))} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
+      <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null, filterShape(filter, sort))} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} flash={flash} onFlashed={() => setFlash(null)} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
         <>
           {!custom && !isSearch ? (
             <View style={[styles.pills, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"} importantForAccessibility={selecting ? "no-hide-descendants" : "auto"}>

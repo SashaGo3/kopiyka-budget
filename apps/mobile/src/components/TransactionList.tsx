@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeS
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
-import Animated, { FadeIn, FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { ENTER_MS, ENTER_WINDOW_MS } from "@/lib/listMotion";
 import { rangePick } from "@/lib/rangePick";
 import { FRIENDS_OF_ROW, NOT_FOLDED_SHARE, NOT_REPAYMENT, billMinor, foldSplits, formatMinor, iconFor, jsonIds, listPeople, paidAmountMinor, shopName, type Person, type Transaction } from "@kopiyka/core";
@@ -73,7 +73,7 @@ export function sortByAmount(rows: TxRow[]): TxRow[] {
   return [...rows].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? billMinor(b) - billMinor(a) : Math.abs(billMinor(b)) - Math.abs(billMinor(a))));
 }
 
-export function TransactionList({ rows, header, empty, resetKey, flat, onScroll, selected, onToggle, onSelect, onSelectMany, keyboardDismissMode, incoming, enterFrom, scrollEnabled = true }: {
+export function TransactionList({ rows, header, empty, resetKey, flat, onScroll, selected, onToggle, onSelect, onSelectMany, keyboardDismissMode, incoming, enterFrom, scrollEnabled = true, flash, onFlashed }: {
   rows: TxRow[]; header?: React.ReactElement; empty?: React.ReactElement; resetKey?: string; flat?: boolean; onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   selected?: Set<string>; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
   onSelectMany?: (ids: Set<string>) => void;
@@ -81,6 +81,8 @@ export function TransactionList({ rows, header, empty, resetKey, flat, onScroll,
   incoming?: boolean;
   enterFrom?: "left" | "right" | null;
   scrollEnabled?: boolean;
+  flash?: string | null;
+  onFlashed?: () => void;
 }) {
   const still = useReducedMotion();
   const [track, setTrack] = useState({ rows, key: resetKey, fresh: new Set<string>(), fade: false });
@@ -127,6 +129,15 @@ export function TransactionList({ rows, header, empty, resetKey, flat, onScroll,
   const held = useHeldScroll(selecting, resetKey, top, onScroll);
   const { listRef, onListScroll, holdHandlers } = held;
   const { refreshing, onRefresh } = useCloudRefresh();
+  useEffect(() => {
+    if (!flash) return;
+    const sectionIndex = sections.findIndex((x) => x.data.some((r) => r.id === flash || r.parts?.some((p) => p.id === flash)));
+    if (sectionIndex < 0) return;
+    const itemIndex = sections[sectionIndex]!.data.findIndex((r) => r.id === flash || r.parts?.some((p) => p.id === flash));
+    const frame = requestAnimationFrame(() => listRef.current?.scrollToLocation({ sectionIndex, itemIndex, viewPosition: 0.35, animated: !still }));
+    const done = setTimeout(() => onFlashed?.(), FLASH_MS);
+    return () => { cancelAnimationFrame(frame); clearTimeout(done); };
+  }, [flash, sections]); // eslint-disable-line react-hooks/exhaustive-deps -- onFlashed and listRef are read when called
   const tagsById = useQuery((db) => new Map(db.all<{ id: string; name: string; color: string | null }>(
     `SELECT id, name, color FROM tags WHERE deleted=0`).map((r) => [r.id, { name: r.name, color: r.color }])));
   const tagsFor = useMemo(() => {
@@ -165,7 +176,7 @@ export function TransactionList({ rows, header, empty, resetKey, flat, onScroll,
       renderSectionFooter={({ section }) => section.total !== 0 ? <Text style={styles.sum}>{t("transactions.list.sum")} <Money minor={section.total} currency={section.currency} style={[styles.sumVal, { color: section.total < 0 ? C.red : C.green }]} /></Text> : <View style={{ height: S.sm }} />}
       renderItem={({ item: tx, index, section }) => tx === INCOMING ? <IncomingRow first={index === 0} last={index === section.data.length - 1} /> : (
         <Animated.View key={resetKey} entering={entering ?? (track.fresh.has(tx.id) ? NEW_ROW : undefined)}>
-          <TxItem tx={tx} tags={tagsFor.get(tx.id) ?? EMPTY_TAGS} friends={friendsFor.get(tx.id) ?? EMPTY_PEOPLE} flat={!!flat} first={index === 0} last={index === section.data.length - 1}
+          <TxItem tx={tx} tags={tagsFor.get(tx.id) ?? EMPTY_TAGS} friends={friendsFor.get(tx.id) ?? EMPTY_PEOPLE} flash={!!flash && (tx.id === flash || !!tx.parts?.some((p) => p.id === flash))} flat={!!flat} first={index === 0} last={index === section.data.length - 1}
             mode={mode} a11ySelecting={a11ySelecting} on={selected?.has(tx.id) ?? false} onToggle={onToggle} onSelect={onSelect} />
         </Animated.View>
       )}
@@ -174,6 +185,7 @@ export function TransactionList({ rows, header, empty, resetKey, flat, onScroll,
 }
 
 const EMPTY_TAGS: TagRef[] = [];
+const FLASH_MS = 1800;
 const EMPTY_PEOPLE: Person[] = [];
 const NEW_ROW = FadeIn.duration(260);
 const INCOMING = { id: "__incoming__", date: "", amount_minor: 0, transfer_id: null } as unknown as TxRow;
@@ -359,10 +371,16 @@ function useHeldScroll(key: boolean, list: string | undefined, top: RefObject<Vi
 
 const TxItem = memo(TxItemView, sameItem);
 
-function TxItemView({ tx, tags, friends, flat, first, last, mode, a11ySelecting, on, onToggle, onSelect }: {
-  tx: TxRow; tags: TagRef[]; friends: Person[]; flat: boolean; first: boolean; last: boolean; mode: SelectMode; a11ySelecting: boolean; on: boolean; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
+function TxItemView({ tx, tags, friends, flash, flat, first, last, mode, a11ySelecting, on, onToggle, onSelect }: {
+  tx: TxRow; tags: TagRef[]; friends: Person[]; flash: boolean; flat: boolean; first: boolean; last: boolean; mode: SelectMode; a11ySelecting: boolean; on: boolean; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
 }) {
   const slide = useSelectStyles(mode.progress);
+  const glow = useSharedValue(0);
+  useEffect(() => {
+    if (!flash) return;
+    glow.set(withDelay(250, withRepeat(withSequence(withTiming(1, { duration: 320 }), withTiming(0, { duration: 420 })), 2, false)));
+  }, [flash, glow]);
+  const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value * 0.22 }));
   const stacked = useLargeText();
   const text = rowText(tx);
   const names = rowCategory(tx);
@@ -426,6 +444,7 @@ function TxItemView({ tx, tags, friends, flat, first, last, mode, a11ySelecting,
       {({ pressed }) => (<>
       {tx.pending ? <View style={[StyleSheet.absoluteFill, styles.pendingBg]} /> : null}
       {pressed || on ? <View style={[StyleSheet.absoluteFill, styles.pressedBg]} /> : null}
+      {flash ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.flashBg, glowStyle]} /> : null}
       {tx.pending ? <View style={styles.pendingBar} /> : null}
       <View style={styles.iconSlot}>
         <Animated.View style={slide.icon}>
@@ -469,6 +488,7 @@ const styles = themed(() => StyleSheet.create({
   first: { borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
   last: { borderBottomLeftRadius: R.card, borderBottomRightRadius: R.card },
   pressedBg: { backgroundColor: C.fill },
+  flashBg: { backgroundColor: C.tint },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   pendingBg: { backgroundColor: C.orangeSoft },
   pendingBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3, backgroundColor: C.orange },

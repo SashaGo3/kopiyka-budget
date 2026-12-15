@@ -178,6 +178,12 @@ export default function SplitEditor() {
   const uncategorised = !main.category_id || rows.some((r) => !r.category_id);
   const unsplit = p.joined === "1" && !allParts.length && !friends.length && !!main.category_id;
   const ready = (!!amounts && !uncategorised) || unsplit;
+  const needsCategory = !ready && !!amounts && uncategorised;
+  const chooseMissing = () => {
+    if (!main.category_id) { openCat(null, null); return; }
+    const row = rows.find((r) => !r.category_id);
+    if (row) openCat(row.key, null);
+  };
   const hint = !allParts.length ? t("transaction.split.hint.addPart")
     : !amounts ? (rows.some((r) => !r.amount_minor) || friendParts.some((f) => !f.amount_minor) ? t("transaction.split.hint.needAmount") : t("transaction.split.hint.tooMuch"))
       : t("transaction.split.hint.needCategory");
@@ -511,8 +517,8 @@ export default function SplitEditor() {
       <View style={{ paddingBottom: Math.max(insets.bottom, S.md), paddingTop: S.sm, backgroundColor: C.bgGrouped }}>
         <ConfirmBar
           amount={unsplit ? t("transaction.split.entries", { count: 1 }) : amounts ? t("transaction.split.entries", { count: amounts.length }) : t("transaction.split.notYet")}
-          label={unsplit ? t("transaction.split.join") : ready ? t("transaction.split.save") : hint}
-          disabled={!ready} onPress={done} />
+          label={unsplit ? t("transaction.split.join") : ready ? t("transaction.split.save") : needsCategory ? t("transaction.split.chooseCategory") : hint}
+          disabled={!ready && !needsCategory} onPress={ready ? done : chooseMissing} />
       </View>
     </BillDrag>
     </GestureHandlerRootView>
