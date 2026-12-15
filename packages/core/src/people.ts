@@ -240,3 +240,49 @@ export function owingCounts(balances: PersonBalance[]): { owe_you: number; you_o
   for (const b of balances) (b.owed_minor > 0 ? them : me).add(b.person_id);
   return { owe_you: them.size, you_owe: me.size };
 }
+
+export function repayOverflow(owedMinor: number, amountMinor: number): { record: number; extra: number } {
+  const owed = Math.max(0, Math.trunc(owedMinor));
+  const amount = Math.abs(Math.trunc(amountMinor));
+  return { record: Math.min(owed, amount), extra: Math.max(0, amount - owed) };
+}
+
+function shareContext(db: SqlDriver, shareId: string): { row: Transaction; currency: string } | null {
+  const row = getRow(db, "transactions", shareId);
+  if (!row || row.deleted || !row.person_id || row.amount_minor >= 0 || row.source === REPAY_SOURCE) return null;
+  const currency = db.get<{ currency: string }>("SELECT currency FROM accounts WHERE id=?", [row.account_id])?.currency;
+  return currency ? { row, currency } : null;
+}
+
+export function shareRepayments(db: SqlDriver, shareId: string): number {
+  const ctx = shareContext(db, shareId);
+  if (!ctx) return 0;
+  return coveredRows(db, ctx.row.person_id!, ctx.currency).get(shareId) ?? 0;
+}
+
+export function removeShare(db: SqlDriver, shareId: string, repayments: "income" | "delete" = "income"): boolean {
+  const ctx = shareContext(db, shareId);
+  if (!ctx) return false;
+  return db.transaction(() => {
+    let left = shareRepayments(db, shareId);
+    remove(db, "transactions", shareId);
+    const repaid = txLines(db, ctx.row.person_id!, ctx.currency).filter((l) => l.kind === "repaid").reverse();
+    for (const { row } of repaid) {
+      if (left <= 0) break;
+      const take = Math.min(row.amount_minor, left);
+      left -= take;
+      const plain = { person_id: null, source: null, share_of: null, debt_id: null };
+      if (take === row.amount_minor) {
+        if (repayments === "delete") remove(db, "transactions", row.id);
+        else save(db, "transactions", { ...row, ...plain });
+        continue;
+      }
+      save(db, "transactions", { ...row, amount_minor: row.amount_minor - take });
+      if (repayments === "income") {
+        const { id: _id, updated_at: _u, deleted: _d, ...copy } = row;
+        createTransaction(db, { ...copy, ...plain, amount_minor: take });
+      }
+    }
+    return true;
+  });
+}

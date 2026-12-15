@@ -171,7 +171,7 @@ export function settleUpPlan(balances: PairBalance[]): PairBalance[] {
   return out;
 }
 
-export interface OweLine { debtor: string; creditor: string; amount_minor: number; currency: string; day: string; note?: string | null; items?: ShareItem[]; share_of?: string | null; category_id?: string | null; names: Map<string, string> }
+export interface OweLine { debtor: string; creditor: string; amount_minor: number; currency: string; day: string; note?: string | null; items?: ShareItem[]; share_of?: string | null; category_id?: string | null; bill_id?: string | null; names: Map<string, string> }
 
 export function recordOwe(db: SqlDriver, o: OweLine): Debt | null {
   if (o.debtor === o.creditor || o.amount_minor <= 0) return null;
@@ -182,7 +182,7 @@ export function recordOwe(db: SqlDriver, o: OweLine): Debt | null {
   return createDebt(db, {
     person: o.names.get(person) ?? "", person_id: person, other_id: other, direction,
     amount_minor: o.amount_minor, currency: o.currency, opened_date: o.day, notes: o.note?.trim() || null, notify: 0,
-    items: o.items?.length ? JSON.stringify(o.items) : null, share_of: o.share_of ?? null, category_id: o.category_id ?? null,
+    items: o.items?.length ? JSON.stringify(o.items) : null, share_of: o.share_of ?? null, category_id: o.category_id ?? null, bill_id: o.bill_id ?? null,
   });
 }
 
