@@ -8,7 +8,7 @@ import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { ENTER_MS, ENTER_WINDOW_MS } from "@/lib/listMotion";
 import { rangePick } from "@/lib/rangePick";
-import { NOT_REPAYMENT, formatMinor, iconFor, jsonIds, paidAmountMinor, shopName, type Transaction } from "@kopiyka/core";
+import { FRIENDS_OF_ROW, NOT_FOLDED_SHARE, NOT_REPAYMENT, billMinor, formatMinor, iconFor, jsonIds, paidAmountMinor, shopName, type Transaction } from "@kopiyka/core";
 import { useQuery, useFreshOnFocus } from "@/store";
 import { useCloudRefresh } from "@/lib/backup";
 import { AmountPill, CategoryIcon, Empty, Money, TagPill, useLargeText } from "@/components/ui";
@@ -25,15 +25,16 @@ interface TagRef { id: string; name: string; color: string | null }
 export interface TxRow extends Transaction { currency: string; account_name: string; category_name: string | null; parent_name: string | null; cat_preset: string | null; parent_preset: string | null; cat_names: string | null; parent_names: string | null; cat_icon: string | null; cat_color: string | null; parent_icon: string | null; parent_color: string | null; source: string | null;
   debt_person: string | null;
   person_name: string | null; person_color: string | null;
+  friends_minor: number; friends_names: string | null;
   to_account?: string; to_amount?: number; to_currency?: string }
 
 export function useTransactions(where: string, params: (string | number)[] = [], limit = 500) {
   useFreshOnFocus();
   return useQuery((db) => db.all(
-    `SELECT t.*, a.currency, a.name AS account_name, c.name AS category_name, p.name AS parent_name, c.preset AS cat_preset, p.preset AS parent_preset, c.names AS cat_names, p.names AS parent_names, c.icon AS cat_icon, c.color AS cat_color, p.icon AS parent_icon, p.color AS parent_color, d.person AS debt_person, pp.name AS person_name, pp.color AS person_color
+    `SELECT t.*, a.currency, a.name AS account_name, c.name AS category_name, p.name AS parent_name, c.preset AS cat_preset, p.preset AS parent_preset, c.names AS cat_names, p.names AS parent_names, c.icon AS cat_icon, c.color AS cat_color, p.icon AS parent_icon, p.color AS parent_color, d.person AS debt_person, pp.name AS person_name, pp.color AS person_color, ${FRIENDS_OF_ROW}
      FROM transactions t JOIN accounts a ON a.id=t.account_id
      LEFT JOIN categories c ON c.id=t.category_id LEFT JOIN categories p ON p.id=c.parent_id LEFT JOIN debts d ON d.id=t.debt_id LEFT JOIN people pp ON pp.id=t.person_id
-     WHERE t.deleted=0 AND ${NOT_REPAYMENT} AND ${where} ORDER BY t.date DESC, t.rowid DESC LIMIT ${limit}`, params) as unknown as TxRow[], [where, ...params]);
+     WHERE t.deleted=0 AND ${NOT_REPAYMENT} AND ${NOT_FOLDED_SHARE} AND ${where} ORDER BY t.date DESC, t.rowid DESC LIMIT ${limit}`, params) as unknown as TxRow[], [where, ...params]);
 }
 
 export function rowCategory(tx: Pick<TxRow, "category_name" | "parent_name" | "cat_preset" | "parent_preset"> & Partial<Pick<TxRow, "cat_names" | "parent_names">>): { name: string | null; parent: string | null } {
@@ -46,7 +47,7 @@ export function rowCategory(tx: Pick<TxRow, "category_name" | "parent_name" | "c
 export function groupByDay(rows: TxRow[]) {
   const map = new Map<string, TxRow[]>();
   for (const r of rows) { const d = r.date.slice(0, 10); (map.get(d) ?? map.set(d, []).get(d)!).push(r); }
-  return [...map].map(([day, data]) => ({ title: dayLabel(day), day, data, total: data.filter((r) => !r.transfer_id).reduce((a, r) => a + r.amount_minor, 0), currency: data[0]?.currency ?? "" }));
+  return [...map].map(([day, data]) => ({ title: dayLabel(day), day, data, total: data.filter((r) => !r.transfer_id).reduce((a, r) => a + billMinor(r), 0), currency: data[0]?.currency ?? "" }));
 }
 
 export const TX_SORTS = ["date", "oldest", "amount", "smallest", "name"] as const;
@@ -58,7 +59,7 @@ export function sortRows(rows: TxRow[], sort: TxSort): TxRow[] {
     case "date": return rows;
     case "oldest": return [...rows].reverse();
     case "amount": return sortByAmount(rows);
-    case "smallest": { const rank = (t: TxRow) => (t.transfer_id ? 1 : 0); return [...rows].sort((a, b) => rank(a) - rank(b) || Math.abs(a.amount_minor) - Math.abs(b.amount_minor)); }
+    case "smallest": { const rank = (t: TxRow) => (t.transfer_id ? 1 : 0); return [...rows].sort((a, b) => rank(a) - rank(b) || Math.abs(billMinor(a)) - Math.abs(billMinor(b))); }
     case "name": {
       const key = (t: TxRow) => (t.payee || t.notes || "").trim().toLocaleLowerCase();
       return [...rows].sort((a, b) => { const x = key(a), y = key(b); return x === y ? 0 : !x ? 1 : !y ? -1 : x.localeCompare(y); });
@@ -68,7 +69,7 @@ export function sortRows(rows: TxRow[], sort: TxSort): TxRow[] {
 
 export function sortByAmount(rows: TxRow[]): TxRow[] {
   const rank = (t: TxRow) => (t.transfer_id ? 2 : t.amount_minor >= 0 ? 0 : 1);
-  return [...rows].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? b.amount_minor - a.amount_minor : Math.abs(b.amount_minor) - Math.abs(a.amount_minor)));
+  return [...rows].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? billMinor(b) - billMinor(a) : Math.abs(billMinor(b)) - Math.abs(billMinor(a))));
 }
 
 export function TransactionList({ rows, header, empty, resetKey, flat, onScroll, selected, onToggle, onSelect, onSelectMany, keyboardDismissMode, incoming, enterFrom, scrollEnabled = true }: {
@@ -363,7 +364,8 @@ function TxItemView({ tx, tags, flat, first, last, mode, a11ySelecting, on, onTo
     : tx.entered_currency && tx.entered_currency !== tx.currency && tx.entered_amount_minor
     ? `${formatMinor(Math.abs(tx.entered_amount_minor), tx.entered_currency)} ${tx.entered_currency}` : null;
   const returned = tx.refunded_minor ? t("transactions.list.returned", { paid: formatMinor(Math.abs(paidAmountMinor(tx)), tx.currency), back: formatMinor(Math.abs(tx.refunded_minor), tx.currency) }) : null;
-  const a11yBits = [sub, tags.length ? t("transactions.list.tagsA11y", { names: tags.map((x) => x.name).join(", ") }) : null, tx.pending ? t("transactions.list.pendingA11y") : null, tx.photo ? t("photo.attached") : null].filter(Boolean).join(", ");
+  const splitWith = tx.friends_minor && tx.friends_names ? t("people.row.splitWith", { names: tx.friends_names }) : null;
+  const a11yBits = [sub, splitWith, tags.length ? t("transactions.list.tagsA11y", { names: tags.map((x) => x.name).join(", ") }) : null, tx.pending ? t("transactions.list.pendingA11y") : null, tx.photo ? t("photo.attached") : null].filter(Boolean).join(", ");
   const right = (
     <View style={[styles.right, stacked && styles.rightStacked]}>
       <View style={styles.metaRow}>
@@ -371,7 +373,8 @@ function TxItemView({ tx, tags, flat, first, last, mode, a11ySelecting, on, onTo
         {tx.pending ? <View style={styles.pendingRow}><SymbolView name="clock" size={12} tintColor={C.orange} /><Text style={styles.pendingText}>{t("transactions.list.pending")}</Text></View> : null}
         <Text style={styles.time}>{flat ? humanDayTime(tx.date.slice(0, 10)) : timeLabel(tx.date)}</Text>
       </View>
-      <AmountPill minor={tx.to_account ? Math.abs(tx.amount_minor) : tx.amount_minor} currency={tx.currency} neutral={!!tx.transfer_id} />
+      <AmountPill minor={tx.to_account ? Math.abs(tx.amount_minor) : billMinor(tx)} currency={tx.currency} neutral={!!tx.transfer_id} />
+      {tx.friends_minor ? <Text style={styles.original}>{t("people.row.yourPart", { amount: formatMinor(Math.abs(tx.amount_minor), tx.currency) })}</Text> : null}
       {original ? <Text style={styles.original}>{original}</Text> : null}
     </View>
   );
@@ -395,7 +398,7 @@ function TxItemView({ tx, tags, flat, first, last, mode, a11ySelecting, on, onTo
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "select") onSelect?.(tx.id); }}
       accessibilityHint={onSelect && !a11ySelecting ? t("transactions.list.selectHint") : undefined}
       style={[styles.item, first && styles.first, last && styles.last, !first && styles.divider]}
-      accessibilityRole={a11ySelecting ? "checkbox" : "button"} accessibilityState={a11ySelecting ? { checked: on } : undefined} accessibilityLabel={`${title}, ${formatMinor(tx.amount_minor, tx.currency)} ${tx.currency}, ${a11yBits}`}>
+      accessibilityRole={a11ySelecting ? "checkbox" : "button"} accessibilityState={a11ySelecting ? { checked: on } : undefined} accessibilityLabel={`${title}, ${formatMinor(billMinor(tx), tx.currency)} ${tx.currency}, ${a11yBits}`}>
       {({ pressed }) => (<>
       {tx.pending ? <View style={[StyleSheet.absoluteFill, styles.pendingBg]} /> : null}
       {pressed || on ? <View style={[StyleSheet.absoluteFill, styles.pressedBg]} /> : null}
@@ -414,6 +417,7 @@ function TxItemView({ tx, tags, flat, first, last, mode, a11ySelecting, on, onTo
         {transferSub ? <Text style={styles.sub}>{transferSub}</Text>
           : category ? <Text style={styles.sub}><Text style={catInk ? [styles.cat, { color: catInk as unknown as string }] : styles.cat}>{category}</Text>{shopUnderNote ? ` · ${shopUnderNote}` : ""}</Text>
           : shopUnderNote ? <Text style={styles.sub}>{shopUnderNote}</Text> : null}
+        {splitWith ? <View style={styles.splitRow}><SymbolView name="person.2.fill" size={12} tintColor={C.secondary} /><Text style={[styles.sub, { flexShrink: 1 }]}>{splitWith}</Text></View> : null}
         {tags.length ? <View style={styles.tagRow}>{tags.map((tag) => <TagPill key={tag.id} name={tag.name} color={tag.color} />)}</View> : null}
         {returned ? <Text style={[styles.sub, { color: C.green as unknown as string }]}>↩ {returned}</Text> : null}
         {stacked ? right : null}
@@ -444,6 +448,7 @@ const styles = themed(() => StyleSheet.create({
   sub: { fontSize: 13, color: C.secondary },
   cat: { fontWeight: "500" },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 2 },
+  splitRow: { flexDirection: "row", alignItems: "center", gap: S.xs, marginTop: 2 },
   right: { alignItems: "flex-end", gap: 4 },
   rightStacked: { alignItems: "flex-start", paddingTop: 4 },
   original: { fontSize: 12, color: C.tertiary, fontVariant: ["tabular-nums"] },

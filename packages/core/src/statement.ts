@@ -36,6 +36,17 @@ export function friendShares(db: SqlDriver, purchaseId: string): Transaction[] {
   return listRows(db, "transactions", "deleted=0 AND share_of=? AND person_id IS NOT NULL AND amount_minor < 0 AND COALESCE(source, '')<>?", [purchaseId, REPAY_SOURCE], "rowid");
 }
 
+export const FRIEND_SHARE = (t: string) => `(${t}.person_id IS NOT NULL AND ${t}.share_of IS NOT NULL AND ${t}.amount_minor < 0 AND COALESCE(${t}.source, '')<>'${REPAY_SOURCE}')`;
+
+export const NOT_FOLDED_SHARE = `NOT (${FRIEND_SHARE("t")} AND EXISTS (SELECT 1 FROM transactions fp WHERE fp.id=t.share_of AND fp.deleted=0))`;
+
+export const FRIENDS_OF_ROW = `(SELECT COALESCE(SUM(-fs.amount_minor), 0) FROM transactions fs WHERE fs.share_of=t.id AND fs.deleted=0 AND ${FRIEND_SHARE("fs")}) AS friends_minor,
+  (SELECT GROUP_CONCAT(fn.name, ', ') FROM transactions fs JOIN people fn ON fn.id=fs.person_id WHERE fs.share_of=t.id AND fs.deleted=0 AND ${FRIEND_SHARE("fs")}) AS friends_names`;
+
+export function billMinor(row: { amount_minor: number; friends_minor?: number | null }): number {
+  return row.amount_minor - (row.friends_minor ?? 0);
+}
+
 export function isFriendShare(row: Pick<Transaction, "person_id" | "share_of" | "amount_minor" | "source">): boolean {
   return !!row.person_id && !!row.share_of && row.amount_minor < 0 && row.source !== REPAY_SOURCE;
 }

@@ -8,7 +8,7 @@ import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Stack, router, useLocalSearchParams, useNavigation } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { convertMinor, daysToSalary, dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, type BulkChange } from "@kopiyka/core";
+import { convertMinor, daysToSalary, dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, friendShares, removeShare, undoRemoveShare, type BulkChange, type RemovedShare } from "@kopiyka/core";
 import type { SearchBarCommands } from "react-native-screens";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
@@ -298,9 +298,17 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
     const transfers = chosen.filter((x) => x.transfer_id).length;
     void transfers;
     const ids = chosenIds();
-    const rows = mutate((d) => { const was = ids.map((id) => getRow(d, "transactions", id)).filter((r) => !!r && !r.deleted); for (const id of ids) remove(d, "transactions", id); return was; });
+    const { rows, shares } = mutate((d) => {
+      const was = ids.map((id) => getRow(d, "transactions", id)).filter((r) => !!r && !r.deleted);
+      const gone = ids.flatMap((id) => friendShares(d, id)).map((r) => removeShare(d, r.id)).filter((x): x is RemovedShare => !!x);
+      for (const id of ids) remove(d, "transactions", id);
+      return { rows: was, shares: gone };
+    });
     setSelected(null);
-    offerUndo({ label: t("misc.deleted", { count: rows.length }), undo: () => mutate((d) => { for (const r of rows) save(d, "transactions", { ...r!, deleted: 0 }); }) });
+    offerUndo({ label: t("misc.deleted", { count: rows.length }), undo: () => mutate((d) => {
+      for (const r of rows) save(d, "transactions", { ...r!, deleted: 0 });
+      for (const x of shares) undoRemoveShare(d, x);
+    }) });
   };
   const pickCategory = () => {
     if (!chosen.length) return;

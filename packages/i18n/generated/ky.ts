@@ -1311,6 +1311,8 @@ const catalog: Catalog = {
   "people.pick.title": "Кимдер болду?",
   "people.row.repaid": [[0,"name"]," кайтарып берди"],
   "people.row.share": [[0,"name"],"нын үлүшү"],
+  "people.row.splitWith": ["Бөлүштү: ",[0,"names"]],
+  "people.row.yourPart": ["сенин үлүшүң ",[0,"amount"]],
   "people.shares.delete": "Жазууну өчүр",
   "people.shares.empty": "Бул сатып алууда достор жок",
   "people.shares.hint": "Кайтарылган каражаттар бул жерде жана достун баракчасында көрүнөт, операциялардын тизмесинде эмес.",

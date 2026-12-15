@@ -84,7 +84,9 @@
   },
   "row": {
     "share": "Частка: {name}",
-    "repaid": "{name} повертає"
+    "repaid": "{name} повертає",
+    "splitWith": "Поділено з: {names}",
+    "yourPart": "твоє {amount}"
   },
   "list": {
     "debts": "Відкриті борги",

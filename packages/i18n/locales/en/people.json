@@ -238,6 +238,14 @@
     "repaid": {
       "message": "{name} paid you back",
       "note": "In place of a category on money from a friend."
+    },
+    "splitWith": {
+      "message": "Split with {names}",
+      "note": "Second line of a list row whose bill was split with friends; names is \"Ola, Max\"."
+    },
+    "yourPart": {
+      "message": "yours {amount}",
+      "note": "Under the amount of a bill split with friends: your own part, without currency."
     }
   },
   "list": {

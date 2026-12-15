@@ -1805,6 +1805,10 @@ export interface Messages {
   "people.row.repaid": { name: string | number };
   /** In place of a category on a friend's share of a purchase. */
   "people.row.share": { name: string | number };
+  /** Second line of a list row whose bill was split with friends; names is "Ola, Max". */
+  "people.row.splitWith": { names: string | number };
+  /** Under the amount of a bill split with friends: your own part, without currency. */
+  "people.row.yourPart": { amount: string | number };
   /** Action sheet button that deletes a share or a repayment. */
   "people.shares.delete": undefined;
   /** Empty state. */

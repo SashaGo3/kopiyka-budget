@@ -1311,6 +1311,8 @@ const catalog: Catalog = {
   "people.pick.title": "Who was there?",
   "people.row.repaid": [[0,"name"]," paid you back"],
   "people.row.share": [[0,"name"],"’s share"],
+  "people.row.splitWith": ["Split with ",[0,"names"]],
+  "people.row.yourPart": ["yours ",[0,"amount"]],
   "people.shares.delete": "Delete entry",
   "people.shares.empty": "No friends in this purchase",
   "people.shares.hint": "Repayments are listed here and on the friend’s page, not in the list of entries.",

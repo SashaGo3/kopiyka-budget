@@ -4,7 +4,7 @@ import { migrate } from "../src/schema";
 import { createAccount, createPerson, createTransaction } from "../src/repo";
 import { recordOwe, SELF } from "../src/debts";
 import { REPAY_SOURCE, itemsToStore } from "../src/people";
-import { billShareText, entryRoot, purchaseBill, statement, statementText, type ShareWords } from "../src/statement";
+import { FRIENDS_OF_ROW, NOT_FOLDED_SHARE, billMinor, billShareText, entryRoot, purchaseBill, statement, statementText, type ShareWords } from "../src/statement";
 
 function seed() {
   const db = openBunDb(); migrate(db);
@@ -100,5 +100,20 @@ describe("entryRoot", () => {
     expect(entryRoot(s.db, s.olaShare.id)).toBe(s.restaurant.id);
     expect(entryRoot(s.db, s.restaurant.id)).toBe(s.restaurant.id);
     expect(entryRoot(s.db, "nope")).toBe("nope");
+  });
+});
+
+describe("one row in the list", () => {
+  test("a purchase carries its friends' shares, and the shares themselves are folded into it", () => {
+    const s = seed();
+    const rows = s.db.all<{ id: string; amount_minor: number; friends_minor: number; friends_names: string | null }>(
+      `SELECT t.id, t.amount_minor, ${FRIENDS_OF_ROW} FROM transactions t WHERE t.deleted=0 AND ${NOT_FOLDED_SHARE}`);
+    expect(rows.map((r) => [r.id, billMinor(r), r.friends_names])).toEqual([[s.restaurant.id, -12000, "Ola, Max"]]);
+  });
+  test("a share whose purchase was deleted shows on its own again", () => {
+    const s = seed();
+    s.db.run("UPDATE transactions SET deleted=1 WHERE id=?", [s.restaurant.id]);
+    const rows = s.db.all<{ id: string }>(`SELECT t.id FROM transactions t WHERE t.deleted=0 AND ${NOT_FOLDED_SHARE}`);
+    expect(rows).toHaveLength(2);
   });
 });

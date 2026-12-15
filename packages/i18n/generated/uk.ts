@@ -1311,6 +1311,8 @@ const catalog: Catalog = {
   "people.pick.title": "Хто був?",
   "people.row.repaid": [[0,"name"]," повертає"],
   "people.row.share": ["Частка: ",[0,"name"]],
+  "people.row.splitWith": ["Поділено з: ",[0,"names"]],
+  "people.row.yourPart": ["твоє ",[0,"amount"]],
   "people.shares.delete": "Видалити запис",
   "people.shares.empty": "У цій покупці немає друзів",
   "people.shares.hint": "Повернення видно тут і на сторінці друга, а не в списку записів.",

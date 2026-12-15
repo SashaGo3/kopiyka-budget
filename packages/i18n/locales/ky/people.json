@@ -84,7 +84,9 @@
   },
   "row": {
     "share": "{name}нын үлүшү",
-    "repaid": "{name} кайтарып берди"
+    "repaid": "{name} кайтарып берди",
+    "splitWith": "Бөлүштү: {names}",
+    "yourPart": "сенин үлүшүң {amount}"
   },
   "list": {
     "debts": "Ачык карыздар",
