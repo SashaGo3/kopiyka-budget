@@ -1885,6 +1885,8 @@ export interface Messages {
   "people.pick.searchA11y": undefined;
   /** Title of the friends picker. */
   "people.pick.title": undefined;
+  /** Friends on a list row when there are more than three; names is "Ola, Max", count how many more. */
+  "people.row.andMore": { names: string | number; count: string | number };
   /** In place of a category on money from a friend. */
   "people.row.repaid": { name: string | number };
   /** In place of a category on a friend's share of a purchase. */
@@ -1901,6 +1903,10 @@ export interface Messages {
   "people.share.editSplit": undefined;
   /** Alert when the picture or PDF could not be made. */
   "people.share.failed": undefined;
+  /** Button under a friend's part on the receipt of a shared bill: records that they paid their part back. */
+  "people.share.markPaid": undefined;
+  /** Undo toast after marking a friend's part as paid back; amount carries the currency. */
+  "people.share.markedPaid": { name: string | number; amount: string | number };
   /** Status of a friend's part on the split card when nothing is paid back yet. */
   "people.share.owes": undefined;
   /** Under a bill's total in a shared split; name may be You. */
@@ -3139,8 +3145,6 @@ export interface Messages {
   "transaction.receipt.debt": undefined;
   "transaction.receipt.items": { count: number };
   "transaction.receipt.note": undefined;
-  /** Page of a receipt split into several entries; swipe or tap a dot. */
-  "transaction.receipt.part": { n: string | number; total: string | number };
   "transaction.receipt.pending": undefined;
   "transaction.receipt.photo": undefined;
   "transaction.receipt.recurring": undefined;
@@ -3149,8 +3153,6 @@ export interface Messages {
   /** Icon button on the read-only entry: share it as a picture. */
   "transaction.receipt.share": undefined;
   "transaction.receipt.shareFailed": undefined;
-  /** Label above the friends who share this purchase, with their parts. */
-  "transaction.receipt.splitWith": undefined;
   "transaction.receipt.tags": undefined;
   "transaction.receipt.total": undefined;
   /** The friend this share belongs to. */
@@ -3327,6 +3329,8 @@ export interface Messages {
   "transactions.list.returned": { paid: string | number; back: string | number };
   /** VoiceOver hint on a transaction row: holding it starts selection mode. */
   "transactions.list.selectHint": undefined;
+  /** Second line of one purchase split into more than three categories; names is "Groceries · Home", count how many more. */
+  "transactions.list.splitCategories": { names: string | number; count: string | number };
   /** Before the day's total under each day of the list. */
   "transactions.list.sum": undefined;
   "transactions.list.tagsA11y": { names: string | number };

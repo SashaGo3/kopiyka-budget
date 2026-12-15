@@ -1,6 +1,6 @@
 import type { SqlDriver } from "./db";
 import type { Debt, ShareItem, Transaction } from "./models";
-import { getRow, listRows } from "./repo";
+import { getRow, jsonIds, listRows } from "./repo";
 import { SELF, debtLeft, debtSides, settleUpPlan, type PairBalance } from "./debts";
 import { REPAY_SOURCE, coveredRows, shareItems } from "./people";
 import { splitGroup } from "./scanSplit";
@@ -41,7 +41,7 @@ export const FRIEND_SHARE = (t: string) => `(${t}.person_id IS NOT NULL AND ${t}
 export const NOT_FOLDED_SHARE = `NOT (${FRIEND_SHARE("t")} AND EXISTS (SELECT 1 FROM transactions fp WHERE fp.id=t.share_of AND fp.deleted=0))`;
 
 export const FRIENDS_OF_ROW = `(SELECT COALESCE(SUM(-fs.amount_minor), 0) FROM transactions fs WHERE fs.share_of=t.id AND fs.deleted=0 AND ${FRIEND_SHARE("fs")}) AS friends_minor,
-  (SELECT GROUP_CONCAT(fn.name, ', ') FROM transactions fs JOIN people fn ON fn.id=fs.person_id WHERE fs.share_of=t.id AND fs.deleted=0 AND ${FRIEND_SHARE("fs")}) AS friends_names`;
+  (SELECT GROUP_CONCAT(fs.person_id, ',') FROM transactions fs WHERE fs.share_of=t.id AND fs.deleted=0 AND ${FRIEND_SHARE("fs")}) AS friends_ids`;
 
 export function billMinor(row: { amount_minor: number; friends_minor?: number | null }): number {
   return row.amount_minor - (row.friends_minor ?? 0);
@@ -176,4 +176,34 @@ export function statementText(title: string, s: Pick<Statement, "included" | "ne
     return [`🧾 ${[b.title, w.day(b.day)].filter(Boolean).join(" · ")} — ${w.paidBy(w.name(b.payer))}`, `   ${who}`].join("\n");
   });
   return [`💸 ${title}`, ...bills, netLines(s.net, w).join("\n")].filter(Boolean).join("\n\n");
+}
+
+export interface Foldable { id: string; split_of?: string | null; amount_minor: number; friends_minor?: number | null; tag_ids: string }
+
+export function foldSplits<T extends Foldable>(rows: readonly T[]): (T & { parts?: T[] })[] {
+  const groups = new Map<string, T[]>();
+  for (const r of rows) {
+    const key = r.split_of ?? r.id;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  const done = new Set<string>();
+  const out: (T & { parts?: T[] })[] = [];
+  for (const r of rows) {
+    const key = r.split_of ?? r.id;
+    const group = groups.get(key)!;
+    if (group.length < 2) { out.push(r); continue; }
+    if (done.has(key)) continue;
+    done.add(key);
+    const head = group.find((x) => x.id === key);
+    const parts = [...(head ? [head] : []), ...group.filter((x) => x !== head).reverse()];
+    const lead = parts[0]!;
+    const tags = [...new Set(parts.flatMap((x) => jsonIds(x.tag_ids)))];
+    out.push({
+      ...lead, parts,
+      amount_minor: parts.reduce((a, x) => a + x.amount_minor, 0),
+      friends_minor: parts.reduce((a, x) => a + (x.friends_minor ?? 0), 0),
+      tag_ids: JSON.stringify(tags),
+    });
+  }
+  return out;
 }

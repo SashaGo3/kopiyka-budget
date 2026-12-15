@@ -9,14 +9,13 @@ import { DISMISS_MS, freshNonce } from "@/lib/nav";
 import { nextDay } from "@/lib/filters";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
-import { SELF, entryRoot, formatMinor, fromMinor, getRow, listRows, jsonIds, listPeople, purchaseBill, receiptParts, save, shareItems, shopName, splitByReceipt } from "@kopiyka/core";
+import { SELF, entryRoot, formatMinor, friendShares, fromMinor, getRow, listRows, jsonIds, listPeople, markSharePaid, purchaseBill, receiptParts, remove, save, shareItems, shopName, splitByReceipt, type Person, type ShareItem } from "@kopiyka/core";
 import { partStatus } from "@/lib/shareWords";
 import { TransferOrigin } from "@/components/TransferOrigin";
 import { offerUndo } from "@/lib/undo";
-import { BigButton, CategoryIcon, SheetFrame, TagPill, Tap } from "@/components/ui";
+import { BigButton, CategoryIcon, CategoryIconGrid, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
 import { IconButton } from "@/kit/IconButton";
-import { Pager } from "@/kit/Pager";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, Fonts, R, S, Type, textDepth, themed } from "@/constants/theme";
 import { db } from "@/db";
@@ -24,7 +23,7 @@ import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { acctName, catName } from "@/lib/names";
 import { rowText } from "@/lib/rowText";
-import { fullDayLabel, humanDayTime, timeLabel } from "@/lib/dates";
+import { fullDayLabel, humanDayTime, timeLabel, todayLocal } from "@/lib/dates";
 import { keepPhoto, photoUri } from "@/lib/photos";
 import { takePhoto } from "@/lib/camera";
 import { snapshotView } from "@/lib/bridge";
@@ -37,14 +36,10 @@ export default function ReceiptScreen() {
   const root = useQuery((db) => entryRoot(db, id), [id]);
   const ids = useQuery((db) => receiptParts(db, root), [root]);
   const billId = useQuery((db) => { const b = purchaseBill(db, ids[0] ?? root); return b && b.parts.length > 1 ? b.key : null; }, [ids, root]);
-  const [current, setCurrent] = useState(root);
   const [sharing, setSharing] = useState(false);
-  const shown = ids.includes(current) ? current : ids[0] ?? root;
+  const shown = ids.includes(root) ? root : ids[0] ?? root;
   const tx = useQuery((db) => { const r = getRow(db, "transactions", shown); return r && !r.deleted ? r : null; }, [shown]);
   useEffect(() => { if (tx === null) router.back(); }, [tx]);
-
-  const page = Math.max(0, ids.indexOf(shown));
-  const goTo = (i: number) => { const next = ids[i]; if (!next || next === shown) return; setCurrent(next); void Haptics.selectionAsync(); };
 
   const splitKey = useMemo(() => newPickKey("rcptsplit"), []);
   const shot = useRef<string | null>(null);
@@ -87,25 +82,7 @@ export default function ReceiptScreen() {
   return (
     <SheetFrame
       scroll={false}
-      top={
-        ids.length > 1 ? (
-          <View style={styles.shrink} accessible accessibilityRole="adjustable" accessibilityLabel={t("transaction.receipt.part", { n: page + 1, total: ids.length })}
-            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-            onAccessibilityAction={(e) => goTo(page + (e.nativeEvent.actionName === "increment" ? 1 : -1))}>
-            <Pager page={page} count={ids.length} onPage={goTo}>
-              {(width) => ids.map((x) => <View key={x} style={[styles.shrink, { width }]}><ReceiptPage id={x} sharing={sharing} /></View>)}
-            </Pager>
-            <View style={styles.dots}>
-              {ids.map((x, i) => (
-                <Tap key={x} onPress={() => goTo(i)} hitSlop={10} accessibilityRole="button" accessibilityState={{ selected: i === page }}
-                  accessibilityLabel={t("transaction.receipt.part", { n: i + 1, total: ids.length })}>
-                  <View style={[styles.dot, i === page && styles.dotOn]} />
-                </Tap>
-              ))}
-            </View>
-          </View>
-        ) : <ReceiptPage id={shown} sharing={sharing} />
-      }
+      top={ids.length > 1 && !tx.transfer_id ? <SplitPage ids={ids} shot={shown} sharing={sharing} /> : <ReceiptPage id={shown} sharing={sharing} />}
       bottom={
         <View style={[styles.actions, styles.actionsRow]}>
           {billId ? <IconButton icon="pencil" label={t("people.share.editSplit")} size={52} onPress={edit} style={styles.side} />
@@ -254,7 +231,13 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
           ) : null}
         </View>
         <Perforation />
-        {items.length ? (
+        {shares.length ? (
+          <>
+            <Group lead={<SelfMark />} name={t("people.split.youName")} amount={Math.abs(tx.amount_minor)} currency={currency} items={items} />
+            <FriendGroups purchaseId={tx.id} currency={currency} sharing={sharing} />
+            <Perforation />
+          </>
+        ) : items.length ? (
           <>
             <Text style={[styles.label, styles.itemsLabel]}>{t("transaction.receipt.items", { count: items.length })}</Text>
             <Lines sharing={sharing} cap={fit.cap} onHeight={(h) => fit.measure({ lines: h })}>
@@ -265,26 +248,6 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
                 </View>
               ))}
             </Lines>
-            <Perforation />
-          </>
-        ) : null}
-        {shares.length ? (
-          <>
-            <Text style={styles.label}>{t("transaction.receipt.splitWith")}</Text>
-            {shares.map(({ part, person }) => {
-              const status = partStatus(part, SELF, currency) ?? t("people.share.owes");
-              return (
-                <View key={part.who} style={styles.person} accessible accessibilityLabel={`${person!.name}, ${formatMinor(part.amount_minor, currency)} ${currency}, ${status}`}>
-                  <PersonAvatar person={person!} size={26} />
-                  <View style={styles.personText}>
-                    <Text style={styles.itemName}>{person!.name}</Text>
-                    <Text style={[styles.when, styles.left, part.open_minor === 0 && { color: C.green }]}>{status}</Text>
-                    {part.items.length ? <Text style={[styles.when, styles.left]}>{part.items.map((it) => it.name).join(", ")}</Text> : null}
-                  </View>
-                  <Text style={styles.itemAmount}>{formatMinor(part.amount_minor, currency)}</Text>
-                </View>
-              );
-            })}
             <Perforation />
           </>
         ) : null}
@@ -326,6 +289,149 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
       </View>
       <Teeth />
     </View>
+  );
+}
+
+function SplitPage({ ids, shot, sharing }: { ids: string[]; shot: string; sharing: boolean }) {
+  const data = useQuery((db) => {
+    const rows = ids.map((x) => getRow(db, "transactions", x)).filter((r): r is NonNullable<typeof r> => !!r && !r.deleted);
+    const lead = rows[0];
+    if (!lead) return null;
+    const parts = rows.map((r) => {
+      const cat = r.category_id ? getRow(db, "categories", r.category_id) : undefined;
+      const parent = cat?.parent_id ? getRow(db, "categories", cat.parent_id) : undefined;
+      const tags = jsonIds(r.tag_ids).map((tid) => getRow(db, "tags", tid)).filter((x): x is NonNullable<typeof x> => !!x && !x.deleted);
+      return { row: r, cat, parent, tags };
+    });
+    const friends = friendShares(db, lead.id).reduce((a, r) => a - r.amount_minor, 0);
+    return { lead, parts, friends, account: getRow(db, "accounts", lead.account_id) };
+  }, [ids]);
+  if (!data) return null;
+  const { lead, parts, friends, account } = data;
+  const currency = account?.currency ?? "";
+  const mine = parts.reduce((a, p) => a + p.row.amount_minor, 0);
+  const total = mine - friends;
+  const text = rowText(lead);
+  const title = text.title ? shopName(text.title) : t("common.noCategory");
+  const note = lead.notes?.trim() && text.title !== lead.notes.trim().split("\n")[0] ? lead.notes.trim() : null;
+  const original = parts.reduce((a, p) => a + Math.abs(p.row.entered_amount_minor ?? 0), 0);
+  const enteredCurrency = lead.entered_currency && lead.entered_currency !== currency ? lead.entered_currency : null;
+  const pending = parts.some((p) => p.row.pending);
+  return (
+    <View style={styles.wrap} testID={`receipt-${shot}`} collapsable={false}>
+      <View style={styles.paper}>
+        <ScrollView style={styles.shrink} bounces={false} keyboardShouldPersistTaps="always">
+          <View style={styles.head}>
+            <CategoryIconGrid items={parts.map((p) => ({ name: p.cat ? catName(p.cat) : "?", icon: p.cat?.icon ?? p.parent?.icon, color: p.cat?.color ?? p.parent?.color }))} size={48} />
+            <Text style={styles.title} accessibilityRole="header">{title}</Text>
+            <Text style={styles.when}>{[fullDayLabel(lead.date.slice(0, 10)), timeLabel(lead.date)].filter(Boolean).join(" · ")}</Text>
+            {lead.place ? <Text style={styles.when}>{lead.place}</Text> : null}
+          </View>
+          <Perforation />
+          {parts.map((p) => (
+            <Group key={p.row.id}
+              lead={<CategoryIcon name={p.cat ? catName(p.cat) : "?"} icon={p.cat?.icon ?? p.parent?.icon} color={p.cat?.color ?? p.parent?.color} size={LEAD} />}
+              name={p.cat ? catName(p.cat) : t("common.noCategory")} amount={Math.abs(p.row.amount_minor)} currency={currency} items={shareItems(p.row.items)}
+              extra={p.tags.length ? <View style={styles.groupTags}>{p.tags.map((g) => <TagPill key={g.id} name={g.name} color={g.color} />)}</View> : null} />
+          ))}
+          {friends ? <FriendGroups purchaseId={lead.id} currency={currency} sharing={sharing} /> : null}
+          <Perforation />
+          {sharing ? null : <Line label={t("transaction.receipt.account")}>{acctName(account) ?? ""}</Line>}
+          {enteredCurrency && original ? <Line label={t("transaction.receipt.charged")}>{`${formatMinor(original, enteredCurrency)} ${enteredCurrency}`}</Line> : null}
+          {note && !sharing ? <Block label={t("transaction.receipt.note")}>{note}</Block> : null}
+          {lead.bank_note?.trim() && !sharing ? <Block label={t("transaction.receipt.bank")} mono>{lead.bank_note.trim()}</Block> : null}
+          <Perforation />
+          {friends ? <Line label={t("people.share.yours")}>{`${formatMinor(Math.abs(mine), currency)} ${currency}`}</Line> : null}
+          <View style={styles.totalRow} accessible accessibilityLabel={`${t("transaction.receipt.total")}, ${formatMinor(total, currency)} ${currency}`}>
+            <Text style={styles.totalLabel}>{t("transaction.receipt.total")}</Text>
+            <Text style={styles.total} maxFontSizeMultiplier={1.4} adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1}>
+              {total < 0 ? "−" : ""}{formatMinor(Math.abs(total), currency)}<Text style={styles.totalCurrency}> {currency}</Text>
+            </Text>
+          </View>
+          {!sharing && (pending || lead.photo) ? (
+            <View style={styles.marks}>
+              {pending ? <Mark icon="clock" color={C.orange}>{t("transaction.receipt.pending")}</Mark> : null}
+              {lead.photo ? (
+                <Tap onPress={() => router.push({ pathname: "/photo/view", params: { uri: photoUri(lead.photo!), date: lead.date.slice(0, 10) } })} hitSlop={8}
+                  accessibilityRole="button" accessibilityLabel={t("transaction.receipt.photo")}>
+                  <Mark icon="camera" color={C.tint}>{t("transaction.receipt.photo")}</Mark>
+                </Tap>
+              ) : null}
+            </View>
+          ) : null}
+        </ScrollView>
+      </View>
+      <Teeth />
+    </View>
+  );
+}
+
+const LEAD = 26;
+
+function SelfMark() {
+  return <View style={styles.self}><SymbolView name="person.fill" size={14} tintColor={C.onTint} /></View>;
+}
+
+function Group({ lead, name, status, statusColor, amount, currency, items, extra, action }: {
+  lead: ReactNode; name: string; status?: string | null; statusColor?: unknown; amount: number; currency: string; items: ShareItem[]; extra?: ReactNode; action?: ReactNode;
+}) {
+  return (
+    <View style={styles.group}>
+      <View style={styles.groupHead} accessible accessibilityLabel={[name, `${formatMinor(amount, currency)} ${currency}`, status].filter(Boolean).join(", ")}>
+        {lead}
+        <View style={styles.personText}>
+          <Text style={styles.groupName}>{name}</Text>
+          {status ? <Text style={[styles.when, styles.left, statusColor ? { color: statusColor as string } : null]}>{status}</Text> : null}
+        </View>
+        <Text style={styles.itemAmount}>{formatMinor(amount, currency)}</Text>
+      </View>
+      {extra ? <View style={styles.indent}>{extra}</View> : null}
+      {items.map((it, i) => (
+        <View key={`${i}:${it.name}`} style={[styles.groupItem, styles.indent]} accessible accessibilityLabel={`${it.name}, ${formatMinor(it.amount_minor, currency)} ${currency}`}>
+          <Text style={styles.groupItemName}>{it.name}</Text>
+          <Text style={styles.groupItemAmount}>{formatMinor(it.amount_minor, currency)}</Text>
+        </View>
+      ))}
+      {action ? <View style={styles.indent}>{action}</View> : null}
+    </View>
+  );
+}
+
+function FriendGroups({ purchaseId, currency, sharing }: { purchaseId: string; currency: string; sharing: boolean }) {
+  const groups = useQuery((db) => {
+    const bill = purchaseBill(db, purchaseId);
+    if (!bill) return [];
+    const people = new Map<string, Person>(listPeople(db, { archived: true }).map((x) => [x.id, x]));
+    const shareOf = new Map(friendShares(db, purchaseId).map((r) => [r.person_id!, r.id]));
+    return bill.parts.filter((x) => x.who !== SELF).flatMap((part) => {
+      const person = people.get(part.who);
+      return person ? [{ part, person, shareId: shareOf.get(part.who) ?? null }] : [];
+    });
+  }, [purchaseId]);
+  const mark = (shareId: string, name: string, amount: number) => {
+    const id = mutate((d) => markSharePaid(d, shareId, todayLocal()));
+    if (!id) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    offerUndo({ label: t("people.share.markedPaid", { name, amount: `${formatMinor(amount, currency)} ${currency}` }), undo: () => mutate((d) => remove(d, "transactions", id)) });
+  };
+  return (
+    <>
+      {groups.map(({ part, person, shareId }) => {
+        const status = partStatus(part, SELF, currency) ?? t("people.share.owes");
+        const open = part.open_minor > 0;
+        return (
+          <Group key={part.who} lead={<PersonAvatar person={person} size={LEAD} />} name={person.name} amount={part.amount_minor} currency={currency} items={part.items}
+            status={status} statusColor={open ? C.orange : C.green}
+            action={open && shareId && !sharing ? (
+              <Tap onPress={() => mark(shareId, person.name, part.open_minor)} hitSlop={8} style={styles.markPaid}
+                accessibilityRole="button" accessibilityLabel={`${t("people.share.markPaid")}, ${person.name}`}>
+                <SymbolView name="checkmark.circle" size={15} tintColor={C.tint} />
+                <ButtonText style={styles.markPaidText}>{t("people.share.markPaid")}</ButtonText>
+              </Tap>
+            ) : null} />
+        );
+      })}
+    </>
   );
 }
 
@@ -462,9 +568,17 @@ const styles = themed(() => StyleSheet.create({
   markText: { ...Type.footnote, fontFamily: Fonts.rounded, fontWeight: "600" },
   teeth: { flexDirection: "row", height: TOOTH / 2 + 1, overflow: "hidden", justifyContent: "center" },
   tooth: { width: TOOTH, height: TOOTH, backgroundColor: C.card, transform: [{ rotate: "45deg" }], marginTop: -TOOTH / 2 - 1, marginHorizontal: (TOOTH * 1.414 - TOOTH) / 2 },
-  dots: { flexDirection: "row", justifyContent: "center", gap: S.sm, paddingTop: S.md },
-  dot: { width: 7, height: 7, borderRadius: R.pill, backgroundColor: C.fill },
-  dotOn: { backgroundColor: C.tint },
+  group: { paddingVertical: S.sm, gap: S.xs },
+  groupHead: { flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 32 },
+  groupName: { ...Type.callout, fontFamily: Fonts.rounded, color: C.label },
+  groupTags: { flexDirection: "row", flexWrap: "wrap", gap: S.xs },
+  indent: { paddingLeft: LEAD + S.sm },
+  groupItem: { flexDirection: "row", alignItems: "baseline", gap: S.md },
+  groupItemName: { ...Type.footnote, color: C.secondary, flex: 1 },
+  groupItemAmount: { ...Type.footnote, fontFamily: Fonts.mono, color: C.secondary, fontVariant: ["tabular-nums"] },
+  self: { width: LEAD, height: LEAD, borderRadius: R.pill, backgroundColor: C.tint, alignItems: "center", justifyContent: "center" },
+  markPaid: { flexDirection: "row", alignItems: "center", gap: S.xs, minHeight: 36, alignSelf: "flex-start" },
+  markPaidText: { ...Type.footnote, fontFamily: Fonts.rounded, fontWeight: "600", color: C.tint },
   actions: { paddingHorizontal: S.lg },
   actionsRow: { flexDirection: "row", alignItems: "center" },
   scan: { marginRight: S.md },

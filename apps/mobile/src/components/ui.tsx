@@ -413,6 +413,32 @@ export function CategoryIconStack({ items, size = 30, max = 3, cutout = C.card }
   );
 }
 
+export function CategoryIconGrid({ items, size = 34 }: { items: { name: string; icon?: string | null; color?: string | null }[]; size?: number }) {
+  if (items.length <= 1) return <CategoryIcon name={items[0]?.name ?? "?"} icon={items[0]?.icon} color={items[0]?.color} size={size} />;
+  const gap = 2;
+  const cell = (size - gap) / 2;
+  const shown = items.length > 4 ? items.slice(0, 3) : items;
+  const more = items.length - shown.length;
+  return (
+    <View style={{ width: size, height: size, flexDirection: "row", flexWrap: "wrap", gap, alignContent: "center", justifyContent: "center" }}>
+      {shown.map((it, i) => {
+        const m = iconFor(it.name, { icon: it.icon ?? null, color: it.color ?? null });
+        const tone = userTone(m.color);
+        return (
+          <View key={`${it.name}-${i}`} style={{ width: cell, height: cell, borderRadius: cell * 0.3, backgroundColor: tone.tile, alignItems: "center", justifyContent: "center" }}>
+            <SymbolView name={m.icon as SFSymbol} size={cell * 0.62} tintColor={tone.ink} />
+          </View>
+        );
+      })}
+      {more ? (
+        <View style={{ width: cell, height: cell, borderRadius: cell * 0.3, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontFamily: Fonts.rounded, fontSize: cell * 0.5, fontWeight: "700", color: C.secondary }} allowFontScaling={false}>+{more}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function BigButton({ label, onPress, destructive, disabled }: { label: string; onPress: () => void; destructive?: boolean; disabled?: boolean }) {
   return (
     <Raised onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} size="hero" tone={destructive ? "danger" : "accent"} radius={R.lg} haptic="light" style={styles.big}>

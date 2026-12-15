@@ -91,6 +91,7 @@
     "share": "{name}нын үлүшү",
     "repaid": "{name} кайтарып берди",
     "splitWith": "Бөлүштү: {names}",
+    "andMore": "{names} +{count}",
     "yourPart": "сенин үлүшүң {amount}"
   },
   "list": {
@@ -201,7 +202,9 @@
     "pays": "{debtor} → {creditor}: {amount}",
     "withFriends": "Досторго жөнөтүү",
     "editSplit": "Бөлүштүрүүнү өзгөртүү",
-    "yours": "Сеники"
+    "yours": "Сеники",
+    "markPaid": "Кайтарылды деп белгилөө",
+    "markedPaid": "{name} {amount} кайтарды"
   },
   "statement": {
     "open": "Ким кимге карыз экенин жөнөтүү",

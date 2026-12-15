@@ -106,9 +106,9 @@ describe("entryRoot", () => {
 describe("one row in the list", () => {
   test("a purchase carries its friends' shares, and the shares themselves are folded into it", () => {
     const s = seed();
-    const rows = s.db.all<{ id: string; amount_minor: number; friends_minor: number; friends_names: string | null }>(
+    const rows = s.db.all<{ id: string; amount_minor: number; friends_minor: number; friends_ids: string | null }>(
       `SELECT t.id, t.amount_minor, ${FRIENDS_OF_ROW} FROM transactions t WHERE t.deleted=0 AND ${NOT_FOLDED_SHARE}`);
-    expect(rows.map((r) => [r.id, billMinor(r), r.friends_names])).toEqual([[s.restaurant.id, -12000, "Ola, Max"]]);
+    expect(rows.map((r) => [r.id, billMinor(r), r.friends_ids])).toEqual([[s.restaurant.id, -12000, `${s.ola.id},${s.max.id}`]]);
   });
   test("a share whose purchase was deleted shows on its own again", () => {
     const s = seed();

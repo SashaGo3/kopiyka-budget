@@ -91,8 +91,8 @@ one), and `splitByReceipt` (`packages/core/src/scanSplit.ts`) writes the answer.
 entry gains its lines and the photo, and nothing else moves. Several: the entry keeps its id and the
 first category's share (rule 11), and each other category becomes a new entry sharing its account,
 date, payee, note, place, photo and trip tag, each with its own lines in `items`. The read-only sheet
-pages between the parts through the photo they share (`receiptParts`: live rows on that account
-holding the same file name, in the order they were written); nothing else links them.
+shows the parts as one receipt, found through the photo they share (`receiptParts`: live rows on
+that account holding the same file name, in the order they were written); nothing else links them.
 
 One name can be held by **more than one row**: the parts of a split share the receipt that was
 photographed once (rule 11). So deleting a row is not a reason to delete its photo — `photoInUse`
@@ -355,8 +355,11 @@ splitting an existing row never detaches its history.
 
 The parts are linked (v31): every part but the first carries `transactions.split_of` = the first
 part's id, and the first carries NULL. Each row is still the entry for what it says it is — budgets,
-totals and the list read them one by one — but the app shows them as **one entry**: the read-only
-sheet pages between them (`receiptParts`, `packages/core/src/scanSplit.ts`), and Edit on any part
+totals read them one by one — but the app shows them as **one entry**. The list folds the parts it
+holds into one row (`foldSplits`, `packages/core/src/statement.ts`: the total, a bar of the
+categories, every tag once), so a filter that keeps only one part shows that part as an ordinary
+row, and selecting rows unfolds them. The read-only sheet is one receipt grouped by category, each
+with its own lines (`receiptParts`, `packages/core/src/scanSplit.ts`), and Edit on any part
 opens the whole split in the entry sheet (`splitGroup` / `wholeEntry`), with the total and its parts.
 Saving it writes every part back under its own id (rule 1), creates the new ones and deletes the
 ones taken out; deleting it deletes them all. A split saved before v31 has no link, so its parts
@@ -841,10 +844,13 @@ still add up to what left the account.
   debts (rule 19): money lent is money gone until it comes back, so a share counts as spent and a
   repayment nets it off.
 - **What a friend owes is what their rows add up to** (`personBalances`), per currency, never across
-  them. Nothing is stored, so a repayment is pointed at the friend and covers whatever is oldest
-  rather than any one dinner.
-- **"Let it go" keeps the ids.** What is still owed — the newest shares, since repayments cover the
-  oldest — loses its person and takes the purchase's category (`letItGo`). A share only partly paid
+  them. Nothing is stored. A repayment covers the share of the purchase it is pointed at
+  (`share_of`) first, and whatever is left over covers the oldest (`coveredRows`).
+- **"Mark as paid back"** on a friend's part of a bill's receipt (`markSharePaid`) writes a repayment
+  of what is still open of that share, on the bill's account, pointed at that bill. A second tap
+  writes nothing, and Undo deletes the row.
+- **"Let it go" keeps the ids.** What is still owed — whatever `coveredRows` leaves open, newest
+  first — loses its person and takes the purchase's category (`letItGo`). A share only partly paid
   is split in two: the paid part stays theirs, and the rest is a new row of yours.
 - **A share never teaches a shop.** It carries the shop's name and no category, so payee history
   must not read it as "this shop has no category".
@@ -865,7 +871,7 @@ still add up to what left the account.
   on the purchase opens the whole bill: the shares are written back under their own ids (rule 1),
   new friends' shares are created, and a removed friend's share goes through `removeShare`.
 - **Deleting a share keeps what was paid back** (`removeShare`, `people.ts`). A repayment covering it
-  (oldest first, `coveredRows`) would otherwise stay linked to the purchase with nothing left to
+  (`coveredRows`; one pointed at its purchase is freed first, then the newest) would otherwise stay linked to the purchase with nothing left to
   repay, and flip the balance into a debt the other way — the 1.2.0 bug that left a friend owing
   0,25 forever. The covering repayment loses its person and link and stays as plain income, or is
   cut down to the part that covered the deleted share. `undoRemoveShare` puts every row back.
@@ -879,8 +885,9 @@ still add up to what left the account.
   of theirs going in); they are still read and counted as before.
 - **A repayment belongs to a purchase.** Money back from a friend (`source = "repay"`, positive) and
   you paying one back (`"repay"`, negative) carry `share_of` = the oldest purchase still open that way
-  (`repayTarget`), so they are listed with it (`purchaseLinks`; the bill's card shows what each friend paid back). Coverage is
-  oldest first (`coveredRows`), the same rule as the balance. The transaction list leaves out every
+  (`repayTarget`), or the bill it was marked on, so they are listed with it (`purchaseLinks`; the
+  bill's card shows what each friend paid back). Coverage is its own purchase first, then oldest
+  first (`coveredRows`), the same rule as the balance. The transaction list leaves out every
   repayment and every `"paid-by"` row (`NOT_REPAYMENT`); they are seen on the purchase and on the
   friend's page, and deleted there. A friend is deleted only when no live row and no debt names them
   (`removePerson`, `packages/core/src/people.ts`; from their page or by a swipe on Debts), or their rows

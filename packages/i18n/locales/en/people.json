@@ -263,6 +263,10 @@
       "message": "Split with {names}",
       "note": "Second line of a list row whose bill was split with friends; names is \"Ola, Max\"."
     },
+    "andMore": {
+      "message": "{names} +{count}",
+      "note": "Friends on a list row when there are more than three; names is \"Ola, Max\", count how many more."
+    },
     "yourPart": {
       "message": "yours {amount}",
       "note": "Under the amount of a bill split with friends: your own part, without currency."
@@ -603,6 +607,14 @@
     "yours": {
       "message": "Yours",
       "note": "Line on a split bill: your own part of the total."
+    },
+    "markPaid": {
+      "message": "Mark as paid back",
+      "note": "Button under a friend's part on the receipt of a shared bill: records that they paid their part back."
+    },
+    "markedPaid": {
+      "message": "{name} paid back {amount}",
+      "note": "Undo toast after marking a friend's part as paid back; amount carries the currency."
     }
   },
   "statement": {

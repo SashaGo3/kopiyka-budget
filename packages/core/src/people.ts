@@ -183,23 +183,26 @@ export function letItGo(db: SqlDriver, personId: string, currency: string, o: { 
       save(db, "debts", { ...d, settled_date: day });
       left -= open;
     }
+    const covered = coveredRows(db, personId, currency);
     const shares = txLines(db, personId, currency).filter((l) => l.kind === "share").reverse();
     for (const { row, purchase } of shares) {
       if (left <= 0) break;
-      const share = -row.amount_minor;
+      const whole = -row.amount_minor;
+      const open = whole - (covered.get(row.id) ?? 0);
+      if (open <= 0) continue;
+      const take = Math.min(open, left);
       const yours = {
         category_id: o.categoryId !== undefined ? o.categoryId : purchase?.category_id ?? null,
         tag_ids: purchase?.tag_ids ?? "[]",
       };
-      if (share <= left) {
+      left -= take;
+      if (take === whole) {
         save(db, "transactions", { ...row, ...yours, person_id: null, items: null });
-        left -= share;
         continue;
       }
-      save(db, "transactions", { ...row, amount_minor: -(share - left), items: null, entered_amount_minor: null, entered_currency: null, exchange_rate: null });
+      save(db, "transactions", { ...row, amount_minor: -(whole - take), items: null, entered_amount_minor: null, entered_currency: null, exchange_rate: null });
       const { id: _id, updated_at: _u, deleted: _d, ...copy } = row;
-      createTransaction(db, { ...copy, ...yours, amount_minor: -left, person_id: null, items: null, entered_amount_minor: null, entered_currency: null, exchange_rate: null });
-      left = 0;
+      createTransaction(db, { ...copy, ...yours, amount_minor: -take, person_id: null, items: null, entered_amount_minor: null, entered_currency: null, exchange_rate: null });
     }
     return owed - left;
   });
@@ -209,15 +212,35 @@ export function coveredRows(db: SqlDriver, personId: string, currency: string): 
   const lines = txLines(db, personId, currency);
   const out = new Map<string, number>();
   for (const sign of [-1, 1]) {
-    let left = lines.filter((l) => Math.sign(l.row.amount_minor) === -sign).reduce((a, l) => a + Math.abs(l.row.amount_minor), 0);
-    for (const l of lines) {
-      if (Math.sign(l.row.amount_minor) !== sign || left <= 0) continue;
-      const c = Math.min(Math.abs(l.row.amount_minor), left);
-      out.set(l.row.id, c);
-      left -= c;
+    const owed = lines.filter((l) => Math.sign(l.row.amount_minor) === sign);
+    const room = (id: string, whole: number) => whole - (out.get(id) ?? 0);
+    let left = 0;
+    for (const pay of lines) {
+      if (Math.sign(pay.row.amount_minor) !== -sign) continue;
+      let amount = Math.abs(pay.row.amount_minor);
+      for (const l of owed) {
+        if (amount <= 0 || !pay.row.share_of || l.row.share_of !== pay.row.share_of) continue;
+        const c = Math.min(room(l.row.id, Math.abs(l.row.amount_minor)), amount);
+        if (c > 0) { out.set(l.row.id, (out.get(l.row.id) ?? 0) + c); amount -= c; }
+      }
+      left += amount;
+    }
+    for (const l of owed) {
+      if (left <= 0) break;
+      const c = Math.min(room(l.row.id, Math.abs(l.row.amount_minor)), left);
+      if (c > 0) { out.set(l.row.id, (out.get(l.row.id) ?? 0) + c); left -= c; }
     }
   }
   return out;
+}
+
+export function markSharePaid(db: SqlDriver, shareId: string, day: string): string | null {
+  const ctx = shareContext(db, shareId);
+  if (!ctx) return null;
+  const open = -ctx.row.amount_minor - (coveredRows(db, ctx.row.person_id!, ctx.currency).get(shareId) ?? 0);
+  if (open <= 0) return null;
+  const name = getRow(db, "people", ctx.row.person_id!)?.name ?? null;
+  return createTransaction(db, { account_id: ctx.row.account_id, date: day, amount_minor: open, payee: name, person_id: ctx.row.person_id, source: REPAY_SOURCE, share_of: ctx.row.share_of }).id;
 }
 
 export function repayTarget(db: SqlDriver, personId: string, currency: string, direction: 1 | -1): string | null {
@@ -275,7 +298,8 @@ export function removeShare(db: SqlDriver, shareId: string, repayments: "income"
     const out: RemovedShare = { before: [ctx.row], created: [] };
     let left = shareRepayments(db, shareId);
     remove(db, "transactions", shareId);
-    const repaid = txLines(db, ctx.row.person_id!, ctx.currency).filter((l) => l.kind === "repaid").reverse();
+    const repaid = txLines(db, ctx.row.person_id!, ctx.currency).filter((l) => l.kind === "repaid").reverse()
+      .sort((a, b) => Number(b.row.share_of === ctx.row.share_of) - Number(a.row.share_of === ctx.row.share_of));
     for (const { row } of repaid) {
       if (left <= 0) break;
       const take = Math.min(row.amount_minor, left);

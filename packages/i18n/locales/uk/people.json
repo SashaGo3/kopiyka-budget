@@ -91,6 +91,7 @@
     "share": "Частка: {name}",
     "repaid": "{name} повертає",
     "splitWith": "Поділено з: {names}",
+    "andMore": "{names} +{count}",
     "yourPart": "твоє {amount}"
   },
   "list": {
@@ -201,7 +202,9 @@
     "pays": "{debtor} → {creditor}: {amount}",
     "withFriends": "Надіслати друзям",
     "editSplit": "Змінити поділ",
-    "yours": "Твоє"
+    "yours": "Твоє",
+    "markPaid": "Позначити як повернуто",
+    "markedPaid": "Повернення від {name}: {amount}"
   },
   "statement": {
     "open": "Поділитися, хто кому винен",

@@ -8,24 +8,25 @@ import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInLeft, FadeInRight, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { ENTER_MS, ENTER_WINDOW_MS } from "@/lib/listMotion";
 import { rangePick } from "@/lib/rangePick";
-import { FRIENDS_OF_ROW, NOT_FOLDED_SHARE, NOT_REPAYMENT, billMinor, formatMinor, iconFor, jsonIds, paidAmountMinor, shopName, type Transaction } from "@kopiyka/core";
+import { FRIENDS_OF_ROW, NOT_FOLDED_SHARE, NOT_REPAYMENT, billMinor, foldSplits, formatMinor, iconFor, jsonIds, listPeople, paidAmountMinor, shopName, type Person, type Transaction } from "@kopiyka/core";
 import { useQuery, useFreshOnFocus } from "@/store";
 import { useCloudRefresh } from "@/lib/backup";
-import { AmountPill, CategoryIcon, Empty, Money, TagPill, useLargeText } from "@/components/ui";
+import { AmountPill, CategoryIcon, CategoryIconGrid, Empty, Money, TagPill, useLargeText } from "@/components/ui";
 import { C, R, S, themed, Fonts, userTone } from "@/constants/theme";
 import { dayLabel, humanDayTime, timeLabel, todayLocal } from "@/lib/dates";
 import { useIncoming } from "@/lib/incoming";
 import { t } from "@/i18n";
 import { catName, acctName } from "@/lib/names";
 import { rowText } from "@/lib/rowText";
-import { PersonAvatar } from "@/components/PersonAvatar";
+import { AvatarStack, PersonAvatar } from "@/components/PersonAvatar";
 
 interface TagRef { id: string; name: string; color: string | null }
 
 export interface TxRow extends Transaction { currency: string; account_name: string; category_name: string | null; parent_name: string | null; cat_preset: string | null; parent_preset: string | null; cat_names: string | null; parent_names: string | null; cat_icon: string | null; cat_color: string | null; parent_icon: string | null; parent_color: string | null; source: string | null;
   debt_person: string | null;
   person_name: string | null; person_color: string | null;
-  friends_minor: number; friends_names: string | null;
+  friends_minor: number; friends_ids: string | null;
+  parts?: TxRow[];
   to_account?: string; to_amount?: number; to_currency?: string }
 
 export function useTransactions(where: string, params: (string | number)[] = [], limit = 500) {
@@ -95,14 +96,15 @@ export function TransactionList({ rows, header, empty, resetKey, flat, onScroll,
   }, [track.fade, track.key]);
   const entering = still ? undefined : enterFrom ? (enterFrom === "right" ? FadeInRight : FadeInLeft).duration(ENTER_MS) : track.fade ? FadeIn.duration(ENTER_MS) : undefined;
   const reading = useIncoming() && !!incoming && !flat && !selected;
+  const shown = useMemo(() => (selected ? rows : foldSplits(rows)), [rows, selected]);
   const sections = useMemo(() => {
-    const paired = pairTransfers(rows);
+    const paired = pairTransfers(shown);
     const out = flat ? [{ title: "", day: "", data: paired, total: 0, currency: "" }] : groupByDay(paired);
     if (!reading) return out;
     const today = todayLocal();
     if (out[0]?.day === today) return [{ ...out[0], data: [INCOMING, ...out[0].data] }, ...out.slice(1)];
     return [{ title: dayLabel(today), day: today, data: [INCOMING], total: 0, currency: "" }, ...out];
-  }, [rows, flat, reading]);
+  }, [shown, flat, reading]);
   const selecting = !!selected;
   const progress = useSharedValue(selecting ? 1 : 0);
   const on = useRef(selecting);
@@ -129,9 +131,15 @@ export function TransactionList({ rows, header, empty, resetKey, flat, onScroll,
     `SELECT id, name, color FROM tags WHERE deleted=0`).map((r) => [r.id, { name: r.name, color: r.color }])));
   const tagsFor = useMemo(() => {
     const map = new Map<string, TagRef[]>();
-    for (const tx of rows) map.set(tx.id, jsonIds(tx.tag_ids).flatMap((id) => { const tag = tagsById.get(id); return tag ? [{ id, name: tag.name, color: tag.color }] : []; }));
+    for (const tx of shown) map.set(tx.id, jsonIds(tx.tag_ids).flatMap((id) => { const tag = tagsById.get(id); return tag ? [{ id, name: tag.name, color: tag.color }] : []; }));
     return map;
-  }, [rows, tagsById]);
+  }, [shown, tagsById]);
+  const peopleById = useQuery((db) => new Map(listPeople(db, { archived: true }).map((p) => [p.id, p])));
+  const friendsFor = useMemo(() => {
+    const map = new Map<string, Person[]>();
+    for (const tx of shown) if (tx.friends_ids) map.set(tx.id, tx.friends_ids.split(",").flatMap((id) => { const p = peopleById.get(id); return p ? [p] : []; }));
+    return map;
+  }, [shown, peopleById]);
   return (
     <SectionList
       ref={listRef}
@@ -157,7 +165,7 @@ export function TransactionList({ rows, header, empty, resetKey, flat, onScroll,
       renderSectionFooter={({ section }) => section.total !== 0 ? <Text style={styles.sum}>{t("transactions.list.sum")} <Money minor={section.total} currency={section.currency} style={[styles.sumVal, { color: section.total < 0 ? C.red : C.green }]} /></Text> : <View style={{ height: S.sm }} />}
       renderItem={({ item: tx, index, section }) => tx === INCOMING ? <IncomingRow first={index === 0} last={index === section.data.length - 1} /> : (
         <Animated.View key={resetKey} entering={entering ?? (track.fresh.has(tx.id) ? NEW_ROW : undefined)}>
-          <TxItem tx={tx} tags={tagsFor.get(tx.id) ?? EMPTY_TAGS} flat={!!flat} first={index === 0} last={index === section.data.length - 1}
+          <TxItem tx={tx} tags={tagsFor.get(tx.id) ?? EMPTY_TAGS} friends={friendsFor.get(tx.id) ?? EMPTY_PEOPLE} flat={!!flat} first={index === 0} last={index === section.data.length - 1}
             mode={mode} a11ySelecting={a11ySelecting} on={selected?.has(tx.id) ?? false} onToggle={onToggle} onSelect={onSelect} />
         </Animated.View>
       )}
@@ -166,6 +174,7 @@ export function TransactionList({ rows, header, empty, resetKey, flat, onScroll,
 }
 
 const EMPTY_TAGS: TagRef[] = [];
+const EMPTY_PEOPLE: Person[] = [];
 const NEW_ROW = FadeIn.duration(260);
 const INCOMING = { id: "__incoming__", date: "", amount_minor: 0, transfer_id: null } as unknown as TxRow;
 
@@ -201,12 +210,21 @@ function sameItem(a: Parameters<typeof TxItemView>[0], b: Parameters<typeof TxIt
       if (a.tags.length !== b.tags.length || a.tags.some((x, i) => x.id !== b.tags[i]!.id || x.name !== b.tags[i]!.name || x.color !== b.tags[i]!.color)) return false;
       continue;
     }
+    if (k === "friends") {
+      if (a.friends.length !== b.friends.length || a.friends.some((x, i) => x.id !== b.friends[i]!.id || x.name !== b.friends[i]!.name || x.color !== b.friends[i]!.color)) return false;
+      continue;
+    }
     if (a[k] !== b[k]) return false;
   }
   if (a.tx === b.tx) return true;
   const ka = Object.keys(a.tx) as (keyof TxRow)[];
   if (ka.length !== Object.keys(b.tx).length) return false;
-  return ka.every((k) => a.tx[k] === b.tx[k]);
+  return ka.every((k) => k === "parts" ? sameParts(a.tx.parts, b.tx.parts) : a.tx[k] === b.tx[k]);
+}
+
+function sameParts(a: TxRow[] | undefined, b: TxRow[] | undefined): boolean {
+  if (!a || !b) return a === b;
+  return a.length === b.length && a.every((x, i) => x.id === b[i]!.id && x.amount_minor === b[i]!.amount_minor && x.category_id === b[i]!.category_id && x.cat_color === b[i]!.cat_color && x.cat_icon === b[i]!.cat_icon);
 }
 
 interface SelectMode { progress: SharedValue<number>; on: RefObject<boolean>; cells: RefObject<Map<string, View>>; drag: RefObject<DragHandlers | null> }
@@ -341,8 +359,8 @@ function useHeldScroll(key: boolean, list: string | undefined, top: RefObject<Vi
 
 const TxItem = memo(TxItemView, sameItem);
 
-function TxItemView({ tx, tags, flat, first, last, mode, a11ySelecting, on, onToggle, onSelect }: {
-  tx: TxRow; tags: TagRef[]; flat: boolean; first: boolean; last: boolean; mode: SelectMode; a11ySelecting: boolean; on: boolean; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
+function TxItemView({ tx, tags, friends, flat, first, last, mode, a11ySelecting, on, onToggle, onSelect }: {
+  tx: TxRow; tags: TagRef[]; friends: Person[]; flat: boolean; first: boolean; last: boolean; mode: SelectMode; a11ySelecting: boolean; on: boolean; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
 }) {
   const slide = useSelectStyles(mode.progress);
   const stacked = useLargeText();
@@ -354,17 +372,23 @@ function TxItemView({ tx, tags, flat, first, last, mode, a11ySelecting, on, onTo
   const title = tx.transfer_id
     ? (note ? t("transactions.list.transferNote", { note: note.split("\n")[0] ?? "" }) : t("transactions.list.transfer"))
     : (text.title ? shopName(text.title) : null) || names.name || names.parent || debtLabel || t("common.noCategory");
-  const category = names.name ?? names.parent ?? debtLabel;
+  const parts = tx.parts && tx.parts.length > 1 ? tx.parts : null;
+  const partNames = parts ? [...new Set(parts.map((x) => { const n = rowCategory(x); return n.name ?? n.parent ?? t("common.noCategory"); }))] : null;
+  const category = partNames ? (partNames.length > 3 ? t("transactions.list.splitCategories", { names: partNames.slice(0, 2).join(" · "), count: partNames.length - 2 }) : partNames.join(" · "))
+    : names.name ?? names.parent ?? debtLabel;
   const shopUnderNote = note && !tx.transfer_id && tx.payee?.trim() ? shopName(tx.payee) : null;
   const transferSub = tx.to_account ? `${acctName({ name: tx.account_name })} → ${acctName({ name: tx.to_account })}` : null;
   const sub = transferSub ?? ([category, shopUnderNote].filter(Boolean).join(" · ") || null);
-  const catInk = !transferSub && !tx.person_id && (names.name ?? names.parent)
+  const catInk = !parts && !transferSub && !tx.person_id && (names.name ?? names.parent)
     ? userTone(iconFor(tx.category_name ?? tx.parent_name ?? "?", { icon: tx.cat_icon ?? tx.parent_icon ?? null, color: tx.cat_color ?? tx.parent_color ?? null }).color).ink : null;
   const original = tx.to_currency && tx.to_currency !== tx.currency && tx.to_amount != null ? `→ ${formatMinor(Math.abs(tx.to_amount), tx.to_currency)} ${tx.to_currency}`
     : tx.entered_currency && tx.entered_currency !== tx.currency && tx.entered_amount_minor
     ? `${formatMinor(Math.abs(tx.entered_amount_minor), tx.entered_currency)} ${tx.entered_currency}` : null;
   const returned = tx.refunded_minor ? t("transactions.list.returned", { paid: formatMinor(Math.abs(paidAmountMinor(tx)), tx.currency), back: formatMinor(Math.abs(tx.refunded_minor), tx.currency) }) : null;
-  const splitWith = tx.friends_minor && tx.friends_names ? t("people.row.splitWith", { names: tx.friends_names }) : null;
+  const friendNames = friends.map((p) => p.name);
+  const splitWith = tx.friends_minor && friendNames.length ? t("people.row.splitWith", {
+    names: friendNames.length > 3 ? t("people.row.andMore", { names: friendNames.slice(0, 2).join(", "), count: friendNames.length - 2 }) : friendNames.join(", "),
+  }) : null;
   const a11yBits = [sub, splitWith, tags.length ? t("transactions.list.tagsA11y", { names: tags.map((x) => x.name).join(", ") }) : null, tx.pending ? t("transactions.list.pendingA11y") : null, tx.photo ? t("photo.attached") : null].filter(Boolean).join(", ");
   const right = (
     <View style={[styles.right, stacked && styles.rightStacked]}>
@@ -405,7 +429,8 @@ function TxItemView({ tx, tags, flat, first, last, mode, a11ySelecting, on, onTo
       {tx.pending ? <View style={styles.pendingBar} /> : null}
       <View style={styles.iconSlot}>
         <Animated.View style={slide.icon}>
-          {tx.transfer_id ? <View style={styles.transferIcon}><SymbolView name="arrow.left.arrow.right" size={15} tintColor={C.secondary} /></View>
+          {parts ? <CategoryIconGrid items={parts.map((x) => ({ name: x.category_name ?? x.parent_name ?? "?", icon: x.cat_icon ?? x.parent_icon, color: x.cat_color ?? x.parent_color }))} size={34} />
+            : tx.transfer_id ? <View style={styles.transferIcon}><SymbolView name="arrow.left.arrow.right" size={15} tintColor={C.secondary} /></View>
             : tx.person_id ? <PersonAvatar person={{ id: tx.person_id, name: tx.person_name ?? "?", color: tx.person_color }} size={34} />
             : <CategoryIcon name={tx.category_name ?? tx.parent_name ?? "?"} icon={tx.cat_icon ?? tx.parent_icon ?? (tx.debt_id && !tx.category_id ? "creditcard.and.123" : null)} color={tx.cat_color ?? tx.parent_color} size={34} />}
           {tx.photo ? <View style={styles.photoBadge} pointerEvents="none"><SymbolView name="camera.fill" size={9} tintColor="white" /></View> : null}
@@ -414,10 +439,15 @@ function TxItemView({ tx, tags, flat, first, last, mode, a11ySelecting, on, onTo
       </View>
       <View style={styles.text}>
         <Text style={styles.title}>{title}</Text>
+        {parts ? (
+          <View style={styles.partBar} accessible={false}>
+            {parts.map((x) => <View key={x.id} style={[styles.partSeg, { flexGrow: Math.abs(x.amount_minor), backgroundColor: userTone(iconFor(x.category_name ?? x.parent_name ?? "?", { icon: x.cat_icon ?? x.parent_icon ?? null, color: x.cat_color ?? x.parent_color ?? null }).color).ink as unknown as string }]} />)}
+          </View>
+        ) : null}
         {transferSub ? <Text style={styles.sub}>{transferSub}</Text>
           : category ? <Text style={styles.sub}><Text style={catInk ? [styles.cat, { color: catInk as unknown as string }] : styles.cat}>{category}</Text>{shopUnderNote ? ` · ${shopUnderNote}` : ""}</Text>
           : shopUnderNote ? <Text style={styles.sub}>{shopUnderNote}</Text> : null}
-        {splitWith ? <View style={styles.splitRow}><SymbolView name="person.2.fill" size={12} tintColor={C.secondary} /><Text style={[styles.sub, { flexShrink: 1 }]}>{splitWith}</Text></View> : null}
+        {splitWith ? <View style={styles.splitRow}><AvatarStack people={friends} size={18} cutout={C.card} moreColor={C.fill} moreText={C.secondary} /><Text style={[styles.sub, { flexShrink: 1 }]}>{splitWith}</Text></View> : null}
         {tags.length ? <View style={styles.tagRow}>{tags.map((tag) => <TagPill key={tag.id} name={tag.name} color={tag.color} />)}</View> : null}
         {returned ? <Text style={[styles.sub, { color: C.green as unknown as string }]}>↩ {returned}</Text> : null}
         {stacked ? right : null}
@@ -449,6 +479,8 @@ const styles = themed(() => StyleSheet.create({
   cat: { fontWeight: "500" },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 2 },
   splitRow: { flexDirection: "row", alignItems: "center", gap: S.xs, marginTop: 2 },
+  partBar: { flexDirection: "row", height: 4, gap: 2, borderRadius: R.pill, overflow: "hidden", marginVertical: 2 },
+  partSeg: { flexBasis: 3, minWidth: 3 },
   right: { alignItems: "flex-end", gap: 4 },
   rightStacked: { alignItems: "flex-start", paddingTop: 4 },
   original: { fontSize: 12, color: C.tertiary, fontVariant: ["tabular-nums"] },
