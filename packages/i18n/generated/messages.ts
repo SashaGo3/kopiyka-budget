@@ -3816,6 +3816,20 @@ export interface Messages {
   "whatsNew.notes.v1_2_0.transferSheet": undefined;
   "whatsNew.notes.v1_2_0.watchPending": undefined;
   "whatsNew.notes.v1_2_0.watchUpdates": undefined;
+  "whatsNew.notes.v1_2_1.askFriends": undefined;
+  "whatsNew.notes.v1_2_1.billOne": undefined;
+  "whatsNew.notes.v1_2_1.debt025": undefined;
+  "whatsNew.notes.v1_2_1.depositGrowth": undefined;
+  "whatsNew.notes.v1_2_1.editSplit": undefined;
+  "whatsNew.notes.v1_2_1.exchange": undefined;
+  "whatsNew.notes.v1_2_1.keepApart": undefined;
+  "whatsNew.notes.v1_2_1.listSpeed": undefined;
+  "whatsNew.notes.v1_2_1.mismatch": undefined;
+  "whatsNew.notes.v1_2_1.receiptOrder": undefined;
+  "whatsNew.notes.v1_2_1.shareBill": undefined;
+  "whatsNew.notes.v1_2_1.statement": undefined;
+  "whatsNew.notes.v1_2_1.tickLines": undefined;
+  "whatsNew.notes.v1_2_1.transferTime": undefined;
   /** Beside an older version's heading, when more than one release is shown. */
   "whatsNew.skipped": undefined;
   "whatsNew.title": undefined;

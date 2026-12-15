@@ -5,6 +5,30 @@ const note = (key: MessageKey & `whatsNew.notes.${string}`, icon?: string) => ({
 
 export const RELEASES: Release[] = [
   {
+    version: "1.2.1",
+    date: "2026-12-15",
+    added: [
+      note("whatsNew.notes.v1_2_1.billOne", "person.2"),
+      note("whatsNew.notes.v1_2_1.shareBill", "square.and.arrow.up"),
+      note("whatsNew.notes.v1_2_1.statement", "list.bullet.rectangle"),
+      note("whatsNew.notes.v1_2_1.askFriends", "person.crop.circle.badge.questionmark"),
+      note("whatsNew.notes.v1_2_1.depositGrowth", "chart.line.uptrend.xyaxis"),
+      note("whatsNew.notes.v1_2_1.transferTime", "clock"),
+      note("whatsNew.notes.v1_2_1.keepApart", "arrow.triangle.branch"),
+    ],
+    improved: [
+      note("whatsNew.notes.v1_2_1.receiptOrder", "list.number"),
+      note("whatsNew.notes.v1_2_1.tickLines", "checkmark.circle"),
+      note("whatsNew.notes.v1_2_1.mismatch", "exclamationmark.triangle"),
+      note("whatsNew.notes.v1_2_1.editSplit", "pencil"),
+      note("whatsNew.notes.v1_2_1.exchange", "bell.badge"),
+      note("whatsNew.notes.v1_2_1.listSpeed", "bolt"),
+    ],
+    fixed: [
+      note("whatsNew.notes.v1_2_1.debt025", "person.crop.circle.badge.checkmark"),
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-06",
     added: [

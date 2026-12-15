@@ -81,7 +81,7 @@
     "topUp": "Поповнення",
     "perMonth": "{amount} щомісяця",
     "noTopUp": "Немає",
-    "compound": "Відсотки щомісяця на депозит",
+    "compound": "Щомісячна капіталізація",
     "toTerm": "До кінця строку",
     "reset": "Скинути",
     "years": "{count, plural, one {# рік} few {# роки} many {# років} other {# року}}",
