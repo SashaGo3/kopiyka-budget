@@ -76,8 +76,8 @@ nothing either; it hands the entry sheet a split, which becomes rows only when t
 What *was bought* is kept, though: an entry saved with a receipt read from its photo stores the
 receipt's lines in `transactions.items` (the same `[{name, amount_minor}]` a friend's share uses,
 rule 23), so the saved entry lists them without the photo (`receiptItems`,
-`packages/core/src/receipt.ts`), biggest amount first wherever they are shown (`shareItems` reads
-them that way; the stored order is not a fact anyone relies on). Amounts are the receipt's own prices in the account's currency, or,
+`packages/core/src/receipt.ts`), in the receipt's own order (since 1.2.1; before, `shareItems` sorted them by amount), with a
+toggle to show them by amount instead (`inOrder`) that stores nothing. Amounts are the receipt's own prices in the account's currency, or,
 for a receipt in another currency, the charged amount shared out in proportion to them. On the
 split sheet a receipt's lines can be dragged onto the categories (2026-12-06): each part then costs
 what its lines add up to (`partsFromLines`, core `bill.ts`) and keeps them in `items`, and the first
@@ -288,7 +288,8 @@ stay readable. Nothing is written for it but the key. `log_spot` joined the same
 round Log button stands, one of six spots (`left|center|right` × `low|high`, `apps/mobile/src/lib/logSpot.ts`),
 anything else reading as `right-low`. `show_per_day` joined on 2026-12-06: `0` hides what can be spent a day from
 the top of Transactions; absent or anything else shows it. `event_card_open` joined with it: `1` keeps the
-running event's card on Transactions unfolded, anything else folds it to one row. `backup.test.ts` pins the list so the
+running event's card on Transactions unfolded, anything else folds it to one row. `share_format` joined on 2026-12-15:
+how a split or a statement was last shared — `picture`, `text` or `pdf`, anything else reading as `picture`. `backup.test.ts` pins the list so the
 next drift shows up in a diff.
 
 Keys are deliberately excluded when they describe *this install* rather than your data:
@@ -666,6 +667,10 @@ Y are you or a person. Since v29 every debt names its person (`debts.person_id`)
 holds the name, so an older build reads it. A debt between two friends carries the second one in
 `other_id` (then `direction` reads as if `other_id` were you — `debtSides`). Read the sides through
 `debtSides`, never off the columns. `listDebts` is your debts only; `listBetween` is everyone else's.
+A bill a friend paid writes one debt per person who owes, and since v33 they share
+`debts.bill_id`, so the statement (`statement`, `packages/core/src/statement.ts`) shows them as one
+bill. Older debts are grouped by day, note and creditor. `bill_id` is not in `ROW_DEFAULTS`: a backup
+from before v33 leaves the phone's alone.
 
 - **A person's balance is one number** (`personBalances`, `packages/core/src/people.ts`): their
   shares and repayments on your accounts (rule 23) plus what is left of every open debt with them.
@@ -838,8 +843,20 @@ still add up to what left the account.
   (`debts.person_id`), so their page shows it beside their shares.
 - **`to_split = 1`** marks a payment to be split later (`toSplitQueue`); writing a split clears it.
   What was worked out before "Later" — who was there, who paid, whose each receipt line was — waits
-  in `transactions.split_draft` (v28, JSON `SplitDraft`, read through `splitDraft`, `bill.ts`) and is
-  cleared by the split. It is work in progress, not money: nothing counts it.
+  in `transactions.split_draft` (v28, JSON `SplitDraft`, read through `splitDraft`, `bill.ts`). Since
+  1.2.1 a split with friends keeps it on the purchase as how the bill was split, so opening the split
+  again shows who had which line. It is never money: nothing counts it.
+- **A bill split with friends is shown as one entry** (1.2.1). The list hides a friend's share whose
+  purchase is live (`NOT_FOLDED_SHARE`, `packages/core/src/statement.ts`) and shows the purchase at
+  what the bank took — your part plus the shares (`FRIENDS_OF_ROW`, `billMinor`); day totals and
+  sorting read the same figure. Budgets and every other total still read the rows one by one. Edit
+  on the purchase opens the whole bill: the shares are written back under their own ids (rule 1),
+  new friends' shares are created, and a removed friend's share goes through `removeShare`.
+- **Deleting a share keeps what was paid back** (`removeShare`, `people.ts`). A repayment covering it
+  (oldest first, `coveredRows`) would otherwise stay linked to the purchase with nothing left to
+  repay, and flip the balance into a debt the other way — the 1.2.0 bug that left a friend owing
+  0,25 forever. The covering repayment loses its person and link and stays as plain income, or is
+  cut down to the part that covered the deleted share. `undoRemoveShare` puts every row back.
 - **A receipt's lines are sorted between people** (`shareBill`, `bill.ts`): yours, a friend's, or
   everyone's. Everyone's, and whatever the receipt does not account for, is divided equally between
   you and every friend whose amount was not typed. Only the totals are written; a friend's lines go
