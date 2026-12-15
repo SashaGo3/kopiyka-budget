@@ -1,6 +1,6 @@
 Kopiyka 1.2.1: the one where everybody pays for dinner.
 
-Olivia announced that a bill split three ways should look like one dinner, not three. The cats agreed, mainly because dinner was mentioned. So a bill split with friends is now one entry, at what the bank actually took, with who you split it with underneath.
+Olivia announced that a bill split three ways should look like one dinner, not three. The cats agreed, mainly because dinner was mentioned. So a bill split with friends is now one entry, at what the bank actually took, with who you split it with underneath. A purchase split between categories is one entry too, with a bar of what went where, and opens as one receipt, grouped by category. On a shared bill's receipt, one tap marks a friend as paid back.
 
 Share a split as a picture, as text for Telegram, or as a PDF. Or share who owes whom across several bills from Debts, by person or by event. Long receipts come out whole, every croissant included. Olivia has already used it to show her grandparents they owe her three ice creams.
 

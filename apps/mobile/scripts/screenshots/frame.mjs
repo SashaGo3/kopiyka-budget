@@ -729,7 +729,7 @@ function buildSlide({ shot, W, H, device = PHONE_DEVICE, phoneImg, watchImg, dev
 }
 
 const SERIF = "'.New York', 'New York', Georgia, serif";
-const STORY = { bg: "#F6F1EA", ink: "#1E1A17", accent: "#B84A08", sub: "#6B5D52", shadow: "#5A3A20", extrude: "#DCCDBB", line: "#E4D8CA" };
+const STORY = { bg: "#0F1217", ink: "#F0F3F7", accent: "#9DC4E8", sub: "#AAB4C1", shadow: "#000000", extrude: "#464C55", line: "#2A313B" };
 const CAT_DIR = path.resolve(SHOTS_DIR, "../assets/siriusia");
 const STORY_TYPE = { title: 0.128, sub: 0.04, note: 0.032, mx: 0.072, top: 0.07, bottom: 0.94 };
 
