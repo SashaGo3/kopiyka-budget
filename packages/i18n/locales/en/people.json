@@ -61,10 +61,6 @@
       "note": "VoiceOver label of a friend's row."
     },
     "removeFriend": "Remove {name}",
-    "noteLine": {
-      "message": "Split with {list}",
-      "note": "Line added to the entry's note; list is \"Ola 40,00 PLN, Max 40,00 PLN\"."
-    },
     "howMuch": {
       "message": "{name}’s share",
       "note": "Title over the calculator for a friend's share."
@@ -99,6 +95,18 @@
     "paidNoteLine": {
       "message": "{name} paid {total}: {list}",
       "note": "Line added to the note when a friend paid; list is \"Ola 40,00 PLN, you 62,00 PLN\"."
+    },
+    "removePaidTitle": {
+      "message": "Remove {name} from this bill?",
+      "note": "Confirmation; name is one or more friends."
+    },
+    "removePaidBody": {
+      "message": "{name} already paid {amount} back for it. That money stays on your account as money that came in.",
+      "note": "Body; amount is \"50,00 PLN\"."
+    },
+    "removePaidAction": {
+      "message": "Remove {name}",
+      "note": "Destructive button."
     }
   },
   "items": {
@@ -331,14 +339,7 @@
       "message": "Who’s coming",
       "note": "Row on the trip/event sheet that picks the friends."
     },
-    "nobody": "Just you",
-    "deleteShares": {
-      "message": "Also delete {count, plural, one {the friend’s share} other {# friends’ shares}}?",
-      "note": "Asked when deleting a purchase that friends' shares were carved from."
-    },
-    "deleteSharesBody": "They would otherwise still owe you for it.",
-    "deleteAll": "Delete them too",
-    "keepShares": "Keep their shares"
+    "nobody": "Just you"
   },
   "bill": {
     "shared": {
@@ -349,17 +350,9 @@
       "message": "Every line has someone.",
       "note": "When every receipt line is given to someone."
     },
-    "hint": {
-      "message": "Hold a line and drag it to whoever had it, or tap it.",
-      "note": "Under the shared receipt lines."
-    },
     "itemA11y": {
       "message": "{name}, {amount}",
       "note": "VoiceOver label of a receipt line chip."
-    },
-    "itemHint": {
-      "message": "Choose whose it was",
-      "note": "VoiceOver hint of a receipt line chip."
     },
     "share": {
       "message": "Share the split",
@@ -377,18 +370,6 @@
       "message": "shared part {amount}",
       "note": "Last line under each person in the shared split text."
     },
-    "dropOn": {
-      "message": "Drop on whoever had it",
-      "note": "Title of the bar of people shown while a receipt line is dragged."
-    },
-    "here": {
-      "message": "Now",
-      "note": "Under the person or group a dragged receipt line is with now."
-    },
-    "select": {
-      "message": "Select",
-      "note": "Link beside the shared receipt lines: tick several to move at once."
-    },
     "moveSelected": {
       "message": "Move {count, plural, one {# line} other {# lines}} to",
       "note": "Title of the bar of people while receipt lines are ticked."
@@ -396,6 +377,50 @@
     "moveTo": {
       "message": "Move {count, plural, one {# line} other {# lines}} to {name}",
       "note": "VoiceOver label of a person in that bar."
+    },
+    "deleteTitle": {
+      "message": "Delete this bill and your friends’ shares?",
+      "note": "Confirmation when deleting an entry split with friends."
+    },
+    "deleteBody": {
+      "message": "What they owe for it goes too.",
+      "note": "Body of the confirmation."
+    },
+    "deleteRepaid": {
+      "message": "{amount} already paid back for it stays on your account as money that came in.",
+      "note": "Body when friends have already paid something back; amount is \"50,00 PLN\"."
+    },
+    "deleteAction": {
+      "message": "Delete bill",
+      "note": "Destructive button."
+    },
+    "byAmount": {
+      "message": "By amount",
+      "note": "Order toggle: lines sorted biggest first."
+    },
+    "receiptOrder": {
+      "message": "Receipt order",
+      "note": "Order toggle: lines in the order the receipt prints them."
+    },
+    "orderHint": {
+      "message": "Switches between the receipt’s order and the biggest amount first.",
+      "note": "VoiceOver hint of the order toggle."
+    },
+    "tickHint": {
+      "message": "Tick lines, then choose whose they are. Lines left here are shared equally.",
+      "note": "Under the receipt lines in the split editor."
+    },
+    "selectAll": {
+      "message": "Select all",
+      "note": "Link over the receipt lines."
+    },
+    "selectNone": {
+      "message": "Select none",
+      "note": "Link over the receipt lines when all are ticked."
+    },
+    "clearSelection": {
+      "message": "Clear selection",
+      "note": "VoiceOver label of the × beside the move bar."
     }
   },
   "shares": {

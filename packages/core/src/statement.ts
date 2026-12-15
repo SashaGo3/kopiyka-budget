@@ -36,6 +36,17 @@ export function friendShares(db: SqlDriver, purchaseId: string): Transaction[] {
   return listRows(db, "transactions", "deleted=0 AND share_of=? AND person_id IS NOT NULL AND amount_minor < 0 AND COALESCE(source, '')<>?", [purchaseId, REPAY_SOURCE], "rowid");
 }
 
+export function isFriendShare(row: Pick<Transaction, "person_id" | "share_of" | "amount_minor" | "source">): boolean {
+  return !!row.person_id && !!row.share_of && row.amount_minor < 0 && row.source !== REPAY_SOURCE;
+}
+
+export function entryRoot(db: SqlDriver, id: string): string {
+  const row = getRow(db, "transactions", id);
+  if (!row || !isFriendShare(row)) return id;
+  const purchase = getRow(db, "transactions", row.share_of!);
+  return purchase && !purchase.deleted ? purchase.id : id;
+}
+
 export function purchaseBill(db: SqlDriver, purchaseId: string): StatementBill | null {
   const purchase = getRow(db, "transactions", purchaseId);
   if (!purchase || purchase.deleted || purchase.person_id) return null;

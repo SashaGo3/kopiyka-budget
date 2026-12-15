@@ -4,7 +4,7 @@ import { migrate } from "../src/schema";
 import { createAccount, createPerson, createTransaction } from "../src/repo";
 import { recordOwe, SELF } from "../src/debts";
 import { REPAY_SOURCE, itemsToStore } from "../src/people";
-import { billShareText, purchaseBill, statement, statementText, type ShareWords } from "../src/statement";
+import { billShareText, entryRoot, purchaseBill, statement, statementText, type ShareWords } from "../src/statement";
 
 function seed() {
   const db = openBunDb(); migrate(db);
@@ -91,5 +91,14 @@ describe("share text", () => {
       "🧾 Gift shop · 2026-12-15 — paid by Ola\n   You 20.00 PLN",
       "➡️ Ola pays You 30.00 PLN",
     ].join("\n\n"));
+  });
+});
+
+describe("entryRoot", () => {
+  test("a friend's share opens as the purchase it was carved from; anything else as itself", () => {
+    const s = seed();
+    expect(entryRoot(s.db, s.olaShare.id)).toBe(s.restaurant.id);
+    expect(entryRoot(s.db, s.restaurant.id)).toBe(s.restaurant.id);
+    expect(entryRoot(s.db, "nope")).toBe("nope");
   });
 });

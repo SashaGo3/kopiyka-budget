@@ -1647,24 +1647,34 @@ export interface Messages {
   "people.between.tapToPay": undefined;
   /** Section header: what friends owe each other. */
   "people.between.title": undefined;
-  /** Title of the bar of people shown while a receipt line is dragged. */
-  "people.bill.dropOn": undefined;
-  /** Under the person or group a dragged receipt line is with now. */
-  "people.bill.here": undefined;
-  /** Under the shared receipt lines. */
-  "people.bill.hint": undefined;
+  /** Order toggle: lines sorted biggest first. */
+  "people.bill.byAmount": undefined;
+  /** VoiceOver label of the × beside the move bar. */
+  "people.bill.clearSelection": undefined;
+  /** Destructive button. */
+  "people.bill.deleteAction": undefined;
+  /** Body of the confirmation. */
+  "people.bill.deleteBody": undefined;
+  /** Body when friends have already paid something back; amount is "50,00 PLN". */
+  "people.bill.deleteRepaid": { amount: string | number };
+  /** Confirmation when deleting an entry split with friends. */
+  "people.bill.deleteTitle": undefined;
   /** VoiceOver label of a receipt line chip. */
   "people.bill.itemA11y": { name: string | number; amount: string | number };
-  /** VoiceOver hint of a receipt line chip. */
-  "people.bill.itemHint": undefined;
   /** Title of the bar of people while receipt lines are ticked. */
   "people.bill.moveSelected": { count: number };
   /** VoiceOver label of a person in that bar. */
   "people.bill.moveTo": { count: number; name: string | number };
+  /** VoiceOver hint of the order toggle. */
+  "people.bill.orderHint": undefined;
   /** In the shared split text's first line. */
   "people.bill.paidBy": { name: string | number };
-  /** Link beside the shared receipt lines: tick several to move at once. */
-  "people.bill.select": undefined;
+  /** Order toggle: lines in the order the receipt prints them. */
+  "people.bill.receiptOrder": undefined;
+  /** Link over the receipt lines. */
+  "people.bill.selectAll": undefined;
+  /** Link over the receipt lines when all are ticked. */
+  "people.bill.selectNone": undefined;
   /** Link under the friends: sends who owes what. */
   "people.bill.share": undefined;
   /** First line of the shared split text. */
@@ -1675,6 +1685,8 @@ export interface Messages {
   "people.bill.sharedEmpty": undefined;
   /** Last line under each person in the shared split text. */
   "people.bill.sharedPart": { amount: string | number };
+  /** Under the receipt lines in the split editor. */
+  "people.bill.tickHint": undefined;
   /** Line on the card for the debts screen. */
   "people.card.debts": undefined;
   /** Subtitle of the Owed to you section on the Budgets reorder screen. */
@@ -1682,11 +1694,6 @@ export interface Messages {
   /** Card on the Budgets screen. */
   "people.card.title": undefined;
   "people.card.toSplit": { count: number };
-  "people.event.deleteAll": undefined;
-  /** Asked when deleting a purchase that friends' shares were carved from. */
-  "people.event.deleteShares": { count: number };
-  "people.event.deleteSharesBody": undefined;
-  "people.event.keepShares": undefined;
   "people.event.nobody": undefined;
   /** Row on the trip/event sheet that picks the friends. */
   "people.event.people": undefined;
@@ -1847,8 +1854,6 @@ export interface Messages {
   "people.split.howMuch": { name: string | number };
   /** The items a friend had, joined with commas: "Lamp, beer". */
   "people.split.items": { list: string | number };
-  /** Line added to the entry's note; list is "Ola 40,00 PLN, Max 40,00 PLN". */
-  "people.split.noteLine": { list: string | number };
   /** Header over the friends' parts when one of them paid. */
   "people.split.others": undefined;
   /** Section header over the friends' shares on the split screen. */
@@ -1859,6 +1864,12 @@ export interface Messages {
   "people.split.paidNoteLine": { name: string | number; total: string | number; list: string | number };
   "people.split.receiptA11y": undefined;
   "people.split.removeFriend": { name: string | number };
+  /** Destructive button. */
+  "people.split.removePaidAction": { name: string | number };
+  /** Body; amount is "50,00 PLN". */
+  "people.split.removePaidBody": { name: string | number; amount: string | number };
+  /** Confirmation; name is one or more friends. */
+  "people.split.removePaidTitle": { name: string | number };
   "people.split.showReceipt": undefined;
   /** Section header over the chips choosing who paid the bill. */
   "people.split.whoPaid": undefined;
@@ -3041,8 +3052,6 @@ export interface Messages {
   "transaction.split.changeTotal": undefined;
   "transaction.split.chooseCategory": undefined;
   "transaction.split.chooseRestCategory": undefined;
-  /** Title of the bar of categories shown while a receipt line is dragged. */
-  "transaction.split.dropOn": undefined;
   "transaction.split.entries": { count: number };
   "transaction.split.hint.addPart": undefined;
   "transaction.split.hint.needAmount": undefined;

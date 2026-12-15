@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
 import { createAccount, createDebt, createPerson, createTransaction, getRow, remove } from "../src/repo";
-import { letItGo, personBalances, personHistory, REPAY_SOURCE, removeShare, repayOverflow, repayTarget, shareRepayments } from "../src/people";
+import { letItGo, personBalances, personHistory, REPAY_SOURCE, removeShare, repayOverflow, undoRemoveShare, repayTarget, shareRepayments } from "../src/people";
 import { payDebts } from "../src/debts";
 
 function seed() {
@@ -74,7 +74,7 @@ describe("removeShare", () => {
   test("keeps the money that came in, as plain income, and nothing is owed", () => {
     const s = shared(9975);
     const before = repays(s);
-    expect(removeShare(s.db, s.share.id)).toBe(true);
+    expect(removeShare(s.db, s.share.id)).not.toBeNull();
     expect(personBalances(s.db, s.ola.id)).toEqual([]);
     expect(repays(s)).toEqual([{ ...before[0]!, person_id: null }]);
   });
@@ -94,9 +94,18 @@ describe("removeShare", () => {
     expect(after.find((r) => r.id === id)).toEqual({ id, amount_minor: 2000, person_id: s.ola.id });
     expect(after.filter((r) => !r.person_id).map((r) => r.amount_minor)).toEqual([10000]);
   });
+  test("undo puts the share and its repayments back as they were", () => {
+    const s = shared(12000);
+    createTransaction(s.db, { account_id: s.acc.id, date: "2026-12-01T21:00:00Z", amount_minor: -4000, payee: "Bar", person_id: s.ola.id, share_of: s.own.id });
+    const before = repays(s);
+    const balance = personBalances(s.db, s.ola.id);
+    undoRemoveShare(s.db, removeShare(s.db, s.share.id)!);
+    expect(repays(s)).toEqual(before);
+    expect(personBalances(s.db, s.ola.id)).toEqual(balance);
+  });
   test("a repayment row is not a share", () => {
     const s = shared(9975);
-    expect(removeShare(s.db, repays(s)[0]!.id)).toBe(false);
+    expect(removeShare(s.db, repays(s)[0]!.id)).toBeNull();
   });
 });
 

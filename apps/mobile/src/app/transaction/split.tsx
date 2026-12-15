@@ -6,13 +6,16 @@ import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ALL, ME, activeTrip, billFromReceipt, byAmount, billText, budgetPeople, formatMinor, iconFor, itemsOf, listPeople, listRows, partsFromLines, shareBill, splitAmounts, splitDraft, type BillItem, type Holder, type ShareItem, type SplitDraft, type SplitPart } from "@kopiyka/core";
+import { ALL, ME, activeTrip, shareRepayments, type ItemOrder, billFromReceipt, byAmount, billText, budgetPeople, formatMinor, iconFor, itemsOf, listPeople, listRows, partsFromLines, shareBill, splitAmounts, splitDraft, type BillItem, type Holder, type ShareItem, type SplitDraft, type SplitPart } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { ConfirmBar } from "@/components/Keypad";
 import type { AmountPick } from "@/app/pick/amount";
 import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap, useLargeText } from "@/components/ui";
-import { BillChips, BillDrag, BillHint, SelectSpace, SelectToggle, useBillScroll, useBillSliding, useDropZone } from "@/components/BillDrag";
+import { BillChips, BillDrag, BillHint, SelectAll, SelectSpace, useBillScroll, useBillSliding, useDropZone } from "@/components/BillDrag";
+import { OrderToggle } from "@/components/OrderToggle";
+import { Alert } from "@/kit/Dialog";
+import { db } from "@/db";
 import { usePhotoReading } from "@/lib/photoText";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
@@ -23,7 +26,7 @@ import { catName } from "@/lib/names";
 
 type Row = SplitPart & { key: string };
 
-type Friend = { key: string; person_id: string; items: ShareItem[]; fixed: number | null };
+type Friend = { key: string; id?: string; person_id: string; items: ShareItem[]; fixed: number | null };
 
 export interface SplitResult {
   main: { category_id: string | null; tag_ids: string[]; note?: string };
@@ -65,12 +68,13 @@ export default function SplitEditor() {
     try { return (JSON.parse(p.parts) as SplitPart[]).filter((x) => !x.person_id).map((x) => ({ ...x, key: newPickKey("part") })); } catch { return []; }
   });
   const [friends, setFriends] = useState<Friend[]>(() => {
-    if (draft?.friends.length) return draft.friends.map((f) => ({ ...f, key: newPickKey("friend") }));
-    try {
-      return (JSON.parse(p.parts) as SplitPart[]).filter((x) => x.person_id)
-        .map((x) => ({ key: newPickKey("friend"), person_id: x.person_id!, items: x.items ?? [], fixed: x.amount_minor }));
-    } catch { return []; }
+    let saved: SplitPart[] = [];
+    try { saved = (JSON.parse(p.parts) as SplitPart[]).filter((x) => x.person_id); } catch { saved = []; }
+    const idOf = (personId: string) => saved.find((x) => x.person_id === personId)?.id;
+    if (draft?.friends.length) return draft.friends.map((f) => ({ ...f, key: newPickKey("friend"), id: idOf(f.person_id) }));
+    return saved.map((x) => ({ key: newPickKey("friend"), id: x.id, person_id: x.person_id!, items: x.items ?? [], fixed: x.amount_minor }));
   });
+  const [order, setOrder] = useState<ItemOrder>("receipt");
   const [bill, setBill] = useState<BillItem[]>(() => {
     const held = new Set([ALL, ME, ...(draft?.friends ?? []).map((f) => f.person_id)]);
     return (draft?.bill ?? []).map((b) => (held.has(b.holder) ? b : { ...b, holder: ALL }));
@@ -106,7 +110,18 @@ export default function SplitEditor() {
     setBill((list) => list.map((b) => (b.holder !== ALL && b.holder !== ME && !ids.includes(b.holder) ? { ...b, holder: ALL } : b)));
     setPayer((x) => (x && ids.includes(x) ? x : null));
   }, []);
-  usePickResult<string[]>(keys.people, setPeople);
+  const friendsNow = useRef(friends);
+  friendsNow.current = friends;
+  usePickResult<string[]>(keys.people, useCallback((ids: string[]) => {
+    const leaving = friendsNow.current.filter((f) => !ids.includes(f.person_id) && f.id);
+    const repaid = leaving.reduce((a, f) => a + shareRepayments(db, f.id!), 0);
+    if (!repaid) { setPeople(ids); return; }
+    const names = leaving.map((f) => people.get(f.person_id)?.name ?? "?").join(", ");
+    Alert.alert(t("people.split.removePaidTitle", { name: names }), t("people.split.removePaidBody", { name: names, amount: `${formatMinor(repaid, currency)} ${currency}` }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("people.split.removePaidAction", { name: names }), style: "destructive", onPress: () => setPeople(ids) },
+    ]);
+  }, [setPeople, currency])); // eslint-disable-line react-hooks/exhaustive-deps
   const editing = useRef<string | null>(null);
   const patch = useCallback((change: (r: SplitPart) => SplitPart) => {
     const key = editing.current;
@@ -148,7 +163,7 @@ export default function SplitEditor() {
   const shares = shareBill(total, lines, friends, ownParts, friends.length ? mineFixed : null);
   const owed = shares?.friends ?? null;
   const friendItems = (f: Friend) => itemsOf(lines, f.person_id, f.items);
-  const friendParts: SplitPart[] = owed ? friends.map((f, i) => ({ amount_minor: owed[i]!, category_id: null, tag_ids: [], person_id: f.person_id, items: friendItems(f) })) : [];
+  const friendParts: SplitPart[] = owed ? friends.map((f, i) => ({ ...(f.id ? { id: f.id } : {}), amount_minor: owed[i]!, category_id: null, tag_ids: [], person_id: f.person_id, items: friendItems(f) })) : [];
   const allParts = [...parts.map(({ key: _k, ...part }) => part), ...friendParts];
   const amounts = owed ? splitAmounts(total, allParts.map((r) => r.amount_minor)) : null;
   const rest = amounts?.[0] ?? total - allParts.reduce((a, r) => a + r.amount_minor, 0);
@@ -161,15 +176,14 @@ export default function SplitEditor() {
   const personName = (id: string) => people.get(id)?.name ?? "?";
   const money2 = (minor: number) => `${formatMinor(minor, currency)} ${currency}`;
   const list = friends.map((f, i) => `${personName(f.person_id)} ${money2(owed?.[i] ?? 0)}`).join(", ");
-  const noteLine = friends.length && owed
-    ? payer ? t("people.split.paidNoteLine", { name: personName(payer), total: money2(total), list: `${list}, ${t("people.split.youLower")} ${money2(shares!.me)}` })
-      : t("people.split.noteLine", { list })
+  const noteLine = friends.length && owed && payer
+    ? t("people.split.paidNoteLine", { name: personName(payer), total: money2(total), list: `${list}, ${t("people.split.youLower")} ${money2(shares!.me)}` })
     : null;
   const draftNow: SplitDraft = { friends: friends.map(({ key: _k, ...f }) => f), bill, payer, ...(mineFixed !== null ? { mine: mineFixed } : {}) };
   const done = () => exit(() => resolvePick(p.key, payer && shares
     ? { main, parts: [], noteLine, paidBy: payer, mine: shares.me, mineItems: itemsOf(lines, ME), ...(tip ? { total } : {}),
       owes: friends.map((f, i) => ({ person_id: f.person_id, amount_minor: owed?.[i] ?? 0, items: friendItems(f) })).filter((o) => o.person_id !== payer && o.amount_minor > 0) } satisfies SplitResult
-    : { main, parts: allParts, noteLine, ...(tip ? { total } : {}), ...(byCategory ? { mineItems: [...itemsOf(bill, ME), ...itemsOf(bill, ALL)] } : {}) } satisfies SplitResult));
+    : { main, parts: allParts, noteLine, ...(tip ? { total } : {}), ...(friends.length ? { draft: draftNow, mineItems: itemsOf(lines, ME) } : {}), ...(byCategory ? { mineItems: [...itemsOf(bill, ME), ...itemsOf(bill, ALL)] } : {}) } satisfies SplitResult));
   const shareBillText = () => {
     if (!shares) return;
     const mine = itemsOf(lines, ME);
@@ -271,7 +285,7 @@ export default function SplitEditor() {
   const partName = (categoryId: string | null) => { const cat = categoryId ? catNames.get(categoryId) : null; return cat ? catName(cat) : t("transaction.split.noCategory"); };
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bgGrouped }}>
-    <BillDrag currency={currency} onMove={moveItem} avatar={dockAvatar} dropTitle={byCategory ? t("transaction.split.dropOn") : undefined}
+    <BillDrag currency={currency} order={order} onMove={moveItem} avatar={dockAvatar}
       other={byCategory ? { label: t("transaction.split.otherCategory"), icon: <View style={[styles.catIcon, { backgroundColor: C.fill }]}><SymbolView name="plus" size={15} tintColor={C.tint} /></View>, onPick: addWithLines } : undefined}>
       <ModalHeader title={t("transaction.split.title")} left={{ label: t("common.cancel"), onPress: () => router.back() }}
         right={{ label: t("people.toSplit.later"), onPress: () => exit(() => resolvePick(p.key, { main, parts: [], later: true, draft: draftNow } satisfies SplitResult)) }} />
@@ -419,7 +433,15 @@ export default function SplitEditor() {
                 const person = people.get(f.person_id);
                 const amount = owed?.[i] ?? 0;
                 const name = personName(f.person_id);
-                const remove = () => setFriends((list) => list.filter((x) => x.key !== f.key));
+                const remove = () => {
+                  const drop = () => setPeople(friends.filter((x) => x.key !== f.key).map((x) => x.person_id));
+                  const repaid = f.id ? shareRepayments(db, f.id) : 0;
+                  if (!repaid) { drop(); return; }
+                  Alert.alert(t("people.split.removePaidTitle", { name }), t("people.split.removePaidBody", { name, amount: money2(repaid) }), [
+                    { text: t("common.cancel"), style: "cancel" },
+                    { text: t("people.split.removePaidAction", { name }), style: "destructive", onPress: drop },
+                  ]);
+                };
                 const theirLines = lines.filter((b) => b.holder === f.person_id);
                 return (
                   <Zone key={f.key} holder={f.person_id} label={name}>
@@ -463,7 +485,7 @@ export default function SplitEditor() {
         ) : null}
         {shown.length ? (
           <Zone holder={ALL} label={byCategory ? t("transaction.split.lines") : t("people.bill.shared")}>
-            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{byCategory ? t("transaction.split.lines") : t("people.bill.shared")}</Text>{shown.length > 1 ? <SelectToggle /> : null}</View>
+            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{byCategory ? t("transaction.split.lines") : t("people.bill.shared")}</Text><View style={styles.headerTools}><OrderToggle value={order} onChange={setOrder} /><SelectAll keys={shown.map((b) => b.key)} /></View></View>
             <View style={[styles.card, styles.zoneCard]}>
               {sharedLines.length ? <BillChips items={sharedLines} /> : <Text style={styles.caption}>{byCategory ? t("transaction.split.linesEmpty") : t("people.bill.sharedEmpty")}</Text>}
               <BillHint style={styles.caption} text={byCategory ? t("transaction.split.linesHint") : undefined} />
@@ -495,14 +517,13 @@ function Scroller({ focused, children }: { focused: boolean; children: ReactNode
 }
 
 function Zone({ holder, label, children }: { holder: Holder; label: string; children: ReactNode }) {
-  const { attach, active } = useDropZone(holder, label);
-  return <View ref={attach} collapsable={false} style={active ? styles.zoneOn : null}>{children}</View>;
+  const { attach } = useDropZone(holder, label);
+  return <View ref={attach} collapsable={false}>{children}</View>;
 }
 
 const styles = themed(() => StyleSheet.create({
   dockIcon: { width: 40, height: 40, borderRadius: R.pill, alignItems: "center", justifyContent: "center", backgroundColor: C.tint },
   lines: { paddingLeft: 30 + S.md, paddingBottom: S.xs },
-  zoneOn: { borderRadius: R.card, backgroundColor: C.fill },
   zoneCard: { paddingVertical: S.md, gap: S.sm },
   shareLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 44, marginTop: S.sm },
   content: { padding: S.md, gap: S.md },
@@ -540,6 +561,7 @@ const styles = themed(() => StyleSheet.create({
   headerText: { ...Type.section, color: C.secondary },
   friendsButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 50, borderRadius: R.md, backgroundColor: C.card },
   headerLink: { ...Type.body, color: C.tint },
+  headerTools: { flexDirection: "row", alignItems: "center", gap: S.lg },
   total: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: S.xs },
   tip: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-end", marginRight: S.xs, minHeight: 30 },
   tipText: { ...Type.footnote, color: C.secondary, textAlign: "right", marginRight: S.xs },

@@ -22,7 +22,6 @@
     "equalA11y": "Тең бөлүштүрүүгө кайтуу",
     "friendA11y": "{name}: {amount} {currency}. Сумманы жазуу үчүн бас.",
     "removeFriend": "{name} алып салуу",
-    "noteLine": "Бөлүштүрүлдү: {list}",
     "howMuch": "{name} бөлүгү",
     "showReceipt": "Чекти көрсөт",
     "hideReceipt": "Чекти жашыр",
@@ -33,7 +32,10 @@
     "youOwe": "{name} сага карыз",
     "others": "Башкалардын бөлүгү",
     "paidAll": "Баарын төлөдү",
-    "paidNoteLine": "{name} {total} төлөдү: {list}"
+    "paidNoteLine": "{name} {total} төлөдү: {list}",
+    "removePaidTitle": "{name} бул эсептен чыгарылсынбы?",
+    "removePaidBody": "{name} бул үчүн {amount} кайтарып берген. Ал акча эсебиңде кирген акча катары калат.",
+    "removePaidAction": "{name} чыгаруу"
   },
   "items": {
     "title": "{name} эмне алды",
@@ -121,27 +123,29 @@
   },
   "event": {
     "people": "Ким келет",
-    "nobody": "Жалгыз сен",
-    "deleteShares": "{count, plural, one {Досуңдун үлүшүн да өчүрөсүңбү?} other {# достуңдун үлүштөрүн да өчүрөсүңбү?}}",
-    "deleteSharesBody": "Болбосо, алар сага дагы эле карыз болуп калышат.",
-    "deleteAll": "Аларды да өчүр",
-    "keepShares": "Үлүштөрүн калтыр"
+    "nobody": "Жалгыз сен"
   },
   "bill": {
     "shared": "Баарына бирдей бөлүштүрүлдү",
     "sharedEmpty": "Ар бир позиция кимдир бирөөгө берилди.",
-    "hint": "Позицияны басып туруп, аны ким алса ошол жакка сүйрө же жөн гана бас.",
     "itemA11y": "{name}, {amount}",
-    "itemHint": "Бул кимдики экенин танда",
     "share": "Эсептөөнү бөлүшүү",
     "shareTitle": "Эсеп",
     "paidBy": "{name} төлөдү",
     "sharedPart": "орток үлүшү {amount}",
-    "dropOn": "Ким алса, ошого ташта",
-    "here": "Азыр",
-    "select": "Тандоо",
     "moveSelected": "{count, plural, one {# позицияны} other {# позицияны}} кимге өткөрүү",
-    "moveTo": "{count, plural, one {# позицияны} other {# позицияны}} {name} дегенге өткөрүү"
+    "moveTo": "{count, plural, one {# позицияны} other {# позицияны}} {name} дегенге өткөрүү",
+    "deleteTitle": "Бул эсепти жана досторуңдун үлүштөрүн өчүрөсүңбү?",
+    "deleteBody": "Алардын бул үчүн карызы да өчөт.",
+    "deleteRepaid": "Бул үчүн кайтарылган {amount} эсебиңде кирген акча катары калат.",
+    "deleteAction": "Эсепти өчүрүү",
+    "byAmount": "Сумма боюнча",
+    "receiptOrder": "Чектегидей",
+    "orderHint": "Чектеги тартип менен эң чоң суммадан баштоонун ортосунда которот.",
+    "tickHint": "Позицияларды белгилеп, кимдики экенин танда. Бул жерде калгандары баарына бирдей бөлүнөт.",
+    "selectAll": "Баарын тандоо",
+    "selectNone": "Эч бирин тандабоо",
+    "clearSelection": "Белгилерди алып салуу"
   },
   "shares": {
     "title": "Бул сатып алуудагы достор",

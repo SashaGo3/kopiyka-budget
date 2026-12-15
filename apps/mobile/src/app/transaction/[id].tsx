@@ -12,7 +12,7 @@ import { newlyOver, overBudgetIds } from "@/lib/budgetAlert";
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/build/react-navigation/core/usePreventRemove";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { receiptItemsJson, rowIsIncome, rateBetween, accountBalanceMinor, applyReturn, itemsToStore, sharesOf, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, draftToStore, purchaseLinks, splitGroup, wholeEntry, recordOwe, listPeople, SELF, type EntryNow, type ShareItem, type SplitPart, type Transaction } from "@kopiyka/core";
+import { entryRoot, friendShares, removeShare, undoRemoveShare, shareItems, shareRepayments, receiptItemsJson, rowIsIncome, rateBetween, accountBalanceMinor, applyReturn, itemsToStore, categoryForShop, checkReturn, kopiykaError, claimRecurring, clearReturns, createTransaction, settleIfPaid, getRow, learnFromRow, listRows, paidAmountMinor, payeeOptions, photoInUse, rateOrFallback, remove, save, shareEntered, splitAmounts, suggestCategoryAt, toMinor, uncarriedTagIds, fromMinor, formatMinor, numberFormat, iconFor, jsonIds, trimNumber, withTripTag, receiptChanges, receiptFill, receiptSave, draftToStore, purchaseLinks, splitGroup, wholeEntry, recordOwe, listPeople, SELF, type EntryNow, type ShareItem, type SplitPart, type Transaction } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
@@ -52,8 +52,9 @@ export default function TransactionSheet() {
   const p = useLocalSearchParams<Params>();
   const navigation = useNavigation();
   const isNew = p.id === "new";
-  const group = useMemo(() => (isNew ? [] : splitGroup(db, p.id)), [isNew, p.id]);
-  const existing = useMemo(() => (isNew ? null : wholeEntry(group)), [isNew, group]);
+  const group = useMemo(() => (isNew ? [] : splitGroup(db, entryRoot(db, p.id))), [isNew, p.id]);
+  const shares = useMemo(() => (group[0] ? friendShares(db, group[0].id) : []), [group]);
+  const existing = useMemo(() => (isNew ? null : wholeEntry([...group, ...shares])), [isNew, group, shares]);
 
   const accounts = useQuery((d) => listRows(d, "accounts", "deleted=0 AND archived=0", [], "sort, name"));
   const [accountId, setAccountId] = useState(existing?.account_id || p.account || getCurrentAccount() || accounts[0]?.id || "");
@@ -91,10 +92,10 @@ export default function TransactionSheet() {
   const [place, setPlace] = useState<string | null>(existing?.place ?? p.place ?? null);
   const [photo, setPhoto] = useState<string | null>(existing?.photo ?? null);
   const [shot, setShot] = useState<string | null>(isNew && p.shot ? p.shot : null);
-  const [parts, setParts] = useState<SplitPart[]>(() => group.slice(1).map((r) => ({
+  const [parts, setParts] = useState<SplitPart[]>(() => [...group.slice(1).map((r): SplitPart => ({
     id: r.id, amount_minor: Math.abs(r.amount_minor), category_id: r.category_id, tag_ids: jsonIds(r.tag_ids),
     note: r.notes?.trim() && r.notes.trim() !== group[0]!.notes?.trim() ? r.notes.trim() : null,
-  })));
+  })), ...shares.map((r): SplitPart => ({ id: r.id, amount_minor: Math.abs(r.amount_minor), category_id: null, tag_ids: [], person_id: r.person_id, items: shareItems(r.items) }))]);
   const savedId = useRef<string | null>(null);
   const noteRef = useRef<TextInput>(null);
   const [done, setDoneState] = useState(false);
@@ -242,7 +243,7 @@ export default function TransactionSheet() {
       key: keys.split, currency, kind, total: String(toMinor(value, currency)), ...(group.length > 1 ? { joined: "1" } : {}), ...(isNew && kind === "expense" ? { payer: "1" } : {}),
       main: JSON.stringify({ category_id: with_ ? with_.category_id : categoryId, tag_ids: with_?.tag_ids ?? tagIds, note: with_?.note ?? note }), parts: JSON.stringify(with_ ? with_.parts : parts),
       ...(photoSrc ? { photo: photoSrc } : {}),
-      ...(!with_ && !parts.length && splitDraftJson ? { draft: splitDraftJson } : {}),
+      ...(!with_ && splitDraftJson && (!parts.length || parts.some((x) => x.person_id)) ? { draft: splitDraftJson } : {}),
       ...(existing?.entered_amount_minor ? {} : { tips: "1" }),
     } });
   };
@@ -400,10 +401,13 @@ export default function TransactionSheet() {
     else if (existing?.photo && !photo) releasePhoto(existing.photo, existing.id);
     const keptParts = new Set(partList.flatMap((x) => (x.id ? [x.id] : [])));
     const dropped = group.slice(1).filter((r) => !keptParts.has(r.id) || !minors);
+    const droppedShares = shares.filter((r) => !keptParts.has(r.id) || !minors);
     mutate((d) => {
       for (const r of dropped) remove(d, "transactions", r.id);
+      for (const r of droppedShares) removeShare(d, r.id);
       const marked = split?.toSplit ?? toSplit;
       const draft = marked ? (split?.draft !== undefined ? split.draft : splitDraftJson) : null;
+      const plan = partList.some((x) => x.person_id) ? (split?.draft !== undefined ? split.draft : splitDraftJson) : null;
       const base = { account_id: account.id, date, amount_minor: minor, category_id: cat, debt_id: debtId, payee, notes: (split?.note ?? note).trim() || null, tag_ids: JSON.stringify(tagList), pending: pending ? 1 : 0, lat: coords?.lat ?? null, lon: coords?.lon ?? null, place, photo: photoName, to_split: marked ? 1 as const : 0 as const, split_draft: draft, ...(receipt && !existing?.person_id ? { items: receiptItemsJson(receipt, currency, minor) } : {}), ...(kept ?? own ?? {}) } as const;
       if (!partList.length || !minors) {
         if (existing) {
@@ -427,7 +431,7 @@ export default function TransactionSheet() {
       minors.forEach((magnitude, i) => {
         const money = { amount_minor: magnitude * sign, ...(entered ? { entered_amount_minor: entered[i]!, entered_currency: original!.entered_currency, exchange_rate: original!.exchange_rate } : {}) };
         if (i === 0) {
-          const first = { ...shared, ...money, category_id: cat, debt_id: debtId, tag_ids: JSON.stringify(tagList), to_split: 0 as const, split_draft: null, split_of: null, ...(split?.mineItems && !split.paidBy ? { items: itemsToStore(split.mineItems) } : {}) };
+          const first = { ...shared, ...money, category_id: cat, debt_id: debtId, tag_ids: JSON.stringify(tagList), to_split: 0 as const, split_draft: plan, split_of: null, ...(split?.mineItems && !split.paidBy ? { items: itemsToStore(split.mineItems) } : {}) };
           if (existing) save(d, "transactions", { ...existing, ...first } as Transaction);
           else mainId = createTransaction(d, first).id;
           savedId.current = mainId;
@@ -435,7 +439,10 @@ export default function TransactionSheet() {
         }
         const part = partList[i - 1]!;
         if (part.person_id) {
-          createTransaction(d, { ...shared, ...money, pending: 0, category_id: null, tag_ids: "[]", person_id: part.person_id, share_of: mainId, items: itemsToStore(part.items) });
+          const share = { ...shared, ...money, pending: 0 as const, category_id: null, tag_ids: "[]", person_id: part.person_id, share_of: mainId, items: itemsToStore(part.items) };
+          const was = part.id ? getRow(d, "transactions", part.id) : undefined;
+          if (was && !was.deleted && was.person_id) save(d, "transactions", { ...was, ...share } as Transaction);
+          else createTransaction(d, share);
           return;
         }
         const own = { ...shared, ...money, category_id: part.category_id, tag_ids: JSON.stringify(part.tag_ids), ...(part.note?.trim() ? { notes: part.note.trim() } : {}), ...(part.items?.length ? { items: itemsToStore(part.items) } : {}), split_of: mainId };
@@ -484,8 +491,10 @@ export default function TransactionSheet() {
     setParts(r.parts);
     setNote(nextNote);
     if (r.total) { const v = trimNumber(fromMinor(r.total, currency)); setExpr(kind === "expense" ? `−${v}` : String(v)); }
-    splitSaved.current = !r.paidBy && r.parts.some((x) => !x.person_id);
-    if (persist({ categoryId: r.main.category_id, tagIds: r.main.tag_ids, parts: r.parts, note: nextNote, toSplit: false, total: r.total, paidBy: r.paidBy, mine: r.mine, mineItems: r.mineItems, owes: r.owes })) setLeave(true);
+    splitSaved.current = !r.paidBy && r.parts.length > 0;
+    const plan = r.parts.some((x) => x.person_id) ? draftToStore(r.draft) : null;
+    setSplitDraftJson(plan);
+    if (persist({ categoryId: r.main.category_id, tagIds: r.main.tag_ids, parts: r.parts, note: nextNote, toSplit: false, total: r.total, paidBy: r.paidBy, mine: r.mine, mineItems: r.mineItems, owes: r.owes, draft: plan })) setLeave(true);
     else router.back();
   });
   const splitSaved = useRef(false);
@@ -541,23 +550,29 @@ export default function TransactionSheet() {
     ]);
   const del = () => {
     if (!existing) return;
-    const shares = sharesOf(db, existing.id);
-    const gone = (withShares: boolean) => {
+    const live = friendShares(db, existing.id);
+    const gone = () => {
       setDone(true);
-      const rows = [...(group.length ? group : [existing]), ...(withShares ? shares : [])];
-      mutate((d) => { for (const r of rows) remove(d, "transactions", r.id); });
+      const rows = group.length ? group : [existing];
+      const removed = mutate((d) => {
+        for (const r of rows) remove(d, "transactions", r.id);
+        return live.map((r) => removeShare(d, r.id)).filter((x): x is NonNullable<typeof x> => !!x);
+      });
       offerUndo({
-        label: t("misc.deleted", { count: rows.length }),
-        undo: () => mutate((d) => { for (const r of rows) save(d, "transactions", { ...r, deleted: 0 }); }),
+        label: t("misc.deleted", { count: rows.length + live.length }),
+        undo: () => mutate((d) => {
+          for (const r of rows) save(d, "transactions", { ...r, deleted: 0 });
+          for (const x of removed) undoRemoveShare(d, x);
+        }),
         commit: () => releasePhoto(existing.photo, existing.id),
       });
       router.back();
     };
-    if (!shares.length) { gone(false); return; }
-    Alert.alert(t("people.event.deleteShares", { count: shares.length }), t("people.event.deleteSharesBody"), [
+    if (!live.length) { gone(); return; }
+    const repaid = live.reduce((a, r) => a + shareRepayments(db, r.id), 0);
+    Alert.alert(t("people.bill.deleteTitle"), repaid ? t("people.bill.deleteRepaid", { amount: `${formatMinor(repaid, currency)} ${currency}` }) : t("people.bill.deleteBody"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("people.event.keepShares"), onPress: () => gone(false) },
-      { text: t("people.event.deleteAll"), style: "destructive", onPress: () => gone(true) },
+      { text: t("people.bill.deleteAction"), style: "destructive", onPress: gone },
     ]);
   };
   const negate = () => {

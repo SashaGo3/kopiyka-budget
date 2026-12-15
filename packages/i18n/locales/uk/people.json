@@ -22,7 +22,6 @@
     "equalA11y": "Повернути рівну частку",
     "friendA11y": "{name}: {amount} {currency}. Торкнись, щоб ввести суму.",
     "removeFriend": "Прибрати: {name}",
-    "noteLine": "Поділено: {list}",
     "howMuch": "Частка: {name}",
     "showReceipt": "Показати чек",
     "hideReceipt": "Сховати чек",
@@ -33,7 +32,10 @@
     "youOwe": "Твій борг: {name}",
     "others": "Частки інших",
     "paidAll": "Платить за всіх",
-    "paidNoteLine": "Платить {name}, {total}: {list}"
+    "paidNoteLine": "Платить {name}, {total}: {list}",
+    "removePaidTitle": "Прибрати з рахунку: {name}?",
+    "removePaidBody": "{name}: за нього вже повернуто {amount}. Ці гроші лишаються на рахунку як надходження.",
+    "removePaidAction": "Прибрати {name}"
   },
   "items": {
     "title": "Що було в {name}",
@@ -121,27 +123,29 @@
   },
   "event": {
     "people": "Хто буде",
-    "nobody": "Лише ти",
-    "deleteShares": "{count, plural, one {Видалити й частку друга?} few {Видалити й частки # друзів?} many {Видалити й частки # друзів?} other {Видалити й частки # друга?}}",
-    "deleteSharesBody": "Інакше вони й далі будуть винні тобі за це.",
-    "deleteAll": "Видалити й їх",
-    "keepShares": "Залишити їхні частки"
+    "nobody": "Лише ти"
   },
   "bill": {
     "shared": "Порівну на всіх",
     "sharedEmpty": "Кожна позиція вже чиясь.",
-    "hint": "Затисни позицію й перетягни до того, хто її брав, або торкнися.",
     "itemA11y": "{name}, {amount}",
-    "itemHint": "Обрати, чия вона",
     "share": "Поділитися розрахунком",
     "shareTitle": "Рахунок",
     "paidBy": "Платить {name}",
     "sharedPart": "спільне {amount}",
-    "dropOn": "Перетягни до того, хто брав",
-    "here": "Зараз",
-    "select": "Вибрати",
     "moveSelected": "Перенести {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}} до",
-    "moveTo": "Перенести {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}} до {name}"
+    "moveTo": "Перенести {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}} до {name}",
+    "deleteTitle": "Видалити рахунок і частки друзів?",
+    "deleteBody": "Те, що вони за нього винні, теж зникне.",
+    "deleteRepaid": "{amount}, які вже повернули за нього, лишаються на рахунку як надходження.",
+    "deleteAction": "Видалити рахунок",
+    "byAmount": "За сумою",
+    "receiptOrder": "Як у чеку",
+    "orderHint": "Перемикає між порядком чека та від найбільшої суми.",
+    "tickHint": "Познач позиції, потім обери, чиї вони. Те, що лишиться тут, ділиться порівну.",
+    "selectAll": "Усі",
+    "selectNone": "Жодної",
+    "clearSelection": "Зняти позначки"
   },
   "shares": {
     "title": "Друзі в покупці",

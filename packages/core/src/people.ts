@@ -13,13 +13,19 @@ export function byAmount<T>(list: readonly T[], amount: (x: T) => number): T[] {
   return list.map((x, i) => ({ x, i, a: Math.abs(amount(x)) })).sort((p, q) => q.a - p.a || p.i - q.i).map((e) => e.x);
 }
 
+export type ItemOrder = "receipt" | "amount";
+
+export function inOrder<T>(list: readonly T[], order: ItemOrder, amount: (x: T) => number): T[] {
+  return order === "amount" ? byAmount(list, amount) : [...list];
+}
+
 export function shareItems(json: string | null | undefined): ShareItem[] {
   if (!json) return [];
   try {
     const v = JSON.parse(json) as unknown;
     if (!Array.isArray(v)) return [];
-    return byAmount(v.filter((x): x is ShareItem => !!x && typeof x.name === "string" && Number.isInteger(x.amount_minor) && x.amount_minor > 0)
-      .map((x) => ({ name: x.name.trim(), amount_minor: x.amount_minor })).filter((x) => x.name), (x) => x.amount_minor);
+    return v.filter((x): x is ShareItem => !!x && typeof x.name === "string" && Number.isInteger(x.amount_minor) && x.amount_minor > 0)
+      .map((x) => ({ name: x.name.trim(), amount_minor: x.amount_minor })).filter((x) => x.name);
   } catch { return []; }
 }
 
@@ -260,10 +266,13 @@ export function shareRepayments(db: SqlDriver, shareId: string): number {
   return coveredRows(db, ctx.row.person_id!, ctx.currency).get(shareId) ?? 0;
 }
 
-export function removeShare(db: SqlDriver, shareId: string, repayments: "income" | "delete" = "income"): boolean {
+export interface RemovedShare { before: Transaction[]; created: string[] }
+
+export function removeShare(db: SqlDriver, shareId: string, repayments: "income" | "delete" = "income"): RemovedShare | null {
   const ctx = shareContext(db, shareId);
-  if (!ctx) return false;
+  if (!ctx) return null;
   return db.transaction(() => {
+    const out: RemovedShare = { before: [ctx.row], created: [] };
     let left = shareRepayments(db, shareId);
     remove(db, "transactions", shareId);
     const repaid = txLines(db, ctx.row.person_id!, ctx.currency).filter((l) => l.kind === "repaid").reverse();
@@ -271,6 +280,7 @@ export function removeShare(db: SqlDriver, shareId: string, repayments: "income"
       if (left <= 0) break;
       const take = Math.min(row.amount_minor, left);
       left -= take;
+      out.before.push(row);
       const plain = { person_id: null, source: null, share_of: null, debt_id: null };
       if (take === row.amount_minor) {
         if (repayments === "delete") remove(db, "transactions", row.id);
@@ -280,9 +290,16 @@ export function removeShare(db: SqlDriver, shareId: string, repayments: "income"
       save(db, "transactions", { ...row, amount_minor: row.amount_minor - take });
       if (repayments === "income") {
         const { id: _id, updated_at: _u, deleted: _d, ...copy } = row;
-        createTransaction(db, { ...copy, ...plain, amount_minor: take });
+        out.created.push(createTransaction(db, { ...copy, ...plain, amount_minor: take }).id);
       }
     }
-    return true;
+    return out;
+  });
+}
+
+export function undoRemoveShare(db: SqlDriver, r: RemovedShare): void {
+  db.transaction(() => {
+    for (const id of r.created) remove(db, "transactions", id);
+    for (const row of r.before) save(db, "transactions", { ...row, deleted: 0 });
   });
 }
