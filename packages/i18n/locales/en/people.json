@@ -638,5 +638,39 @@
       "message": "Yours",
       "note": "Line on a split bill: your own part of the total."
     }
+  },
+  "statement": {
+    "open": {
+      "message": "Share who owes whom",
+      "note": "Row on Debts: opens the statement of open bills to share."
+    },
+    "people": {
+      "message": "People",
+      "note": "Section header over the people chips of the statement."
+    },
+    "event": {
+      "message": "Bills from",
+      "note": "Section header over the chips choosing all bills or one event's."
+    },
+    "allBills": {
+      "message": "All open bills",
+      "note": "Chip: every open bill, not just one event's."
+    },
+    "bills": {
+      "message": "{count, plural, one {# bill} other {# bills}}",
+      "note": "Section header over the bills of the statement; untick one to leave it out."
+    },
+    "empty": {
+      "message": "No open bills with these people",
+      "note": "Empty state of the statement."
+    },
+    "net": {
+      "message": "To settle up",
+      "note": "Section header over the fewest payments that settle the ticked bills."
+    },
+    "netHint": {
+      "message": "The fewest payments that settle the ticked bills.",
+      "note": "Footnote under the settle-up payments."
+    }
   }
 }

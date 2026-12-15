@@ -1940,6 +1940,22 @@ export interface Messages {
   /** Title of the amount sheet for your own share of a bill split with friends. */
   "people.split.yourPart": undefined;
   "people.split.yourPartA11y": { amount: string | number; currency: string | number };
+  /** Chip: every open bill, not just one event's. */
+  "people.statement.allBills": undefined;
+  /** Section header over the bills of the statement; untick one to leave it out. */
+  "people.statement.bills": { count: number };
+  /** Empty state of the statement. */
+  "people.statement.empty": undefined;
+  /** Section header over the chips choosing all bills or one event's. */
+  "people.statement.event": undefined;
+  /** Section header over the fewest payments that settle the ticked bills. */
+  "people.statement.net": undefined;
+  /** Footnote under the settle-up payments. */
+  "people.statement.netHint": undefined;
+  /** Row on Debts: opens the statement of open bills to share. */
+  "people.statement.open": undefined;
+  /** Section header over the people chips of the statement. */
+  "people.statement.people": undefined;
   "people.toSplit.empty": undefined;
   "people.toSplit.emptyHint": undefined;
   /** Header button on the split screen: save the entry marked to split later. */

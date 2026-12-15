@@ -84,6 +84,11 @@ export default function DebtsSettings() {
             data.counts.you_owe ? t("people.list.youOweCount", { count: data.counts.you_owe }) : null,
           ].filter(Boolean).join(" · ")}</Text>
         ) : null}
+        {owing.length || data.pairs.length ? (
+          <Card raised>
+            <Row title={t("people.statement.open")} icon="square.and.arrow.up" onPress={() => router.push("/debts/statement")} />
+          </Card>
+        ) : null}
         {owing.length ? <SectionHeader>{t("people.list.debts")}</SectionHeader> : null}
         {owing.length ? (
           <Card raised>
