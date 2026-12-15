@@ -530,13 +530,14 @@ function Scroller({ focused, children }: { focused: boolean; children: ReactNode
 }
 
 function Zone({ holder, label, children }: { holder: Holder; label: string; children: ReactNode }) {
-  const { attach } = useDropZone(holder, label);
-  return <View ref={attach} collapsable={false}>{children}</View>;
+  const { attach, active } = useDropZone(holder, label);
+  return <View ref={attach} collapsable={false} style={active ? styles.zoneOn : null}>{children}</View>;
 }
 
 const styles = themed(() => StyleSheet.create({
   dockIcon: { width: 40, height: 40, borderRadius: R.pill, alignItems: "center", justifyContent: "center", backgroundColor: C.tint },
   lines: { paddingLeft: 30 + S.md, paddingBottom: S.xs },
+  zoneOn: { borderRadius: R.card, backgroundColor: C.fill },
   zoneCard: { paddingVertical: S.md, gap: S.sm },
   shareLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 44, marginTop: S.sm },
   content: { padding: S.md, gap: S.md },

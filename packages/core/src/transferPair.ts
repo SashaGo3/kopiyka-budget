@@ -44,12 +44,23 @@ export function writeBankRef(ref: { own?: string | null; other?: string | null; 
   return JSON.stringify({ ...(own ? { own } : {}), ...(other ? { other } : {}), ...(balance !== null ? { balance } : {}), ...(fx ? { fx } : {}), ...(ref.apart ? { apart: true } : {}) });
 }
 
-function exchangeAccount(db: SqlDriver, fx: BankFx | undefined, notId: string): Account | null {
+function numbersSeen(db: SqlDriver, a: Account): Set<string> {
+  const seen = new Set(accountNumbers(a));
+  for (const r of db.all<{ bank_ref: string }>("SELECT bank_ref FROM transactions WHERE deleted=0 AND account_id=? AND bank_ref IS NOT NULL AND COALESCE(source, '')<>?", [a.id, SYNTH_SOURCE])) {
+    const own = readBankRef(r.bank_ref)?.own;
+    if (own) seen.add(own);
+  }
+  return seen;
+}
+
+function exchangeAccount(db: SqlDriver, fx: BankFx | undefined, other: string | undefined, notId: string): Account | null {
   if (!fx) return null;
   const hits = listRows(db, "accounts", "deleted=0 AND archived=0 AND currency=? AND id<>?", [fx.currency, notId]);
   if (hits.length === 1) return hits[0]!;
-  const unnumbered = hits.filter((a) => accountNumbers(a).length === 0);
-  return unnumbered.length === 1 ? unnumbered[0]! : null;
+  const seen = hits.map((a) => ({ a, numbers: numbersSeen(db, a) }));
+  if (other && seen.some((x) => x.numbers.has(other))) return null;
+  const unseen = seen.filter((x) => x.numbers.size === 0);
+  return unseen.length === 1 ? unseen[0]!.a : null;
 }
 
 function inferredHolder(db: SqlDriver, digits: string | undefined, row: Transaction): Account | null {
@@ -173,7 +184,7 @@ export function pairTransferLeg(db: SqlDriver, id: string): PairOutcome {
   }
 
   if (near.length) return null;
-  const other = accountForNumber(db, ref.other) ?? (accountNumbersKnown(db, ref.other) ? null : exchangeAccount(db, ref.fx, row.account_id) ?? inferredHolder(db, ref.other, row));
+  const other = accountForNumber(db, ref.other) ?? (accountNumbersKnown(db, ref.other) ? null : exchangeAccount(db, ref.fx, ref.other, row.account_id) ?? inferredHolder(db, ref.other, row));
   if (!other || other.id === row.account_id) return null;
   const day = row.date.slice(0, 10);
   const rate = rowCur === other.currency ? 1 : (rowCur ? cachedRate(db, rowCur, other.currency, day) ?? latestCachedRate(db, rowCur, other.currency)?.rate ?? null : null);

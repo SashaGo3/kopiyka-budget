@@ -79,7 +79,7 @@ rule 23), so the saved entry lists them without the photo (`receiptItems`,
 `packages/core/src/receipt.ts`), in the receipt's own order (since 1.2.1; before, `shareItems` sorted them by amount), with a
 toggle to show them by amount instead (`inOrder`) that stores nothing. Amounts are the receipt's own prices in the account's currency, or,
 for a receipt in another currency, the charged amount shared out in proportion to them. On the
-split sheet a receipt's lines can be dragged onto the categories (2026-12-06): each part then costs
+split sheet a receipt's lines can be ticked and given to a category, or held and dragged onto one (2026-12-06): each part then costs
 what its lines add up to (`partsFromLines`, core `bill.ts`) and keeps them in `items`, and the first
 part keeps the lines left over. Before that a split's parts carried their lines in their notes, and
 those notes are left as they are. The entry's note takes only the shop's name; before
@@ -638,8 +638,10 @@ What is load-bearing:
   account. The inferred leg is then written at the bank's figure, never a cached rate. And here
   alone the currency is evidence: an exchange is between your own accounts by definition, so when
   the other number is not yet known (and is no one else's) the one live account held in that
-  currency is the other side. With several, the one whose numbers are not known yet is (since
-  1.2.1: an account with known numbers would have been found by them); otherwise nothing is guessed.
+  currency is the other side. With several, the one with no numbers at all — none learned, and
+  none a notification on it printed as its own — is (since 1.2.1: an account with known numbers
+  would have been found by them), so it works before anything was approved; if any of them was
+  seen with that very number, or more than one has none, nothing is guessed.
 - **A number an exchange just placed names that account for the legs around it** (1.2.1). Salary
   moved to a second USD account (••3203 → ••0010) and then sold from it (••0010 → PLN) arrives as
   two notifications naming ••0010, which no account claims yet. Once the exchange has put its

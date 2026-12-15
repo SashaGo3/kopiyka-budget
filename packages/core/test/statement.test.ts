@@ -117,3 +117,11 @@ describe("one row in the list", () => {
     expect(rows).toHaveLength(2);
   });
 });
+
+describe("the list's friends sum stays fast", () => {
+  test("a purchase's shares are found through an index, not a scan of every row", () => {
+    const s = seed();
+    const plan = s.db.all<{ detail: string }>(`EXPLAIN QUERY PLAN SELECT t.id, ${FRIENDS_OF_ROW} FROM transactions t`).map((r) => r.detail).join("\n");
+    expect(plan).toMatch(/fs USING INDEX idx_tx_share_of/);
+  });
+});

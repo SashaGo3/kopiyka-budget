@@ -175,6 +175,9 @@ export const MIGRATIONS: string[][] = [
   [
     `ALTER TABLE debts ADD COLUMN bill_id TEXT`,
   ],
+  [
+    `CREATE INDEX IF NOT EXISTS idx_tx_share_of ON transactions(share_of)`,
+  ],
 ];
 
 const ADD_COLUMN = /^\s*ALTER TABLE (\w+) ADD COLUMN (\w+)/i;

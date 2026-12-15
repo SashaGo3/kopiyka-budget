@@ -466,3 +466,28 @@ describe("how a transfer came to be", () => {
     expect(transferOrigin([{ ...out, bank_ref: null }])).toBeNull();
   });
 });
+
+describe("an exchange before any number was learned", () => {
+  test("an account a notification already came from is not the unknown one", () => {
+    const db = openBunDb(); migrate(db);
+    const main = createAccount(db, { name: "PKO USD", currency: "USD" });
+    const iko = createAccount(db, { name: "USD (IKO)", currency: "USD" });
+    const pln = createAccount(db, { name: "Account", currency: "PLN" });
+    leg(db, main.id, 743476, { own: "3203", other: "3010" }, "2026-12-15T14:05:00+01:00", "BRIGHTGROVE");
+    const sold = leg(db, pln.id, 2124558, { own: "5837", other: "0010", fx: { minor: 513476, currency: "USD" } }, "2026-12-15T14:30:00+01:00");
+    expect(pairTransferLeg(db, sold.id)?.kind).toBe("inferred");
+    const synth = listRows(db, "transactions", "deleted=0 AND source=?", [SYNTH_SOURCE])[0]!;
+    expect(synth.account_id).toBe(iko.id);
+    expect(main.id).not.toBe(iko.id);
+  });
+
+  test("a notification that named that very number does not rule its account out", () => {
+    const db = openBunDb(); migrate(db);
+    const main = createAccount(db, { name: "PKO USD", currency: "USD" });
+    createAccount(db, { name: "USD (IKO)", currency: "USD" });
+    const pln = createAccount(db, { name: "Account", currency: "PLN" });
+    leg(db, main.id, 10000, { own: "0010" }, "2026-12-10T10:00:00+01:00");
+    const sold = leg(db, pln.id, 2124558, { own: "5837", other: "0010", fx: { minor: 513476, currency: "USD" } }, "2026-12-15T14:30:00+01:00");
+    expect(pairTransferLeg(db, sold.id)).toBeNull();
+  });
+});

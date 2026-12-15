@@ -1729,6 +1729,10 @@ export interface Messages {
   "people.bill.deleteRepaid": { amount: string | number };
   /** Confirmation when deleting an entry split with friends. */
   "people.bill.deleteTitle": undefined;
+  /** Title of the bar of people or categories shown while a receipt line is dragged. */
+  "people.bill.dropOn": undefined;
+  /** VoiceOver hint of a receipt line on the split sheet. */
+  "people.bill.holdHint": undefined;
   /** VoiceOver label of a receipt line chip. */
   "people.bill.itemA11y": { name: string | number; amount: string | number };
   /** Title of the bar of people while receipt lines are ticked. */

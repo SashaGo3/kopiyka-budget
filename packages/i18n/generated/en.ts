@@ -1259,6 +1259,8 @@ const catalog: Catalog = {
   "people.bill.deleteBody": "What they owe for it goes too.",
   "people.bill.deleteRepaid": [[0,"amount"]," already paid back for it stays on your account as money that came in."],
   "people.bill.deleteTitle": "Delete this bill and your friends’ shares?",
+  "people.bill.dropOn": "Drop on whose it is",
+  "people.bill.holdHint": "Tap to tick. Hold and drag to move it.",
   "people.bill.itemA11y": [[0,"name"],", ",[0,"amount"]],
   "people.bill.moveSelected": ["Move ",[2,"count",{"one":[[1]," line"],"other":[[1]," lines"]}]," to"],
   "people.bill.moveTo": ["Move ",[2,"count",{"one":[[1]," line"],"other":[[1]," lines"]}]," to ",[0,"name"]],

@@ -1259,6 +1259,8 @@ const catalog: Catalog = {
   "people.bill.deleteBody": "Алардын бул үчүн карызы да өчөт.",
   "people.bill.deleteRepaid": ["Бул үчүн кайтарылган ",[0,"amount"]," эсебиңде кирген акча катары калат."],
   "people.bill.deleteTitle": "Бул эсепти жана досторуңдун үлүштөрүн өчүрөсүңбү?",
+  "people.bill.dropOn": "Кимдики болсо, ошого таштап кой",
+  "people.bill.holdHint": "Белгилөө үчүн бас. Жылдыруу үчүн басып туруп сүйрө.",
   "people.bill.itemA11y": [[0,"name"],", ",[0,"amount"]],
   "people.bill.moveSelected": [[2,"count",{"one":[[1]," позицияны"],"other":[[1]," позицияны"]}]," кимге өткөрүү"],
   "people.bill.moveTo": [[2,"count",{"one":[[1]," позицияны"],"other":[[1]," позицияны"]}]," ",[0,"name"]," дегенге өткөрүү"],

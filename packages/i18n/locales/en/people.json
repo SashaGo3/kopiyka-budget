@@ -449,6 +449,14 @@
     "clearSelection": {
       "message": "Clear selection",
       "note": "VoiceOver label of the × beside the move bar."
+    },
+    "dropOn": {
+      "message": "Drop on whose it is",
+      "note": "Title of the bar of people or categories shown while a receipt line is dragged."
+    },
+    "holdHint": {
+      "message": "Tap to tick. Hold and drag to move it.",
+      "note": "VoiceOver hint of a receipt line on the split sheet."
     }
   },
   "shares": {

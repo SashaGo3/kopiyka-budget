@@ -1259,6 +1259,8 @@ const catalog: Catalog = {
   "people.bill.deleteBody": "Те, що вони за нього винні, теж зникне.",
   "people.bill.deleteRepaid": [[0,"amount"],", які вже повернули за нього, лишаються на рахунку як надходження."],
   "people.bill.deleteTitle": "Видалити рахунок і частки друзів?",
+  "people.bill.dropOn": "Перетягни до того, чия це позиція",
+  "people.bill.holdHint": "Торкнись, щоб позначити. Затисни й перетягни, щоб перенести.",
   "people.bill.itemA11y": [[0,"name"],", ",[0,"amount"]],
   "people.bill.moveSelected": ["Перенести ",[2,"count",{"one":[[1]," позицію"],"few":[[1]," позиції"],"many":[[1]," позицій"],"other":[[1]," позиції"]}]," до"],
   "people.bill.moveTo": ["Перенести ",[2,"count",{"one":[[1]," позицію"],"few":[[1]," позиції"],"many":[[1]," позицій"],"other":[[1]," позиції"]}]," до ",[0,"name"]],
