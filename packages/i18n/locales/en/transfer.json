@@ -152,5 +152,9 @@
     "message": "Same amount",
     "note": "Chip (one currency, both amounts typed): make the arriving amount equal the sent one again.",
     "max": 16
+  },
+  "timeA11y": {
+    "message": "Time, {time}",
+    "note": "VoiceOver label of the time chip on the transfer sheet; time is 14:30."
   }
 }

@@ -3405,6 +3405,8 @@ export interface Messages {
   "transfer.tags": undefined;
   "transfer.tapToSave": undefined;
   "transfer.tapToTransfer": undefined;
+  /** VoiceOver label of the time chip on the transfer sheet; time is 14:30. */
+  "transfer.timeA11y": { time: string | number };
   /** Small heading at the top of the transfer sheet. */
   "transfer.title": undefined;
   /** Label of the card for the account the money arrives in. */

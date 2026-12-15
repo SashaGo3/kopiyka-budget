@@ -2520,6 +2520,7 @@ const catalog: Catalog = {
   "transfer.tags": "Tags",
   "transfer.tapToSave": "Tap to save",
   "transfer.tapToTransfer": "Tap to transfer",
+  "transfer.timeA11y": ["Time, ",[0,"time"]],
   "transfer.title": "Transfer",
   "transfer.to": "To",
   "transfer.useMarket": "Use market rate",

@@ -45,5 +45,6 @@
   "useMarket": "Рыноктук курсту алуу",
   "editRate": "Курс",
   "editAmount": "Сумма",
-  "sameAmount": "Суммасы бирдей"
+  "sameAmount": "Суммасы бирдей",
+  "timeA11y": "Убакыт, {time}"
 }

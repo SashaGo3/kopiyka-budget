@@ -45,5 +45,6 @@
   "useMarket": "Взяти ринковий курс",
   "editRate": "Курс",
   "editAmount": "Сума",
-  "sameAmount": "Та сама сума"
+  "sameAmount": "Та сама сума",
+  "timeA11y": "Час, {time}"
 }

@@ -2520,6 +2520,7 @@ const catalog: Catalog = {
   "transfer.tags": "Теги",
   "transfer.tapToSave": "Натисни, щоб зберегти",
   "transfer.tapToTransfer": "Натисни, щоб переказати",
+  "transfer.timeA11y": ["Час, ",[0,"time"]],
   "transfer.title": "Переказ",
   "transfer.to": "Куди",
   "transfer.useMarket": "Взяти ринковий курс",
