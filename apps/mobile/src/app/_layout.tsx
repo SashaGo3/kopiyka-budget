@@ -139,6 +139,7 @@ export default function RootLayout() {
           <Stack.Screen name="receipt/[id]" options={fit} />
           <Stack.Screen name="transaction/split" options={modal} />
           <Stack.Screen name="shares/[id]" options={modal} />
+          <Stack.Screen name="share/bill" options={modal} />
           <Stack.Screen name="transaction/bulk" options={modal} />
           <Stack.Screen name="transfer/[id]" options={fit} />
           <Stack.Screen name="account/edit" options={fit} />

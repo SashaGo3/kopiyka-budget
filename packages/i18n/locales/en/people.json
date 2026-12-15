@@ -564,5 +564,79 @@
       "message": "Split later",
       "note": "Choice: save now and mark the entry to be split later."
     }
+  },
+  "share": {
+    "title": {
+      "message": "Share the split",
+      "note": "Title of the sheet that shares a split bill or who owes whom."
+    },
+    "action": {
+      "message": "Share",
+      "note": "Main button of the share sheet: opens the iOS share sheet."
+    },
+    "picture": {
+      "message": "Picture",
+      "note": "Segment: share as an image."
+    },
+    "text": {
+      "message": "Text",
+      "note": "Segment: share as plain text for a messenger."
+    },
+    "pdf": {
+      "message": "PDF",
+      "note": "Segment: share as a PDF file."
+    },
+    "failed": {
+      "message": "Couldn't make the file. Try Text instead.",
+      "note": "Alert when the picture or PDF could not be made."
+    },
+    "bill": {
+      "message": "Bill",
+      "note": "Title of a shared bill that has no shop name."
+    },
+    "statementTitle": {
+      "message": "Who owes whom",
+      "note": "Title of the shared statement of debts across bills."
+    },
+    "paidBy": {
+      "message": "paid by {name}",
+      "note": "Under a bill's total in a shared split; name may be You."
+    },
+    "total": {
+      "message": "Total {amount}",
+      "note": "First line of a shared bill; amount carries the currency."
+    },
+    "shared": {
+      "message": "Shared",
+      "note": "A person's part of the lines everyone shared, in a shared split."
+    },
+    "settled": {
+      "message": "paid back",
+      "note": "Status of a person's part once it is fully paid back."
+    },
+    "paidSome": {
+      "message": "paid back {paid} of {amount}",
+      "note": "Status of a person's part paid back in part; no currency."
+    },
+    "owes": {
+      "message": "owes you",
+      "note": "Status of a friend's part on the split card when nothing is paid back yet."
+    },
+    "pays": {
+      "message": "{debtor} pays {creditor} {amount}",
+      "note": "Final line of a shared split: who pays whom; amount carries the currency."
+    },
+    "withFriends": {
+      "message": "Share with friends",
+      "note": "Main button on a bill split with friends: opens the share sheet."
+    },
+    "editSplit": {
+      "message": "Edit split",
+      "note": "VoiceOver label of the pencil button on a split bill."
+    },
+    "yours": {
+      "message": "Yours",
+      "note": "Line on a split bill: your own part of the total."
+    }
   }
 }

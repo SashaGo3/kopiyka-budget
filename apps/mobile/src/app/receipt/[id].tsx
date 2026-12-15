@@ -9,7 +9,8 @@ import { DISMISS_MS, freshNonce } from "@/lib/nav";
 import { nextDay } from "@/lib/filters";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
-import { formatMinor, fromMinor, getRow, listRows, jsonIds, listPeople, receiptParts, save, shareItems, sharesOf, shopName, splitByReceipt } from "@kopiyka/core";
+import { SELF, entryRoot, formatMinor, fromMinor, getRow, listRows, jsonIds, listPeople, purchaseBill, receiptParts, save, shareItems, shopName, splitByReceipt } from "@kopiyka/core";
+import { partStatus } from "@/lib/shareWords";
 import { offerUndo } from "@/lib/undo";
 import { BigButton, CategoryIcon, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
@@ -32,10 +33,12 @@ import { t } from "@/i18n";
 
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const ids = useQuery((db) => receiptParts(db, id), [id]);
-  const [current, setCurrent] = useState(id);
+  const root = useQuery((db) => entryRoot(db, id), [id]);
+  const ids = useQuery((db) => receiptParts(db, root), [root]);
+  const billId = useQuery((db) => { const b = purchaseBill(db, ids[0] ?? root); return b && b.parts.length > 1 ? b.key : null; }, [ids, root]);
+  const [current, setCurrent] = useState(root);
   const [sharing, setSharing] = useState(false);
-  const shown = ids.includes(current) ? current : ids[0] ?? id;
+  const shown = ids.includes(current) ? current : ids[0] ?? root;
   const tx = useQuery((db) => { const r = getRow(db, "transactions", shown); return r && !r.deleted ? r : null; }, [shown]);
   useEffect(() => { if (tx === null) router.back(); }, [tx]);
 
@@ -104,9 +107,12 @@ export default function ReceiptScreen() {
       }
       bottom={
         <View style={[styles.actions, styles.actionsRow]}>
-          <IconButton icon="square.and.arrow.up" label={t("transaction.receipt.share")} size={52} onPress={() => void share()} style={styles.side} />
+          {billId ? <IconButton icon="pencil" label={t("people.share.editSplit")} size={52} onPress={edit} style={styles.side} />
+            : <IconButton icon="square.and.arrow.up" label={t("transaction.receipt.share")} size={52} onPress={() => void share()} style={styles.side} />}
           {scannable ? <IconButton icon="doc.text.viewfinder" label={t("transaction.receipt.scan")} size={52} onPress={() => void scan()} style={styles.scan} /> : null}
-          <View style={styles.grow}><BigButton label={t("common.edit")} onPress={edit} /></View>
+          <View style={styles.grow}>{billId
+            ? <BigButton label={t("people.share.withFriends")} onPress={() => router.push({ pathname: "/share/bill", params: { id: billId } })} />
+            : <BigButton label={t("common.edit")} onPress={edit} />}</View>
         </View>
       }
     />
@@ -174,15 +180,17 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
     const parent = cat?.parent_id ? getRow(db, "categories", cat.parent_id) : undefined;
     const tags = jsonIds(tx.tag_ids).map((tid) => getRow(db, "tags", tid)).filter((x): x is NonNullable<typeof x> => !!x && !x.deleted);
     const people = new Map(listPeople(db, { archived: true }).map((x) => [x.id, x]));
-    const shares = sharesOf(db, tx.id).map((r) => ({ row: r, person: people.get(r.person_id!) })).filter((x) => !!x.person);
+    const bill = !tx.split_of ? purchaseBill(db, tx.id) : null;
+    const shares = bill && bill.parts.length > 1 ? bill.parts.filter((x) => x.who !== SELF).map((x) => ({ part: x, person: people.get(x.who) })).filter((x) => !!x.person) : [];
     const owner = tx.person_id ? people.get(tx.person_id) ?? null : null;
     const debt = tx.debt_id ? getRow(db, "debts", tx.debt_id) : undefined;
     const debtPerson = debt ? people.get(debt.person_id ?? "") ?? { id: debt.id, name: debt.person, color: null } : null;
-    return { tx, account, cat, parent, tags, shares, owner, debtPerson };
+    return { tx, account, cat, parent, tags, shares, owner, debtPerson, whole: shares.length && bill ? bill.total_minor : null };
   }, [id]);
   const fit = useReceiptFit(!!data && !sharing && shareItems(data.tx.items).length > 0);
   if (!data) return null;
-  const { tx, account, cat, parent, tags, shares, owner, debtPerson } = data;
+  const { tx, account, cat, parent, tags, shares, owner, debtPerson, whole } = data;
+  const shownTotal = whole !== null ? -whole : tx.amount_minor;
   const currency = account?.currency ?? "";
   const text = rowText(tx);
   const title = text.title ? shopName(text.title) : cat ? catName(cat) : t("common.noCategory");
@@ -261,16 +269,20 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
         {shares.length ? (
           <>
             <Text style={styles.label}>{t("transaction.receipt.splitWith")}</Text>
-            {shares.map(({ row, person }) => (
-              <View key={row.id} style={styles.person} accessible accessibilityLabel={`${person!.name}, ${formatMinor(Math.abs(row.amount_minor), currency)} ${currency}`}>
-                <PersonAvatar person={person!} size={26} />
-                <View style={styles.personText}>
-                  <Text style={styles.itemName}>{person!.name}</Text>
-                  {shareItems(row.items).length ? <Text style={styles.when}>{shareItems(row.items).map((it) => it.name).join(", ")}</Text> : null}
+            {shares.map(({ part, person }) => {
+              const status = partStatus(part, SELF, currency) ?? t("people.share.owes");
+              return (
+                <View key={part.who} style={styles.person} accessible accessibilityLabel={`${person!.name}, ${formatMinor(part.amount_minor, currency)} ${currency}, ${status}`}>
+                  <PersonAvatar person={person!} size={26} />
+                  <View style={styles.personText}>
+                    <Text style={styles.itemName}>{person!.name}</Text>
+                    <Text style={[styles.when, styles.left, part.open_minor === 0 && { color: C.green }]}>{status}</Text>
+                    {part.items.length ? <Text style={[styles.when, styles.left]}>{part.items.map((it) => it.name).join(", ")}</Text> : null}
+                  </View>
+                  <Text style={styles.itemAmount}>{formatMinor(part.amount_minor, currency)}</Text>
                 </View>
-                <Text style={styles.itemAmount}>{formatMinor(Math.abs(row.amount_minor), currency)}</Text>
-              </View>
-            ))}
+              );
+            })}
             <Perforation />
           </>
         ) : null}
@@ -288,10 +300,11 @@ function EntryPage({ id, sharing }: { id: string; sharing: boolean }) {
         {note && !sharing ? <Block label={t("transaction.receipt.note")}>{note}</Block> : null}
         {tx.bank_note?.trim() && !sharing ? <Block label={t("transaction.receipt.bank")} mono>{tx.bank_note.trim()}</Block> : null}
         <Perforation />
-        <View style={styles.totalRow} accessible accessibilityLabel={`${t("transaction.receipt.total")}, ${formatMinor(tx.amount_minor, currency)} ${currency}`}>
+        {whole !== null ? <Line label={t("people.share.yours")}>{`${formatMinor(Math.abs(tx.amount_minor), currency)} ${currency}`}</Line> : null}
+        <View style={styles.totalRow} accessible accessibilityLabel={`${t("transaction.receipt.total")}, ${formatMinor(shownTotal, currency)} ${currency}`}>
           <Text style={styles.totalLabel}>{t("transaction.receipt.total")}</Text>
           <Text style={[styles.total, { color: income ? C.green : C.label }]} maxFontSizeMultiplier={1.4} adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1}>
-            {income ? "+" : tx.amount_minor < 0 ? "−" : ""}{formatMinor(Math.abs(tx.amount_minor), currency)}
+            {income ? "+" : shownTotal < 0 ? "−" : ""}{formatMinor(Math.abs(shownTotal), currency)}
             <Text style={styles.totalCurrency}> {currency}</Text>
           </Text>
         </View>
@@ -432,6 +445,7 @@ const styles = themed(() => StyleSheet.create({
   block: { paddingVertical: 6, gap: 2 },
   person: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingVertical: S.xs },
   personText: { flex: 1, gap: 2 },
+  left: { textAlign: "left" },
   item: { flexDirection: "row", alignItems: "baseline", gap: S.md, paddingVertical: S.xs },
   itemName: { ...Type.body, color: C.label, flex: 1 },
   itemAmount: { ...Type.body, fontFamily: Fonts.mono, color: C.label, fontVariant: ["tabular-nums"] },

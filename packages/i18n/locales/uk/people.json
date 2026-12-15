@@ -192,5 +192,25 @@
     "friends": "Обрати друзів",
     "justMe": "Усе моє",
     "later": "Поділити пізніше"
+  },
+  "share": {
+    "title": "Поділитися розрахунком",
+    "action": "Поділитися",
+    "picture": "Картинка",
+    "text": "Текст",
+    "pdf": "PDF",
+    "failed": "Не вдалося створити файл. Спробуй Текст.",
+    "bill": "Рахунок",
+    "statementTitle": "Хто кому винен",
+    "paidBy": "платник: {name}",
+    "total": "Разом {amount}",
+    "shared": "Спільне",
+    "settled": "повернуто",
+    "paidSome": "повернуто {paid} з {amount}",
+    "owes": "має віддати тобі",
+    "pays": "{debtor} → {creditor}: {amount}",
+    "withFriends": "Надіслати друзям",
+    "editSplit": "Змінити поділ",
+    "yours": "Твоє"
   }
 }

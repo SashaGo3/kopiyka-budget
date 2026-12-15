@@ -1821,6 +1821,42 @@ export interface Messages {
   "people.row.splitWith": { names: string | number };
   /** Under the amount of a bill split with friends: your own part, without currency. */
   "people.row.yourPart": { amount: string | number };
+  /** Main button of the share sheet: opens the iOS share sheet. */
+  "people.share.action": undefined;
+  /** Title of a shared bill that has no shop name. */
+  "people.share.bill": undefined;
+  /** VoiceOver label of the pencil button on a split bill. */
+  "people.share.editSplit": undefined;
+  /** Alert when the picture or PDF could not be made. */
+  "people.share.failed": undefined;
+  /** Status of a friend's part on the split card when nothing is paid back yet. */
+  "people.share.owes": undefined;
+  /** Under a bill's total in a shared split; name may be You. */
+  "people.share.paidBy": { name: string | number };
+  /** Status of a person's part paid back in part; no currency. */
+  "people.share.paidSome": { paid: string | number; amount: string | number };
+  /** Final line of a shared split: who pays whom; amount carries the currency. */
+  "people.share.pays": { debtor: string | number; creditor: string | number; amount: string | number };
+  /** Segment: share as a PDF file. */
+  "people.share.pdf": undefined;
+  /** Segment: share as an image. */
+  "people.share.picture": undefined;
+  /** Status of a person's part once it is fully paid back. */
+  "people.share.settled": undefined;
+  /** A person's part of the lines everyone shared, in a shared split. */
+  "people.share.shared": undefined;
+  /** Title of the shared statement of debts across bills. */
+  "people.share.statementTitle": undefined;
+  /** Segment: share as plain text for a messenger. */
+  "people.share.text": undefined;
+  /** Title of the sheet that shares a split bill or who owes whom. */
+  "people.share.title": undefined;
+  /** First line of a shared bill; amount carries the currency. */
+  "people.share.total": { amount: string | number };
+  /** Main button on a bill split with friends: opens the share sheet. */
+  "people.share.withFriends": undefined;
+  /** Line on a split bill: your own part of the total. */
+  "people.share.yours": undefined;
   /** Action sheet button that deletes a share or a repayment. */
   "people.shares.delete": undefined;
   /** Empty state. */

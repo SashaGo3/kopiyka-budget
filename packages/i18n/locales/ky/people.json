@@ -192,5 +192,25 @@
     "friends": "Досторду тандоо",
     "justMe": "Баары меники",
     "later": "Кийин бөлүшүү"
+  },
+  "share": {
+    "title": "Бөлүштүрүүнү жөнөтүү",
+    "action": "Бөлүшүү",
+    "picture": "Сүрөт",
+    "text": "Текст",
+    "pdf": "PDF",
+    "failed": "Файл түзүлгөн жок. Текстти колдонуп көр.",
+    "bill": "Эсеп",
+    "statementTitle": "Ким кимге карыз",
+    "paidBy": "төлөгөн: {name}",
+    "total": "Бардыгы {amount}",
+    "shared": "Жалпы",
+    "settled": "кайтарылды",
+    "paidSome": "{amount} ичинен {paid} кайтарылды",
+    "owes": "сага карыз",
+    "pays": "{debtor} → {creditor}: {amount}",
+    "withFriends": "Досторго жөнөтүү",
+    "editSplit": "Бөлүштүрүүнү өзгөртүү",
+    "yours": "Сеники"
   }
 }

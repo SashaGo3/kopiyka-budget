@@ -149,6 +149,9 @@ final class KPBridgeModule: Module {
     AsyncFunction("snapshotView") { (id: String, promise: Promise) in
       DispatchQueue.main.async { promise.resolve(KPViewPicture.run(id)) }
     }
+    AsyncFunction("snapshotPdf") { (id: String, name: String, promise: Promise) in
+      DispatchQueue.main.async { promise.resolve(KPViewPicture.pdf(id, name: name)) }
+    }
     Function("copyToClipboard") { (text: String) in KPDevice.copy(text) }
     Function("locales") { () -> [String: Any] in KPDevice.locales() }
     AsyncFunction("searchPlaces") { (query: String, lat: Double?, lon: Double?, limit: Int) async throws -> [[String: Any]] in

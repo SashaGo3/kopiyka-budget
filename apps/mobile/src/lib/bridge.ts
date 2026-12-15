@@ -38,6 +38,7 @@ type Bridge = {
   backgroundWorkDone(): void;
   scrollToTop?(): Promise<boolean>;
   snapshotView?(id: string): Promise<string | null>;
+  snapshotPdf?(id: string, name: string): Promise<string | null>;
   addListener(event: "externalChange", cb: () => void): { remove(): void };
   addListener(event: "nativeWrite", cb: (w: NativeWrite) => void): { remove(): void };
 };
@@ -66,6 +67,11 @@ export function setThemeAppearance(appearance: string): void {
 export async function scrollToTop(): Promise<boolean> {
   if (Platform.OS !== "ios" || typeof native?.scrollToTop !== "function") return false;
   try { return await native.scrollToTop(); } catch { return false; }
+}
+
+export async function snapshotPdf(id: string, name: string): Promise<string | null> {
+  if (Platform.OS !== "ios" || typeof native?.snapshotPdf !== "function") return null;
+  try { return await native.snapshotPdf(id, name); } catch { return null; }
 }
 
 export async function snapshotView(id: string): Promise<string | null> {
