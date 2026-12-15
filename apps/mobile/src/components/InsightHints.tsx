@@ -103,9 +103,9 @@ export function InsightHints({ insights }: { insights: Insight[] }) {
 
 const styles = themed(() => StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: S.sm },
-  ghosts: { gap: S.lg },
+  ghosts: { gap: S.xxl },
   ghost: { opacity: 0.7 },
-  ghostBar: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl, paddingTop: S.sm },
+  ghostBar: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingLeft: S.lg * 2, paddingRight: S.lg + S.sm, paddingTop: S.xs },
   why: { ...Type.footnote, color: C.secondary, flex: 1 },
   setupCard: { marginTop: S.lg },
   dismiss: { width: 26, height: 26, borderRadius: R.pill, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
