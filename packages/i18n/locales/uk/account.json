@@ -69,5 +69,24 @@
   "namePlaceholder": "Назви рахунок",
   "renameA11y": "{name}, перейменувати",
   "more": "Більше",
-  "moreOptionsA11y": "Більше: капітал, група, номери карток"
+  "moreOptionsA11y": "Більше: капітал, група, номери карток",
+  "growth": {
+    "title": "Як зростає",
+    "after": "Через {span}, {day}",
+    "interest": "З них {amount} відсотків",
+    "now": "Зараз",
+    "point": "{day}: {amount}, з них {interest} відсотків",
+    "withInterest": "З відсотками",
+    "paidIn": "Внесено",
+    "time": "Строк",
+    "rate": "Ставка",
+    "topUp": "Поповнення",
+    "perMonth": "{amount} щомісяця",
+    "noTopUp": "Немає",
+    "compound": "Відсотки щомісяця на депозит",
+    "toTerm": "До кінця строку",
+    "reset": "Скинути",
+    "years": "{count, plural, one {# рік} few {# роки} many {# років} other {# року}}",
+    "months": "{count, plural, one {# місяць} few {# місяці} many {# місяців} other {# місяця}}"
+  }
 }

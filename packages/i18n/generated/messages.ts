@@ -35,6 +35,40 @@ export interface Messages {
   "account.editTitle": undefined;
   /** Same chip when the account is left out of net worth. */
   "account.excluded": undefined;
+  /** Caption over the projected amount; span is "2 years" or "14 months", day a date. */
+  "account.growth.after": { span: string | number; day: string | number };
+  /** Chip: on, interest is added to the deposit every month and earns interest itself (compounding). */
+  "account.growth.compound": undefined;
+  /** Under the projected amount; amount carries the currency. */
+  "account.growth.interest": { amount: string | number };
+  /** A span of months on the growth slider. */
+  "account.growth.months": { count: number };
+  /** Value of the top-up slider at zero. */
+  "account.growth.noTopUp": undefined;
+  /** Start of the growth chart's time axis. */
+  "account.growth.now": undefined;
+  /** Legend of the dashed line: money put in without interest. */
+  "account.growth.paidIn": undefined;
+  /** Value of the top-up slider; amount carries the currency. */
+  "account.growth.perMonth": { amount: string | number };
+  /** Readout of the touched point of the growth chart. */
+  "account.growth.point": { day: string | number; amount: string | number; interest: string | number };
+  /** Slider label: the yearly rate to try; the deposit's own rate is not changed. */
+  "account.growth.rate": undefined;
+  /** Chip: put every slider back to the deposit's own terms. */
+  "account.growth.reset": undefined;
+  /** Slider label: how far ahead the chart looks. */
+  "account.growth.time": undefined;
+  /** Section header over a deposit's interactive growth chart. */
+  "account.growth.title": undefined;
+  /** Chip: set the time slider to when the deposit ends. */
+  "account.growth.toTerm": undefined;
+  /** Slider label: money added every month. */
+  "account.growth.topUp": undefined;
+  /** Legend of the growth line. */
+  "account.growth.withInterest": undefined;
+  /** A span of whole years on the growth slider. */
+  "account.growth.years": { count: number };
   /** Chip: the account counts towards net worth. */
   "account.inNetWorth": undefined;
   /** Chip on the account sheet that shows the less used settings (net worth, current, group, card numbers). */

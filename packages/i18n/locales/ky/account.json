@@ -69,5 +69,24 @@
   "namePlaceholder": "Эсепти атаңыз",
   "renameA11y": "{name}, атын өзгөртүү",
   "more": "Дагы",
-  "moreOptionsA11y": "Дагы: таза байлык, топ, карта номерлери"
+  "moreOptionsA11y": "Дагы: таза байлык, топ, карта номерлери",
+  "growth": {
+    "title": "Кантип өсөт",
+    "after": "{span} өткөндөн кийин, {day}",
+    "interest": "Анын {amount} пайыз",
+    "now": "Азыр",
+    "point": "{day}: {amount}, анын {interest} пайыз",
+    "withInterest": "Пайызы менен",
+    "paidIn": "Салынган",
+    "time": "Мөөнөт",
+    "rate": "Пайыздык чен",
+    "topUp": "Толуктоо",
+    "perMonth": "айына {amount}",
+    "noTopUp": "Жок",
+    "compound": "Пайыз ай сайын кошулат",
+    "toTerm": "Мөөнөттүн аягына чейин",
+    "reset": "Баштапкыга",
+    "years": "{count, plural, one {# жыл} other {# жыл}}",
+    "months": "{count, plural, one {# ай} other {# ай}}"
+  }
 }

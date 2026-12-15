@@ -898,7 +898,9 @@ account is one into it). Its terms live on the account: `accounts.deposit`, JSON
 
 - **What it earns is worked out, never written.** The account page shows the interest to the end of
   the term (simple interest, `depositInterest`); Siriusia's "In 5 years" grows each deposit at its own
-  rate, renewed yearly (`depositIn`). The interest itself is income when the bank pays it.
+  rate, renewed yearly (`depositIn`). The interest itself is income when the bank pays it. The account page's
+  "How it grows" chart (`depositPath`) tries other times, rates, monthly top-ups and monthly
+  compounding; its sliders are a what-if and write nothing.
 - **Its end is a reminder.** `plannedDepositNotifications` asks for one a week before and one on the
   day, rebuilt with the other local notifications in one pass (`rescheduleRecurringNotifications`).
 - **Not in `ROW_DEFAULTS`**: a backup from before v28 leaves the phone's terms alone, and an older

@@ -155,5 +155,75 @@
     "message": "More",
     "note": "Chip on the account sheet that shows the less used settings (net worth, current, group, card numbers)."
   },
-  "moreOptionsA11y": "More options: net worth, group, card numbers"
+  "moreOptionsA11y": "More options: net worth, group, card numbers",
+  "growth": {
+    "title": {
+      "message": "How it grows",
+      "note": "Section header over a deposit's interactive growth chart."
+    },
+    "after": {
+      "message": "After {span}, {day}",
+      "note": "Caption over the projected amount; span is \"2 years\" or \"14 months\", day a date."
+    },
+    "interest": {
+      "message": "{amount} of it interest",
+      "note": "Under the projected amount; amount carries the currency."
+    },
+    "now": {
+      "message": "Now",
+      "note": "Start of the growth chart's time axis."
+    },
+    "point": {
+      "message": "{day}: {amount}, {interest} of it interest",
+      "note": "Readout of the touched point of the growth chart."
+    },
+    "withInterest": {
+      "message": "With interest",
+      "note": "Legend of the growth line."
+    },
+    "paidIn": {
+      "message": "Paid in",
+      "note": "Legend of the dashed line: money put in without interest."
+    },
+    "time": {
+      "message": "Time",
+      "note": "Slider label: how far ahead the chart looks."
+    },
+    "rate": {
+      "message": "Interest rate",
+      "note": "Slider label: the yearly rate to try; the deposit's own rate is not changed."
+    },
+    "topUp": {
+      "message": "Top up",
+      "note": "Slider label: money added every month."
+    },
+    "perMonth": {
+      "message": "{amount} a month",
+      "note": "Value of the top-up slider; amount carries the currency."
+    },
+    "noTopUp": {
+      "message": "None",
+      "note": "Value of the top-up slider at zero."
+    },
+    "compound": {
+      "message": "Interest added monthly",
+      "note": "Chip: on, interest is added to the deposit every month and earns interest itself (compounding)."
+    },
+    "toTerm": {
+      "message": "To the end of the term",
+      "note": "Chip: set the time slider to when the deposit ends."
+    },
+    "reset": {
+      "message": "Reset",
+      "note": "Chip: put every slider back to the deposit's own terms."
+    },
+    "years": {
+      "message": "{count, plural, one {# year} other {# years}}",
+      "note": "A span of whole years on the growth slider."
+    },
+    "months": {
+      "message": "{count, plural, one {# month} other {# months}}",
+      "note": "A span of months on the growth slider."
+    }
+  }
 }

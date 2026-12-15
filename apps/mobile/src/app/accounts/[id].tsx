@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { secretMinor, usePrivate } from "@/lib/privacy";
+import { future } from "@/components/future/lazy";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { accountBalanceMinor, depositDaysLeft, depositInterest, depositOf, getRow, listRows, numberFormat } from "@kopiyka/core";
@@ -13,7 +14,7 @@ import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
 export default function AccountScreen() {
-  usePrivate();
+  const hidden = usePrivate();
   const { id } = useLocalSearchParams<{ id: string }>();
   const edit = () => router.push({ pathname: "/account/edit", params: { id } });
   const acc = useQuery((db) => { const a = getRow(db, "accounts", id); return a ? { ...a, balance: accountBalanceMinor(db, a.id), planned: accountBalanceMinor(db, a.id, { includeFuture: true, includePending: true }) } : null; }, [id]);
@@ -48,6 +49,7 @@ export default function AccountScreen() {
             {canTransfer && (acc.type === "deposit" || acc.type === "investment" || acc.type === "savings") ? <Chip label={t("account.screen.topUp")} icon="arrow.down.to.line" onPress={() => router.push({ pathname: "/transfer/[id]", params: { id: "new", to: id } })} /> : null}
             {canTransfer ? <Chip label={t("account.screen.transfer")} icon="arrow.left.arrow.right" onPress={() => router.push({ pathname: "/transfer/[id]", params: { id: "new", from: id } })} /> : null}
           </ChipRow>
+          {deposit && acc.balance > 0 && !hidden ? (() => { const { DepositGrowth } = future(); return <DepositGrowth balance={acc.balance} currency={acc.currency} terms={deposit} />; })() : null}
         </View>
       } />
     </>
