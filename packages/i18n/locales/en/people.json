@@ -460,71 +460,9 @@
     }
   },
   "shares": {
-    "title": {
-      "message": "Friends in this purchase",
-      "note": "Title of the screen listing friends' shares and repayments of one purchase."
-    },
-    "sharesTitle": {
-      "message": "Shares",
-      "note": "Section header."
-    },
-    "movesTitle": {
-      "message": "Paid back",
-      "note": "Section header over repayments."
-    },
-    "kind": {
-      "share": {
-        "message": "{name}’s share",
-        "note": "Row title."
-      },
-      "lent": {
-        "message": "{name} paid your part",
-        "note": "Row title."
-      },
-      "repaid": {
-        "message": "{name} paid you back",
-        "note": "Row title."
-      },
-      "paidThem": {
-        "message": "You paid {name} back",
-        "note": "Row title."
-      }
-    },
-    "paid": {
-      "message": "Paid back",
-      "note": "Status of a share."
-    },
-    "partly": {
-      "message": "{amount} settled",
-      "note": "Status of a share paid in part."
-    },
-    "open": {
-      "message": "Not paid back yet",
-      "note": "Status of a share."
-    },
-    "youPaid": {
-      "message": "You paid it back",
-      "note": "Status when a friend paid your part and you returned it."
-    },
-    "youOweIt": {
-      "message": "You owe this",
-      "note": "Status when a friend paid your part."
-    },
-    "openFriend": {
-      "message": "Open {name}",
-      "note": "Action sheet button."
-    },
     "delete": {
       "message": "Delete entry",
       "note": "Action sheet button that deletes a share or a repayment."
-    },
-    "empty": {
-      "message": "No friends in this purchase",
-      "note": "Empty state."
-    },
-    "hint": {
-      "message": "Repayments are listed here and on the friend’s page, not in the list of entries.",
-      "note": "Footnote."
     },
     "line": {
       "message": "{count, plural, one {# entry with friends} other {# entries with friends}}",

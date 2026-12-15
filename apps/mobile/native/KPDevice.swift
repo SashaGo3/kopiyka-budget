@@ -103,12 +103,24 @@ enum KPViewPicture {
     do { try data.write(to: url, options: .atomic); return url.absoluteString } catch { return nil }
   }
 
+  static func whole(_ id: String) -> String? {
+    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+    guard let view = windows.lazy.compactMap({ find($0, id) }).first, view.bounds.width > 0, view.bounds.height > 0 else { return nil }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 3
+    format.opaque = false
+    let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { ctx in view.layer.render(in: ctx.cgContext) }
+    guard let data = image.pngData() else { return nil }
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("Kopiyka-\(UUID().uuidString.prefix(8)).png")
+    do { try data.write(to: url, options: .atomic); return url.absoluteString } catch { return nil }
+  }
+
   static func pdf(_ id: String, name: String) -> String? {
     let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
     guard let view = windows.lazy.compactMap({ find($0, id) }).first, view.bounds.width > 0, view.bounds.height > 0 else { return nil }
     let data = UIGraphicsPDFRenderer(bounds: view.bounds).pdfData { ctx in
       ctx.beginPage()
-      _ = view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+      view.layer.render(in: ctx.cgContext)
     }
     let safe = name.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>")).joined(separator: " ").trimmingCharacters(in: .whitespaces)
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString.prefix(8).description, isDirectory: true)

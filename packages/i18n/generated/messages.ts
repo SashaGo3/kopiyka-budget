@@ -1931,40 +1931,10 @@ export interface Messages {
   "people.share.yours": undefined;
   /** Action sheet button that deletes a share or a repayment. */
   "people.shares.delete": undefined;
-  /** Empty state. */
-  "people.shares.empty": undefined;
-  /** Footnote. */
-  "people.shares.hint": undefined;
-  /** Row title. */
-  "people.shares.kind.lent": { name: string | number };
-  /** Row title. */
-  "people.shares.kind.paidThem": { name: string | number };
-  /** Row title. */
-  "people.shares.kind.repaid": { name: string | number };
-  /** Row title. */
-  "people.shares.kind.share": { name: string | number };
   /** Line on the entry sheet opening the friends' shares. */
   "people.shares.line": { count: number };
   /** VoiceOver. */
   "people.shares.lineA11y": { count: number };
-  /** Section header over repayments. */
-  "people.shares.movesTitle": undefined;
-  /** Status of a share. */
-  "people.shares.open": undefined;
-  /** Action sheet button. */
-  "people.shares.openFriend": { name: string | number };
-  /** Status of a share. */
-  "people.shares.paid": undefined;
-  /** Status of a share paid in part. */
-  "people.shares.partly": { amount: string | number };
-  /** Section header. */
-  "people.shares.sharesTitle": undefined;
-  /** Title of the screen listing friends' shares and repayments of one purchase. */
-  "people.shares.title": undefined;
-  /** Status when a friend paid your part. */
-  "people.shares.youOweIt": undefined;
-  /** Status when a friend paid your part and you returned it. */
-  "people.shares.youPaid": undefined;
   "people.split.addItems": undefined;
   /** Link beside the friends header: opens the people picker to add or remove friends. */
   "people.split.edit": undefined;

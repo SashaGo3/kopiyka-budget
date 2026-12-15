@@ -116,6 +116,7 @@ export default function TransactionSheet() {
   const tags = useQuery((d) => listRows(d, "tags", "deleted=0").filter((tag) => tagIds.includes(tag.id)), [tagIds.join(",")]);
 
   const catNames = useQuery((d) => new Map(listRows(d, "categories", "deleted=0").map((c) => [c.id, catName(c)])), []);
+  const personNames = useQuery((d) => new Map(listPeople(d, { archived: true }).map((x) => [x.id, x.name])), []);
   const tagNames = useQuery((d) => new Map(listRows(d, "tags", "deleted=0").map((x) => [x.id, x.name])), []);
   const asking = isNew || !!existing?.pending;
   const paid = existing?.pending ? { amount_minor: existing.amount_minor, account_id: existing.account_id } : null;
@@ -277,6 +278,10 @@ export default function TransactionSheet() {
       setNote(whole && noteNow.includes(whole) ? noteNow.replace(whole, r.note ?? "").trim() : noteNow);
     }
     if (sure) { setSaveSoon({ ...r, category_id: mainCat }); return; }
+    if (r.with === "friends") {
+      setToSplit(true);
+      setSplitDraftJson(draftToStore({ friends: (r.people ?? []).map((person_id) => ({ person_id, items: [], fixed: null })), bill: [], payer: null }));
+    }
     closePhotoViewer();
     const cur = receipt?.currency ?? unconverted;
     if (cur) setTimeout(() => noRateAlert(cur), DISMISS_MS);
@@ -692,12 +697,12 @@ export default function TransactionSheet() {
                 accessibilityLabel={t("transaction.entry.splitA11y", { count: parts.length + 1 })}>
                 <SymbolView name="square.split.2x1" size={14} tintColor={C.secondary} />
                 <Text style={styles.lineText}>
-                  {splitMinors.map((minor, i) => `${formatMinor(minor, currency)} ${i === 0 ? (category ? catName(category) : t("transaction.entry.splitThisEntry")) : (catNames.get(parts[i - 1]!.category_id ?? "") ?? t("transaction.entry.splitNoCategory"))}`).join(" · ")}
+                  {splitMinors.map((minor, i) => `${formatMinor(minor, currency)} ${i === 0 ? (category ? catName(category) : t("transaction.entry.splitThisEntry")) : (parts[i - 1]!.person_id ? personNames.get(parts[i - 1]!.person_id!) ?? "?" : catNames.get(parts[i - 1]!.category_id ?? "") ?? t("transaction.entry.splitNoCategory"))}`).join(" · ")}
                 </Text>
               </Tap>
             ) : null}
             {links.length ? (
-              <Tap onPress={() => router.push({ pathname: "/shares/[id]", params: { id: existing!.id } })} style={styles.line} accessibilityRole="button"
+              <Tap onPress={() => router.push({ pathname: "/receipt/[id]", params: { id: existing!.id } })} style={styles.line} accessibilityRole="button"
                 accessibilityLabel={t("people.shares.lineA11y", { count: links.length })}>
                 <SymbolView name="person.2" size={14} tintColor={C.secondary} />
                 <Text style={[styles.lineText, { color: C.tint }]}>{t("people.shares.line", { count: links.length })}</Text>

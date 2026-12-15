@@ -879,7 +879,7 @@ still add up to what left the account.
   of theirs going in); they are still read and counted as before.
 - **A repayment belongs to a purchase.** Money back from a friend (`source = "repay"`, positive) and
   you paying one back (`"repay"`, negative) carry `share_of` = the oldest purchase still open that way
-  (`repayTarget`), so they are listed with it (`purchaseLinks`, the `shares/[id]` screen). Coverage is
+  (`repayTarget`), so they are listed with it (`purchaseLinks`; the bill's card shows what each friend paid back). Coverage is
   oldest first (`coveredRows`), the same rule as the balance. The transaction list leaves out every
   repayment and every `"paid-by"` row (`NOT_REPAYMENT`); they are seen on the purchase and on the
   friend's page, and deleted there. A friend is deleted only when no live row and no debt names them

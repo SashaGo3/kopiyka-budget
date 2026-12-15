@@ -53,7 +53,7 @@ export default function PhotoRead() {
   const [day, setDay] = useState<string | null>(null);
   const [totalFix, setTotalFix] = useState<number | null>(null);
   const [order, setOrder] = useState<ItemOrder>("receipt");
-  const [keepTotal, setKeepTotal] = useState(false);
+  const [keptAt, setKeptAt] = useState<string | null>(null);
   const [readFor, setReadFor] = useState(uri);
   if (readFor !== uri) { setReadFor(uri); setEdits(new Map()); setAdded([]); setDay(null); setTab(null); setTotalFix(null); }
   const edit = (indices: number[], change: ItemEdit) => setEdits((cur) => {
@@ -249,7 +249,7 @@ export default function PhotoRead() {
                 <SymbolView name="pencil" size={15} tintColor={C.tint} />
               </Tap>
             </View>
-            {!adds && !keepTotal ? (
+            {!adds && keptAt !== `${money(itemsSum)}|${money(total)}` ? (
               <View style={styles.warnBox}>
                 <View style={styles.warn}>
                   <SymbolView name="exclamationmark.triangle.fill" size={13} tintColor={C.orange} />
@@ -259,7 +259,7 @@ export default function PhotoRead() {
                   <Tap onPress={() => setTotalFix(Math.round(itemsSum * 100) / 100)} style={styles.warnButton} accessibilityRole="button" accessibilityLabel={t("photo.read.useLines", { amount: money(itemsSum) })}>
                     <ButtonText style={styles.warnButtonText}>{t("photo.read.useLines", { amount: money(itemsSum) })}</ButtonText>
                   </Tap>
-                  <Tap onPress={() => setKeepTotal(true)} style={styles.warnButton} accessibilityRole="button" accessibilityLabel={t("photo.read.keepTotal", { amount: money(total) })}>
+                  <Tap onPress={() => setKeptAt(`${money(itemsSum)}|${money(total)}`)} style={styles.warnButton} accessibilityRole="button" accessibilityLabel={t("photo.read.keepTotal", { amount: money(total) })}>
                     <ButtonText style={styles.warnButtonText}>{t("photo.read.keepTotal", { amount: money(total) })}</ButtonText>
                   </Tap>
                 </View>

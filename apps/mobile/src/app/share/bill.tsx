@@ -8,7 +8,7 @@ import { BillCard, StatementCard } from "@/components/BillCard";
 import { Segmented } from "@/kit/Segmented";
 import { Alert } from "@/kit/Dialog";
 import { useQuery } from "@/store";
-import { snapshotPdf, snapshotView } from "@/lib/bridge";
+import { snapshotPdf, snapshotWhole } from "@/lib/bridge";
 import { shareWords } from "@/lib/shareWords";
 import { getShareFormat, setShareFormat, type ShareFormat } from "@/lib/settings";
 import { C, Fonts, R, S, Type, themed } from "@/constants/theme";
@@ -37,7 +37,7 @@ export default function ShareBill() {
     if (format === "text") { void Share.share({ message: text }); return; }
     setBusy(true);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const url = format === "pdf" ? await snapshotPdf(CARD, title) : await snapshotView(CARD);
+    const url = format === "pdf" ? await snapshotPdf(CARD, title) : await snapshotWhole(CARD);
     setBusy(false);
     if (!url) { Alert.alert(t("people.share.failed")); return; }
     void Share.share({ url });

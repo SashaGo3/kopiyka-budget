@@ -149,6 +149,9 @@ final class KPBridgeModule: Module {
     AsyncFunction("snapshotView") { (id: String, promise: Promise) in
       DispatchQueue.main.async { promise.resolve(KPViewPicture.run(id)) }
     }
+    AsyncFunction("snapshotWhole") { (id: String, promise: Promise) in
+      DispatchQueue.main.async { promise.resolve(KPViewPicture.whole(id)) }
+    }
     AsyncFunction("snapshotPdf") { (id: String, name: String, promise: Promise) in
       DispatchQueue.main.async { promise.resolve(KPViewPicture.pdf(id, name: name)) }
     }
