@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ActionSheetIOS } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
-import { formatMinor, getRow, listRows, purchaseLinks, remove, save, type PurchaseLink } from "@kopiyka/core";
+import { formatMinor, getRow, isFriendShare, listRows, purchaseLinks, remove, removeShare, save, undoRemoveShare, type PurchaseLink } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { Card, Empty, ModalHeader, Money, Row, SectionHeader } from "@/components/ui";
 import { PersonAvatar } from "@/components/PersonAvatar";
@@ -23,8 +23,8 @@ export default function PurchaseShares() {
   const moves = data.links.filter((l) => l.kind === "repaid" || l.kind === "paidThem");
 
   const del = (l: PurchaseLink) => {
-    mutate((db) => remove(db, "transactions", l.row.id));
-    offerUndo({ label: t("misc.deleted", { count: 1 }), undo: () => mutate((db) => save(db, "transactions", { ...l.row, deleted: 0 })) });
+    const gone = mutate((db) => (isFriendShare(l.row) ? removeShare(db, l.row.id) : (remove(db, "transactions", l.row.id), null)));
+    offerUndo({ label: t("misc.deleted", { count: 1 }), undo: () => mutate((db) => { if (gone) undoRemoveShare(db, gone); else save(db, "transactions", { ...l.row, deleted: 0 }); }) });
   };
   const open = (l: PurchaseLink) => {
     const name = data.people.get(l.row.person_id ?? "")?.name ?? "?";

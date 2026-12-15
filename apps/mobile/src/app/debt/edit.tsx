@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import { router, useLocalSearchParams } from "expo-router";
-import { createDebt, debtPaid, formatMinor, getRow, remove, save, settleDebt, toMinor, fromMinor, trimNumber, DEFAULT_DEBT_NOTIFY_TIME, type Debt, type DebtDirection } from "@kopiyka/core";
+import { createDebt, debtPaid, formatMinor, getRow, remove, save, settleDebt, settleIfPaid, toMinor, fromMinor, trimNumber, DEFAULT_DEBT_NOTIFY_TIME, type Debt, type DebtDirection } from "@kopiyka/core";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
@@ -82,7 +82,7 @@ export default function DebtEdit() {
         account_id: between ? null : accountId, category_id: mode === "owe" ? categoryId : null, due_date: between ? null : dueDate,
         notes: notes.trim() || null, notify: !between && dueDate && notify ? 1 : 0, notify_time: notifyTime,
       } as const;
-      if (existing) save(d, "debts", { ...existing, ...base } as Debt);
+      if (existing) { save(d, "debts", { ...existing, ...base } as Debt); settleIfPaid(d, existing.id, todayLocal()); }
       else createDebt(d, { ...base, opened_date: todayLocal() });
     });
     leave();

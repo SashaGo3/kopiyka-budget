@@ -80,7 +80,12 @@
     "addDebt": "Додати борг",
     "closed": "Закрито",
     "owesMeLine": "Винен тобі",
-    "iOweLine": "Ти винен"
+    "iOweLine": "Ти винен",
+    "overTitle": "Це на {amount} більше, ніж борг",
+    "overBodyThey": "Записати лише те, що винні ({name}), чи всю суму — тоді {amount} треба повернути.",
+    "overBodyYou": "Записати лише твій борг ({name}) чи всю суму, і тоді {amount} винні тобі.",
+    "overRecordOwed": "Записати {amount}",
+    "overRecordAll": "Записати всі {amount}"
   },
   "row": {
     "share": "Частка: {name}",

@@ -1773,6 +1773,16 @@ export interface Messages {
   "people.page.letGoBody": { amount: string | number; name: string | number };
   "people.page.letGoTitle": undefined;
   "people.page.noAccount": undefined;
+  /** Alert body when a friend pays back more than they owe. */
+  "people.page.overBodyThey": { name: string | number; amount: string | number };
+  /** Alert body when you pay a friend more than you owe. */
+  "people.page.overBodyYou": { name: string | number; amount: string | number };
+  /** Alert button: record the whole amount typed; amount carries the currency. */
+  "people.page.overRecordAll": { amount: string | number };
+  /** Alert button: record only the amount owed; amount carries the currency. */
+  "people.page.overRecordOwed": { amount: string | number };
+  /** Alert title when a repayment is larger than what is owed; amount carries the currency. */
+  "people.page.overTitle": { amount: string | number };
   /** History line: a debt they owe you. */
   "people.page.owesMeLine": undefined;
   /** Over a friend's balance. */

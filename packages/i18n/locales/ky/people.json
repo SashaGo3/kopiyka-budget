@@ -80,7 +80,12 @@
     "addDebt": "Карыз кошуу",
     "closed": "Жабылды",
     "owesMeLine": "Сага карыз",
-    "iOweLine": "Сен карызсың"
+    "iOweLine": "Сен карызсың",
+    "overTitle": "Бул карыздан {amount} көп",
+    "overBodyThey": "{name} карызын гана жазуу, же баарын жазып, {amount} кайтарып берүү.",
+    "overBodyYou": "{name} алдындагы карызыңды гана жазуу, же баарын жазып, {amount} сага карыз болот.",
+    "overRecordOwed": "{amount} жазуу",
+    "overRecordAll": "Баарын жазуу: {amount}"
   },
   "row": {
     "share": "{name}нын үлүшү",

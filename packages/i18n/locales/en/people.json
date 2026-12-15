@@ -228,6 +228,26 @@
     "iOweLine": {
       "message": "You owe",
       "note": "History line: a debt you owe them."
+    },
+    "overTitle": {
+      "message": "That's {amount} more than owed",
+      "note": "Alert title when a repayment is larger than what is owed; amount carries the currency."
+    },
+    "overBodyThey": {
+      "message": "Record only what {name} owes, or all of it and owe {name} the {amount} back.",
+      "note": "Alert body when a friend pays back more than they owe."
+    },
+    "overBodyYou": {
+      "message": "Record only what you owe {name}, or all of it and {name} owes you the {amount}.",
+      "note": "Alert body when you pay a friend more than you owe."
+    },
+    "overRecordOwed": {
+      "message": "Record {amount}",
+      "note": "Alert button: record only the amount owed; amount carries the currency."
+    },
+    "overRecordAll": {
+      "message": "Record all {amount}",
+      "note": "Alert button: record the whole amount typed; amount carries the currency."
     }
   },
   "row": {
