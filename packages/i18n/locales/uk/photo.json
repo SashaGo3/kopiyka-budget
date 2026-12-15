@@ -3,7 +3,9 @@
   "attached": "Додане фото",
   "remove": "Видалити фото",
   "read": {
-    "itemsSum": "Позиції разом: {amount}",
+    "itemsSum": "Позиції разом дають {lines}, а в чеку {total}.",
+    "useLines": "Взяти {amount}",
+    "keepTotal": "Лишити {amount}",
     "remove": "Прибрати {name}",
     "restore": "Повернути {name}",
     "totalA11y": "Разом {amount}. Змінити",

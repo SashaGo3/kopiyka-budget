@@ -1635,6 +1635,18 @@ export interface Messages {
   "people.add.iOwe": undefined;
   "people.add.owesMe": undefined;
   "people.add.person": undefined;
+  /** One line under the title of the split-with-friends choice. */
+  "people.ask.body": undefined;
+  /** Choice: open the people picker to split the receipt. */
+  "people.ask.friends": undefined;
+  /** Choice: no split with friends, save the receipt as your own. */
+  "people.ask.justMe": undefined;
+  /** Choice: save now and mark the entry to be split later. */
+  "people.ask.later": undefined;
+  /** Title of the choice shown after Continue on a read receipt. */
+  "people.ask.title": undefined;
+  /** Choice: split with the people of the running event; names is "Ola, Max". */
+  "people.ask.withEvent": { names: string | number };
   /** Footnote; list is the "pays" message joined with commas. */
   "people.between.fewer": { list: string | number };
   /** Row title. */
@@ -1943,8 +1955,10 @@ export interface Messages {
   "photo.read.dayA11y": { day: string | number };
   /** Tab under the full-screen photo: the receipt's lines. */
   "photo.read.items": { count: number };
-  /** Warning under a read receipt's total when its lines do not add up to it. */
-  "photo.read.itemsSum": { amount: string | number };
+  /** Warning under a read receipt's total when its lines do not add up to it; both values carry the currency. */
+  "photo.read.itemsSum": { lines: string | number; total: string | number };
+  /** Button under the mismatch warning: keep the receipt's printed total and hide the warning. No currency. */
+  "photo.read.keepTotal": { amount: string | number };
   /** Title of the sheet that names or renames a receipt line. */
   "photo.read.lineName": undefined;
   /** Name of a receipt line added for the missing amount before it is named. */
@@ -1973,6 +1987,8 @@ export interface Messages {
   /** Title of the amount sheet that corrects a misread receipt total. */
   "photo.read.totalTitle": undefined;
   "photo.read.uncategorized": undefined;
+  /** Button under the mismatch warning: make the total what the lines add up to. No currency. */
+  "photo.read.useLines": { amount: string | number };
   "photo.read.zoomA11y": undefined;
   "photo.remove": undefined;
   "photo.replace": undefined;

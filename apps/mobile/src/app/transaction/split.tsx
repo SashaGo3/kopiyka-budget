@@ -3,6 +3,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "
 import { Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { GestureHandlerRootView, ScrollView as GestureScrollView } from "react-native-gesture-handler";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
+import { openOnce } from "@/lib/nav";
 import { Image } from "expo-image";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -44,7 +45,7 @@ export interface SplitResult {
 export default function SplitEditor() {
   const insets = useSafeAreaInsets();
   const large = useLargeText();
-  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string; payer?: string; joined?: string }>();
+  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string; payer?: string; joined?: string; people?: string; bill?: string; receiptTotal?: string; ask?: string }>();
   const canPayer = p.payer === "1";
   const [draft] = useState(() => splitDraft(p.draft));
   const focused = useIsFocused();
@@ -72,17 +73,24 @@ export default function SplitEditor() {
     try { saved = (JSON.parse(p.parts) as SplitPart[]).filter((x) => x.person_id); } catch { saved = []; }
     const idOf = (personId: string) => saved.find((x) => x.person_id === personId)?.id;
     if (draft?.friends.length) return draft.friends.map((f) => ({ ...f, key: newPickKey("friend"), id: idOf(f.person_id) }));
+    if (!saved.length && p.people) return p.people.split(",").filter(Boolean).map((id) => ({ key: newPickKey("friend"), person_id: id, items: [], fixed: null }));
     return saved.map((x) => ({ key: newPickKey("friend"), id: x.id, person_id: x.person_id!, items: x.items ?? [], fixed: x.amount_minor }));
   });
   const [order, setOrder] = useState<ItemOrder>("receipt");
   const [bill, setBill] = useState<BillItem[]>(() => {
     const held = new Set([ALL, ME, ...(draft?.friends ?? []).map((f) => f.person_id)]);
+    if (!draft?.bill.length && p.bill) {
+      try {
+        const lines = JSON.parse(p.bill) as { name: string; price: number }[];
+        return billFromReceipt(lines, Number(p.receiptTotal) || 0, Math.abs(Number(p.total) || 0)).map((it, i) => ({ ...it, key: `b${i}`, holder: ALL }));
+      } catch { return []; }
+    }
     return (draft?.bill ?? []).map((b) => (held.has(b.holder) ? b : { ...b, holder: ALL }));
   });
   const [payer, setPayer] = useState<string | null>(() => (p.payer === "1" ? draft?.payer ?? null : null));
   const [mineFixed, setMineFixed] = useState<number | null>(() => draft?.mine ?? null);
-  const reading = usePhotoReading(draft?.bill.length ? null : p.photo);
-  const seeded = useRef(!!draft?.bill.length);
+  const reading = usePhotoReading(draft?.bill.length || p.bill ? null : p.photo);
+  const seeded = useRef(!!draft?.bill.length || bill.length > 0);
   useEffect(() => {
     const r = reading.parse;
     if (seeded.current || !r?.items.length) return;
@@ -200,6 +208,11 @@ export default function SplitEditor() {
   };
   const openTip = () => router.push({ pathname: "/pick/split-amount", params: { key: keys.tip, title: t("transaction.split.total"), currency, value: String(total) } });
   const openPeople = () => router.push({ pathname: "/pick/people", params: { key: keys.people, selected: friends.map((f) => f.person_id).join(",") } });
+  useEffect(() => {
+    if (p.ask !== "1" || friends.length) return;
+    const id = setTimeout(() => openOnce(`speople:${p.key}`, openPeople), 400);
+    return () => clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const openFriendAmount = (f: Friend, amount: number) => {
     editingFriend.current = f.key;
     const others = friends.filter((x) => x.key !== f.key);

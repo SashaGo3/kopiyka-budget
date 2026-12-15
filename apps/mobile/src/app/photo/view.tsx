@@ -41,6 +41,10 @@ export interface PhotoSplit {
   tag_ids?: string[];
   lines?: { name: string; price: number }[];
   currency?: string;
+  with?: "friends" | "later";
+  people?: string[];
+  bill?: { name: string; price: number }[];
+  receiptTotal?: number;
 }
 
 export default function PhotoView() {

@@ -5,7 +5,7 @@ import { useCardColour } from "@/components/PageFade";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Alert } from "@/kit/Dialog";
 import { linesRoom } from "@/lib/receiptFit";
-import { freshNonce } from "@/lib/nav";
+import { DISMISS_MS, freshNonce } from "@/lib/nav";
 import { nextDay } from "@/lib/filters";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
@@ -54,6 +54,11 @@ export default function ReceiptScreen() {
     }, name));
     closePhotoViewer();
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (r.with === "later") mutate((d) => { const row = getRow(d, "transactions", target.current); if (row && !row.deleted) save(d, "transactions", { ...row, to_split: 1 }); });
+    if (r.with === "friends") {
+      const friends = JSON.stringify({ category_id: null, parts: [], people: r.people ?? [], bill: r.bill ?? [], receiptTotal: r.receiptTotal ?? 0 } satisfies PhotoSplit);
+      setTimeout(() => router.push({ pathname: "/transaction/[id]", params: { id: target.current, friends } }), DISMISS_MS);
+    }
   });
   if (!tx) return null;
   const currency = getRow(db, "accounts", tx.account_id)?.currency ?? "";

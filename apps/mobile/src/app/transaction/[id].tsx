@@ -46,7 +46,8 @@ const KIND_ICON: Record<Kind, SFSymbol> = { expense: "arrow.up.right", income: "
 type Params = { id: string; account?: string; category?: string; amount?: string; kind?: Kind; note?: string; tags?: string;
   date?: string; payee?: string; place?: string; lat?: string; lon?: string; pending?: string;
   shot?: string;
-  scan?: string };
+  scan?: string;
+  friends?: string };
 
 export default function TransactionSheet() {
   const p = useLocalSearchParams<Params>();
@@ -237,7 +238,7 @@ export default function TransactionSheet() {
   const transferParams = useRef<Record<string, string>>({});
   const transferPair = useRef<{ from: string; to: string } | null>(null);
   usePickResult<{ from: string; to: string }>(keys.pair, useCallback((pair: { from: string; to: string }) => { transferPair.current = pair; }, []));
-  const openSplit = (with_?: { category_id: string | null; parts: SplitPart[]; note?: string; tag_ids?: string[] }) => {
+  const openSplit = (with_?: { category_id: string | null; parts: SplitPart[]; note?: string; tag_ids?: string[] }, friendsFrom?: PhotoSplit) => {
     if (value === null || value <= 0) { Alert.alert(t("transaction.entry.splitNeedsTotal.title"), t("transaction.entry.splitNeedsTotal.body")); return; }
     router.push({ pathname: "/transaction/split", params: {
       key: keys.split, currency, kind, total: String(toMinor(value, currency)), ...(group.length > 1 ? { joined: "1" } : {}), ...(isNew && kind === "expense" ? { payer: "1" } : {}),
@@ -245,10 +246,20 @@ export default function TransactionSheet() {
       ...(photoSrc ? { photo: photoSrc } : {}),
       ...(!with_ && splitDraftJson && (!parts.length || parts.some((x) => x.person_id)) ? { draft: splitDraftJson } : {}),
       ...(existing?.entered_amount_minor ? {} : { tips: "1" }),
+      ...(friendsFrom ? { ask: "1", people: (friendsFrom.people ?? []).join(","), ...(friendsFrom.bill?.length ? { bill: JSON.stringify(friendsFrom.bill), receiptTotal: String(friendsFrom.receiptTotal ?? 0) } : {}) } : {}),
     } });
   };
+  useEffect(() => {
+    if (!p.friends) return;
+    let from: PhotoSplit | null = null;
+    try { from = JSON.parse(p.friends) as PhotoSplit; } catch { from = null; }
+    if (!from) return;
+    const id = setTimeout(() => openOnce(`friends:${p.id}`, () => openSplit(undefined, from)), 350);
+    return () => clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [saveSoon, setSaveSoon] = useState<PhotoSplit | null>(null);
   const continueFromPhoto = async (r: PhotoSplit) => {
+    if (r.with === "later") setToSplit(true);
     const payWith = r.account_id && r.account_id !== accountId ? accounts.find((a) => a.id === r.account_id) : undefined;
     if (payWith) setAccountId(payWith.id);
     const to = payWith?.currency ?? currency;
@@ -512,6 +523,7 @@ export default function TransactionSheet() {
     if (filledIn.category_id !== categoryId) setCategoryId(filledIn.category_id);
     setParts(filledIn.parts);
     closePhotoViewer();
+    if (r.with === "friends") setTimeout(() => openSplit({ category_id: filledIn.category_id, parts: filledIn.parts, tag_ids: tagIds, note }, r), DISMISS_MS);
   }, [saveSoon]); // eslint-disable-line react-hooks/exhaustive-deps
   const touched = useDirty([expr, suggested ? null : categoryId, tagIds, date, note, accountId, debtId, parts]);
   usePreventRemove(isNew && !done && !stacked && !!expr && touched, ({ data }) => {

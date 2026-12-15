@@ -538,5 +538,31 @@
     "owesMe": "Someone owes me",
     "iOwe": "I owe someone",
     "between": "Someone owes someone"
+  },
+  "ask": {
+    "title": {
+      "message": "Split this with friends?",
+      "note": "Title of the choice shown after Continue on a read receipt."
+    },
+    "body": {
+      "message": "You can change it later.",
+      "note": "One line under the title of the split-with-friends choice."
+    },
+    "withEvent": {
+      "message": "Split with {names}",
+      "note": "Choice: split with the people of the running event; names is \"Ola, Max\"."
+    },
+    "friends": {
+      "message": "Choose friends",
+      "note": "Choice: open the people picker to split the receipt."
+    },
+    "justMe": {
+      "message": "Keep it all mine",
+      "note": "Choice: no split with friends, save the receipt as your own."
+    },
+    "later": {
+      "message": "Split later",
+      "note": "Choice: save now and mark the entry to be split later."
+    }
   }
 }
