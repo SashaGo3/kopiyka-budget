@@ -37,38 +37,62 @@ export interface Messages {
   "account.excluded": undefined;
   /** Caption over the projected amount; span is "2 years" or "14 months", day a date. */
   "account.growth.after": { span: string | number; day: string | number };
+  /** Beside the projected interest when a tax is set; pct is "19 %". */
+  "account.growth.afterTax": { pct: string | number };
   /** Chip: on, interest is added to the deposit every month and earns interest itself (compounding). */
   "account.growth.compound": undefined;
-  /** Under the projected amount; amount carries the currency. */
-  "account.growth.interest": { amount: string | number };
+  /** Stat tile: years until the money doubles at this rate. */
+  "account.growth.doubles": undefined;
+  /** Value of the Doubles in tile; n may be fractional, like 11,6. */
+  "account.growth.inYears": { n: string | number };
   /** A span of months on the growth slider. */
   "account.growth.months": { count: number };
+  /** Empty state of the growth screen when the deposit has no terms. */
+  "account.growth.noTerms": undefined;
   /** Value of the top-up slider at zero. */
   "account.growth.noTopUp": undefined;
   /** Start of the growth chart's time axis. */
   "account.growth.now": undefined;
+  /** Button on a deposit's page: opens the deposit growth screen with the chart and sliders. */
+  "account.growth.open": undefined;
+  /** Under the growth button: interest the deposit earns to the end of its term; amount carries the currency. */
+  "account.growth.openSub": { amount: string | number };
   /** Legend of the dashed line: money put in without interest. */
   "account.growth.paidIn": undefined;
+  /** Stat tile: interest the deposit earns a day now. */
+  "account.growth.perDay": undefined;
   /** Value of the top-up slider; amount carries the currency. */
   "account.growth.perMonth": { amount: string | number };
+  /** Stat tile: interest the deposit earns a month now. */
+  "account.growth.perMonthNow": undefined;
   /** Readout of the touched point of the growth chart. */
   "account.growth.point": { day: string | number; amount: string | number; interest: string | number };
+  /** Empty state of the growth screen in private mode. */
+  "account.growth.private": undefined;
   /** Slider label: the yearly rate to try; the deposit's own rate is not changed. */
   "account.growth.rate": undefined;
   /** Chip: put every slider back to the deposit's own terms. */
   "account.growth.reset": undefined;
+  /** Footnote under the growth chart. */
+  "account.growth.scrub": undefined;
+  /** Slider label: share of the interest taken as tax (for example Poland's 19 %). */
+  "account.growth.tax": undefined;
   /** Slider label: how far ahead the chart looks. */
   "account.growth.time": undefined;
-  /** Section header over a deposit's interactive growth chart. */
-  "account.growth.title": undefined;
   /** Chip: set the time slider to when the deposit ends. */
   "account.growth.toTerm": undefined;
   /** Slider label: money added every month. */
   "account.growth.topUp": undefined;
+  /** Section header over the sliders of the deposit growth screen. */
+  "account.growth.tryTitle": undefined;
+  /** Footnote under the sliders. */
+  "account.growth.whatIf": undefined;
   /** Legend of the growth line. */
   "account.growth.withInterest": undefined;
   /** A span of whole years on the growth slider. */
   "account.growth.years": { count: number };
+  /** Stat tile: effective yearly rate, higher than the rate when interest is added monthly. */
+  "account.growth.yield": undefined;
   /** Chip: the account counts towards net worth. */
   "account.inNetWorth": undefined;
   /** Chip on the account sheet that shows the less used settings (net worth, current, group, card numbers). */

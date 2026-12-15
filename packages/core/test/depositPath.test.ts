@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { depositMonthsLeft, depositPath } from "../src/deposits";
+import { afterTax, depositMonthsLeft, depositPath, depositStats } from "../src/deposits";
 
 describe("a deposit's path", () => {
   test("simple interest adds the same each month and is never paid on itself", () => {
@@ -23,5 +23,22 @@ describe("a deposit's path", () => {
     expect(depositMonthsLeft({ rate_pct: 5, ends: "2027-12-15" }, "2026-12-15")).toBe(12);
     expect(depositMonthsLeft({ rate_pct: 5, ends: "2026-12-01" }, "2026-12-15")).toBeNull();
     expect(depositMonthsLeft({ rate_pct: 5, ends: null }, "2026-12-15")).toBeNull();
+  });
+});
+
+describe("what a deposit earns", () => {
+  test("per day and month, the yearly yield, and how long it takes to double", () => {
+    const simple = depositStats(1_000_000, 6, false);
+    expect([simple.per_day_minor, simple.per_month_minor, simple.yearly_pct]).toEqual([164, 5000, 6]);
+    expect(simple.double_years).toBeCloseTo(16.67, 2);
+    const monthly = depositStats(1_000_000, 6, true);
+    expect(monthly.yearly_pct).toBeCloseTo(6.1678, 4);
+    expect(monthly.double_years).toBeCloseTo(11.58, 2);
+    expect(depositStats(1_000_000, 0, true).double_years).toBeNull();
+  });
+
+  test("tax takes its share of the interest only", () => {
+    expect(afterTax(60_000, 19)).toBe(48_600);
+    expect(afterTax(60_000, 0)).toBe(60_000);
   });
 });

@@ -80,3 +80,20 @@ export function depositMonthsLeft(t: DepositTerms, today: string): number | null
   const d = depositDaysLeft(t, today);
   return d !== null && d > 0 ? Math.max(1, Math.round(d / 30.44)) : null;
 }
+
+export interface DepositStats { per_day_minor: number; per_month_minor: number; yearly_pct: number; double_years: number | null }
+
+export function depositStats(balanceMinor: number, ratePct: number, compound: boolean): DepositStats {
+  const r = Math.max(0, ratePct) / 100;
+  const yearly = compound ? Math.pow(1 + r / 12, 12) - 1 : r;
+  return {
+    per_day_minor: Math.round((balanceMinor * r) / 365),
+    per_month_minor: Math.round((balanceMinor * r) / 12),
+    yearly_pct: yearly * 100,
+    double_years: r > 0 ? (compound ? Math.log(2) / Math.log(1 + yearly) : 1 / r) : null,
+  };
+}
+
+export function afterTax(interestMinor: number, taxPct: number): number {
+  return Math.round(interestMinor * (1 - Math.max(0, Math.min(100, taxPct)) / 100));
+}

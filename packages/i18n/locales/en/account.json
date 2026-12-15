@@ -157,17 +157,9 @@
   },
   "moreOptionsA11y": "More options: net worth, group, card numbers",
   "growth": {
-    "title": {
-      "message": "How it grows",
-      "note": "Section header over a deposit's interactive growth chart."
-    },
     "after": {
       "message": "After {span}, {day}",
       "note": "Caption over the projected amount; span is \"2 years\" or \"14 months\", day a date."
-    },
-    "interest": {
-      "message": "{amount} of it interest",
-      "note": "Under the projected amount; amount carries the currency."
     },
     "now": {
       "message": "Now",
@@ -224,6 +216,62 @@
     "months": {
       "message": "{count, plural, one {# month} other {# months}}",
       "note": "A span of months on the growth slider."
+    },
+    "open": {
+      "message": "See how it grows",
+      "note": "Button on a deposit's page: opens the deposit growth screen with the chart and sliders."
+    },
+    "openSub": {
+      "message": "{amount} by the end of the term",
+      "note": "Under the growth button: interest the deposit earns to the end of its term; amount carries the currency."
+    },
+    "perDay": {
+      "message": "Per day",
+      "note": "Stat tile: interest the deposit earns a day now."
+    },
+    "perMonthNow": {
+      "message": "Per month",
+      "note": "Stat tile: interest the deposit earns a month now."
+    },
+    "yield": {
+      "message": "Yearly yield",
+      "note": "Stat tile: effective yearly rate, higher than the rate when interest is added monthly."
+    },
+    "doubles": {
+      "message": "Doubles in",
+      "note": "Stat tile: years until the money doubles at this rate."
+    },
+    "inYears": {
+      "message": "{n} yr",
+      "note": "Value of the Doubles in tile; n may be fractional, like 11,6."
+    },
+    "afterTax": {
+      "message": "after {pct} tax",
+      "note": "Beside the projected interest when a tax is set; pct is \"19 %\"."
+    },
+    "tax": {
+      "message": "Tax on interest",
+      "note": "Slider label: share of the interest taken as tax (for example Poland's 19 %)."
+    },
+    "tryTitle": {
+      "message": "Try it out",
+      "note": "Section header over the sliders of the deposit growth screen."
+    },
+    "scrub": {
+      "message": "Drag along the chart to see any month.",
+      "note": "Footnote under the growth chart."
+    },
+    "whatIf": {
+      "message": "Only a what-if: the deposit's own terms do not change.",
+      "note": "Footnote under the sliders."
+    },
+    "noTerms": {
+      "message": "Add a rate to this deposit first",
+      "note": "Empty state of the growth screen when the deposit has no terms."
+    },
+    "private": {
+      "message": "Hidden in private mode",
+      "note": "Empty state of the growth screen in private mode."
     }
   }
 }

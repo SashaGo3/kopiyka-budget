@@ -71,9 +71,7 @@
   "more": "Дагы",
   "moreOptionsA11y": "Дагы: таза байлык, топ, карта номерлери",
   "growth": {
-    "title": "Кантип өсөт",
     "after": "{span} өткөндөн кийин, {day}",
-    "interest": "Анын {amount} пайыз",
     "now": "Азыр",
     "point": "{day}: {amount}, анын {interest} пайыз",
     "withInterest": "Пайызы менен",
@@ -87,6 +85,20 @@
     "toTerm": "Мөөнөттүн аягына чейин",
     "reset": "Баштапкыга",
     "years": "{count, plural, one {# жыл} other {# жыл}}",
-    "months": "{count, plural, one {# ай} other {# ай}}"
+    "months": "{count, plural, one {# ай} other {# ай}}",
+    "open": "Кантип өсөрүн көрүү",
+    "openSub": "Мөөнөттүн аягына чейин {amount}",
+    "perDay": "Күнүнө",
+    "perMonthNow": "Айына",
+    "yield": "Жылдык киреше",
+    "doubles": "Эки эсе болот",
+    "inYears": "{n} ж.",
+    "afterTax": "{pct} салыктан кийин",
+    "tax": "Пайызга салык",
+    "tryTitle": "Сынап көр",
+    "scrub": "Каалаган айды көрүү үчүн график боюнча сүйрө.",
+    "whatIf": "Болжол гана: депозиттин шарттары өзгөрбөйт.",
+    "noTerms": "Адегенде депозиттин пайызын кош",
+    "private": "Купуя режимде жашырылган"
   }
 }
