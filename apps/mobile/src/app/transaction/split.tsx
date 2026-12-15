@@ -356,18 +356,28 @@ export default function SplitEditor() {
             <View style={[styles.row, large && styles.rowLarge]}>
               {mainIcon.view}
               <View style={[styles.middle, large && styles.middleLarge]}>
-                <Tap onPress={() => openCat(null, main.category_id)} hitSlop={4} accessibilityRole="button"
-                  accessibilityLabel={mainIcon.cat ? t("transaction.split.restCategoryA11y", { name: catName(mainIcon.cat) }) : t("transaction.split.chooseRestCategory")}>
-                  <Text style={[styles.catText, !mainIcon.cat && styles.missing]}>{mainIcon.cat ? catName(mainIcon.cat) : t("transaction.split.chooseCategory")}</Text>
-                </Tap>
-                <Tap onPress={() => openTags(null, main.tag_ids, main.category_id)} hitSlop={4} accessibilityRole="button"
-                  accessibilityLabel={main.tag_ids.length ? t("transaction.split.restTagsA11y", { names: main.tag_ids.map((x) => tagRows.get(x)?.name ?? "").filter(Boolean).join(", ") }) : t("transaction.split.addRestTags")}>
-                  {tagLine(main.tag_ids) ?? <Text style={styles.tagHint}>{t("transaction.split.addTags")}</Text>}
-                </Tap>
-                {main.note !== undefined ? (
-                <Tap onPress={() => openNote(null, main.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={main.note ? t("transaction.split.noteA11y", { note: main.note }) : t("transaction.split.addNote")}>
-                  {main.note ? <Text style={styles.noteText} numberOfLines={3}>{main.note}</Text> : <Text style={styles.tagHint}>{t("transaction.split.addNote")}</Text>}
-                </Tap>
+                {mainIcon.cat ? (
+                  <Tap onPress={() => openCat(null, main.category_id)} hitSlop={4} accessibilityRole="button"
+                    accessibilityLabel={t("transaction.split.restCategoryA11y", { name: catName(mainIcon.cat) })}>
+                    <Text style={styles.catText}>{catName(mainIcon.cat)}</Text>
+                  </Tap>
+                ) : <View style={styles.pills}><Chip raised compact icon="square.grid.2x2" label={t("transaction.split.chooseCategory")} a11yLabel={t("transaction.split.chooseRestCategory")} onPress={() => openCat(null, null)} /></View>}
+                {main.tag_ids.length ? (
+                  <Tap onPress={() => openTags(null, main.tag_ids, main.category_id)} hitSlop={4} accessibilityRole="button"
+                    accessibilityLabel={t("transaction.split.restTagsA11y", { names: main.tag_ids.map((x) => tagRows.get(x)?.name ?? "").filter(Boolean).join(", ") })}>
+                    {tagLine(main.tag_ids)}
+                  </Tap>
+                ) : null}
+                {main.note ? (
+                  <Tap onPress={() => openNote(null, main.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={t("transaction.split.noteA11y", { note: main.note })}>
+                    <Text style={styles.noteText} numberOfLines={3}>{main.note}</Text>
+                  </Tap>
+                ) : null}
+                {!main.tag_ids.length || (main.note !== undefined && !main.note) ? (
+                  <View style={styles.pills}>
+                    {!main.tag_ids.length ? <Chip raised compact icon="number" label={t("transaction.split.addTags")} a11yLabel={t("transaction.split.addRestTags")} onPress={() => openTags(null, main.tag_ids, main.category_id)} /> : null}
+                    {main.note !== undefined && !main.note ? <Chip raised compact icon="text.alignleft" label={t("transaction.split.addNote")} onPress={() => openNote(null, main.note)} /> : null}
+                  </View>
                 ) : null}
               </View>
               {friends.length ? (
@@ -404,9 +414,11 @@ export default function SplitEditor() {
                   <View style={[styles.middle, large && styles.middleLarge]}>
                     <Text style={[styles.catText, !icon.cat && styles.missing]}>{icon.cat ? catName(icon.cat) : t("transaction.split.chooseCategory")}</Text>
                     {tagLine(r.tag_ids)}
-                    <Tap onPress={() => openNote(r.key, r.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={r.note ? t("transaction.split.noteA11y", { note: r.note }) : t("transaction.split.addNote")}>
-                  {r.note ? <Text style={styles.noteText} numberOfLines={3}>{r.note}</Text> : <Text style={styles.tagHint}>{t("transaction.split.addNote")}</Text>}
-                </Tap>
+                    {r.note ? (
+                      <Tap onPress={() => openNote(r.key, r.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={t("transaction.split.noteA11y", { note: r.note })}>
+                        <Text style={styles.noteText} numberOfLines={3}>{r.note}</Text>
+                      </Tap>
+                    ) : <View style={styles.pills}><Chip raised compact icon="text.alignleft" label={t("transaction.split.addNote")} onPress={() => openNote(r.key, r.note)} /></View>}
                   </View>
                   <View style={[styles.right, large && styles.rightLarge]}>{money(r.amount_minor, !r.amount_minor)}</View>
                   <Tap onPress={() => removePart(r.key)} hitSlop={10}
@@ -558,6 +570,7 @@ const styles = themed(() => StyleSheet.create({
   tags: { flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" },
   noteText: { ...Type.footnote, color: C.secondary },
   tagHint: { ...Type.callout, color: C.tint },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: S.sm, paddingTop: S.xs, paddingBottom: S.xs },
   right: { alignItems: "flex-end", flexShrink: 0 },
   rowLarge: { flexWrap: "wrap" },
   middleLarge: { flexBasis: "75%" },

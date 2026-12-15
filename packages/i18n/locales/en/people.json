@@ -469,11 +469,11 @@
       "note": "Action sheet button that deletes a share or a repayment."
     },
     "line": {
-      "message": "{count, plural, one {# entry with friends} other {# entries with friends}}",
-      "note": "Line on the entry sheet opening the friends' shares."
+      "message": "{count, plural, one {Split with # friend} other {Split with # friends}}",
+      "note": "Line on the entry sheet opening the bill split with friends; count is how many friends, not rows."
     },
     "lineA11y": {
-      "message": "{count, plural, one {# entry with friends} other {# entries with friends}}. Open",
+      "message": "{count, plural, one {Split with # friend} other {Split with # friends}}. Open",
       "note": "VoiceOver."
     }
   },

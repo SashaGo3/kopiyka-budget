@@ -13,7 +13,7 @@ import { SELF, entryRoot, formatMinor, friendShares, fromMinor, getRow, listRows
 import { partStatus } from "@/lib/shareWords";
 import { TransferOrigin } from "@/components/TransferOrigin";
 import { offerUndo } from "@/lib/undo";
-import { BigButton, CategoryIcon, CategoryIconGrid, SheetFrame, TagPill, Tap } from "@/components/ui";
+import { BigButton, CategoryIcon, CategoryIconGrid, Chip, SheetFrame, TagPill, Tap } from "@/components/ui";
 import { ButtonText } from "@/kit/ButtonText";
 import { IconButton } from "@/kit/IconButton";
 import { PersonAvatar } from "@/components/PersonAvatar";
@@ -423,11 +423,9 @@ function FriendGroups({ purchaseId, currency, sharing }: { purchaseId: string; c
           <Group key={part.who} lead={<PersonAvatar person={person} size={LEAD} />} name={person.name} amount={part.amount_minor} currency={currency} items={part.items}
             status={status} statusColor={open ? C.orange : C.green}
             action={open && shareId && !sharing ? (
-              <Tap onPress={() => mark(shareId, person.name, part.open_minor)} hitSlop={8} style={styles.markPaid}
-                accessibilityRole="button" accessibilityLabel={`${t("people.share.markPaid")}, ${person.name}`}>
-                <SymbolView name="checkmark.circle" size={15} tintColor={C.tint} />
-                <ButtonText style={styles.markPaidText}>{t("people.share.markPaid")}</ButtonText>
-              </Tap>
+              <View style={styles.markPaid}>
+                <Chip raised compact icon="checkmark.circle" label={t("people.share.markPaid")} a11yLabel={`${t("people.share.markPaid")}, ${person.name}`} onPress={() => mark(shareId, person.name, part.open_minor)} />
+              </View>
             ) : null} />
         );
       })}
@@ -577,8 +575,7 @@ const styles = themed(() => StyleSheet.create({
   groupItemName: { ...Type.footnote, color: C.secondary, flex: 1 },
   groupItemAmount: { ...Type.footnote, fontFamily: Fonts.mono, color: C.secondary, fontVariant: ["tabular-nums"] },
   self: { width: LEAD, height: LEAD, borderRadius: R.pill, backgroundColor: C.tint, alignItems: "center", justifyContent: "center" },
-  markPaid: { flexDirection: "row", alignItems: "center", gap: S.xs, minHeight: 36, alignSelf: "flex-start" },
-  markPaidText: { ...Type.footnote, fontFamily: Fonts.rounded, fontWeight: "600", color: C.tint },
+  markPaid: { flexDirection: "row", paddingTop: S.xs, paddingBottom: S.xs },
   actions: { paddingHorizontal: S.lg },
   actionsRow: { flexDirection: "row", alignItems: "center" },
   scan: { marginRight: S.md },

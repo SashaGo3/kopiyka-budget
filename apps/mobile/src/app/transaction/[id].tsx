@@ -324,6 +324,7 @@ export default function TransactionSheet() {
   });
   const refunded = existing?.refunded_minor ?? 0;
   const links = useQuery((d) => (existing ? purchaseLinks(d, existing.id) : []), [existing?.id]);
+  const friendCount = new Set(links.filter((l) => l.kind === "share" || l.kind === "lent").map((l) => l.row.person_id)).size;
   const undoReturns = () => existing && Alert.alert(t("transaction.entry.forgetReturns.title"),
     t("transaction.entry.forgetReturns.body", { amount: formatMinor(paidAmountMinor(existing), currency), currency }), [
       { text: t("common.cancel"), style: "cancel" },
@@ -703,11 +704,11 @@ export default function TransactionSheet() {
                 </Text>
               </Tap>
             ) : null}
-            {links.length ? (
+            {friendCount ? (
               <Tap onPress={() => router.push({ pathname: "/receipt/[id]", params: { id: existing!.id } })} style={styles.line} accessibilityRole="button"
-                accessibilityLabel={t("people.shares.lineA11y", { count: links.length })}>
+                accessibilityLabel={t("people.shares.lineA11y", { count: friendCount })}>
                 <SymbolView name="person.2" size={14} tintColor={C.secondary} />
-                <Text style={[styles.lineText, { color: C.tint }]}>{t("people.shares.line", { count: links.length })}</Text>
+                <Text style={[styles.lineText, { color: C.tint }]}>{t("people.shares.line", { count: friendCount })}</Text>
               </Tap>
             ) : null}
             {refunded ? (

@@ -159,8 +159,8 @@
   },
   "shares": {
     "delete": "Жазууну өчүр",
-    "line": "{count, plural, one {# жазуу достор менен} other {# жазуу достор менен}}",
-    "lineA11y": "{count, plural, one {# жазуу достор менен} other {# жазуу достор менен}}. Ач"
+    "line": "{count, plural, one {# дос менен бөлүндү} other {# дос менен бөлүндү}}",
+    "lineA11y": "{count, plural, one {# дос менен бөлүндү} other {# дос менен бөлүндү}}. Ач"
   },
   "between": {
     "title": "Башкалар ортосунда",

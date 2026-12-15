@@ -1937,7 +1937,7 @@ export interface Messages {
   "people.share.yours": undefined;
   /** Action sheet button that deletes a share or a repayment. */
   "people.shares.delete": undefined;
-  /** Line on the entry sheet opening the friends' shares. */
+  /** Line on the entry sheet opening the bill split with friends; count is how many friends, not rows. */
   "people.shares.line": { count: number };
   /** VoiceOver. */
   "people.shares.lineA11y": { count: number };
