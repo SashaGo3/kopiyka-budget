@@ -3,113 +3,113 @@
   "shots": {
     "log": {
       "title": {
-        "message": "The only\n*free* thing\nin your\nbudget.",
+        "message": "Track every\n*penny*",
         "note": "the entry sheet. Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "No account. No ads. No subscription.",
+        "message": "Cry in an organised way",
         "note": "One short line under the headline.",
         "max": 90
       }
     },
     "data": {
       "title": {
-        "message": "No account.\nNo ads.\nNo catch.\nJust a *cat.*",
+        "message": "Only *you* see\nyour balance",
         "note": "data management: nothing leaves the phone. Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "Everything stays on your phone, with a copy in your iCloud.",
+        "message": "If you dare look",
         "note": "One short line under the headline.",
         "max": 90
       },
       "note": {
-        "message": "Free and open source.",
+        "message": "Free and open source",
         "note": "Small closing line at the bottom of the slide; one line.",
         "max": 48
       }
     },
     "budgets": {
       "title": {
-        "message": "A month that\nstarts on\n*payday.*",
+        "message": "Month starts\non *payday*",
         "note": "budgets on a month that starts on the 25th. Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "Paid on the 25th? So is your budget.",
+        "message": "Ends on the 3rd",
         "note": "One short line under the headline.",
         "max": 90
       }
     },
     "transactions": {
       "title": {
-        "message": "It remembers\nyour\n*coffee place.*",
+        "message": "Third *coffee*\ntoday?",
         "note": "the transaction list; the category is suggested from the place. Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "Third visit, the category fills itself in.",
+        "message": "We don't judge. The cat does",
         "note": "One short line under the headline.",
         "max": 90
       }
     },
     "watch": {
       "title": {
-        "message": "Or log it\nfrom your\n*wrist.*",
+        "message": "Log from\nyour *watch*",
         "note": "the iPhone with the Apple Watch keypad beside it. Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "Your phone stays in your pocket.",
+        "message": "Don't wake the cat. Priorities",
         "note": "One short line under the headline.",
         "max": 90
       }
     },
     "insights": {
       "title": {
-        "message": "See where\nit all went.\n*(Cat food.)*",
+        "message": "Charts of your\n*mistakes*",
         "note": "the Insights tab. Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "Pick the cards you care about.",
+        "message": "Now in colour",
         "note": "One short line under the headline.",
         "max": 90
       }
     },
     "trip": {
       "title": {
-        "message": "Cat café tour?\nIt gets its\nown *budget.*",
+        "message": "A *vacation*\nbudget",
         "note": "Trips & Events: a trip's or an event's spending, kept out of the month. Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "Every purchase is tagged, so you see what the trip cost.",
+        "message": "Lasts until the airport",
         "note": "One short line under the headline.",
         "max": 90
       }
     },
     "recurring": {
       "title": {
-        "message": "Subscriptions\nlog\n*themselves.*",
+        "message": "Netflix, Spotify,\n*gym*",
         "note": "recurring payments: subscriptions post themselves, variable bills wait for a tap. Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "Bills that change wait for your tap.",
+        "message": "You use two of them",
         "note": "One short line under the headline.",
         "max": 90
       }
     },
     "themes": {
       "title": {
-        "message": "Four themes,\nnamed after\n*four cats.*",
+        "message": "Four themes,\nfour *cats*",
         "note": "the theme picker: four colour themes, each named after a cat, each light and dark. Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "Pusik, Siriusia, Tadeusz, Kastuś & Limonek, Una.",
+        "message": "Zero rent paid",
         "note": "One short line under the headline.",
         "max": 90
       }
@@ -128,17 +128,17 @@
     },
     "shortcut": {
       "title": {
-        "message": "Pay by card.\nIt’s *already*\nwritten down.",
+        "message": "Your bank\n*snitches*",
         "note": "the bank-notification automation (beta). Headline in a serif, at most four short lines (\\n = break); *word* is drawn in the accent colour. Funny, and cat jokes welcome.",
         "max": 64
       },
       "subtitle": {
-        "message": "A Shortcuts automation reads your bank’s notification, right on the phone.",
+        "message": "We take notes",
         "note": "One short line under the headline.",
         "max": 90
       },
       "note": {
-        "message": "Beta · iOS 27 · needs a bank app that sends payment notifications.",
+        "message": "Beta · iOS 27 · needs a bank app that sends payment notifications",
         "note": "Small closing line; must keep saying beta and that a bank app is needed.",
         "max": 80
       }
@@ -206,12 +206,12 @@
   "creative": {
     "$comment": "The slogan on the App Store header and search results art: the same voice as the screenshots, *word* in the accent colour.",
     "slogan": {
-      "message": "The only *free* thing\nin your budget.",
+      "message": "The only *free* thing\nin your budget",
       "note": "Two short lines, the app's slogan: being free, said with a joke.",
       "max": 48
     },
     "line": {
-      "message": "No account · no ads · no catch",
+      "message": "No account · no ads · no subscription",
       "note": "One short line under the slogan.",
       "max": 48
     }
