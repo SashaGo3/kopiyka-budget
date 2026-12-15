@@ -4,7 +4,6 @@ import { makeMutable, withTiming } from "react-native-reanimated";
 import { reduceMotion } from "@/lib/motion";
 
 export const TAB_SWITCH_MS = 220;
-export const TAB_SHIFT = 16;
 
 export const tabBarDown = makeMutable(0);
 
