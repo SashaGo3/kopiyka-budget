@@ -55,9 +55,9 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   santa: {
     id: "santa",
-    light: { bg: "#EFE2C8", card: "#FAF2E2", text: "#21160C", muted: "#5E4E3A", accent: "#A60311", onAccent: "#FFFFFF", border: "#E2D0AE", red: "#A8104A", green: "#1E7A4C", orange: "#B8650A",
+    light: { bg: "#EFE2C8", card: "#EEF3E6", text: "#21160C", muted: "#4E5A44", accent: "#A60311", onAccent: "#FFFFFF", border: "#D3DDC6", red: "#A8104A", green: "#1E7A4C", orange: "#B8650A",
       hues: { pink: "#B8235A", yellow: "#B27F49", teal: "#1E7A6E", blue: "#2F5E9E", purple: "#6B3D8F" } },
-    dark: { bg: "#1C0A0D", card: "#2B1216", text: "#F8EEE8", muted: "#D2B9B6", accent: "#FF6F6A", fill: "#A60311", onAccent: "#FFFFFF", border: "#46232A", red: "#FF7BA0", green: "#5BD27A", orange: "#FFA34A",
+    dark: { bg: "#1C0A0D", card: "#1E3A2B", text: "#F8EEE8", muted: "#C8D8CC", accent: "#FF6F6A", fill: "#A60311", onAccent: "#FFFFFF", border: "#2F5240", red: "#FF7BA0", green: "#5BD27A", orange: "#FFA34A",
       hues: { pink: "#FF86A6", yellow: "#F2C49B", teal: "#5ACFC0", blue: "#8AB4F8", purple: "#C29BEA" } },
   },
 };
