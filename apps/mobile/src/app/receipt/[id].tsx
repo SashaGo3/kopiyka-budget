@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCardColour } from "@/components/PageFade";
-import { router, useLocalSearchParams, type Href } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import { Alert } from "@/kit/Dialog";
 import { linesRoom } from "@/lib/receiptFit";
 import { DISMISS_MS, freshNonce } from "@/lib/nav";
@@ -39,7 +39,7 @@ export default function ReceiptScreen() {
   const [sharing, setSharing] = useState(false);
   const shown = ids.includes(root) ? root : ids[0] ?? root;
   const tx = useQuery((db) => { const r = getRow(db, "transactions", shown); return r && !r.deleted ? r : null; }, [shown]);
-  useEffect(() => { if (tx === null) router.back(); }, [tx]);
+  useFocusEffect(useCallback(() => { if (tx === null) router.back(); }, [tx]));
 
   const splitKey = useMemo(() => newPickKey("rcptsplit"), []);
   const shot = useRef<string | null>(null);

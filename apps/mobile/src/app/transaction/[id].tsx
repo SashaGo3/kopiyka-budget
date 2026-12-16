@@ -36,6 +36,7 @@ import { closePhotoViewer } from "@/lib/photoShown";
 import { markSheetPainted } from "@/lib/boot";
 import { dismissSettledPaymentNotices } from "@/lib/notifications";
 import { deletePhoto, keepPhoto, photoUri } from "@/lib/photos";
+import { sheetsToClose } from "@/lib/closeAfterDelete";
 import type { ReceiptParse } from "@/lib/bridge";
 import type { SplitResult } from "./split";
 import { t } from "@/i18n";
@@ -587,7 +588,8 @@ export default function TransactionSheet() {
         }),
         commit: () => releasePhoto(existing.photo, existing.id),
       });
-      router.back();
+      const close = sheetsToClose(navigation.getState()?.routes ?? [], rows.map((r) => r.id));
+      if (close > 1) router.dismiss(close); else router.back();
     };
     if (!live.length) { gone(); return; }
     const repaid = live.reduce((a, r) => a + shareRepayments(db, r.id), 0);
