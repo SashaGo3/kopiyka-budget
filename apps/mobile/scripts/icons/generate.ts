@@ -36,7 +36,7 @@ type Santa = { bg: string; side: string; face: string; hat: string; fold: string
 const SANTA: Record<string, Santa> = {
   pine: { bg: "#13241C", side: "#3E5647", face: "#F6F0EA", hat: "#D21F2B", fold: "#A3121C", fur: "#FFFFFF", furShade: "#E4DED6", stars: "#F2C49B" },
   red: { bg: "#A60311", side: "#5A0610", face: "#F6F0EA", hat: "#1F6B45", fold: "#124A2F", fur: "#FFFFFF", furShade: "#E4DED6", stars: "#F2C49B" },
-  gold: { bg: "#EFE2C8", side: "#CDB98F", face: "#1A2821", hat: "#C8102E", fold: "#930B20", fur: "#FFFFFF", furShade: "#E6D9C2", stars: "#A6762F" },
+  gold: { bg: "#E6CF9F", side: "#C2A66C", face: "#1A2821", hat: "#C8102E", fold: "#930B20", fur: "#FFFFFF", furShade: "#E6D9C2", stars: "#A6762F" },
 };
 
 function santaSvg(source: string, v: Santa): string {

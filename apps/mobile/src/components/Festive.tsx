@@ -45,7 +45,7 @@ export function Garland() {
 }
 
 const TIERS = [{ w: 44, h: 28 }, { w: 62, h: 32 }, { w: 80, h: 36 }];
-const BAUBLES = [{ x: 34, y: 30 }, { x: 46, y: 50 }, { x: 22, y: 62 }, { x: 54, y: 82 }, { x: 16, y: 88 }, { x: 38, y: 74 }];
+const BAUBLES = [{ x: 34, y: 30 }, { x: 46, y: 50 }, { x: 28, y: 64 }, { x: 52, y: 74 }, { x: 20, y: 76 }, { x: 38, y: 74 }];
 
 export function FestiveTree() {
   const t = useTwinkle();
