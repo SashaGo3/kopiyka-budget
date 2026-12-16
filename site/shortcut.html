@@ -18,20 +18,33 @@
     <meta name="theme-color" content="#0F1217" media="(prefers-color-scheme: dark)" />
     <script>
       (function () {
-        var T = {"graphite":["#EFF1F4","#0F1217"],"siri":["#ECE7E0","#181512"],"tadeusz":["#FAEFE2","#1C120B"],"catppuccin":["#EEEDEF","#15121A"]}, K = "kopiyka-budget.theme", D = "graphite";
+        var T = {"graphite":["#EFF1F4","#0F1217"],"siri":["#ECE7E0","#181512"],"tadeusz":["#FAEFE2","#1C120B"],"catppuccin":["#EEEDEF","#15121A"],"santa":["#EFE2C8","#0F1A15"]}, K = "kopiyka-budget.theme", D = "graphite", S = "santa";
+        var now = new Date(), mo = now.getMonth();
+        var season = mo === 11 || mo === 0 ? String(mo === 0 ? now.getFullYear() - 1 : now.getFullYear()) : null;
+        window.kopiykaSeason = !!season;
+        function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
         function apply(id) {
-          if (!Object.prototype.hasOwnProperty.call(T, id)) id = D;
+          if (!Object.prototype.hasOwnProperty.call(T, id) || (id === S && !season)) id = D;
           document.documentElement.setAttribute('data-theme', id);
           var m = document.querySelectorAll('meta[name="theme-color"]');
           for (var i = 0; i < m.length; i++) m[i].setAttribute('content', T[id][/dark/.test(m[i].media) ? 1 : 0]);
           return id;
         }
-        var saved = null;
-        try { saved = localStorage.getItem(K); } catch (e) {}
+        var saved = get(K);
+        if (season && get(K + '.season') !== season) {
+          put(K + '.before', saved && saved !== S ? saved : '');
+          put(K + '.season', season);
+          put(K, S);
+          saved = S;
+        } else if (!season && saved === S) {
+          saved = get(K + '.before') || D;
+          put(K, saved);
+        }
         apply(saved);
         window.kopiykaTheme = function (id) {
           id = apply(id);
-          try { localStorage.setItem(K, id); } catch (e) {}
+          put(K, id);
           return id;
         };
       })();
@@ -123,6 +136,7 @@
           <button type="button" class="swatch" data-set-theme="siri" aria-pressed="false" aria-label="Siriusia" title="Siriusia"><span data-palette="siri"></span></button>
           <button type="button" class="swatch" data-set-theme="tadeusz" aria-pressed="false" aria-label="Tadeusz, Kastuś &amp; Limonek" title="Tadeusz, Kastuś &amp; Limonek"><span data-palette="tadeusz"></span></button>
           <button type="button" class="swatch" data-set-theme="catppuccin" aria-pressed="false" aria-label="Una" title="Una"><span data-palette="catppuccin"></span></button>
+          <button type="button" class="swatch" data-set-theme="santa" data-seasonal hidden aria-pressed="false" aria-label="Santa" title="Santa"><span data-palette="santa"></span></button>
         </div>
       </div>
     </footer>
@@ -147,8 +161,13 @@
         }
         var row = document.querySelectorAll('.theme-switch');
         for (var j = 0; j < row.length; j++) row[j].hidden = false;
+        if (window.kopiykaSeason) {
+          var seasonal = document.querySelectorAll('[data-seasonal]');
+          for (var k = 0; k < seasonal.length; k++) seasonal[k].hidden = false;
+        }
         sync();
       })();
     </script>
+    <script src="festive.js" defer></script>
   </body>
 </html>

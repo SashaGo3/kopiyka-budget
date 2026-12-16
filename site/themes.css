@@ -15,6 +15,7 @@
   --red: #FF3B30;
   --green: #34C759;
   --orange: #FF9500;
+  --accent-fill: #35658F;
 }
 
 :root[data-theme="siri"],
@@ -30,6 +31,7 @@
   --red: #D23A2B;
   --green: #2E8F47;
   --orange: #C9621C;
+  --accent-fill: #6F6417;
 }
 
 :root[data-theme="tadeusz"],
@@ -45,6 +47,7 @@
   --red: #D3261E;
   --green: #2C8F43;
   --orange: #E07A0A;
+  --accent-fill: #B84A08;
 }
 
 :root[data-theme="catppuccin"],
@@ -60,6 +63,49 @@
   --red: #D0213A;
   --green: #2F8F3E;
   --orange: #D06A16;
+  --accent-fill: #0D737B;
+}
+
+:root[data-theme="santa"],
+[data-palette="santa"],
+[data-palette="santa-light"] {
+  --bg: #EFE2C8;
+  --card: #EEF3E6;
+  --text: #21160C;
+  --muted: #4E5A44;
+  --accent: #A60311;
+  --on-accent: #FFFFFF;
+  --border: #D3DDC6;
+  --red: #A8104A;
+  --green: #1E7A4C;
+  --orange: #B8650A;
+  --accent-fill: #A60311;
+}
+
+:root {
+  --festive-bulb-0: #FF3346;
+  --festive-bulb-1: #FFD21F;
+  --festive-bulb-2: #2BF06E;
+  --festive-bulb-3: #38BDFF;
+  --festive-wire: #3E5647;
+  --festive-shine: #FFFFFFE6;
+  --festive-core: #FFFFFF59;
+  --festive-star: #F2C14E;
+  --festive-cap: #B27F49;
+  --festive-pine: #28604C;
+  --festive-trunk: #7A5233;
+  --festive-bauble-0: #E8434A;
+  --festive-bauble-1: #F2C14E;
+  --festive-bauble-2: #F6F0EA;
+  --festive-bauble-3: #8AB4F8;
+  --festive-santa-suit: #D42A2F;
+  --festive-santa-fur: #FFFFFF;
+  --festive-santa-skin: #F4C7A1;
+  --festive-santa-cheek: #E88A8A;
+  --festive-santa-dark: #2A1A14;
+  --festive-santa-gold: #F2C14E;
+  --festive-santa-canopy: #C8102E;
+  --festive-santa-gore: #F6F0EA;
 }
 
 [data-palette="graphite-dark"] {
@@ -73,6 +119,7 @@
   --red: #FF453A;
   --green: #30D158;
   --orange: #FF9F0A;
+  --accent-fill: #9DC4E8;
 }
 
 [data-palette="siri-dark"] {
@@ -86,6 +133,7 @@
   --red: #FF5D4F;
   --green: #4CD472;
   --orange: #FF9A45;
+  --accent-fill: #D8C75A;
 }
 
 [data-palette="tadeusz-dark"] {
@@ -99,6 +147,7 @@
   --red: #FF5A4A;
   --green: #45C963;
   --orange: #FFB13B;
+  --accent-fill: #FF8A3D;
 }
 
 [data-palette="catppuccin-dark"] {
@@ -112,6 +161,21 @@
   --red: #FF5C6E;
   --green: #5BD27A;
   --orange: #FFA34A;
+  --accent-fill: #5ED1CF;
+}
+
+[data-palette="santa-dark"] {
+  --bg: #0F1A15;
+  --card: #1A2821;
+  --text: #F6F0EA;
+  --muted: #B5C2BA;
+  --accent: #FF6F6A;
+  --on-accent: #FFFFFF;
+  --border: #2C3B33;
+  --red: #FF7BA0;
+  --green: #5BD27A;
+  --orange: #FFA34A;
+  --accent-fill: #A60311;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -128,6 +192,7 @@
     --red: #FF453A;
     --green: #30D158;
     --orange: #FF9F0A;
+    --accent-fill: #9DC4E8;
   }
 
   :root[data-theme="siri"],
@@ -142,6 +207,7 @@
     --red: #FF5D4F;
     --green: #4CD472;
     --orange: #FF9A45;
+    --accent-fill: #D8C75A;
   }
 
   :root[data-theme="tadeusz"],
@@ -156,6 +222,7 @@
     --red: #FF5A4A;
     --green: #45C963;
     --orange: #FFB13B;
+    --accent-fill: #FF8A3D;
   }
 
   :root[data-theme="catppuccin"],
@@ -170,5 +237,47 @@
     --red: #FF5C6E;
     --green: #5BD27A;
     --orange: #FFA34A;
+    --accent-fill: #5ED1CF;
+  }
+
+  :root[data-theme="santa"],
+  [data-palette="santa"] {
+    --bg: #0F1A15;
+    --card: #1A2821;
+    --text: #F6F0EA;
+    --muted: #B5C2BA;
+    --accent: #FF6F6A;
+    --on-accent: #FFFFFF;
+    --border: #2C3B33;
+    --red: #FF7BA0;
+    --green: #5BD27A;
+    --orange: #FFA34A;
+    --accent-fill: #A60311;
+  }
+
+  :root {
+    --festive-bulb-0: #FF3346;
+    --festive-bulb-1: #FFD21F;
+    --festive-bulb-2: #2BF06E;
+    --festive-bulb-3: #38BDFF;
+    --festive-wire: #7C9886;
+    --festive-shine: #FFFFFFE6;
+    --festive-core: #FFFFFF59;
+    --festive-star: #F2C14E;
+    --festive-cap: #F2C49B;
+    --festive-pine: #3E8A66;
+    --festive-trunk: #9C6B45;
+    --festive-bauble-0: #E8434A;
+    --festive-bauble-1: #F2C14E;
+    --festive-bauble-2: #F6F0EA;
+    --festive-bauble-3: #8AB4F8;
+    --festive-santa-suit: #D42A2F;
+    --festive-santa-fur: #FFFFFF;
+    --festive-santa-skin: #F4C7A1;
+    --festive-santa-cheek: #E88A8A;
+    --festive-santa-dark: #2A1A14;
+    --festive-santa-gold: #F2C14E;
+    --festive-santa-canopy: #C8102E;
+    --festive-santa-gore: #F6F0EA;
   }
 }
