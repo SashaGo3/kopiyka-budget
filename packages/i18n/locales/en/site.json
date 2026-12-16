@@ -202,6 +202,10 @@
       "catppuccin": {
         "message": "Una",
         "note": "A theme named after a calico cat called Una."
+      },
+      "santa": {
+        "message": "Santa",
+        "note": "The festive theme, shown only from 1 December to the end of January. Use the name the language gives the winter gift-bringer, as in the app's theme list."
       }
     }
   },

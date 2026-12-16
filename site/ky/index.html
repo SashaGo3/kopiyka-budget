@@ -19,20 +19,33 @@
     <meta name="theme-color" content="#0F1217" media="(prefers-color-scheme: dark)" />
     <script>
       (function () {
-        var T = {"graphite":["#EFF1F4","#0F1217"],"siri":["#ECE7E0","#181512"],"tadeusz":["#FAEFE2","#1C120B"],"catppuccin":["#EEEDEF","#15121A"]}, K = "kopiyka-budget.theme", D = "graphite";
+        var T = {"graphite":["#EFF1F4","#0F1217"],"siri":["#ECE7E0","#181512"],"tadeusz":["#FAEFE2","#1C120B"],"catppuccin":["#EEEDEF","#15121A"],"santa":["#EFE2C8","#0F1A15"]}, K = "kopiyka-budget.theme", D = "graphite", S = "santa";
+        var now = new Date(), mo = now.getMonth();
+        var season = mo === 11 || mo === 0 ? String(mo === 0 ? now.getFullYear() - 1 : now.getFullYear()) : null;
+        window.kopiykaSeason = !!season;
+        function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
         function apply(id) {
-          if (!Object.prototype.hasOwnProperty.call(T, id)) id = D;
+          if (!Object.prototype.hasOwnProperty.call(T, id) || (id === S && !season)) id = D;
           document.documentElement.setAttribute('data-theme', id);
           var m = document.querySelectorAll('meta[name="theme-color"]');
           for (var i = 0; i < m.length; i++) m[i].setAttribute('content', T[id][/dark/.test(m[i].media) ? 1 : 0]);
           return id;
         }
-        var saved = null;
-        try { saved = localStorage.getItem(K); } catch (e) {}
+        var saved = get(K);
+        if (season && get(K + '.season') !== season) {
+          put(K + '.before', saved && saved !== S ? saved : '');
+          put(K + '.season', season);
+          put(K, S);
+          saved = S;
+        } else if (!season && saved === S) {
+          saved = get(K + '.before') || D;
+          put(K, saved);
+        }
         apply(saved);
         window.kopiykaTheme = function (id) {
           id = apply(id);
-          try { localStorage.setItem(K, id); } catch (e) {}
+          put(K, id);
           return id;
         };
       })();
@@ -386,6 +399,7 @@
             <li><button type="button" class="theme-tile" data-set-theme="siri" aria-pressed="false"><span class="theme-sides" aria-hidden="true"><span class="mini" data-palette="siri-light"><span class="mini-title"></span><span class="mini-card"><span class="mini-row"><i class="mini-dot red"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot green"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot orange"></i><i class="mini-line"></i><i class="mini-amount"></i></span></span><span class="mini-btn"><i></i></span></span><span class="mini" data-palette="siri-dark"><span class="mini-title"></span><span class="mini-card"><span class="mini-row"><i class="mini-dot red"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot green"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot orange"></i><i class="mini-line"></i><i class="mini-amount"></i></span></span><span class="mini-btn"><i></i></span></span></span><span class="theme-name">Сирюся</span></button></li>
             <li><button type="button" class="theme-tile" data-set-theme="tadeusz" aria-pressed="false"><span class="theme-sides" aria-hidden="true"><span class="mini" data-palette="tadeusz-light"><span class="mini-title"></span><span class="mini-card"><span class="mini-row"><i class="mini-dot red"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot green"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot orange"></i><i class="mini-line"></i><i class="mini-amount"></i></span></span><span class="mini-btn"><i></i></span></span><span class="mini" data-palette="tadeusz-dark"><span class="mini-title"></span><span class="mini-card"><span class="mini-row"><i class="mini-dot red"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot green"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot orange"></i><i class="mini-line"></i><i class="mini-amount"></i></span></span><span class="mini-btn"><i></i></span></span></span><span class="theme-name">Тадеуш, Кастусь жана Лимонек</span></button></li>
             <li><button type="button" class="theme-tile" data-set-theme="catppuccin" aria-pressed="false"><span class="theme-sides" aria-hidden="true"><span class="mini" data-palette="catppuccin-light"><span class="mini-title"></span><span class="mini-card"><span class="mini-row"><i class="mini-dot red"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot green"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot orange"></i><i class="mini-line"></i><i class="mini-amount"></i></span></span><span class="mini-btn"><i></i></span></span><span class="mini" data-palette="catppuccin-dark"><span class="mini-title"></span><span class="mini-card"><span class="mini-row"><i class="mini-dot red"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot green"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot orange"></i><i class="mini-line"></i><i class="mini-amount"></i></span></span><span class="mini-btn"><i></i></span></span></span><span class="theme-name">Уна</span></button></li>
+            <li data-seasonal hidden><button type="button" class="theme-tile" data-set-theme="santa" aria-pressed="false"><span class="theme-sides" aria-hidden="true"><span class="mini" data-palette="santa-light"><span class="mini-title"></span><span class="mini-card"><span class="mini-row"><i class="mini-dot red"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot green"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot orange"></i><i class="mini-line"></i><i class="mini-amount"></i></span></span><span class="mini-btn"><i></i></span></span><span class="mini" data-palette="santa-dark"><span class="mini-title"></span><span class="mini-card"><span class="mini-row"><i class="mini-dot red"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot green"></i><i class="mini-line"></i><i class="mini-amount"></i></span><span class="mini-row"><i class="mini-dot orange"></i><i class="mini-line"></i><i class="mini-amount"></i></span></span><span class="mini-btn"><i></i></span></span></span><span class="theme-name">Аяз Ата</span></button></li>
           </ul>
           <p class="quiet">Бул бетте байкап көрүү үчүн бирине бас.</p>
         </div>
@@ -483,6 +497,7 @@
           <button type="button" class="swatch" data-set-theme="siri" aria-pressed="false" aria-label="Сирюся" title="Сирюся"><span data-palette="siri"></span></button>
           <button type="button" class="swatch" data-set-theme="tadeusz" aria-pressed="false" aria-label="Тадеуш, Кастусь жана Лимонек" title="Тадеуш, Кастусь жана Лимонек"><span data-palette="tadeusz"></span></button>
           <button type="button" class="swatch" data-set-theme="catppuccin" aria-pressed="false" aria-label="Уна" title="Уна"><span data-palette="catppuccin"></span></button>
+          <button type="button" class="swatch" data-set-theme="santa" data-seasonal hidden aria-pressed="false" aria-label="Аяз Ата" title="Аяз Ата"><span data-palette="santa"></span></button>
         </div>
       </div>
     </footer>
@@ -527,6 +542,10 @@
         }
         var row = document.querySelectorAll('.theme-switch');
         for (var j = 0; j < row.length; j++) row[j].hidden = false;
+        if (window.kopiykaSeason) {
+          var seasonal = document.querySelectorAll('[data-seasonal]');
+          for (var k = 0; k < seasonal.length; k++) seasonal[k].hidden = false;
+        }
         sync();
       })();
     </script>

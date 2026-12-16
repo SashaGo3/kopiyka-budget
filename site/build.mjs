@@ -36,10 +36,10 @@ const THEME_KEY = 'kopiyka-budget.theme';
 async function loadThemes() {
   try {
     const m = await import(pathToFileURL(THEMES_TS).href);
-    return { ids: m.THEME_IDS.filter((id) => id !== m.SEASON_THEME), themes: m.THEMES, fallback: m.DEFAULT_THEME };
+    return { ids: [...m.THEME_IDS], themes: m.THEMES, fallback: m.DEFAULT_THEME, season: m.SEASON_THEME };
   } catch {
     try {
-      const code = `const m = await import(${JSON.stringify(THEMES_TS)}); console.log(JSON.stringify({ ids: m.THEME_IDS.filter((id) => id !== m.SEASON_THEME), themes: m.THEMES, fallback: m.DEFAULT_THEME }))`;
+      const code = `const m = await import(${JSON.stringify(THEMES_TS)}); console.log(JSON.stringify({ ids: [...m.THEME_IDS], themes: m.THEMES, fallback: m.DEFAULT_THEME, season: m.SEASON_THEME }))`;
       return JSON.parse(execFileSync('bun', ['-e', code], { stdio: ['ignore', 'pipe', 'inherit'] }).toString());
     } catch {
       warn('could not read packages/core/src/themes.ts (needs Node 23.6+ or Bun) — keeping site/themes.css and leaving the theme switcher out');
@@ -51,7 +51,7 @@ async function loadThemes() {
 const THEME_VARS = { bg: '--bg', card: '--card', text: '--text', muted: '--muted', accent: '--accent', onAccent: '--on-accent', border: '--border', red: '--red', green: '--green', orange: '--orange' };
 
 const cssVars = (side, indent) =>
-  Object.entries(THEME_VARS).map(([k, v]) => `${indent}${v}: ${side[k]};`).join('\n');
+  [...Object.entries(THEME_VARS).map(([k, v]) => `${indent}${v}: ${side[k]};`), `${indent}--accent-fill: ${side.fill ?? side.accent};`].join('\n');
 
 function writeThemesCss(t) {
   const block = (selectors, side, indent = '') =>
@@ -102,7 +102,7 @@ function checkThemeContrast(t) {
     for (const sideName of ['light', 'dark']) {
       const side = t.themes[id][sideName];
       const bad = pairs
-        .map(([fg, bg]) => [fg, bg, contrast(side[fg], side[bg])])
+        .map(([fg, bg]) => [fg, bg, contrast(side[fg], bg === 'accent' ? side.fill ?? side.accent : side[bg])])
         .filter(([, , r]) => r < 4.5)
         .map(([fg, bg, r]) => `${fg}/${bg} ${r.toFixed(2)}`);
       if (bad.length) {
@@ -127,20 +127,33 @@ function themeVars(t, msgs) {
     `    <meta name="theme-color" content="${def.dark.bg}" media="(prefers-color-scheme: dark)" />`,
     `    <script>`,
     `      (function () {`,
-    `        var T = ${JSON.stringify(bgs)}, K = ${JSON.stringify(THEME_KEY)}, D = ${JSON.stringify(t.fallback)};`,
+    `        var T = ${JSON.stringify(bgs)}, K = ${JSON.stringify(THEME_KEY)}, D = ${JSON.stringify(t.fallback)}, S = ${JSON.stringify(t.season)};`,
+    `        var now = new Date(), mo = now.getMonth();`,
+    `        var season = mo === 11 || mo === 0 ? String(mo === 0 ? now.getFullYear() - 1 : now.getFullYear()) : null;`,
+    `        window.kopiykaSeason = !!season;`,
+    `        function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }`,
+    `        function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }`,
     `        function apply(id) {`,
-    `          if (!Object.prototype.hasOwnProperty.call(T, id)) id = D;`,
+    `          if (!Object.prototype.hasOwnProperty.call(T, id) || (id === S && !season)) id = D;`,
     `          document.documentElement.setAttribute('data-theme', id);`,
     `          var m = document.querySelectorAll('meta[name="theme-color"]');`,
     `          for (var i = 0; i < m.length; i++) m[i].setAttribute('content', T[id][/dark/.test(m[i].media) ? 1 : 0]);`,
     `          return id;`,
     `        }`,
-    `        var saved = null;`,
-    `        try { saved = localStorage.getItem(K); } catch (e) {}`,
+    `        var saved = get(K);`,
+    `        if (season && get(K + '.season') !== season) {`,
+    `          put(K + '.before', saved && saved !== S ? saved : '');`,
+    `          put(K + '.season', season);`,
+    `          put(K, S);`,
+    `          saved = S;`,
+    `        } else if (!season && saved === S) {`,
+    `          saved = get(K + '.before') || D;`,
+    `          put(K, saved);`,
+    `        }`,
     `        apply(saved);`,
     `        window.kopiykaTheme = function (id) {`,
     `          id = apply(id);`,
-    `          try { localStorage.setItem(K, id); } catch (e) {}`,
+    `          put(K, id);`,
     `          return id;`,
     `        };`,
     `      })();`,
@@ -151,7 +164,7 @@ function themeVars(t, msgs) {
     `        <div class="theme-switch" role="group" aria-label="${esc(msgs['site.themes.switcher'])}" hidden>`,
     ...t.ids.map(
       (id) =>
-        `          <button type="button" class="swatch" data-set-theme="${id}" aria-pressed="false" aria-label="${esc(themeName(msgs, id))}" title="${esc(themeName(msgs, id))}"><span data-palette="${id}"></span></button>`,
+        `          <button type="button" class="swatch" data-set-theme="${id}"${id === t.season ? ' data-seasonal hidden' : ''} aria-pressed="false" aria-label="${esc(themeName(msgs, id))}" title="${esc(themeName(msgs, id))}"><span data-palette="${id}"></span></button>`,
     ),
     `        </div>`,
   ].join('\n');
@@ -165,7 +178,7 @@ function themeVars(t, msgs) {
     `          <ul class="theme-grid" role="list">`,
     ...t.ids.map(
       (id) =>
-        `            <li><button type="button" class="theme-tile" data-set-theme="${id}" aria-pressed="false">` +
+        `            <li${id === t.season ? ' data-seasonal hidden' : ''}><button type="button" class="theme-tile" data-set-theme="${id}" aria-pressed="false">` +
         `<span class="theme-sides" aria-hidden="true">${mini(id, 'light')}${mini(id, 'dark')}</span>` +
         `<span class="theme-name">${esc(themeName(msgs, id))}</span></button></li>`,
     ),
@@ -192,6 +205,10 @@ function themeVars(t, msgs) {
         }
         var row = document.querySelectorAll('.theme-switch');
         for (var j = 0; j < row.length; j++) row[j].hidden = false;
+        if (window.kopiykaSeason) {
+          var seasonal = document.querySelectorAll('[data-seasonal]');
+          for (var k = 0; k < seasonal.length; k++) seasonal[k].hidden = false;
+        }
         sync();
       })();
     </script>`;

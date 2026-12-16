@@ -180,9 +180,9 @@ p {
 
 .btn {
   display: inline-block;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
-  border: 1px solid var(--accent);
+  border: 1px solid var(--accent-fill);
   border-radius: 999px;
   padding: 9px 18px;
   font-size: 0.9375rem;
@@ -233,7 +233,7 @@ p {
 }
 
 .lang-switch a[aria-current="page"] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
 }
 
@@ -570,7 +570,8 @@ section:first-of-type {
   margin-top: 6px;
 }
 
-.theme-switch[hidden] {
+.theme-switch[hidden],
+[data-seasonal][hidden] {
   display: none;
 }
 
@@ -718,7 +719,7 @@ section:first-of-type {
   align-items: center;
   height: 15px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .mini-btn i {
@@ -1042,7 +1043,7 @@ section:first-of-type {
    Pressed, a control sinks into its extrusion; with Reduce Motion it dims instead. */
 :root,
 [data-palette] {
-  --deep: color-mix(in srgb, var(--accent) 42%, var(--bg));
+  --deep: color-mix(in srgb, var(--accent-fill) 42%, var(--bg));
   --edge: color-mix(in srgb, var(--border) 80%, var(--text));
   --line: var(--border);
   --rise-control: 3px 4px;
