@@ -61,10 +61,6 @@
       "note": "VoiceOver label of a friend's row."
     },
     "removeFriend": "Remove {name}",
-    "noteLine": {
-      "message": "Split with {list}",
-      "note": "Line added to the entry's note; list is \"Ola 40,00 PLN, Max 40,00 PLN\"."
-    },
     "howMuch": {
       "message": "{name}’s share",
       "note": "Title over the calculator for a friend's share."
@@ -99,6 +95,18 @@
     "paidNoteLine": {
       "message": "{name} paid {total}: {list}",
       "note": "Line added to the note when a friend paid; list is \"Ola 40,00 PLN, you 62,00 PLN\"."
+    },
+    "removePaidTitle": {
+      "message": "Remove {name} from this bill?",
+      "note": "Confirmation; name is one or more friends."
+    },
+    "removePaidBody": {
+      "message": "{name} already paid {amount} back for it. That money stays on your account as money that came in.",
+      "note": "Body; amount is \"50,00 PLN\"."
+    },
+    "removePaidAction": {
+      "message": "Remove {name}",
+      "note": "Destructive button."
     }
   },
   "items": {
@@ -220,6 +228,26 @@
     "iOweLine": {
       "message": "You owe",
       "note": "History line: a debt you owe them."
+    },
+    "overTitle": {
+      "message": "That's {amount} more than owed",
+      "note": "Alert title when a repayment is larger than what is owed; amount carries the currency."
+    },
+    "overBodyThey": {
+      "message": "Record only what {name} owes, or all of it and owe {name} the {amount} back.",
+      "note": "Alert body when a friend pays back more than they owe."
+    },
+    "overBodyYou": {
+      "message": "Record only what you owe {name}, or all of it and {name} owes you the {amount}.",
+      "note": "Alert body when you pay a friend more than you owe."
+    },
+    "overRecordOwed": {
+      "message": "Record {amount}",
+      "note": "Alert button: record only the amount owed; amount carries the currency."
+    },
+    "overRecordAll": {
+      "message": "Record all {amount}",
+      "note": "Alert button: record the whole amount typed; amount carries the currency."
     }
   },
   "row": {
@@ -230,6 +258,18 @@
     "repaid": {
       "message": "{name} paid you back",
       "note": "In place of a category on money from a friend."
+    },
+    "splitWith": {
+      "message": "Split with {names}",
+      "note": "Second line of a list row whose bill was split with friends; names is \"Ola, Max\"."
+    },
+    "andMore": {
+      "message": "{names} +{count}",
+      "note": "Friends on a list row when there are more than three; names is \"Ola, Max\", count how many more."
+    },
+    "yourPart": {
+      "message": "yours {amount}",
+      "note": "Under the amount of a bill split with friends: your own part, without currency."
     }
   },
   "list": {
@@ -331,14 +371,7 @@
       "message": "Who’s coming",
       "note": "Row on the trip/event sheet that picks the friends."
     },
-    "nobody": "Just you",
-    "deleteShares": {
-      "message": "Also delete {count, plural, one {the friend’s share} other {# friends’ shares}}?",
-      "note": "Asked when deleting a purchase that friends' shares were carved from."
-    },
-    "deleteSharesBody": "They would otherwise still owe you for it.",
-    "deleteAll": "Delete them too",
-    "keepShares": "Keep their shares"
+    "nobody": "Just you"
   },
   "bill": {
     "shared": {
@@ -349,17 +382,9 @@
       "message": "Every line has someone.",
       "note": "When every receipt line is given to someone."
     },
-    "hint": {
-      "message": "Hold a line and drag it to whoever had it, or tap it.",
-      "note": "Under the shared receipt lines."
-    },
     "itemA11y": {
       "message": "{name}, {amount}",
       "note": "VoiceOver label of a receipt line chip."
-    },
-    "itemHint": {
-      "message": "Choose whose it was",
-      "note": "VoiceOver hint of a receipt line chip."
     },
     "share": {
       "message": "Share the split",
@@ -377,18 +402,6 @@
       "message": "shared part {amount}",
       "note": "Last line under each person in the shared split text."
     },
-    "dropOn": {
-      "message": "Drop on whoever had it",
-      "note": "Title of the bar of people shown while a receipt line is dragged."
-    },
-    "here": {
-      "message": "Now",
-      "note": "Under the person or group a dragged receipt line is with now."
-    },
-    "select": {
-      "message": "Select",
-      "note": "Link beside the shared receipt lines: tick several to move at once."
-    },
     "moveSelected": {
       "message": "Move {count, plural, one {# line} other {# lines}} to",
       "note": "Title of the bar of people while receipt lines are ticked."
@@ -396,81 +409,71 @@
     "moveTo": {
       "message": "Move {count, plural, one {# line} other {# lines}} to {name}",
       "note": "VoiceOver label of a person in that bar."
+    },
+    "deleteTitle": {
+      "message": "Delete this bill and your friends’ shares?",
+      "note": "Confirmation when deleting an entry split with friends."
+    },
+    "deleteBody": {
+      "message": "What they owe for it goes too.",
+      "note": "Body of the confirmation."
+    },
+    "deleteRepaid": {
+      "message": "{amount} already paid back for it stays on your account as money that came in.",
+      "note": "Body when friends have already paid something back; amount is \"50,00 PLN\"."
+    },
+    "deleteAction": {
+      "message": "Delete bill",
+      "note": "Destructive button."
+    },
+    "byAmount": {
+      "message": "By amount",
+      "note": "Order toggle: lines sorted biggest first."
+    },
+    "receiptOrder": {
+      "message": "Receipt order",
+      "note": "Order toggle: lines in the order the receipt prints them."
+    },
+    "orderHint": {
+      "message": "Switches between the receipt’s order and the biggest amount first.",
+      "note": "VoiceOver hint of the order toggle."
+    },
+    "tickHint": {
+      "message": "Tick lines, then choose whose they are. Lines left here are shared equally.",
+      "note": "Under the receipt lines in the split editor."
+    },
+    "selectAll": {
+      "message": "Select all",
+      "note": "Link over the receipt lines."
+    },
+    "selectNone": {
+      "message": "Select none",
+      "note": "Link over the receipt lines when all are ticked."
+    },
+    "clearSelection": {
+      "message": "Clear selection",
+      "note": "VoiceOver label of the × beside the move bar."
+    },
+    "dropOn": {
+      "message": "Drop on whose it is",
+      "note": "Title of the bar of people or categories shown while a receipt line is dragged."
+    },
+    "holdHint": {
+      "message": "Tap to tick. Hold and drag to move it.",
+      "note": "VoiceOver hint of a receipt line on the split sheet."
     }
   },
   "shares": {
-    "title": {
-      "message": "Friends in this purchase",
-      "note": "Title of the screen listing friends' shares and repayments of one purchase."
-    },
-    "sharesTitle": {
-      "message": "Shares",
-      "note": "Section header."
-    },
-    "movesTitle": {
-      "message": "Paid back",
-      "note": "Section header over repayments."
-    },
-    "kind": {
-      "share": {
-        "message": "{name}’s share",
-        "note": "Row title."
-      },
-      "lent": {
-        "message": "{name} paid your part",
-        "note": "Row title."
-      },
-      "repaid": {
-        "message": "{name} paid you back",
-        "note": "Row title."
-      },
-      "paidThem": {
-        "message": "You paid {name} back",
-        "note": "Row title."
-      }
-    },
-    "paid": {
-      "message": "Paid back",
-      "note": "Status of a share."
-    },
-    "partly": {
-      "message": "{amount} settled",
-      "note": "Status of a share paid in part."
-    },
-    "open": {
-      "message": "Not paid back yet",
-      "note": "Status of a share."
-    },
-    "youPaid": {
-      "message": "You paid it back",
-      "note": "Status when a friend paid your part and you returned it."
-    },
-    "youOweIt": {
-      "message": "You owe this",
-      "note": "Status when a friend paid your part."
-    },
-    "openFriend": {
-      "message": "Open {name}",
-      "note": "Action sheet button."
-    },
     "delete": {
       "message": "Delete entry",
       "note": "Action sheet button that deletes a share or a repayment."
     },
-    "empty": {
-      "message": "No friends in this purchase",
-      "note": "Empty state."
-    },
-    "hint": {
-      "message": "Repayments are listed here and on the friend’s page, not in the list of entries.",
-      "note": "Footnote."
-    },
     "line": {
-      "message": "{count, plural, one {# entry with friends} other {# entries with friends}}",
-      "note": "Line on the entry sheet opening the friends' shares."
+      "message": "{count, plural, one {Split with # friend} other {Split with # friends}}",
+      "note": "Line on the entry sheet opening the bill split with friends; count is how many friends, not rows."
     },
     "lineA11y": {
-      "message": "{count, plural, one {# entry with friends} other {# entries with friends}}. Open",
+      "message": "{count, plural, one {Split with # friend} other {Split with # friends}}. Open",
       "note": "VoiceOver."
     }
   },
@@ -505,5 +508,147 @@
     "owesMe": "Someone owes me",
     "iOwe": "I owe someone",
     "between": "Someone owes someone"
+  },
+  "ask": {
+    "title": {
+      "message": "Split this with friends?",
+      "note": "Title of the choice shown after Continue on a read receipt."
+    },
+    "body": {
+      "message": "You can change it later.",
+      "note": "One line under the title of the split-with-friends choice."
+    },
+    "withEvent": {
+      "message": "Split with {names}",
+      "note": "Choice: split with the people of the running event; names is \"Ola, Max\"."
+    },
+    "friends": {
+      "message": "Choose friends",
+      "note": "Choice: open the people picker to split the receipt."
+    },
+    "justMe": {
+      "message": "Keep it all mine",
+      "note": "Choice: no split with friends, save the receipt as your own."
+    },
+    "later": {
+      "message": "Split later",
+      "note": "Choice: save now and mark the entry to be split later."
+    }
+  },
+  "share": {
+    "title": {
+      "message": "Share the split",
+      "note": "Title of the sheet that shares a split bill or who owes whom."
+    },
+    "action": {
+      "message": "Share",
+      "note": "Main button of the share sheet: opens the iOS share sheet."
+    },
+    "picture": {
+      "message": "Picture",
+      "note": "Segment: share as an image."
+    },
+    "text": {
+      "message": "Text",
+      "note": "Segment: share as plain text for a messenger."
+    },
+    "pdf": {
+      "message": "PDF",
+      "note": "Segment: share as a PDF file."
+    },
+    "failed": {
+      "message": "Couldn't make the file. Try Text instead.",
+      "note": "Alert when the picture or PDF could not be made."
+    },
+    "bill": {
+      "message": "Bill",
+      "note": "Title of a shared bill that has no shop name."
+    },
+    "statementTitle": {
+      "message": "Who owes whom",
+      "note": "Title of the shared statement of debts across bills."
+    },
+    "paidBy": {
+      "message": "paid by {name}",
+      "note": "Under a bill's total in a shared split; name may be You."
+    },
+    "total": {
+      "message": "Total {amount}",
+      "note": "First line of a shared bill; amount carries the currency."
+    },
+    "shared": {
+      "message": "Shared",
+      "note": "A person's part of the lines everyone shared, in a shared split."
+    },
+    "settled": {
+      "message": "paid back",
+      "note": "Status of a person's part once it is fully paid back."
+    },
+    "paidSome": {
+      "message": "paid back {paid} of {amount}",
+      "note": "Status of a person's part paid back in part; no currency."
+    },
+    "owes": {
+      "message": "owes you",
+      "note": "Status of a friend's part on the split card when nothing is paid back yet."
+    },
+    "pays": {
+      "message": "{debtor} pays {creditor} {amount}",
+      "note": "Final line of a shared split: who pays whom; amount carries the currency."
+    },
+    "withFriends": {
+      "message": "Share with friends",
+      "note": "Main button on a bill split with friends: opens the share sheet."
+    },
+    "editSplit": {
+      "message": "Edit split",
+      "note": "VoiceOver label of the pencil button on a split bill."
+    },
+    "yours": {
+      "message": "Yours",
+      "note": "Line on a split bill: your own part of the total."
+    },
+    "markPaid": {
+      "message": "Mark as paid back",
+      "note": "Button under a friend's part on the receipt of a shared bill: records that they paid their part back."
+    },
+    "markedPaid": {
+      "message": "{name} paid back {amount}",
+      "note": "Undo toast after marking a friend's part as paid back; amount carries the currency."
+    }
+  },
+  "statement": {
+    "open": {
+      "message": "Share who owes whom",
+      "note": "Row on Debts: opens the statement of open bills to share."
+    },
+    "people": {
+      "message": "People",
+      "note": "Section header over the people chips of the statement."
+    },
+    "event": {
+      "message": "Bills from",
+      "note": "Section header over the chips choosing all bills or one event's."
+    },
+    "allBills": {
+      "message": "All open bills",
+      "note": "Chip: every open bill, not just one event's."
+    },
+    "bills": {
+      "message": "{count, plural, one {# bill} other {# bills}}",
+      "note": "Section header over the bills of the statement; untick one to leave it out."
+    },
+    "empty": {
+      "message": "No open bills with these people",
+      "note": "Empty state of the statement."
+    },
+    "net": {
+      "message": "To settle up",
+      "note": "Section header over the fewest payments that settle the ticked bills."
+    },
+    "netHint": {
+      "message": "The fewest payments that settle the ticked bills.",
+      "note": "Footnote under the settle-up payments."
+    }
   }
 }

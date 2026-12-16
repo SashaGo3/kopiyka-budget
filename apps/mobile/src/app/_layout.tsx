@@ -131,6 +131,7 @@ export default function RootLayout() {
           <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="whats-new" options={medium} />
           <Stack.Screen name="accounts/[id]" options={{ ...pushed, title: "", headerBackTitle: t("common.back") }} />
+          <Stack.Screen name="deposit/[id]" options={{ ...pushed, title: "", headerBackTitle: t("common.back") }} />
           <Stack.Screen name="search" options={{ ...pushed, title: t("transactions.searchTitle"), headerBackTitle: t("common.back") }} />
           <Stack.Screen name="pending" options={{ ...pushed, title: t("layout.pending"), headerBackTitle: t("common.back") }} />
           <Stack.Screen name="person/[id]" options={{ ...pushed, title: "", headerBackTitle: t("common.back") }} />
@@ -138,7 +139,8 @@ export default function RootLayout() {
           <Stack.Screen name="transaction/[id]" options={fit} />
           <Stack.Screen name="receipt/[id]" options={fit} />
           <Stack.Screen name="transaction/split" options={modal} />
-          <Stack.Screen name="shares/[id]" options={modal} />
+          <Stack.Screen name="share/bill" options={modal} />
+          <Stack.Screen name="debts/statement" options={modal} />
           <Stack.Screen name="transaction/bulk" options={modal} />
           <Stack.Screen name="transfer/[id]" options={fit} />
           <Stack.Screen name="account/edit" options={fit} />

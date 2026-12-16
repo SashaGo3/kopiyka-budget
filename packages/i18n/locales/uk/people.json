@@ -22,7 +22,6 @@
     "equalA11y": "Повернути рівну частку",
     "friendA11y": "{name}: {amount} {currency}. Торкнись, щоб ввести суму.",
     "removeFriend": "Прибрати: {name}",
-    "noteLine": "Поділено: {list}",
     "howMuch": "Частка: {name}",
     "showReceipt": "Показати чек",
     "hideReceipt": "Сховати чек",
@@ -33,7 +32,10 @@
     "youOwe": "Твій борг: {name}",
     "others": "Частки інших",
     "paidAll": "Платить за всіх",
-    "paidNoteLine": "Платить {name}, {total}: {list}"
+    "paidNoteLine": "Платить {name}, {total}: {list}",
+    "removePaidTitle": "Прибрати з чека: {name}?",
+    "removePaidBody": "За цей чек уже повернуто {amount} ({name}). Ці гроші лишаються на рахунку як надходження.",
+    "removePaidAction": "Прибрати {name}"
   },
   "items": {
     "title": "Що було в {name}",
@@ -78,11 +80,19 @@
     "addDebt": "Додати борг",
     "closed": "Закрито",
     "owesMeLine": "Винен тобі",
-    "iOweLine": "Ти винен"
+    "iOweLine": "Ти винен",
+    "overTitle": "Це на {amount} більше, ніж борг",
+    "overBodyThey": "Записати лише те, що винні ({name}), чи всю суму — тоді {amount} треба повернути.",
+    "overBodyYou": "Записати лише твій борг ({name}) чи всю суму, і тоді {amount} винні тобі.",
+    "overRecordOwed": "Записати {amount}",
+    "overRecordAll": "Записати всі {amount}"
   },
   "row": {
     "share": "Частка: {name}",
-    "repaid": "{name} повертає"
+    "repaid": "{name} повертає",
+    "splitWith": "Поділено з: {names}",
+    "andMore": "{names} +{count}",
+    "yourPart": "твоє {amount}"
   },
   "list": {
     "debts": "Відкриті борги",
@@ -121,49 +131,36 @@
   },
   "event": {
     "people": "Хто буде",
-    "nobody": "Лише ти",
-    "deleteShares": "{count, plural, one {Видалити й частку друга?} few {Видалити й частки # друзів?} many {Видалити й частки # друзів?} other {Видалити й частки # друга?}}",
-    "deleteSharesBody": "Інакше вони й далі будуть винні тобі за це.",
-    "deleteAll": "Видалити й їх",
-    "keepShares": "Залишити їхні частки"
+    "nobody": "Лише ти"
   },
   "bill": {
     "shared": "Порівну на всіх",
     "sharedEmpty": "Кожна позиція вже чиясь.",
-    "hint": "Затисни позицію й перетягни до того, хто її брав, або торкнися.",
     "itemA11y": "{name}, {amount}",
-    "itemHint": "Обрати, чия вона",
     "share": "Поділитися розрахунком",
     "shareTitle": "Рахунок",
     "paidBy": "Платить {name}",
     "sharedPart": "спільне {amount}",
-    "dropOn": "Перетягни до того, хто брав",
-    "here": "Зараз",
-    "select": "Вибрати",
     "moveSelected": "Перенести {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}} до",
-    "moveTo": "Перенести {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}} до {name}"
+    "moveTo": "Перенести {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}} до {name}",
+    "deleteTitle": "Видалити чек і частки друзів?",
+    "deleteBody": "Те, що вони за нього винні, теж зникне.",
+    "deleteRepaid": "{amount}, які вже повернули за нього, лишаються на рахунку як надходження.",
+    "deleteAction": "Видалити чек",
+    "byAmount": "За сумою",
+    "receiptOrder": "Як у чеку",
+    "orderHint": "Перемикає між порядком чека та від найбільшої суми.",
+    "tickHint": "Познач позиції, потім обери, чиї вони. Те, що лишиться тут, ділиться порівну.",
+    "selectAll": "Усі",
+    "selectNone": "Жодної",
+    "clearSelection": "Зняти позначки",
+    "dropOn": "Перетягни до того, чия це позиція",
+    "holdHint": "Торкнись, щоб позначити. Затисни й перетягни, щоб перенести."
   },
   "shares": {
-    "title": "Друзі в покупці",
-    "sharesTitle": "Частки",
-    "movesTitle": "Повернення",
-    "kind": {
-      "share": "Частка: {name}",
-      "lent": "{name}: платить за тебе",
-      "repaid": "{name}: повернення",
-      "paidThem": "Твоє повернення: {name}"
-    },
-    "paid": "Повернуто",
-    "partly": "Погашено {amount}",
-    "open": "Ще не повернуто",
-    "youPaid": "Повернуто",
-    "youOweIt": "Борг на тобі",
-    "openFriend": "Відкрити: {name}",
     "delete": "Видалити запис",
-    "empty": "У цій покупці немає друзів",
-    "hint": "Повернення видно тут і на сторінці друга, а не в списку записів.",
-    "line": "{count, plural, one {# запис із друзями} few {# записи з друзями} many {# записів із друзями} other {# запису з друзями}}",
-    "lineA11y": "{count, plural, one {# запис із друзями} few {# записи з друзями} many {# записів із друзями} other {# запису з друзями}}. Відкрити"
+    "line": "{count, plural, one {Поділено з # другом} few {Поділено з # друзями} many {Поділено з # друзями} other {Поділено з # друга}}",
+    "lineA11y": "{count, plural, one {Поділено з # другом} few {Поділено з # друзями} many {Поділено з # друзями} other {Поділено з # друга}}. Відкрити"
   },
   "between": {
     "title": "Між іншими",
@@ -178,5 +175,45 @@
     "owesMe": "Мені винні",
     "iOwe": "Я винен",
     "between": "Хтось винен комусь"
+  },
+  "ask": {
+    "title": "Поділити з друзями?",
+    "body": "Це можна змінити пізніше.",
+    "withEvent": "Поділити з: {names}",
+    "friends": "Обрати друзів",
+    "justMe": "Усе моє",
+    "later": "Поділити пізніше"
+  },
+  "share": {
+    "title": "Поділитися розрахунком",
+    "action": "Поділитися",
+    "picture": "Картинка",
+    "text": "Текст",
+    "pdf": "PDF",
+    "failed": "Не вдалося створити файл. Спробуй Текст.",
+    "bill": "Чек",
+    "statementTitle": "Хто кому винен",
+    "paidBy": "платник: {name}",
+    "total": "Разом {amount}",
+    "shared": "Спільне",
+    "settled": "повернуто",
+    "paidSome": "повернуто {paid} з {amount}",
+    "owes": "має віддати тобі",
+    "pays": "{debtor} → {creditor}: {amount}",
+    "withFriends": "Надіслати друзям",
+    "editSplit": "Змінити поділ",
+    "yours": "Твоє",
+    "markPaid": "Позначити як повернуто",
+    "markedPaid": "Повернення від {name}: {amount}"
+  },
+  "statement": {
+    "open": "Поділитися, хто кому винен",
+    "people": "Люди",
+    "event": "Чеки з",
+    "allBills": "Усі відкриті",
+    "bills": "{count, plural, one {# чек} few {# чеки} many {# чеків} other {# чека}}",
+    "empty": "З цими людьми відкритих чеків немає",
+    "net": "Щоб розрахуватися",
+    "netHint": "Найменше переказів, щоб закрити позначені чеки."
   }
 }

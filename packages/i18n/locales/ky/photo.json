@@ -3,7 +3,9 @@
   "attached": "Тиркелген сүрөт",
   "remove": "Сүрөттү өчүр",
   "read": {
-    "itemsSum": "Позициялар бардыгы: {amount}",
+    "itemsSum": "Позициялар бардыгы {lines}, бирок чекте {total}.",
+    "useLines": "{amount} алуу",
+    "keepTotal": "{amount} калтыруу",
     "remove": "{name} алып салуу",
     "restore": "{name} кайтаруу",
     "totalA11y": "Жалпы {amount}. Өзгөртүү",

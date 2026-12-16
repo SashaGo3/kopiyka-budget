@@ -15,7 +15,7 @@
     "into iphone[] (and dropping one of the ten).",
     "features = three phones side by side, left to right: {id, title, palette, theme, watch?} — title a store.creative.* key; palette a colour theme id from packages/core/src/themes.ts and theme light|dark, which pick both the capture (raw/<lang>/iphone/<palette>-<theme>/, from capture.sh --palette) and the band behind it; watch = a watch shot in front of that phone.",
     "style = \"story\" (the look since 1.1.2): the numbered iPhone set is drawn as ONE wide canvas, cut into slides, so a phone may run from one slide into the next.",
-    "Cream background, serif headline (*word* in the accent), tilted phones, cards lifted out of the capture, the cat. Per shot, `story` (all positions are fractions: x and widths of the slide's width, y of its height):",
+    "Graphite background (the app's dark theme), serif headline (*word* in the accent), tilted phones, cards lifted out of the capture, the cat. Per shot, `story` (all positions are fractions: x and widths of the slide's width, y of its height):",
     "text: top|bottom, align: start|end; phone: [centre x, centre y, width, degrees]; watch: the same, for a phone-watch slide;",
     "cards: [{crop: [x, y, w, h] in capture pixels, or {en: [...], uk: [...]} where the languages lay out differently, at: [centre x, centre y, width, degrees]}];",
     "cat: {name (assets/siriusia/<name>.png), x (left edge), w, bottom (share of the cat's height left on the canvas) | onCard (index: sits on that card's top edge) + sink, front (drawn over the phone)}.",
@@ -28,18 +28,38 @@
       "id": "log",
       "title": "store.shots.log.title",
       "subtitle": "store.shots.log.subtitle",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone-bottom",
       "story": {
         "text": "top",
-        "phone": [0.86, 0.78, 0.68, 11],
+        "phone": [
+          0.86,
+          0.78,
+          0.68,
+          11
+        ],
         "cards": [
           {
             "crop": {
-              "en": [40, 490, 1240, 280],
-              "uk": [40, 440, 1240, 285]
+              "en": [
+                40,
+                490,
+                1240,
+                280
+              ],
+              "uk": [
+                40,
+                440,
+                1240,
+                285
+              ]
             },
-            "at": [0.6, 0.555, 0.59, -5]
+            "at": [
+              0.6,
+              0.555,
+              0.59,
+              -5
+            ]
           }
         ],
         "cat": {
@@ -59,18 +79,37 @@
       "story": {
         "text": "top",
         "align": "end",
-        "phone": [0.7, 0.86, 0.62, -7],
+        "phone": [
+          0.7,
+          0.86,
+          0.62,
+          -7
+        ],
         "cards": [
           {
             "crop": {
-              "en": [48, 1750, 1224, 258],
-              "uk": [48, 1745, 1224, 282]
+              "en": [
+                48,
+                1750,
+                1224,
+                258
+              ],
+              "uk": [
+                48,
+                1745,
+                1224,
+                282
+              ]
             },
-            "at": [0.6, 0.53, 0.8, 4]
+            "at": [
+              0.6,
+              0.53,
+              0.8,
+              4
+            ]
           }
         ]
-      },
-      "palette": "siri"
+      }
     },
     {
       "id": "trip",
@@ -80,36 +119,80 @@
       "layout": "phone-bottom",
       "story": {
         "text": "bottom",
-        "phone": [0.5, 0.235, 0.7, 0],
+        "phone": [
+          0.5,
+          0.235,
+          0.7,
+          0
+        ],
         "cards": [
           {
             "crop": {
-              "en": [48, 1050, 1224, 626],
-              "uk": [48, 1097, 1224, 626]
+              "en": [
+                48,
+                1050,
+                1224,
+                626
+              ],
+              "uk": [
+                48,
+                1097,
+                1224,
+                626
+              ]
             },
-            "at": [0.5, 0.2, 0.86, -4]
+            "at": [
+              0.5,
+              0.2,
+              0.86,
+              -4
+            ]
           }
         ]
-      },
-      "palette": "tadeusz"
+      }
     },
     {
       "id": "insights",
       "title": "store.shots.insights.title",
       "subtitle": "store.shots.insights.subtitle",
-      "theme": "light",
+      "theme": "dark",
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [0.53, 0.85, 0.68, 6],
+        "phone": [
+          0.53,
+          0.85,
+          0.68,
+          6
+        ],
         "cards": [
           {
-            "crop": [48, 1810, 1224, 610],
-            "at": [0.48, 0.5, 0.82, -4]
+            "crop": [
+              48,
+              1810,
+              1224,
+              610
+            ],
+            "at": [
+              0.48,
+              0.5,
+              0.82,
+              -4
+            ]
           },
           {
-            "crop": [48, 1300, 1224, 350],
-            "at": [0.55, 0.665, 0.74, 3]
+            "crop": [
+              48,
+              1300,
+              1224,
+              350
+            ],
+            "at": [
+              0.55,
+              0.665,
+              0.74,
+              3
+            ]
           }
         ],
         "cat": {
@@ -120,8 +203,7 @@
           "sink": 0.8,
           "front": true
         }
-      },
-      "palette": "catppuccin"
+      }
     },
     {
       "id": "transactions",
@@ -131,14 +213,34 @@
       "layout": "phone-bottom",
       "story": {
         "text": "top",
-        "phone": [0.5, 0.86, 0.7, -5],
+        "phone": [
+          0.5,
+          0.86,
+          0.7,
+          -5
+        ],
         "cards": [
           {
             "crop": {
-              "en": [48, 1810, 1224, 430],
-              "uk": [48, 1915, 1224, 465]
+              "en": [
+                48,
+                1810,
+                1224,
+                430
+              ],
+              "uk": [
+                48,
+                1915,
+                1224,
+                465
+              ]
             },
-            "at": [0.5, 0.585, 0.84, 3]
+            "at": [
+              0.5,
+              0.585,
+              0.84,
+              3
+            ]
           }
         ]
       },
@@ -153,8 +255,18 @@
       "watch": "keypad",
       "story": {
         "text": "top",
-        "phone": [0.37, 0.76, 0.6, -6],
-        "watch": [0.76, 0.66, 0.42, 6]
+        "phone": [
+          0.37,
+          0.76,
+          0.6,
+          -6
+        ],
+        "watch": [
+          0.76,
+          0.66,
+          0.42,
+          6
+        ]
       }
     },
     {
@@ -165,15 +277,29 @@
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [0.5, 0.85, 0.72, 5],
+        "phone": [
+          0.5,
+          0.85,
+          0.72,
+          5
+        ],
         "cards": [
           {
-            "crop": [48, 2150, 1224, 335],
-            "at": [0.5, 0.53, 0.86, -3]
+            "crop": [
+              48,
+              2150,
+              1224,
+              335
+            ],
+            "at": [
+              0.5,
+              0.53,
+              0.86,
+              -3
+            ]
           }
         ]
       },
-      "palette": "siri",
       "site": "light"
     },
     {
@@ -184,7 +310,12 @@
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [0.64, 0.84, 0.68, 7],
+        "phone": [
+          0.64,
+          0.84,
+          0.68,
+          7
+        ],
         "cat": {
           "name": "proud-3",
           "x": -0.05,
@@ -202,9 +333,13 @@
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [0.5, 0.84, 0.74, -4]
+        "phone": [
+          0.5,
+          0.84,
+          0.74,
+          -4
+        ]
       },
-      "palette": "tadeusz",
       "site": "light"
     },
     {
@@ -216,11 +351,26 @@
       "layout": "phone",
       "story": {
         "text": "top",
-        "phone": [0.66, 0.86, 0.65, 8],
+        "phone": [
+          0.66,
+          0.86,
+          0.65,
+          8
+        ],
         "cards": [
           {
-            "crop": [56, 570, 1216, 292],
-            "at": [0.6, 0.605, 0.76, -4]
+            "crop": [
+              56,
+              570,
+              1216,
+              292
+            ],
+            "at": [
+              0.6,
+              0.605,
+              0.76,
+              -4
+            ]
           }
         ],
         "cat": {
@@ -230,7 +380,6 @@
           "bottom": 0.9
         }
       },
-      "palette": "catppuccin",
       "site": "light"
     }
   ],
@@ -239,25 +388,25 @@
       "id": "debts",
       "title": "store.shots.debts.title",
       "subtitle": "store.shots.debts.subtitle",
-      "theme": "light"
+      "theme": "dark"
     },
     {
       "id": "accounts",
       "title": "store.shots.accounts.title",
       "subtitle": "store.shots.accounts.subtitle",
-      "theme": "light"
+      "theme": "dark"
     },
     {
       "id": "categories",
       "title": "store.shots.categories.title",
       "subtitle": "store.shots.categories.subtitle",
-      "theme": "light"
+      "theme": "dark"
     },
     {
       "id": "welcome",
       "title": "store.shots.welcome.title",
       "subtitle": "store.shots.welcome.subtitle",
-      "theme": "light"
+      "theme": "dark"
     }
   ],
   "watch": [
@@ -288,14 +437,28 @@
     "left": {
       "id": "log",
       "crop": {
-        "en": [40, 490, 1240, 280],
-        "uk": [40, 440, 1240, 285]
+        "en": [
+          40,
+          490,
+          1240,
+          280
+        ],
+        "uk": [
+          40,
+          440,
+          1240,
+          285
+        ]
       }
     },
     "right": {
       "id": "insights",
-      "crop": [48, 1810, 1224, 420],
-      "palette": "catppuccin"
+      "crop": [
+        48,
+        1810,
+        1224,
+        420
+      ]
     },
     "cat": "seer"
   },

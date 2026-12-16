@@ -8,7 +8,7 @@ import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Stack, router, useLocalSearchParams, useNavigation } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { convertMinor, daysToSalary, dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, type BulkChange } from "@kopiyka/core";
+import { convertMinor, daysToSalary, dueManualRules, emptyListAction, latestDayBefore, formatMinor, getRow, waitingRules, jsonIds, listRows, listTrips, numberFormat, oneCurrency, remove, save, toSplitQueue, trimNumber, withTransferLegs, friendShares, removeShare, undoRemoveShare, type BulkChange, type RemovedShare } from "@kopiyka/core";
 import type { SearchBarCommands } from "react-native-screens";
 import { db } from "@/db";
 import { mutate, useQuery } from "@/store";
@@ -22,10 +22,11 @@ import { ScopePill } from "@/components/ScopePill";
 import { ButtonText, Chip, Empty, Money, StatPair, Tap } from "@/components/ui";
 import { IconButton, ownHeaderItems } from "@/kit/IconButton";
 import { scrollToTop } from "@/lib/bridge";
-import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
+import { C, Extrude, R, S, Type, themed, Fonts } from "@/constants/theme";
 import { ALL_TIME, EMPTY_FILTER, activeCount, buildWhere, filterChips, rangeLabel, type TxFilter, type TxType, sameFilter, parseFilter } from "@/lib/filters";
 import { monthOnly } from "@/lib/monthFilter";
 import { todayLocal } from "@/lib/dates";
+import { onCreated } from "@/lib/justCreated";
 import { anchorDay, currentPeriod, getPeriodStartDay, getSelectedPeriod, periodContaining, shiftPeriod, usePeriod, type Period } from "@/lib/period";
 import { ENTER_WINDOW_MS, filterShape, listKey, slideDirection } from "@/lib/listMotion";
 import { getBaseCurrency, useRates } from "@/lib/rates";
@@ -97,6 +98,18 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   useEffect(() => { onScreen.current = { filter, sort }; }, [filter, sort]);
   const shown = useRef({ filter, period, sort: "date" as TxSort });
   useEffect(() => { shown.current = { filter, period, sort }; }, [filter, period, sort]);
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    if (isSearch) return;
+    return onCreated(({ id, date }) => {
+      const tabs = navigation.getParent()?.getState();
+      if (tabs && tabs.routes[tabs.index]?.name !== "transactions") return;
+      const day = date.slice(0, 10);
+      const { filter: f, period: per } = shown.current;
+      if (!f.from && !f.to && (day < per.start || day >= per.end)) setPeriod(periodContaining(day));
+      setFlash(id);
+    });
+  }, [isSearch, navigation, setPeriod]);
   const showEverything = useCallback(() => {
     setBudgetScope("");
     setFilter({ ...EMPTY_FILTER });
@@ -298,9 +311,17 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
     const transfers = chosen.filter((x) => x.transfer_id).length;
     void transfers;
     const ids = chosenIds();
-    const rows = mutate((d) => { const was = ids.map((id) => getRow(d, "transactions", id)).filter((r) => !!r && !r.deleted); for (const id of ids) remove(d, "transactions", id); return was; });
+    const { rows, shares } = mutate((d) => {
+      const was = ids.map((id) => getRow(d, "transactions", id)).filter((r) => !!r && !r.deleted);
+      const gone = ids.flatMap((id) => friendShares(d, id)).map((r) => removeShare(d, r.id)).filter((x): x is RemovedShare => !!x);
+      for (const id of ids) remove(d, "transactions", id);
+      return { rows: was, shares: gone };
+    });
     setSelected(null);
-    offerUndo({ label: t("misc.deleted", { count: rows.length }), undo: () => mutate((d) => { for (const r of rows) save(d, "transactions", { ...r!, deleted: 0 }); }) });
+    offerUndo({ label: t("misc.deleted", { count: rows.length }), undo: () => mutate((d) => {
+      for (const r of rows) save(d, "transactions", { ...r!, deleted: 0 });
+      for (const x of shares) undoRemoveShare(d, x);
+    }) });
   };
   const pickCategory = () => {
     if (!chosen.length) return;
@@ -356,7 +377,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
         headerSearchBarOptions: isSearch ? { ref: searchRef, hideNavigationBar: false, placeholder: t("transactions.searchPlaceholder"), hideWhenScrolling: false, autoFocus: typing,
           onChangeText: (e) => { const text = e?.nativeEvent?.text ?? ""; setFilter((f) => (f.q === text ? f : { ...f, q: text })); },
           onCancelButtonPress: () => setFilter((f) => (f.q ? { ...f, q: "" } : f)) } : undefined }} />
-      <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null, filterShape(filter, sort))} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
+      <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null, filterShape(filter, sort))} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} flash={flash} onFlashed={() => setFlash(null)} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
         <>
           {!custom && !isSearch ? (
             <View style={[styles.pills, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"} importantForAccessibility={selecting ? "no-hide-descendants" : "auto"}>
@@ -406,7 +427,7 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
           ) : null}
           {pending.n > 0 ? (
             <Raised onPress={() => router.push("/pending")} accessibilityRole="button" accessibilityLabel={`${t("transactions.pending.title", { count: pending.n })}. ${t("transactions.pending.sub")}`}
-              flat radius={R.card} style={styles.banner}>
+              size="card" face={C.card} under={C.orange} radius={R.card} style={[styles.banner, styles.raisedBanner]}>
               <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.orangeWash]} />
               <SymbolView name="clock.badge.exclamationmark" size={20} tintColor={C.orange} />
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -455,6 +476,7 @@ const styles = themed(() => StyleSheet.create({
   trip: { paddingTop: S.sm },
   banner: { flexDirection: "row", alignItems: "center", gap: S.sm, marginHorizontal: S.lg, marginTop: S.md, paddingHorizontal: S.md, paddingVertical: S.md, minHeight: 56 },
   orangeWash: { backgroundColor: C.orangeSoft, borderRadius: R.card },
+  raisedBanner: { marginRight: S.lg + Extrude.card.x, marginBottom: Extrude.card.y },
   redWash: { backgroundColor: C.redSoft, borderRadius: R.card },
   dueSum: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "700", color: C.red },
   pendingTitle: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.label },

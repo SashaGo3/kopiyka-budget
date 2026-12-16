@@ -83,6 +83,7 @@
     "transferNote": "Которуу · {note}",
     "entered": "{amount} {currency} киргизилген",
     "returned": "{paid} төлөндү, {back} кайтты",
+    "splitCategories": "{names} +{count}",
     "tagsA11y": "тегдер {names}",
     "pendingA11y": "текшерүүнү күтүүдө",
     "incomingA11y": "Банктын билдирүүсүнөн төлөм жазылууда",

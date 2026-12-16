@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { openBunDb } from "../src/drivers/bun";
 import { migrate } from "../src/schema";
 import { categorySpend, createAccount, createCategory, createPerson, createDebt, createTransaction, getRow, listRows, remove } from "../src/repo";
-import { budgetPeople, byAmount, divideShares, itemsToStore, letItGo, listPeople, personBalances, personBetween, personHistory, removePerson, shareItems, sharesOf, toSplitQueue } from "../src/people";
+import { budgetPeople, byAmount, inOrder, divideShares, itemsToStore, letItGo, listPeople, personBalances, personBetween, personHistory, removePerson, shareItems, sharesOf, toSplitQueue } from "../src/people";
 import { exportBackup, importBackup } from "../src/backup";
 import { payeeHistory } from "../src/payee";
 
@@ -187,10 +187,12 @@ describe("a person's debts between friends, and removing a person", () => {
   });
 });
 
-describe("lines are listed from the biggest amount down", () => {
-  test("stored lines read biggest first, ties in their own order", () => {
+describe("lines keep the receipt's order, and sort by amount on request", () => {
+  test("stored lines read in the order they were written; by amount is biggest first, ties in their own order", () => {
     const json = JSON.stringify([{ name: "Bread", amount_minor: 641 }, { name: "Lamp", amount_minor: 4585 }, { name: "Milk", amount_minor: 320 }, { name: "Bulb", amount_minor: 641 }]);
-    expect(shareItems(json).map((x) => x.name)).toEqual(["Lamp", "Bread", "Bulb", "Milk"]);
+    expect(shareItems(json).map((x) => x.name)).toEqual(["Bread", "Lamp", "Milk", "Bulb"]);
+    expect(inOrder(shareItems(json), "amount", (x) => x.amount_minor).map((x) => x.name)).toEqual(["Lamp", "Bread", "Bulb", "Milk"]);
+    expect(inOrder(shareItems(json), "receipt", (x) => x.amount_minor).map((x) => x.name)).toEqual(["Bread", "Lamp", "Milk", "Bulb"]);
   });
   test("byAmount sorts anything by the amount it is given, without touching the input", () => {
     const list = [1, 3, 2];

@@ -87,3 +87,7 @@ export function reminderOptions(): { value: string; label: string }[] {
 
 export function getLogSpot(): string | null { return read("log_spot"); }
 export function setLogSpot(v: string): void { write("log_spot", v); }
+
+export type ShareFormat = "picture" | "text" | "pdf";
+export function getShareFormat(): ShareFormat { const v = read("share_format"); return v === "text" || v === "pdf" ? v : "picture"; }
+export function setShareFormat(f: ShareFormat): void { if (read("share_format") !== f) write("share_format", f); }

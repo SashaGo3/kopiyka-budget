@@ -25,6 +25,7 @@ export * from "./eventIcons";
 export * from "./debts";
 export * from "./people";
 export * from "./bill";
+export * from "./statement";
 export * from "./deposits";
 export * from "./returns";
 export * from "./split";

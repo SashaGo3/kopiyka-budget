@@ -58,3 +58,42 @@ export function plannedDepositNotifications(accounts: Account[], today: string, 
   }
   return out.sort((a, b) => a.fire_day.localeCompare(b.fire_day) || a.account_id.localeCompare(b.account_id));
 }
+
+export interface DepositPlan { balance_minor: number; rate_pct: number; months: number; monthly_minor: number; compound: boolean }
+export interface DepositPath { values: number[]; paid: number[]; interest_minor: number }
+
+export function depositPath(p: DepositPlan): DepositPath {
+  const months = Math.max(1, Math.min(600, Math.round(p.months)));
+  const r = Math.max(0, p.rate_pct) / 100 / 12;
+  const values = [p.balance_minor], paid = [p.balance_minor];
+  let value = p.balance_minor, principal = p.balance_minor, accrued = 0;
+  for (let k = 1; k <= months; k++) {
+    if (p.compound) value = value * (1 + r) + p.monthly_minor;
+    else { accrued += principal * r; principal += p.monthly_minor; value = principal + accrued; }
+    values.push(Math.round(value));
+    paid.push(p.balance_minor + p.monthly_minor * k);
+  }
+  return { values, paid, interest_minor: values[months]! - paid[months]! };
+}
+
+export function depositMonthsLeft(t: DepositTerms, today: string): number | null {
+  const d = depositDaysLeft(t, today);
+  return d !== null && d > 0 ? Math.max(1, Math.round(d / 30.44)) : null;
+}
+
+export interface DepositStats { per_day_minor: number; per_month_minor: number; yearly_pct: number; double_years: number | null }
+
+export function depositStats(balanceMinor: number, ratePct: number, compound: boolean): DepositStats {
+  const r = Math.max(0, ratePct) / 100;
+  const yearly = compound ? Math.pow(1 + r / 12, 12) - 1 : r;
+  return {
+    per_day_minor: Math.round((balanceMinor * r) / 365),
+    per_month_minor: Math.round((balanceMinor * r) / 12),
+    yearly_pct: yearly * 100,
+    double_years: r > 0 ? (compound ? Math.log(2) / Math.log(1 + yearly) : 1 / r) : null,
+  };
+}
+
+export function afterTax(interestMinor: number, taxPct: number): number {
+  return Math.round(interestMinor * (1 - Math.max(0, Math.min(100, taxPct)) / 100));
+}

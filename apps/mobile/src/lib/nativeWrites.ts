@@ -43,6 +43,7 @@ async function apply(w: NativeWrite): Promise<Record<string, unknown>> {
         });
         claimRecurring(d, row, { today: todayLocal(), waitDefault: waitDefaultDays() });
         if (!getRow(d, "transactions", id)?.recurring_id) paired = pairTransferLeg(d, id);
+        if (paired?.kind === "inferred") pairTransferLegs(d);
       });
       const now = getRow(db, "transactions", id);
       const acc = now && now.account_id !== String(w.account_id) ? getRow(db, "accounts", now.account_id) : null;

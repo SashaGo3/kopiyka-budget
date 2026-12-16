@@ -7,8 +7,11 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onUndoOffer, settleUndo, takeUndo, type UndoOffer } from "@/lib/undo";
 import { toastBottom, useClearances } from "@/lib/floatClear";
-import { Tap, ButtonText } from "@/components/ui";
-import { C, Elevation, R, S, themed, Fonts } from "@/constants/theme";
+import { SymbolView } from "expo-symbols";
+import { ButtonText } from "@/components/ui";
+import { Raised } from "@/kit/Raised";
+import { Surface } from "@/kit/Surface";
+import { C, R, S, themed, Fonts } from "@/constants/theme";
 import { t } from "@/i18n";
 
 const UNDO_MS = 5000;
@@ -50,12 +53,14 @@ function Toast({ offer }: { offer: UndoOffer & { id: number } }) {
         <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(160)} style={[styles.shadow, moved]}
           accessibilityLiveRegion="polite" accessible={false}
           accessibilityActions={[{ name: "escape", label: t("common.close") }]} onAccessibilityAction={() => settleUndo(id)}>
-          <View style={[styles.toast, styles.solid]}>
+          <Surface raised size="card" radius={R.pill} style={styles.toast}>
             <Text style={styles.label}>{offer.label}</Text>
-            <Tap onPress={() => { void Haptics.selectionAsync(); takeUndo(id); }} hitSlop={10} style={styles.button} accessibilityRole="button" accessibilityLabel={t("misc.undo")}>
+            <Raised onPress={() => { void Haptics.selectionAsync(); takeUndo(id); }} hitSlop={8} size="control" tone="accent" radius={R.pill} style={styles.button}
+              accessibilityRole="button" accessibilityLabel={t("misc.undo")}>
+              <SymbolView name="arrow.uturn.backward" size={14} weight="semibold" tintColor={C.onTint} />
               <ButtonText style={styles.buttonText}>{t("misc.undo")}</ButtonText>
-            </Tap>
-          </View>
+            </Raised>
+          </Surface>
         </Animated.View>
       </GestureDetector>
     </GestureHandlerRootView>
@@ -65,10 +70,9 @@ function Toast({ offer }: { offer: UndoOffer & { id: number } }) {
 const styles = themed(() => StyleSheet.create({
   wrap: { justifyContent: "flex-end", alignItems: "center", paddingHorizontal: S.lg },
   root: { maxWidth: 520, width: "100%" },
-  shadow: { borderRadius: R.xl },
-  toast: { flexDirection: "row", alignItems: "center", gap: S.md, paddingLeft: S.lg, paddingRight: S.sm, minHeight: 52, borderRadius: R.pill },
-  solid: { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.separator, ...Elevation },
-  label: { fontFamily: Fonts.rounded, flex: 1, fontSize: 15, color: C.label },
-  button: { minHeight: 44, minWidth: 64, alignItems: "center", justifyContent: "center", paddingHorizontal: S.md },
-  buttonText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "700", color: C.tint },
+  shadow: { borderRadius: R.pill, paddingRight: 4, paddingBottom: 5 },
+  toast: { flexDirection: "row", alignItems: "center", gap: S.md, paddingLeft: S.lg, paddingRight: S.sm, paddingVertical: S.sm, minHeight: 60, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
+  label: { fontFamily: Fonts.rounded, flex: 1, fontSize: 15, fontWeight: "600", color: C.label },
+  button: { flexDirection: "row", gap: S.xs, minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: S.lg },
+  buttonText: { fontFamily: Fonts.rounded, fontSize: 15, fontWeight: "700", color: C.onTint },
 }));

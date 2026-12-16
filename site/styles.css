@@ -1035,6 +1035,126 @@ section:first-of-type {
   }
 }
 
+/* ---------- the app's raised style ----------
+   As in the app (apps/mobile/DESIGN.md rule 11): a face over a hard, unblurred extrusion down and
+   to the right, like the icon's К. The colours are the app's own roles worked out from the theme:
+   --deep under anything on the accent, --edge under everything else, --line to outline a face.
+   Pressed, a control sinks into its extrusion; with Reduce Motion it dims instead. */
+:root,
+[data-palette] {
+  --deep: color-mix(in srgb, var(--accent) 42%, var(--bg));
+  --edge: color-mix(in srgb, var(--border) 80%, var(--text));
+  --line: var(--border);
+  --rise-control: 3px 4px;
+  --rise-card: 4px 5px;
+  --rise-hero: 5px 6px;
+  --font-round: ui-rounded, "SF Pro Rounded", var(--font);
+  --text-depth: var(--edge);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  [data-palette] {
+    --edge: color-mix(in srgb, var(--border) 86%, var(--text));
+    --text-depth: var(--deep);
+  }
+}
+
+[data-palette$="-dark"] {
+  --edge: color-mix(in srgb, var(--border) 86%, var(--text));
+  --text-depth: var(--deep);
+}
+
+h1,
+h2,
+h3,
+.btn,
+.brand,
+.lang-switch,
+.strip-controls button,
+.theme-name,
+.highlight h3 {
+  font-family: var(--font-round);
+}
+
+h1 {
+  text-shadow: 3px 3px 0 var(--text-depth);
+}
+
+h2 {
+  text-shadow: 2px 2px 0 var(--text-depth);
+}
+
+.btn,
+.strip-controls button,
+.lang-switch,
+.copy-btn {
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out, opacity 160ms ease-out;
+}
+
+.btn {
+  box-shadow: var(--rise-control) 0 var(--deep);
+}
+
+.hero-actions .btn {
+  padding: 12px 22px;
+  font-size: 1.0625rem;
+  box-shadow: var(--rise-hero) 0 var(--deep);
+}
+
+.btn-ghost {
+  background: var(--card);
+  border-color: var(--line);
+  box-shadow: var(--rise-control) 0 var(--edge);
+}
+
+.btn:hover {
+  opacity: 1;
+  filter: brightness(1.06);
+}
+
+.strip-controls button,
+.lang-switch {
+  background: var(--card);
+  border-color: var(--line);
+  box-shadow: var(--rise-control) 0 var(--edge);
+}
+
+.btn:active,
+.strip-controls button:active {
+  transform: translate(3px, 4px);
+  box-shadow: 0 0 0 var(--deep);
+  transition-duration: 90ms;
+}
+
+.hero-actions .btn:active {
+  transform: translate(5px, 6px);
+}
+
+.btn-ghost:active,
+.strip-controls button:active {
+  box-shadow: 0 0 0 var(--edge);
+}
+
+.card,
+.theme-tile {
+  border-color: var(--line);
+  box-shadow: var(--rise-card) 0 var(--edge);
+}
+
+.theme-tile {
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.theme-tile:active {
+  transform: translate(4px, 5px);
+  box-shadow: 0 0 0 var(--edge);
+}
+
+.theme-tile[aria-pressed="true"] {
+  box-shadow: var(--rise-card) 0 var(--deep), 0 0 0 1px var(--text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1047,6 +1167,13 @@ section:first-of-type {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .btn:active,
+  .strip-controls button:active,
+  .hero-actions .btn:active,
+  .theme-tile:active {
+    transform: none;
+    opacity: 0.6;
   }
 }
 

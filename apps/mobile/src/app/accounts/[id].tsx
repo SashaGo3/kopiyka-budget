@@ -6,14 +6,14 @@ import { accountBalanceMinor, depositDaysLeft, depositInterest, depositOf, getRo
 import { humanDayTime, todayLocal } from "@/lib/dates";
 import { useQuery } from "@/store";
 import { TransactionList, useTransactions } from "@/components/TransactionList";
-import { Money, Chip, ChipRow, PressCard, accountIcon } from "@/components/ui";
+import { Card, Money, Chip, ChipRow, PressCard, Row, accountIcon } from "@/components/ui";
 import { IconButton, ownHeaderItems } from "@/kit/IconButton";
 import { C, R, S, Type, themed, Fonts, textDepth } from "@/constants/theme";
 import { t } from "@/i18n";
 import { acctName, groupName } from "@/lib/names";
 
 export default function AccountScreen() {
-  usePrivate();
+  const hidden = usePrivate();
   const { id } = useLocalSearchParams<{ id: string }>();
   const edit = () => router.push({ pathname: "/account/edit", params: { id } });
   const acc = useQuery((db) => { const a = getRow(db, "accounts", id); return a ? { ...a, balance: accountBalanceMinor(db, a.id), planned: accountBalanceMinor(db, a.id, { includeFuture: true, includePending: true }) } : null; }, [id]);
@@ -48,6 +48,14 @@ export default function AccountScreen() {
             {canTransfer && (acc.type === "deposit" || acc.type === "investment" || acc.type === "savings") ? <Chip label={t("account.screen.topUp")} icon="arrow.down.to.line" onPress={() => router.push({ pathname: "/transfer/[id]", params: { id: "new", to: id } })} /> : null}
             {canTransfer ? <Chip label={t("account.screen.transfer")} icon="arrow.left.arrow.right" onPress={() => router.push({ pathname: "/transfer/[id]", params: { id: "new", from: id } })} /> : null}
           </ChipRow>
+          {deposit ? (
+            <View style={styles.growth}>
+              <Card raised>
+                <Row title={t("account.growth.open")} subtitle={acc.balance > 0 && !hidden && deposit.ends ? t("account.growth.openSub", { amount: `${secretMinor(depositInterest(acc.balance, deposit, todayLocal()), acc.currency)} ${acc.currency}` }) : undefined}
+                  icon="chart.line.uptrend.xyaxis" onPress={() => router.push({ pathname: "/deposit/[id]", params: { id } })} />
+              </Card>
+            </View>
+          ) : null}
         </View>
       } />
     </>
@@ -60,5 +68,6 @@ const styles = themed(() => StyleSheet.create({
   heroIcon: { width: 40, height: 40, borderRadius: R.md, alignItems: "center", justifyContent: "center", marginBottom: S.sm },
   label: { ...Type.footnote, color: C.secondary },
   value: { fontFamily: Fonts.rounded, fontSize: 34, fontWeight: "700", ...textDepth("hero") },
+  growth: { marginTop: S.md },
   pending: { color: C.tertiary, fontSize: 13, paddingHorizontal: S.xl, marginBottom: S.sm },
 }));

@@ -144,6 +144,10 @@
       "message": "paid {paid}, {back} came back",
       "note": "Part of the payment was returned; both are formatted amounts."
     },
+    "splitCategories": {
+      "message": "{names} +{count}",
+      "note": "Second line of one purchase split into more than three categories; names is \"Groceries · Home\", count how many more."
+    },
     "tagsA11y": "tags {names}",
     "pendingA11y": "pending",
     "incomingA11y": {

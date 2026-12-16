@@ -14,7 +14,8 @@ import { newPickKey, usePickResult } from "@/store/pick";
 import { Keypad, CalcLine, ConfirmBar, evalPartial, hasOperator } from "@/components/Keypad";
 import { ButtonText, Chip, SheetFrame, ChipRow, Tap, accountIcon, useTextScale } from "@/components/ui";
 import { C, R, S, Type, themed, Fonts } from "@/constants/theme";
-import { dayLabel, dayWithNow, localIso, todayLocal } from "@/lib/dates";
+import { TransferOrigin } from "@/components/TransferOrigin";
+import { dayLabel, dayWithNow, localIso, timeLabel, todayLocal, withTime } from "@/lib/dates";
 import { useDirty, useDiscardGuard } from "@/lib/discard";
 import { t } from "@/i18n";
 import { CaretDrag, justDragged } from "@/components/CaretDrag";
@@ -94,9 +95,11 @@ export default function TransferSheet() {
   const exit = useDiscardGuard(useDirty([fromId, toId, exprs.from, exprs.to, exprs.rate, date, tagIds]));
   const tags = useQuery((d) => listRows(d, "tags", "deleted=0").filter((x) => tagIds.includes(x.id)), [tagIds.join(",")]);
 
-  const keys = useMemo(() => ({ pair: newPickKey("pair"), date: newPickKey("date"), tags: newPickKey("ttags") }), []);
+  const keys = useMemo(() => ({ pair: newPickKey("pair"), date: newPickKey("date"), time: newPickKey("ttime"), tags: newPickKey("ttags") }), []);
   usePickResult<string[]>(keys.tags, useCallback((v: string[]) => setTagIds(v), []));
-  usePickResult<string>(keys.date, useCallback((day: string) => setDate((d) => (day === d.slice(0, 10) ? d : day === todayLocal() ? localIso() : dayWithNow(day))), []));
+  const saved = !!outLeg;
+  usePickResult<string>(keys.date, useCallback((day: string) => setDate((d) => (day === d.slice(0, 10) ? d : saved ? withTime(day, timeLabel(d)) : day === todayLocal() ? localIso() : dayWithNow(day))), [saved]));
+  usePickResult<string>(keys.time, useCallback((hhmm: string) => setDate((d) => withTime(d, hhmm)), []));
 
   const pair = cross ? `${from.currency}>${to.currency}` : "";
   const [fetched, setFetched] = useState<{ pair: string; rate: { rate: number; stale: boolean } | null } | null>(null);
@@ -216,6 +219,7 @@ export default function TransferSheet() {
             {legs.length ? <Tap onPress={del} hitSlop={10} style={[styles.trash, { width: 32 * k, height: 32 * k }]} accessibilityRole="button" accessibilityLabel={t("transfer.delete")}><SymbolView name="trash" size={Math.round(15 * k)} tintColor={C.red} /></Tap> : null}
             {stacked ? <Tap onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("transfer.backA11y")} style={styles.back}><SymbolView name="chevron.left" size={13} tintColor={C.tint} /><ButtonText style={styles.backText} maxFontSizeMultiplier={1.3}>{t("common.back")}</ButtonText></Tap> : null}
           </View>
+          {legs.length && p.id ? <TransferOrigin transferId={p.id} onSeparated={() => exit(() => router.back())} /> : null}
           <View style={styles.card}>
             <Leg side="from" account={from} label={t("transfer.sent")} amount={fromShown} expr={exprs.from} whole={wholeFor === "from"} onWhole={(w) => setWholeFor(w ? "from" : null)} onExpr={(next) => onKey(next)} active={ready && active === "from"} derived={derived("from")}
               onPress={() => (from ? activate("from") : pickPair("from"))} onPickAccount={() => pickPair("from")}
@@ -258,6 +262,7 @@ export default function TransferSheet() {
         <>
           <ChipRow>
             <Chip icon="calendar" label={dayLabel(date)} active={date.slice(0, 10) !== todayLocal()} onPress={() => router.push({ pathname: "/pick/date", params: { key: keys.date, selected: date.slice(0, 10) } })} />
+            <Chip icon="clock" label={timeLabel(date)} onPress={() => router.push({ pathname: "/pick/time", params: { key: keys.time, selected: timeLabel(date) } })} a11yLabel={t("transfer.timeA11y", { time: timeLabel(date) })} />
             <Chip icon="number" label={tags.length ? tags.map((x) => `#${x.name}`).join(" ") : t("transfer.tags")} active={tags.length > 0} onPress={() => router.push({ pathname: "/pick/tags", params: { key: keys.tags, selected: tagIds.join(",") } })} />
             {ready && !cross && gap ? <Chip icon="arrow.triangle.2.circlepath" label={t("transfer.sameAmount")} onPress={followMarket} /> : null}
           </ChipRow>

@@ -3,7 +3,7 @@ import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { ActionSheetIOS, Alert } from "@/kit/Dialog";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { REPAY_SOURCE, createTransaction, debtLeft, debtSides, formatMinor, getRow, letItGo, listPeople, listRows, payDebts, personBalances, personBetween, personHistory, personInUse, remove, removePerson, repayTarget, save, type PersonLine } from "@kopiyka/core";
+import { REPAY_SOURCE, createTransaction, debtLeft, debtSides, formatMinor, getRow, letItGo, listPeople, listRows, payDebts, personBalances, personBetween, personHistory, personInUse, remove, removePerson, repayTarget, save, isFriendShare, removeShare, repayOverflow, undoRemoveShare, type PersonLine } from "@kopiyka/core";
 import { mutate, useQuery } from "@/store";
 import { newPickKey, usePickResult } from "@/store/pick";
 import { Card, Empty, Money, SectionHeader, Tap, ButtonText } from "@/components/ui";
@@ -40,8 +40,20 @@ export default function PersonPage() {
       repayRest: (rest) => { createTransaction(db, { account_id: account, date, amount_minor: theyPaid ? rest : -rest, payee: name, person_id: id, source: REPAY_SOURCE, share_of: repayTarget(db, id, focus.currency, theyPaid ? 1 : -1) }); },
     }));
   }, [focus, accountFor, name, id]);
-  usePickResult<number>(keys.repaid, useCallback((minor: number) => pay(minor, true), [pay]));
-  usePickResult<number>(keys.paid, useCallback((minor: number) => pay(minor, false), [pay]));
+  const payChecked = useCallback((minor: number, theyPaid: boolean) => {
+    if (!focus) return;
+    const owed = theyPaid ? focus.owed_minor : -focus.owed_minor;
+    const { record, extra } = repayOverflow(Math.max(owed, 0), Math.abs(minor));
+    if (!extra || owed <= 0) { pay(minor, theyPaid); return; }
+    const money = (m: number) => `${formatMinor(m, focus.currency)} ${focus.currency}`;
+    Alert.alert(t("people.page.overTitle", { amount: money(extra) }), t(theyPaid ? "people.page.overBodyThey" : "people.page.overBodyYou", { name, amount: money(extra) }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("people.page.overRecordOwed", { amount: money(record) }), onPress: () => pay(record, theyPaid) },
+      { text: t("people.page.overRecordAll", { amount: money(Math.abs(minor)) }), onPress: () => pay(minor, theyPaid) },
+    ]);
+  }, [focus, pay, name]);
+  usePickResult<number>(keys.repaid, useCallback((minor: number) => payChecked(minor, true), [payChecked]));
+  usePickResult<number>(keys.paid, useCallback((minor: number) => payChecked(minor, false), [payChecked]));
   usePickResult<string>(keys.name, useCallback((v: string) => {
     const p = data.person;
     if (p && v && v !== p.name) mutate((db) => save(db, "people", { ...p, name: v }));
@@ -84,14 +96,14 @@ export default function PersonPage() {
   const owed = !!focus && focus.owed_minor < 0;
   const openLine = (l: PersonLine) => {
     if (l.debt) { router.push({ pathname: "/debt/edit", params: { id: l.debt.id } }); return; }
-    if (l.purchase) { router.push({ pathname: "/shares/[id]", params: { id: l.purchase.id } }); return; }
+    if (l.purchase) { router.push({ pathname: "/receipt/[id]", params: { id: l.purchase.id } }); return; }
     const row = l.row;
     if (!row) return;
     if (row.debt_id) { router.push({ pathname: "/transaction/[id]", params: { id: row.id } }); return; }
     ActionSheetIOS.showActionSheetWithOptions({ options: [t("people.shares.delete"), t("common.cancel")], destructiveButtonIndex: 0, cancelButtonIndex: 1 }, (i) => {
       if (i !== 0) return;
-      mutate((db) => remove(db, "transactions", row.id));
-      offerUndo({ label: t("misc.deleted", { count: 1 }), undo: () => mutate((db) => save(db, "transactions", { ...row, deleted: 0 })) });
+      const gone = mutate((db) => (isFriendShare(row) ? removeShare(db, row.id) : (remove(db, "transactions", row.id), null)));
+      offerUndo({ label: t("misc.deleted", { count: 1 }), undo: () => mutate((db) => { if (gone) undoRemoveShare(db, gone); else save(db, "transactions", { ...row, deleted: 0 }); }) });
     });
   };
   const addDebt = () => router.push({ pathname: "/debt/edit", params: { id: "new", person: id, mode: owed ? "owe" : "owes" } });

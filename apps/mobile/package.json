@@ -1,7 +1,7 @@
 {
   "name": "@kopiyka/mobile",
   "main": "expo-router/entry",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "dependencies": {
     "@bacons/apple-targets": "^5.0.0",
     "@kopiyka/core": "workspace:*",

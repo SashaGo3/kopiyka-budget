@@ -35,6 +35,64 @@ export interface Messages {
   "account.editTitle": undefined;
   /** Same chip when the account is left out of net worth. */
   "account.excluded": undefined;
+  /** Caption over the projected amount; span is "2 years" or "14 months", day a date. */
+  "account.growth.after": { span: string | number; day: string | number };
+  /** Beside the projected interest when a tax is set; pct is "19 %". */
+  "account.growth.afterTax": { pct: string | number };
+  /** Chip: on, interest is added to the deposit every month and earns interest itself (compounding). */
+  "account.growth.compound": undefined;
+  /** Stat tile: years until the money doubles at this rate. */
+  "account.growth.doubles": undefined;
+  /** Value of the Doubles in tile; n may be fractional, like 11,6. */
+  "account.growth.inYears": { n: string | number };
+  /** A span of months on the growth slider. */
+  "account.growth.months": { count: number };
+  /** Empty state of the growth screen when the deposit has no terms. */
+  "account.growth.noTerms": undefined;
+  /** Value of the top-up slider at zero. */
+  "account.growth.noTopUp": undefined;
+  /** Start of the growth chart's time axis. */
+  "account.growth.now": undefined;
+  /** Button on a deposit's page: opens the deposit growth screen with the chart and sliders. */
+  "account.growth.open": undefined;
+  /** Under the growth button: interest the deposit earns to the end of its term; amount carries the currency. */
+  "account.growth.openSub": { amount: string | number };
+  /** Legend of the dashed line: money put in without interest. */
+  "account.growth.paidIn": undefined;
+  /** Stat tile: interest the deposit earns a day now. */
+  "account.growth.perDay": undefined;
+  /** Value of the top-up slider; amount carries the currency. */
+  "account.growth.perMonth": { amount: string | number };
+  /** Stat tile: interest the deposit earns a month now. */
+  "account.growth.perMonthNow": undefined;
+  /** Readout of the touched point of the growth chart. */
+  "account.growth.point": { day: string | number; amount: string | number; interest: string | number };
+  /** Empty state of the growth screen in private mode. */
+  "account.growth.private": undefined;
+  /** Slider label: the yearly rate to try; the deposit's own rate is not changed. */
+  "account.growth.rate": undefined;
+  /** Chip: put every slider back to the deposit's own terms. */
+  "account.growth.reset": undefined;
+  /** Footnote under the growth chart. */
+  "account.growth.scrub": undefined;
+  /** Slider label: share of the interest taken as tax (for example Poland's 19 %). */
+  "account.growth.tax": undefined;
+  /** Slider label: how far ahead the chart looks. */
+  "account.growth.time": undefined;
+  /** Chip: set the time slider to when the deposit ends. */
+  "account.growth.toTerm": undefined;
+  /** Slider label: money added every month. */
+  "account.growth.topUp": undefined;
+  /** Section header over the sliders of the deposit growth screen. */
+  "account.growth.tryTitle": undefined;
+  /** Footnote under the sliders. */
+  "account.growth.whatIf": undefined;
+  /** Legend of the growth line. */
+  "account.growth.withInterest": undefined;
+  /** A span of whole years on the growth slider. */
+  "account.growth.years": { count: number };
+  /** Stat tile: effective yearly rate, higher than the rate when interest is added monthly. */
+  "account.growth.yield": undefined;
   /** Chip: the account counts towards net worth. */
   "account.inNetWorth": undefined;
   /** Chip on the account sheet that shows the less used settings (net worth, current, group, card numbers). */
@@ -1635,6 +1693,18 @@ export interface Messages {
   "people.add.iOwe": undefined;
   "people.add.owesMe": undefined;
   "people.add.person": undefined;
+  /** One line under the title of the split-with-friends choice. */
+  "people.ask.body": undefined;
+  /** Choice: open the people picker to split the receipt. */
+  "people.ask.friends": undefined;
+  /** Choice: no split with friends, save the receipt as your own. */
+  "people.ask.justMe": undefined;
+  /** Choice: save now and mark the entry to be split later. */
+  "people.ask.later": undefined;
+  /** Title of the choice shown after Continue on a read receipt. */
+  "people.ask.title": undefined;
+  /** Choice: split with the people of the running event; names is "Ola, Max". */
+  "people.ask.withEvent": { names: string | number };
   /** Footnote; list is the "pays" message joined with commas. */
   "people.between.fewer": { list: string | number };
   /** Row title. */
@@ -1647,24 +1717,38 @@ export interface Messages {
   "people.between.tapToPay": undefined;
   /** Section header: what friends owe each other. */
   "people.between.title": undefined;
-  /** Title of the bar of people shown while a receipt line is dragged. */
+  /** Order toggle: lines sorted biggest first. */
+  "people.bill.byAmount": undefined;
+  /** VoiceOver label of the × beside the move bar. */
+  "people.bill.clearSelection": undefined;
+  /** Destructive button. */
+  "people.bill.deleteAction": undefined;
+  /** Body of the confirmation. */
+  "people.bill.deleteBody": undefined;
+  /** Body when friends have already paid something back; amount is "50,00 PLN". */
+  "people.bill.deleteRepaid": { amount: string | number };
+  /** Confirmation when deleting an entry split with friends. */
+  "people.bill.deleteTitle": undefined;
+  /** Title of the bar of people or categories shown while a receipt line is dragged. */
   "people.bill.dropOn": undefined;
-  /** Under the person or group a dragged receipt line is with now. */
-  "people.bill.here": undefined;
-  /** Under the shared receipt lines. */
-  "people.bill.hint": undefined;
+  /** VoiceOver hint of a receipt line on the split sheet. */
+  "people.bill.holdHint": undefined;
   /** VoiceOver label of a receipt line chip. */
   "people.bill.itemA11y": { name: string | number; amount: string | number };
-  /** VoiceOver hint of a receipt line chip. */
-  "people.bill.itemHint": undefined;
   /** Title of the bar of people while receipt lines are ticked. */
   "people.bill.moveSelected": { count: number };
   /** VoiceOver label of a person in that bar. */
   "people.bill.moveTo": { count: number; name: string | number };
+  /** VoiceOver hint of the order toggle. */
+  "people.bill.orderHint": undefined;
   /** In the shared split text's first line. */
   "people.bill.paidBy": { name: string | number };
-  /** Link beside the shared receipt lines: tick several to move at once. */
-  "people.bill.select": undefined;
+  /** Order toggle: lines in the order the receipt prints them. */
+  "people.bill.receiptOrder": undefined;
+  /** Link over the receipt lines. */
+  "people.bill.selectAll": undefined;
+  /** Link over the receipt lines when all are ticked. */
+  "people.bill.selectNone": undefined;
   /** Link under the friends: sends who owes what. */
   "people.bill.share": undefined;
   /** First line of the shared split text. */
@@ -1675,6 +1759,8 @@ export interface Messages {
   "people.bill.sharedEmpty": undefined;
   /** Last line under each person in the shared split text. */
   "people.bill.sharedPart": { amount: string | number };
+  /** Under the receipt lines in the split editor. */
+  "people.bill.tickHint": undefined;
   /** Line on the card for the debts screen. */
   "people.card.debts": undefined;
   /** Subtitle of the Owed to you section on the Budgets reorder screen. */
@@ -1682,11 +1768,6 @@ export interface Messages {
   /** Card on the Budgets screen. */
   "people.card.title": undefined;
   "people.card.toSplit": { count: number };
-  "people.event.deleteAll": undefined;
-  /** Asked when deleting a purchase that friends' shares were carved from. */
-  "people.event.deleteShares": { count: number };
-  "people.event.deleteSharesBody": undefined;
-  "people.event.keepShares": undefined;
   "people.event.nobody": undefined;
   /** Row on the trip/event sheet that picks the friends. */
   "people.event.people": undefined;
@@ -1754,6 +1835,16 @@ export interface Messages {
   "people.page.letGoBody": { amount: string | number; name: string | number };
   "people.page.letGoTitle": undefined;
   "people.page.noAccount": undefined;
+  /** Alert body when a friend pays back more than they owe. */
+  "people.page.overBodyThey": { name: string | number; amount: string | number };
+  /** Alert body when you pay a friend more than you owe. */
+  "people.page.overBodyYou": { name: string | number; amount: string | number };
+  /** Alert button: record the whole amount typed; amount carries the currency. */
+  "people.page.overRecordAll": { amount: string | number };
+  /** Alert button: record only the amount owed; amount carries the currency. */
+  "people.page.overRecordOwed": { amount: string | number };
+  /** Alert title when a repayment is larger than what is owed; amount carries the currency. */
+  "people.page.overTitle": { amount: string | number };
   /** History line: a debt they owe you. */
   "people.page.owesMeLine": undefined;
   /** Over a friend's balance. */
@@ -1794,46 +1885,62 @@ export interface Messages {
   "people.pick.searchA11y": undefined;
   /** Title of the friends picker. */
   "people.pick.title": undefined;
+  /** Friends on a list row when there are more than three; names is "Ola, Max", count how many more. */
+  "people.row.andMore": { names: string | number; count: string | number };
   /** In place of a category on money from a friend. */
   "people.row.repaid": { name: string | number };
   /** In place of a category on a friend's share of a purchase. */
   "people.row.share": { name: string | number };
+  /** Second line of a list row whose bill was split with friends; names is "Ola, Max". */
+  "people.row.splitWith": { names: string | number };
+  /** Under the amount of a bill split with friends: your own part, without currency. */
+  "people.row.yourPart": { amount: string | number };
+  /** Main button of the share sheet: opens the iOS share sheet. */
+  "people.share.action": undefined;
+  /** Title of a shared bill that has no shop name. */
+  "people.share.bill": undefined;
+  /** VoiceOver label of the pencil button on a split bill. */
+  "people.share.editSplit": undefined;
+  /** Alert when the picture or PDF could not be made. */
+  "people.share.failed": undefined;
+  /** Button under a friend's part on the receipt of a shared bill: records that they paid their part back. */
+  "people.share.markPaid": undefined;
+  /** Undo toast after marking a friend's part as paid back; amount carries the currency. */
+  "people.share.markedPaid": { name: string | number; amount: string | number };
+  /** Status of a friend's part on the split card when nothing is paid back yet. */
+  "people.share.owes": undefined;
+  /** Under a bill's total in a shared split; name may be You. */
+  "people.share.paidBy": { name: string | number };
+  /** Status of a person's part paid back in part; no currency. */
+  "people.share.paidSome": { paid: string | number; amount: string | number };
+  /** Final line of a shared split: who pays whom; amount carries the currency. */
+  "people.share.pays": { debtor: string | number; creditor: string | number; amount: string | number };
+  /** Segment: share as a PDF file. */
+  "people.share.pdf": undefined;
+  /** Segment: share as an image. */
+  "people.share.picture": undefined;
+  /** Status of a person's part once it is fully paid back. */
+  "people.share.settled": undefined;
+  /** A person's part of the lines everyone shared, in a shared split. */
+  "people.share.shared": undefined;
+  /** Title of the shared statement of debts across bills. */
+  "people.share.statementTitle": undefined;
+  /** Segment: share as plain text for a messenger. */
+  "people.share.text": undefined;
+  /** Title of the sheet that shares a split bill or who owes whom. */
+  "people.share.title": undefined;
+  /** First line of a shared bill; amount carries the currency. */
+  "people.share.total": { amount: string | number };
+  /** Main button on a bill split with friends: opens the share sheet. */
+  "people.share.withFriends": undefined;
+  /** Line on a split bill: your own part of the total. */
+  "people.share.yours": undefined;
   /** Action sheet button that deletes a share or a repayment. */
   "people.shares.delete": undefined;
-  /** Empty state. */
-  "people.shares.empty": undefined;
-  /** Footnote. */
-  "people.shares.hint": undefined;
-  /** Row title. */
-  "people.shares.kind.lent": { name: string | number };
-  /** Row title. */
-  "people.shares.kind.paidThem": { name: string | number };
-  /** Row title. */
-  "people.shares.kind.repaid": { name: string | number };
-  /** Row title. */
-  "people.shares.kind.share": { name: string | number };
-  /** Line on the entry sheet opening the friends' shares. */
+  /** Line on the entry sheet opening the bill split with friends; count is how many friends, not rows. */
   "people.shares.line": { count: number };
   /** VoiceOver. */
   "people.shares.lineA11y": { count: number };
-  /** Section header over repayments. */
-  "people.shares.movesTitle": undefined;
-  /** Status of a share. */
-  "people.shares.open": undefined;
-  /** Action sheet button. */
-  "people.shares.openFriend": { name: string | number };
-  /** Status of a share. */
-  "people.shares.paid": undefined;
-  /** Status of a share paid in part. */
-  "people.shares.partly": { amount: string | number };
-  /** Section header. */
-  "people.shares.sharesTitle": undefined;
-  /** Title of the screen listing friends' shares and repayments of one purchase. */
-  "people.shares.title": undefined;
-  /** Status when a friend paid your part. */
-  "people.shares.youOweIt": undefined;
-  /** Status when a friend paid your part and you returned it. */
-  "people.shares.youPaid": undefined;
   "people.split.addItems": undefined;
   /** Link beside the friends header: opens the people picker to add or remove friends. */
   "people.split.edit": undefined;
@@ -1847,8 +1954,6 @@ export interface Messages {
   "people.split.howMuch": { name: string | number };
   /** The items a friend had, joined with commas: "Lamp, beer". */
   "people.split.items": { list: string | number };
-  /** Line added to the entry's note; list is "Ola 40,00 PLN, Max 40,00 PLN". */
-  "people.split.noteLine": { list: string | number };
   /** Header over the friends' parts when one of them paid. */
   "people.split.others": undefined;
   /** Section header over the friends' shares on the split screen. */
@@ -1859,6 +1964,12 @@ export interface Messages {
   "people.split.paidNoteLine": { name: string | number; total: string | number; list: string | number };
   "people.split.receiptA11y": undefined;
   "people.split.removeFriend": { name: string | number };
+  /** Destructive button. */
+  "people.split.removePaidAction": { name: string | number };
+  /** Body; amount is "50,00 PLN". */
+  "people.split.removePaidBody": { name: string | number; amount: string | number };
+  /** Confirmation; name is one or more friends. */
+  "people.split.removePaidTitle": { name: string | number };
   "people.split.showReceipt": undefined;
   /** Section header over the chips choosing who paid the bill. */
   "people.split.whoPaid": undefined;
@@ -1877,6 +1988,22 @@ export interface Messages {
   /** Title of the amount sheet for your own share of a bill split with friends. */
   "people.split.yourPart": undefined;
   "people.split.yourPartA11y": { amount: string | number; currency: string | number };
+  /** Chip: every open bill, not just one event's. */
+  "people.statement.allBills": undefined;
+  /** Section header over the bills of the statement; untick one to leave it out. */
+  "people.statement.bills": { count: number };
+  /** Empty state of the statement. */
+  "people.statement.empty": undefined;
+  /** Section header over the chips choosing all bills or one event's. */
+  "people.statement.event": undefined;
+  /** Section header over the fewest payments that settle the ticked bills. */
+  "people.statement.net": undefined;
+  /** Footnote under the settle-up payments. */
+  "people.statement.netHint": undefined;
+  /** Row on Debts: opens the statement of open bills to share. */
+  "people.statement.open": undefined;
+  /** Section header over the people chips of the statement. */
+  "people.statement.people": undefined;
   "people.toSplit.empty": undefined;
   "people.toSplit.emptyHint": undefined;
   /** Header button on the split screen: save the entry marked to split later. */
@@ -1928,8 +2055,10 @@ export interface Messages {
   "photo.read.dayA11y": { day: string | number };
   /** Tab under the full-screen photo: the receipt's lines. */
   "photo.read.items": { count: number };
-  /** Warning under a read receipt's total when its lines do not add up to it. */
-  "photo.read.itemsSum": { amount: string | number };
+  /** Warning under a read receipt's total when its lines do not add up to it; both values carry the currency. */
+  "photo.read.itemsSum": { lines: string | number; total: string | number };
+  /** Button under the mismatch warning: keep the receipt's printed total and hide the warning. No currency. */
+  "photo.read.keepTotal": { amount: string | number };
   /** Title of the sheet that names or renames a receipt line. */
   "photo.read.lineName": undefined;
   /** Name of a receipt line added for the missing amount before it is named. */
@@ -1958,6 +2087,8 @@ export interface Messages {
   /** Title of the amount sheet that corrects a misread receipt total. */
   "photo.read.totalTitle": undefined;
   "photo.read.uncategorized": undefined;
+  /** Button under the mismatch warning: make the total what the lines add up to. No currency. */
+  "photo.read.useLines": { amount: string | number };
   "photo.read.zoomA11y": undefined;
   "photo.remove": undefined;
   "photo.replace": undefined;
@@ -3014,8 +3145,6 @@ export interface Messages {
   "transaction.receipt.debt": undefined;
   "transaction.receipt.items": { count: number };
   "transaction.receipt.note": undefined;
-  /** Page of a receipt split into several entries; swipe or tap a dot. */
-  "transaction.receipt.part": { n: string | number; total: string | number };
   "transaction.receipt.pending": undefined;
   "transaction.receipt.photo": undefined;
   "transaction.receipt.recurring": undefined;
@@ -3024,8 +3153,6 @@ export interface Messages {
   /** Icon button on the read-only entry: share it as a picture. */
   "transaction.receipt.share": undefined;
   "transaction.receipt.shareFailed": undefined;
-  /** Label above the friends who share this purchase, with their parts. */
-  "transaction.receipt.splitWith": undefined;
   "transaction.receipt.tags": undefined;
   "transaction.receipt.total": undefined;
   /** The friend this share belongs to. */
@@ -3041,8 +3168,6 @@ export interface Messages {
   "transaction.split.changeTotal": undefined;
   "transaction.split.chooseCategory": undefined;
   "transaction.split.chooseRestCategory": undefined;
-  /** Title of the bar of categories shown while a receipt line is dragged. */
-  "transaction.split.dropOn": undefined;
   "transaction.split.entries": { count: number };
   "transaction.split.hint.addPart": undefined;
   "transaction.split.hint.needAmount": undefined;
@@ -3204,6 +3329,8 @@ export interface Messages {
   "transactions.list.returned": { paid: string | number; back: string | number };
   /** VoiceOver hint on a transaction row: holding it starts selection mode. */
   "transactions.list.selectHint": undefined;
+  /** Second line of one purchase split into more than three categories; names is "Groceries · Home", count how many more. */
+  "transactions.list.splitCategories": { names: string | number; count: string | number };
   /** Before the day's total under each day of the list. */
   "transactions.list.sum": undefined;
   "transactions.list.tagsA11y": { names: string | number };
@@ -3276,9 +3403,21 @@ export interface Messages {
   "transfer.enterAmount": undefined;
   /** Label of the card for the account the money leaves. */
   "transfer.from": undefined;
+  /** Link under an automatic transfer: undo the pairing, leaving an expense and an income to review. */
+  "transfer.keepApart": undefined;
+  /** VoiceOver hint of Keep as separate entries. */
+  "transfer.keepApartHint": undefined;
+  /** Undo toast after Keep as separate entries. */
+  "transfer.keptApart": undefined;
   /** VoiceOver label of one side; role is "From" or "To". */
   "transfer.legA11y": { role: string | number; account: string | number; amount: string | number; currency: string | number };
   "transfer.noAccount": undefined;
+  /** Under an exchange-office transfer where the sold side was written by the app; bank and other are account names. */
+  "transfer.origin.exchange": { bank: string | number; other: string | number };
+  /** Under a transfer where one leg was written by the app; bank and other are account names. */
+  "transfer.origin.inferred": { bank: string | number; other: string | number };
+  /** Under a transfer made from bank notifications; numbers is "••3203 ↔ ••5837". */
+  "transfer.origin.paired": { numbers: string | number };
   "transfer.pickA11y": { role: string | number; account: string | number };
   /** Title of the picker where both accounts of a transfer (From and To) are chosen together. */
   "transfer.pickTitle": undefined;
@@ -3314,6 +3453,8 @@ export interface Messages {
   "transfer.tags": undefined;
   "transfer.tapToSave": undefined;
   "transfer.tapToTransfer": undefined;
+  /** VoiceOver label of the time chip on the transfer sheet; time is 14:30. */
+  "transfer.timeA11y": { time: string | number };
   /** Small heading at the top of the transfer sheet. */
   "transfer.title": undefined;
   /** Label of the card for the account the money arrives in. */
@@ -3679,6 +3820,20 @@ export interface Messages {
   "whatsNew.notes.v1_2_0.transferSheet": undefined;
   "whatsNew.notes.v1_2_0.watchPending": undefined;
   "whatsNew.notes.v1_2_0.watchUpdates": undefined;
+  "whatsNew.notes.v1_2_1.askFriends": undefined;
+  "whatsNew.notes.v1_2_1.billOne": undefined;
+  "whatsNew.notes.v1_2_1.debt025": undefined;
+  "whatsNew.notes.v1_2_1.depositGrowth": undefined;
+  "whatsNew.notes.v1_2_1.editSplit": undefined;
+  "whatsNew.notes.v1_2_1.exchange": undefined;
+  "whatsNew.notes.v1_2_1.keepApart": undefined;
+  "whatsNew.notes.v1_2_1.listSpeed": undefined;
+  "whatsNew.notes.v1_2_1.mismatch": undefined;
+  "whatsNew.notes.v1_2_1.receiptOrder": undefined;
+  "whatsNew.notes.v1_2_1.shareBill": undefined;
+  "whatsNew.notes.v1_2_1.statement": undefined;
+  "whatsNew.notes.v1_2_1.tickLines": undefined;
+  "whatsNew.notes.v1_2_1.transferTime": undefined;
   /** Beside an older version's heading, when more than one release is shown. */
   "whatsNew.skipped": undefined;
   "whatsNew.title": undefined;

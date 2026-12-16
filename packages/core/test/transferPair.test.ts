@@ -4,7 +4,7 @@ import { migrate } from "../src/schema";
 import { createAccount, createTransaction, getRow, listRows } from "../src/repo";
 import {
   accountForNumber, approvePending, last4, learnAccountNumber, pairTransferLeg, pairTransferLegs, readBankRef, refsPair,
-  SYNTH_SOURCE, updateTransfer, writeBankRef,
+  SYNTH_SOURCE, separateTransfer, transferOrigin, undoSeparate, updateTransfer, writeBankRef,
 } from "../src/transferPair";
 
 function seed() {
@@ -369,5 +369,125 @@ describe("editing a transfer in place", () => {
     const inn = leg(db, pln.id, 188275, { own: "5837", other: "3203" });
     const tid = (pairTransferLeg(db, inn.id) as { transfer_id: string }).transfer_id;
     expect(updateTransfer(db, tid, { from_account_id: usd.id, to_account_id: usd.id, date: inn.date, from_amount_minor: 1, to_amount_minor: 1, from_currency: "USD", to_currency: "USD" })).toBeNull();
+  });
+});
+
+describe("salary moved to a second USD account, then sold in the exchange office", () => {
+  function setup() {
+    const db = openBunDb(); migrate(db);
+    const main = createAccount(db, { name: "PKO USD", currency: "USD" });
+    const iko = createAccount(db, { name: "USD (IKO)", currency: "USD" });
+    const pln = createAccount(db, { name: "Account", currency: "PLN" });
+    learnAccountNumber(db, main.id, "3203");
+    learnAccountNumber(db, pln.id, "5837");
+    const move = leg(db, main.id, -543476, { own: "3203", other: "0010", balance: 850000 }, "2026-12-15T14:28:00+01:00", "OLEKSANDR K");
+    const sold = leg(db, pln.id, 2124558, { own: "5837", other: "0010", fx: { minor: 513476, currency: "USD" } }, "2026-12-15T14:30:00+01:00", "kantorze - uznanie");
+    return { db, main, iko, pln, move, sold };
+  }
+
+  test("the exchange comes from the USD account whose numbers are not known yet", () => {
+    const { db, iko, sold } = setup();
+    expect(pairTransferLeg(db, sold.id)?.kind).toBe("inferred");
+    const synth = listRows(db, "transactions", "deleted=0 AND source=?", [SYNTH_SOURCE])[0]!;
+    expect(synth.account_id).toBe(iko.id);
+    expect(synth.amount_minor).toBe(-513476);
+  });
+
+  test("the move arriving first becomes a transfer into that account once the exchange names it", () => {
+    const { db, main, iko, move, sold } = setup();
+    expect(pairTransferLeg(db, move.id)).toBeNull();
+    expect(pairTransferLeg(db, sold.id)?.kind).toBe("inferred");
+    expect(pairTransferLegs(db, new Date("2026-12-15T15:00:00+01:00"))).toBe(1);
+    const m = getRow(db, "transactions", move.id)!;
+    expect(m.transfer_id).not.toBeNull();
+    const into = listRows(db, "transactions", "deleted=0 AND transfer_id=? AND id<>?", [m.transfer_id!, m.id])[0]!;
+    expect([into.account_id, into.amount_minor, into.pending]).toEqual([iko.id, 543476, 1]);
+    expect(m.account_id).toBe(main.id);
+    const ikoNow = listRows(db, "transactions", "deleted=0 AND account_id=?", [iko.id]).reduce((a, r) => a + r.amount_minor, 0);
+    expect(ikoNow).toBe(30000);
+  });
+
+  test("the sweep alone, in arrival order, makes both transfers", () => {
+    const { db, move, sold } = setup();
+    pairTransferLegs(db, new Date("2026-12-15T15:00:00+01:00"));
+    expect(getRow(db, "transactions", move.id)!.transfer_id).not.toBeNull();
+    expect(getRow(db, "transactions", sold.id)!.transfer_id).not.toBeNull();
+  });
+
+  test("approving teaches the second account its number", () => {
+    const { db, iko, move, sold } = setup();
+    pairTransferLegs(db, new Date("2026-12-15T15:00:00+01:00"));
+    approvePending(db, [move.id, sold.id]);
+    expect(accountForNumber(db, "0010")?.id).toBe(iko.id);
+  });
+
+  test("kept apart, the two stay separate pending entries and are not paired again", () => {
+    const { db, main, move, sold } = setup();
+    pairTransferLegs(db, new Date("2026-12-15T15:00:00+01:00"));
+    const tid = getRow(db, "transactions", sold.id)!.transfer_id!;
+    const undo = separateTransfer(db, tid);
+    expect(undo).not.toBeNull();
+    const s = getRow(db, "transactions", sold.id)!;
+    expect([s.transfer_id, s.pending, s.amount_minor, s.entered_currency]).toEqual([null, 1, 2124558, null]);
+    expect(listRows(db, "transactions", "deleted=0 AND transfer_id=?", [tid])).toHaveLength(0);
+    pairTransferLegs(db, new Date("2026-12-15T15:00:00+01:00"));
+    expect(getRow(db, "transactions", sold.id)!.transfer_id).toBeNull();
+    undoSeparate(db, undo!);
+    expect(getRow(db, "transactions", sold.id)!.transfer_id).toBe(tid);
+    expect(listRows(db, "transactions", "deleted=0 AND transfer_id=?", [tid])).toHaveLength(2);
+    expect(getRow(db, "transactions", move.id)!.account_id).toBe(main.id);
+  });
+
+  test("two real legs kept apart go back to an expense and an income", () => {
+    const { db, usd, pln } = seed();
+    const out = leg(db, usd.id, -50000, { own: "3203", other: "5837" });
+    const inn = leg(db, pln.id, 188275, { own: "5837", other: "3203" }, "2026-10-05T10:02:00+02:00");
+    pairTransferLeg(db, inn.id);
+    separateTransfer(db, getRow(db, "transactions", out.id)!.transfer_id!);
+    expect([getRow(db, "transactions", out.id)!.transfer_id, getRow(db, "transactions", inn.id)!.transfer_id]).toEqual([null, null]);
+    expect([getRow(db, "transactions", out.id)!.amount_minor, getRow(db, "transactions", inn.id)!.amount_minor]).toEqual([-50000, 188275]);
+    expect(pairTransferLeg(db, out.id)).toBeNull();
+    expect(pairTransferLeg(db, inn.id)).toBeNull();
+  });
+});
+
+describe("how a transfer came to be", () => {
+  test("worked out from one side, paired from two, or made by hand", () => {
+    const { db, usd, pln } = seed();
+    const inn = leg(db, pln.id, 243606, { own: "5837", other: "0010", fx: { minor: 60000, currency: "USD" } });
+    pairTransferLeg(db, inn.id);
+    const legs = listRows(db, "transactions", "deleted=0 AND transfer_id=?", [getRow(db, "transactions", inn.id)!.transfer_id!]);
+    expect(transferOrigin(legs)).toEqual({ kind: "inferred", bankAccountId: pln.id, workedOutAccountId: usd.id, exchange: true });
+    const out = leg(db, usd.id, -50000, { own: "3203", other: "5837" }, "2026-10-06T10:00:00+02:00");
+    const back = leg(db, pln.id, 188275, { own: "5837", other: "3203" }, "2026-10-06T10:01:00+02:00");
+    pairTransferLeg(db, back.id);
+    const two = listRows(db, "transactions", "deleted=0 AND transfer_id=?", [getRow(db, "transactions", out.id)!.transfer_id!]);
+    expect(transferOrigin(two)).toEqual({ kind: "paired", numbers: ["3203", "5837"].filter((n) => two.some((l) => readBankRef(l.bank_ref)?.own === n)) });
+    expect(transferOrigin([{ ...out, bank_ref: null }])).toBeNull();
+  });
+});
+
+describe("an exchange before any number was learned", () => {
+  test("an account a notification already came from is not the unknown one", () => {
+    const db = openBunDb(); migrate(db);
+    const main = createAccount(db, { name: "PKO USD", currency: "USD" });
+    const iko = createAccount(db, { name: "USD (IKO)", currency: "USD" });
+    const pln = createAccount(db, { name: "Account", currency: "PLN" });
+    leg(db, main.id, 743476, { own: "3203", other: "3010" }, "2026-12-15T14:05:00+01:00", "BRIGHTGROVE");
+    const sold = leg(db, pln.id, 2124558, { own: "5837", other: "0010", fx: { minor: 513476, currency: "USD" } }, "2026-12-15T14:30:00+01:00");
+    expect(pairTransferLeg(db, sold.id)?.kind).toBe("inferred");
+    const synth = listRows(db, "transactions", "deleted=0 AND source=?", [SYNTH_SOURCE])[0]!;
+    expect(synth.account_id).toBe(iko.id);
+    expect(main.id).not.toBe(iko.id);
+  });
+
+  test("a notification that named that very number does not rule its account out", () => {
+    const db = openBunDb(); migrate(db);
+    const main = createAccount(db, { name: "PKO USD", currency: "USD" });
+    createAccount(db, { name: "USD (IKO)", currency: "USD" });
+    const pln = createAccount(db, { name: "Account", currency: "PLN" });
+    leg(db, main.id, 10000, { own: "0010" }, "2026-12-10T10:00:00+01:00");
+    const sold = leg(db, pln.id, 2124558, { own: "5837", other: "0010", fx: { minor: 513476, currency: "USD" } }, "2026-12-15T14:30:00+01:00");
+    expect(pairTransferLeg(db, sold.id)).toBeNull();
   });
 });

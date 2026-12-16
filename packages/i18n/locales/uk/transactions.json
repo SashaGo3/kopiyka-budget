@@ -83,6 +83,7 @@
     "transferNote": "Переказ · {note}",
     "entered": "введено {amount} {currency}",
     "returned": "сплачено {paid}, повернулося {back}",
+    "splitCategories": "{names} +{count}",
     "tagsA11y": "теги {names}",
     "pendingA11y": "очікує",
     "incomingA11y": "Записую платіж зі сповіщення банку",

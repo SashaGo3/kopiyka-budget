@@ -7,6 +7,22 @@
   "improved": "Improved",
   "fixed": "Fixed",
   "notes": {
+   "v1_2_1": {
+     "billOne": "A bill split with friends is one entry now: the list shows what the bank actually took, with who you split it with underneath. Tadeusz asked to be listed as a friend. Tadeusz has no money.",
+     "shareBill": "Share a split as a picture, as text for Telegram, or as a PDF for the friend who keeps folders. A long receipt comes out whole, every last croissant.",
+     "statement": "Debts can share who owes whom across several bills, for the people and the event you pick. Olivia tested it on her grandparents and is now owed three ice creams.",
+     "askFriends": "After Continue on a receipt, Kopiyka asks whether to split it with friends, or later. With no friends in the app, it does not ask. Pusik calls that tact.",
+     "depositGrowth": "Deposits have a See how it grows screen: drag time, rate, top-up and tax, and watch the money grow. Siriusia approves of compound interest, the way she approves of compound naps.",
+     "transferTime": "Change the time of a transfer, not only its day.",
+     "keepApart": "A transfer put together from bank notifications says how it was made, and goes back to separate entries in one tap, with an undo.",
+     "receiptOrder": "Receipt lines stay in the receipt's order, with a switch to sort them by amount.",
+     "tickLines": "Tick receipt lines straight away, no Select button first. Or hold a line and drag it onto a person or a category, the way Una carries socks.",
+     "mismatch": "When the lines do not add up to the total, the warning names both numbers and lets you pick one. Olivia's receipts drawn in crayon still do not add up, but now you know by how much.",
+     "editSplit": "Change a split with friends after it is saved: who had what, who joined, who left early.",
+     "exchange": "Bank notifications: salary moved to a second account and then exchanged becomes transfers, even before you approved anything.",
+     "listSpeed": "The transaction list stays quick with lots of split bills.",
+     "debt025": "The 0,25 debt that refused to leave is gone: deleting a friend's share keeps what they already paid back instead of turning it into a debt the other way. Kastuś, who knocked it off the table, takes no credit."
+   },
    "v1_2_0": {
      "themes": "New colours for the cats' themes: Pusik in white with his blue-grey eyes, Siriusia in taupe with her olive-gold ones, Una in the teal, crimson and gold of her hat, and Limonek joins Tadeusz and Kastuś. Text is crisper in every theme, light and dark.",
      "debtsLedger": "Debts are one list of people: who owes whom, what each friend has paid back, and debts between two friends settled in the fewest payments. A friend who paid the whole bill becomes a debt, not an expense.",

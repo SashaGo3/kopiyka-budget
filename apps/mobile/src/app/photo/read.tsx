@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { askFriends } from "@/lib/askFriends";
+import { OrderToggle } from "@/components/OrderToggle";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { archivedCategoryIds, byAmount, cachedRateFor, folderIds, formatMinor, fromMinor, listRows, payAccountFor, rateOrFallback, receiptPlan, toMinor } from "@kopiyka/core";
+import { archivedCategoryIds, inOrder, cachedRateFor, type ItemOrder, folderIds, formatMinor, fromMinor, listRows, payAccountFor, rateOrFallback, receiptPlan, toMinor } from "@kopiyka/core";
 import { db } from "@/db";
 import { Tap, accountIcon, ButtonText, cardCell } from "@/components/ui";
 import { Segmented } from "@/kit/Segmented";
@@ -50,6 +52,8 @@ export default function PhotoRead() {
   const [edits, setEdits] = useState<Map<number, ItemEdit>>(new Map());
   const [day, setDay] = useState<string | null>(null);
   const [totalFix, setTotalFix] = useState<number | null>(null);
+  const [order, setOrder] = useState<ItemOrder>("receipt");
+  const [keptAt, setKeptAt] = useState<string | null>(null);
   const [readFor, setReadFor] = useState(uri);
   if (readFor !== uri) { setReadFor(uri); setEdits(new Map()); setAdded([]); setDay(null); setTab(null); setTotalFix(null); }
   const edit = (indices: number[], change: ItemEdit) => setEdits((cur) => {
@@ -175,12 +179,15 @@ export default function PhotoRead() {
     }), itemCurrency);
     const tagsOf = (cat: string | null) => [...new Set(inGroup(cat).flatMap((i) => edits.get(i)?.tag_ids ?? []))];
     const linesOf = (cat: string | null) => inGroup(cat).map((i) => ({ name: nameOf(i), price: price(i) }));
-    resolvePick(p.split, {
+    const send = (choice: Pick<PhotoSplit, "with" | "people">) => resolvePick(p.split!, {
+      ...choice,
+      ...(choice.with === "friends" ? { bill: kept.map((i) => ({ name: nameOf(i), price: price(i) })), receiptTotal: total } : {}),
       category_id: plan.category_id, note: noteOf(plan.category_id), tag_ids: tagsOf(plan.category_id), date: shownDay, basis: plan.basis,
       lines: linesOf(plan.category_id), currency: itemCurrency,
       ...(askAccount && payId ? { account_id: payId } : {}),
       parts: plan.parts.map((x) => ({ ...x, note: noteOf(x.category_id), tag_ids: tagsOf(x.category_id), lines: linesOf(x.category_id) })),
     } satisfies PhotoSplit);
+    askFriends(db, send);
   };
 
   const addLine = () => {
@@ -242,10 +249,20 @@ export default function PhotoRead() {
                 <SymbolView name="pencil" size={15} tintColor={C.tint} />
               </Tap>
             </View>
-            {!adds ? (
-              <View style={styles.warn}>
-                <SymbolView name="exclamationmark.triangle.fill" size={13} tintColor={C.orange} />
-                <Text style={styles.warnText}>{t("photo.read.itemsSum", { amount: `${money(itemsSum)} ${itemCurrency}` })}</Text>
+            {!adds && keptAt !== `${money(itemsSum)}|${money(total)}` ? (
+              <View style={styles.warnBox}>
+                <View style={styles.warn}>
+                  <SymbolView name="exclamationmark.triangle.fill" size={13} tintColor={C.orange} />
+                  <Text style={styles.warnText}>{t("photo.read.itemsSum", { lines: `${money(itemsSum)} ${itemCurrency}`, total: `${money(total)} ${itemCurrency}` })}</Text>
+                </View>
+                <View style={styles.warnActions}>
+                  <Tap onPress={() => setTotalFix(Math.round(itemsSum * 100) / 100)} style={styles.warnButton} accessibilityRole="button" accessibilityLabel={t("photo.read.useLines", { amount: money(itemsSum) })}>
+                    <ButtonText style={styles.warnButtonText}>{t("photo.read.useLines", { amount: money(itemsSum) })}</ButtonText>
+                  </Tap>
+                  <Tap onPress={() => setKeptAt(`${money(itemsSum)}|${money(total)}`)} style={styles.warnButton} accessibilityRole="button" accessibilityLabel={t("photo.read.keepTotal", { amount: money(total) })}>
+                    <ButtonText style={styles.warnButtonText}>{t("photo.read.keepTotal", { amount: money(total) })}</ButtonText>
+                  </Tap>
+                </View>
               </View>
             ) : null}
             {askAccount ? (
@@ -270,7 +287,7 @@ export default function PhotoRead() {
                 ]} />
               </View>
             ) : <View style={{ flex: 1 }} />}
-            {busy ? <ActivityIndicator size="small" /> : null}
+            {busy ? <ActivityIndicator size="small" /> : items.length && tab === "items" ? <OrderToggle value={order} onChange={setOrder} /> : null}
           </View>
         ) : null}
       </View>
@@ -302,7 +319,7 @@ export default function PhotoRead() {
                   <Text style={styles.groupSum}>{money(g.sum)}</Text>
                 </Tap>
               ) : null}
-              {byAmount(g.indices, price).map((i, n) => {
+              {inOrder(g.indices, order, price).map((i, n) => {
                 const name = nameOf(i);
                 const e = edits.get(i);
                 const removed = gone(i);
@@ -385,6 +402,10 @@ const styles = themed(() => StyleSheet.create({
   total: { ...Type.footnote, color: C.secondary, fontVariant: ["tabular-nums"], flexShrink: 1 },
   totalText: { ...Type.callout, color: C.label, fontVariant: ["tabular-nums"], flexShrink: 1 },
   warn: { flexDirection: "row", alignItems: "center", gap: S.xs + 2 },
+  warnBox: { gap: S.sm },
+  warnActions: { flexDirection: "row", flexWrap: "wrap", gap: S.sm },
+  warnButton: { minHeight: 44, paddingHorizontal: S.md, borderRadius: R.md, backgroundColor: C.fill, alignItems: "center", justifyContent: "center" },
+  warnButtonText: { ...Type.callout, color: C.tint },
   warnText: { ...Type.footnote, color: C.orange, flexShrink: 1 },
   itemRow: { flexDirection: "row", alignItems: "center", paddingRight: S.md },
   remove: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },

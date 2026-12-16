@@ -3,16 +3,21 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "
 import { Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { GestureHandlerRootView, ScrollView as GestureScrollView } from "react-native-gesture-handler";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
+import { openOnce } from "@/lib/nav";
 import { Image } from "expo-image";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ALL, ME, activeTrip, billFromReceipt, byAmount, billText, budgetPeople, formatMinor, iconFor, itemsOf, listPeople, listRows, partsFromLines, shareBill, splitAmounts, splitDraft, type BillItem, type Holder, type ShareItem, type SplitDraft, type SplitPart } from "@kopiyka/core";
+import { ALL, ME, activeTrip, shareRepayments, type ItemOrder, billFromReceipt, byAmount, billText, budgetPeople, formatMinor, iconFor, itemsOf, listPeople, listRows, partsFromLines, shareBill, splitAmounts, splitDraft, type BillItem, type Holder, type ShareItem, type SplitDraft, type SplitPart } from "@kopiyka/core";
 import { useQuery } from "@/store";
 import { newPickKey, resolvePick, usePickResult } from "@/store/pick";
 import { ConfirmBar } from "@/components/Keypad";
 import type { AmountPick } from "@/app/pick/amount";
 import { ButtonText, Chip, ChipRow, ModalHeader, TagPill, Tap, useLargeText } from "@/components/ui";
-import { BillChips, BillDrag, BillHint, SelectSpace, SelectToggle, useBillScroll, useBillSliding, useDropZone } from "@/components/BillDrag";
+import { BillChips, BillDrag, BillHint, SelectAll, SelectSpace, useBillScroll, useBillSliding, useDropZone } from "@/components/BillDrag";
+import { OrderToggle } from "@/components/OrderToggle";
+import { ActionSheetIOS, Alert } from "@/kit/Dialog";
+import { IconButton } from "@/kit/IconButton";
+import { db } from "@/db";
 import { usePhotoReading } from "@/lib/photoText";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { C, R, S, themed, Fonts, Type } from "@/constants/theme";
@@ -23,7 +28,7 @@ import { catName } from "@/lib/names";
 
 type Row = SplitPart & { key: string };
 
-type Friend = { key: string; person_id: string; items: ShareItem[]; fixed: number | null };
+type Friend = { key: string; id?: string; person_id: string; items: ShareItem[]; fixed: number | null };
 
 export interface SplitResult {
   main: { category_id: string | null; tag_ids: string[]; note?: string };
@@ -41,7 +46,7 @@ export interface SplitResult {
 export default function SplitEditor() {
   const insets = useSafeAreaInsets();
   const large = useLargeText();
-  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string; payer?: string; joined?: string }>();
+  const p = useLocalSearchParams<{ key: string; currency: string; total: string; kind: string; main: string; parts: string; photo?: string; tips?: string; draft?: string; payer?: string; joined?: string; people?: string; bill?: string; receiptTotal?: string; ask?: string }>();
   const canPayer = p.payer === "1";
   const [draft] = useState(() => splitDraft(p.draft));
   const focused = useIsFocused();
@@ -65,20 +70,28 @@ export default function SplitEditor() {
     try { return (JSON.parse(p.parts) as SplitPart[]).filter((x) => !x.person_id).map((x) => ({ ...x, key: newPickKey("part") })); } catch { return []; }
   });
   const [friends, setFriends] = useState<Friend[]>(() => {
-    if (draft?.friends.length) return draft.friends.map((f) => ({ ...f, key: newPickKey("friend") }));
-    try {
-      return (JSON.parse(p.parts) as SplitPart[]).filter((x) => x.person_id)
-        .map((x) => ({ key: newPickKey("friend"), person_id: x.person_id!, items: x.items ?? [], fixed: x.amount_minor }));
-    } catch { return []; }
+    let saved: SplitPart[] = [];
+    try { saved = (JSON.parse(p.parts) as SplitPart[]).filter((x) => x.person_id); } catch { saved = []; }
+    const idOf = (personId: string) => saved.find((x) => x.person_id === personId)?.id;
+    if (draft?.friends.length) return draft.friends.map((f) => ({ ...f, key: newPickKey("friend"), id: idOf(f.person_id) }));
+    if (!saved.length && p.people) return p.people.split(",").filter(Boolean).map((id) => ({ key: newPickKey("friend"), person_id: id, items: [], fixed: null }));
+    return saved.map((x) => ({ key: newPickKey("friend"), id: x.id, person_id: x.person_id!, items: x.items ?? [], fixed: x.amount_minor }));
   });
+  const [order, setOrder] = useState<ItemOrder>("receipt");
   const [bill, setBill] = useState<BillItem[]>(() => {
     const held = new Set([ALL, ME, ...(draft?.friends ?? []).map((f) => f.person_id)]);
+    if (!draft?.bill.length && p.bill) {
+      try {
+        const lines = JSON.parse(p.bill) as { name: string; price: number }[];
+        return billFromReceipt(lines, Number(p.receiptTotal) || 0, Math.abs(Number(p.total) || 0)).map((it, i) => ({ ...it, key: `b${i}`, holder: ALL }));
+      } catch { return []; }
+    }
     return (draft?.bill ?? []).map((b) => (held.has(b.holder) ? b : { ...b, holder: ALL }));
   });
   const [payer, setPayer] = useState<string | null>(() => (p.payer === "1" ? draft?.payer ?? null : null));
   const [mineFixed, setMineFixed] = useState<number | null>(() => draft?.mine ?? null);
-  const reading = usePhotoReading(draft?.bill.length ? null : p.photo);
-  const seeded = useRef(!!draft?.bill.length);
+  const reading = usePhotoReading(draft?.bill.length || p.bill ? null : p.photo);
+  const seeded = useRef(!!draft?.bill.length || bill.length > 0);
   useEffect(() => {
     const r = reading.parse;
     if (seeded.current || !r?.items.length) return;
@@ -106,7 +119,18 @@ export default function SplitEditor() {
     setBill((list) => list.map((b) => (b.holder !== ALL && b.holder !== ME && !ids.includes(b.holder) ? { ...b, holder: ALL } : b)));
     setPayer((x) => (x && ids.includes(x) ? x : null));
   }, []);
-  usePickResult<string[]>(keys.people, setPeople);
+  const friendsNow = useRef(friends);
+  friendsNow.current = friends;
+  usePickResult<string[]>(keys.people, useCallback((ids: string[]) => {
+    const leaving = friendsNow.current.filter((f) => !ids.includes(f.person_id) && f.id);
+    const repaid = leaving.reduce((a, f) => a + shareRepayments(db, f.id!), 0);
+    if (!repaid) { setPeople(ids); return; }
+    const names = leaving.map((f) => people.get(f.person_id)?.name ?? "?").join(", ");
+    Alert.alert(t("people.split.removePaidTitle", { name: names }), t("people.split.removePaidBody", { name: names, amount: `${formatMinor(repaid, currency)} ${currency}` }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("people.split.removePaidAction", { name: names }), style: "destructive", onPress: () => setPeople(ids) },
+    ]);
+  }, [setPeople, currency])); // eslint-disable-line react-hooks/exhaustive-deps
   const editing = useRef<string | null>(null);
   const patch = useCallback((change: (r: SplitPart) => SplitPart) => {
     const key = editing.current;
@@ -120,6 +144,15 @@ export default function SplitEditor() {
     editing.current = key;
     const taken = [key === null ? null : main.category_id, ...rows.filter((x) => x.key !== key).map((x) => x.category_id)].filter((x): x is string => !!x && x !== selected);
     router.push({ pathname: "/pick/category", params: { key: keys.cat, kind: kindIsIncome ? "income" : "expense", selected: selected ?? "", taken: taken.join(",") } });
+  };
+  const editMain = () => {
+    const choices = [
+      { label: t("transaction.receipt.category"), run: () => openCat(null, main.category_id) },
+      { label: t("transaction.receipt.tags"), run: () => openTags(null, main.tag_ids, main.category_id) },
+      ...(main.note !== undefined ? [{ label: t("transaction.split.note"), run: () => openNote(null, main.note) }] : []),
+    ];
+    ActionSheetIOS.showActionSheetWithOptions({ options: [...choices.map((c) => c.label), t("common.cancel")], cancelButtonIndex: choices.length },
+      (i) => choices[i]?.run());
   };
   const openTags = (key: string | null, selected: string[], category: string | null) => {
     editing.current = key;
@@ -148,28 +181,33 @@ export default function SplitEditor() {
   const shares = shareBill(total, lines, friends, ownParts, friends.length ? mineFixed : null);
   const owed = shares?.friends ?? null;
   const friendItems = (f: Friend) => itemsOf(lines, f.person_id, f.items);
-  const friendParts: SplitPart[] = owed ? friends.map((f, i) => ({ amount_minor: owed[i]!, category_id: null, tag_ids: [], person_id: f.person_id, items: friendItems(f) })) : [];
+  const friendParts: SplitPart[] = owed ? friends.map((f, i) => ({ ...(f.id ? { id: f.id } : {}), amount_minor: owed[i]!, category_id: null, tag_ids: [], person_id: f.person_id, items: friendItems(f) })) : [];
   const allParts = [...parts.map(({ key: _k, ...part }) => part), ...friendParts];
   const amounts = owed ? splitAmounts(total, allParts.map((r) => r.amount_minor)) : null;
   const rest = amounts?.[0] ?? total - allParts.reduce((a, r) => a + r.amount_minor, 0);
   const uncategorised = !main.category_id || rows.some((r) => !r.category_id);
   const unsplit = p.joined === "1" && !allParts.length && !friends.length && !!main.category_id;
   const ready = (!!amounts && !uncategorised) || unsplit;
+  const needsCategory = !ready && !!amounts && uncategorised;
+  const chooseMissing = () => {
+    if (!main.category_id) { openCat(null, null); return; }
+    const row = rows.find((r) => !r.category_id);
+    if (row) openCat(row.key, null);
+  };
   const hint = !allParts.length ? t("transaction.split.hint.addPart")
     : !amounts ? (rows.some((r) => !r.amount_minor) || friendParts.some((f) => !f.amount_minor) ? t("transaction.split.hint.needAmount") : t("transaction.split.hint.tooMuch"))
       : t("transaction.split.hint.needCategory");
   const personName = (id: string) => people.get(id)?.name ?? "?";
   const money2 = (minor: number) => `${formatMinor(minor, currency)} ${currency}`;
   const list = friends.map((f, i) => `${personName(f.person_id)} ${money2(owed?.[i] ?? 0)}`).join(", ");
-  const noteLine = friends.length && owed
-    ? payer ? t("people.split.paidNoteLine", { name: personName(payer), total: money2(total), list: `${list}, ${t("people.split.youLower")} ${money2(shares!.me)}` })
-      : t("people.split.noteLine", { list })
+  const noteLine = friends.length && owed && payer
+    ? t("people.split.paidNoteLine", { name: personName(payer), total: money2(total), list: `${list}, ${t("people.split.youLower")} ${money2(shares!.me)}` })
     : null;
   const draftNow: SplitDraft = { friends: friends.map(({ key: _k, ...f }) => f), bill, payer, ...(mineFixed !== null ? { mine: mineFixed } : {}) };
   const done = () => exit(() => resolvePick(p.key, payer && shares
     ? { main, parts: [], noteLine, paidBy: payer, mine: shares.me, mineItems: itemsOf(lines, ME), ...(tip ? { total } : {}),
       owes: friends.map((f, i) => ({ person_id: f.person_id, amount_minor: owed?.[i] ?? 0, items: friendItems(f) })).filter((o) => o.person_id !== payer && o.amount_minor > 0) } satisfies SplitResult
-    : { main, parts: allParts, noteLine, ...(tip ? { total } : {}), ...(byCategory ? { mineItems: [...itemsOf(bill, ME), ...itemsOf(bill, ALL)] } : {}) } satisfies SplitResult));
+    : { main, parts: allParts, noteLine, ...(tip ? { total } : {}), ...(friends.length ? { draft: draftNow, mineItems: itemsOf(lines, ME) } : {}), ...(byCategory ? { mineItems: [...itemsOf(bill, ME), ...itemsOf(bill, ALL)] } : {}) } satisfies SplitResult));
   const shareBillText = () => {
     if (!shares) return;
     const mine = itemsOf(lines, ME);
@@ -186,6 +224,11 @@ export default function SplitEditor() {
   };
   const openTip = () => router.push({ pathname: "/pick/split-amount", params: { key: keys.tip, title: t("transaction.split.total"), currency, value: String(total) } });
   const openPeople = () => router.push({ pathname: "/pick/people", params: { key: keys.people, selected: friends.map((f) => f.person_id).join(",") } });
+  useEffect(() => {
+    if (p.ask !== "1" || friends.length) return;
+    const id = setTimeout(() => openOnce(`speople:${p.key}`, openPeople), 400);
+    return () => clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const openFriendAmount = (f: Friend, amount: number) => {
     editingFriend.current = f.key;
     const others = friends.filter((x) => x.key !== f.key);
@@ -271,7 +314,7 @@ export default function SplitEditor() {
   const partName = (categoryId: string | null) => { const cat = categoryId ? catNames.get(categoryId) : null; return cat ? catName(cat) : t("transaction.split.noCategory"); };
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bgGrouped }}>
-    <BillDrag currency={currency} onMove={moveItem} avatar={dockAvatar} dropTitle={byCategory ? t("transaction.split.dropOn") : undefined}
+    <BillDrag currency={currency} order={order} onMove={moveItem} avatar={dockAvatar}
       other={byCategory ? { label: t("transaction.split.otherCategory"), icon: <View style={[styles.catIcon, { backgroundColor: C.fill }]}><SymbolView name="plus" size={15} tintColor={C.tint} /></View>, onPick: addWithLines } : undefined}>
       <ModalHeader title={t("transaction.split.title")} left={{ label: t("common.cancel"), onPress: () => router.back() }}
         right={{ label: t("people.toSplit.later"), onPress: () => exit(() => resolvePick(p.key, { main, parts: [], later: true, draft: draftNow } satisfies SplitResult)) }} />
@@ -323,19 +366,24 @@ export default function SplitEditor() {
             <View style={[styles.row, large && styles.rowLarge]}>
               {mainIcon.view}
               <View style={[styles.middle, large && styles.middleLarge]}>
-                <Tap onPress={() => openCat(null, main.category_id)} hitSlop={4} accessibilityRole="button"
-                  accessibilityLabel={mainIcon.cat ? t("transaction.split.restCategoryA11y", { name: catName(mainIcon.cat) }) : t("transaction.split.chooseRestCategory")}>
-                  <Text style={[styles.catText, !mainIcon.cat && styles.missing]}>{mainIcon.cat ? catName(mainIcon.cat) : t("transaction.split.chooseCategory")}</Text>
-                </Tap>
-                <Tap onPress={() => openTags(null, main.tag_ids, main.category_id)} hitSlop={4} accessibilityRole="button"
-                  accessibilityLabel={main.tag_ids.length ? t("transaction.split.restTagsA11y", { names: main.tag_ids.map((x) => tagRows.get(x)?.name ?? "").filter(Boolean).join(", ") }) : t("transaction.split.addRestTags")}>
-                  {tagLine(main.tag_ids) ?? <Text style={styles.tagHint}>{t("transaction.split.addTags")}</Text>}
-                </Tap>
-                {main.note !== undefined ? (
-                <Tap onPress={() => openNote(null, main.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={main.note ? t("transaction.split.noteA11y", { note: main.note }) : t("transaction.split.addNote")}>
-                  {main.note ? <Text style={styles.noteText} numberOfLines={3}>{main.note}</Text> : <Text style={styles.tagHint}>{t("transaction.split.addNote")}</Text>}
-                </Tap>
+                {mainIcon.cat ? (
+                  <Tap onPress={() => openCat(null, main.category_id)} hitSlop={4} accessibilityRole="button"
+                    accessibilityLabel={t("transaction.split.restCategoryA11y", { name: catName(mainIcon.cat) })}>
+                    <Text style={styles.catText}>{catName(mainIcon.cat)}</Text>
+                  </Tap>
+                ) : <View style={styles.pills}><Chip raised compact icon="square.grid.2x2" label={t("transaction.split.chooseCategory")} a11yLabel={t("transaction.split.chooseRestCategory")} onPress={() => openCat(null, null)} /></View>}
+                {main.tag_ids.length ? (
+                  <Tap onPress={() => openTags(null, main.tag_ids, main.category_id)} hitSlop={4} accessibilityRole="button"
+                    accessibilityLabel={t("transaction.split.restTagsA11y", { names: main.tag_ids.map((x) => tagRows.get(x)?.name ?? "").filter(Boolean).join(", ") })}>
+                    {tagLine(main.tag_ids)}
+                  </Tap>
                 ) : null}
+                {main.note ? (
+                  <Tap onPress={() => openNote(null, main.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={t("transaction.split.noteA11y", { note: main.note })}>
+                    <Text style={styles.noteText} numberOfLines={3}>{main.note}</Text>
+                  </Tap>
+                ) : null}
+
               </View>
               {friends.length ? (
                 <View style={[styles.right, large && styles.rightLarge]}>
@@ -356,7 +404,7 @@ export default function SplitEditor() {
                   {rows.length ? <Text style={styles.caption}>{t("transaction.split.rest")}</Text> : null}
                 </View>
               )}
-              <View style={styles.remove} />
+              <IconButton icon="pencil" label={t("common.edit")} size={40} onPress={editMain} style={styles.edit} />
             </View>
             {(friends.length || byCategory) && mineLines.length ? <View style={styles.lines}><BillChips items={mineLines} /></View> : null}
 
@@ -371,9 +419,11 @@ export default function SplitEditor() {
                   <View style={[styles.middle, large && styles.middleLarge]}>
                     <Text style={[styles.catText, !icon.cat && styles.missing]}>{icon.cat ? catName(icon.cat) : t("transaction.split.chooseCategory")}</Text>
                     {tagLine(r.tag_ids)}
-                    <Tap onPress={() => openNote(r.key, r.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={r.note ? t("transaction.split.noteA11y", { note: r.note }) : t("transaction.split.addNote")}>
-                  {r.note ? <Text style={styles.noteText} numberOfLines={3}>{r.note}</Text> : <Text style={styles.tagHint}>{t("transaction.split.addNote")}</Text>}
-                </Tap>
+                    {r.note ? (
+                      <Tap onPress={() => openNote(r.key, r.note)} hitSlop={4} accessibilityRole="button" accessibilityLabel={t("transaction.split.noteA11y", { note: r.note })}>
+                        <Text style={styles.noteText} numberOfLines={3}>{r.note}</Text>
+                      </Tap>
+                    ) : null}
                   </View>
                   <View style={[styles.right, large && styles.rightLarge]}>{money(r.amount_minor, !r.amount_minor)}</View>
                   <Tap onPress={() => removePart(r.key)} hitSlop={10}
@@ -419,7 +469,15 @@ export default function SplitEditor() {
                 const person = people.get(f.person_id);
                 const amount = owed?.[i] ?? 0;
                 const name = personName(f.person_id);
-                const remove = () => setFriends((list) => list.filter((x) => x.key !== f.key));
+                const remove = () => {
+                  const drop = () => setPeople(friends.filter((x) => x.key !== f.key).map((x) => x.person_id));
+                  const repaid = f.id ? shareRepayments(db, f.id) : 0;
+                  if (!repaid) { drop(); return; }
+                  Alert.alert(t("people.split.removePaidTitle", { name }), t("people.split.removePaidBody", { name, amount: money2(repaid) }), [
+                    { text: t("common.cancel"), style: "cancel" },
+                    { text: t("people.split.removePaidAction", { name }), style: "destructive", onPress: drop },
+                  ]);
+                };
                 const theirLines = lines.filter((b) => b.holder === f.person_id);
                 return (
                   <Zone key={f.key} holder={f.person_id} label={name}>
@@ -463,7 +521,7 @@ export default function SplitEditor() {
         ) : null}
         {shown.length ? (
           <Zone holder={ALL} label={byCategory ? t("transaction.split.lines") : t("people.bill.shared")}>
-            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{byCategory ? t("transaction.split.lines") : t("people.bill.shared")}</Text>{shown.length > 1 ? <SelectToggle /> : null}</View>
+            <View style={styles.header}><Text style={styles.headerText} accessibilityRole="header">{byCategory ? t("transaction.split.lines") : t("people.bill.shared")}</Text><View style={styles.headerTools}><OrderToggle value={order} onChange={setOrder} /><SelectAll keys={shown.map((b) => b.key)} /></View></View>
             <View style={[styles.card, styles.zoneCard]}>
               {sharedLines.length ? <BillChips items={sharedLines} /> : <Text style={styles.caption}>{byCategory ? t("transaction.split.linesEmpty") : t("people.bill.sharedEmpty")}</Text>}
               <BillHint style={styles.caption} text={byCategory ? t("transaction.split.linesHint") : undefined} />
@@ -476,8 +534,8 @@ export default function SplitEditor() {
       <View style={{ paddingBottom: Math.max(insets.bottom, S.md), paddingTop: S.sm, backgroundColor: C.bgGrouped }}>
         <ConfirmBar
           amount={unsplit ? t("transaction.split.entries", { count: 1 }) : amounts ? t("transaction.split.entries", { count: amounts.length }) : t("transaction.split.notYet")}
-          label={unsplit ? t("transaction.split.join") : ready ? t("transaction.split.save") : hint}
-          disabled={!ready} onPress={done} />
+          label={unsplit ? t("transaction.split.join") : ready ? t("transaction.split.save") : needsCategory ? t("transaction.split.chooseCategory") : hint}
+          disabled={!ready && !needsCategory} onPress={ready ? done : chooseMissing} />
       </View>
     </BillDrag>
     </GestureHandlerRootView>
@@ -517,6 +575,8 @@ const styles = themed(() => StyleSheet.create({
   tags: { flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" },
   noteText: { ...Type.footnote, color: C.secondary },
   tagHint: { ...Type.callout, color: C.tint },
+  edit: { marginLeft: S.sm },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: S.sm, paddingTop: S.xs, paddingBottom: S.xs },
   right: { alignItems: "flex-end", flexShrink: 0 },
   rowLarge: { flexWrap: "wrap" },
   middleLarge: { flexBasis: "75%" },
@@ -540,6 +600,7 @@ const styles = themed(() => StyleSheet.create({
   headerText: { ...Type.section, color: C.secondary },
   friendsButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: S.sm, minHeight: 50, borderRadius: R.md, backgroundColor: C.card },
   headerLink: { ...Type.body, color: C.tint },
+  headerTools: { flexDirection: "row", alignItems: "center", gap: S.lg },
   total: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: S.xs },
   tip: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-end", marginRight: S.xs, minHeight: 30 },
   tipText: { ...Type.footnote, color: C.secondary, textAlign: "right", marginRight: S.xs },

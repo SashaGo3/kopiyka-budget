@@ -76,10 +76,10 @@ nothing either; it hands the entry sheet a split, which becomes rows only when t
 What *was bought* is kept, though: an entry saved with a receipt read from its photo stores the
 receipt's lines in `transactions.items` (the same `[{name, amount_minor}]` a friend's share uses,
 rule 23), so the saved entry lists them without the photo (`receiptItems`,
-`packages/core/src/receipt.ts`), biggest amount first wherever they are shown (`shareItems` reads
-them that way; the stored order is not a fact anyone relies on). Amounts are the receipt's own prices in the account's currency, or,
+`packages/core/src/receipt.ts`), in the receipt's own order (since 1.2.1; before, `shareItems` sorted them by amount), with a
+toggle to show them by amount instead (`inOrder`) that stores nothing. Amounts are the receipt's own prices in the account's currency, or,
 for a receipt in another currency, the charged amount shared out in proportion to them. On the
-split sheet a receipt's lines can be dragged onto the categories (2026-12-06): each part then costs
+split sheet a receipt's lines can be ticked and given to a category, or held and dragged onto one (2026-12-06): each part then costs
 what its lines add up to (`partsFromLines`, core `bill.ts`) and keeps them in `items`, and the first
 part keeps the lines left over. Before that a split's parts carried their lines in their notes, and
 those notes are left as they are. The entry's note takes only the shop's name; before
@@ -91,8 +91,8 @@ one), and `splitByReceipt` (`packages/core/src/scanSplit.ts`) writes the answer.
 entry gains its lines and the photo, and nothing else moves. Several: the entry keeps its id and the
 first category's share (rule 11), and each other category becomes a new entry sharing its account,
 date, payee, note, place, photo and trip tag, each with its own lines in `items`. The read-only sheet
-pages between the parts through the photo they share (`receiptParts`: live rows on that account
-holding the same file name, in the order they were written); nothing else links them.
+shows the parts as one receipt, found through the photo they share (`receiptParts`: live rows on
+that account holding the same file name, in the order they were written); nothing else links them.
 
 One name can be held by **more than one row**: the parts of a split share the receipt that was
 photographed once (rule 11). So deleting a row is not a reason to delete its photo — `photoInUse`
@@ -288,7 +288,8 @@ stay readable. Nothing is written for it but the key. `log_spot` joined the same
 round Log button stands, one of six spots (`left|center|right` × `low|high`, `apps/mobile/src/lib/logSpot.ts`),
 anything else reading as `right-low`. `show_per_day` joined on 2026-12-06: `0` hides what can be spent a day from
 the top of Transactions; absent or anything else shows it. `event_card_open` joined with it: `1` keeps the
-running event's card on Transactions unfolded, anything else folds it to one row. `backup.test.ts` pins the list so the
+running event's card on Transactions unfolded, anything else folds it to one row. `share_format` joined on 2026-12-15:
+how a split or a statement was last shared — `picture`, `text` or `pdf`, anything else reading as `picture`. `backup.test.ts` pins the list so the
 next drift shows up in a diff.
 
 Keys are deliberately excluded when they describe *this install* rather than your data:
@@ -354,8 +355,11 @@ splitting an existing row never detaches its history.
 
 The parts are linked (v31): every part but the first carries `transactions.split_of` = the first
 part's id, and the first carries NULL. Each row is still the entry for what it says it is — budgets,
-totals and the list read them one by one — but the app shows them as **one entry**: the read-only
-sheet pages between them (`receiptParts`, `packages/core/src/scanSplit.ts`), and Edit on any part
+totals read them one by one — but the app shows them as **one entry**. The list folds the parts it
+holds into one row (`foldSplits`, `packages/core/src/statement.ts`: the total, a bar of the
+categories, every tag once), so a filter that keeps only one part shows that part as an ordinary
+row, and selecting rows unfolds them. The read-only sheet is one receipt grouped by category, each
+with its own lines (`receiptParts`, `packages/core/src/scanSplit.ts`), and Edit on any part
 opens the whole split in the entry sheet (`splitGroup` / `wholeEntry`), with the total and its parts.
 Saving it writes every part back under its own id (rule 1), creates the new ones and deletes the
 ones taken out; deleting it deletes them all. A split saved before v31 has no link, so its parts
@@ -637,7 +641,19 @@ What is load-bearing:
   account. The inferred leg is then written at the bank's figure, never a cached rate. And here
   alone the currency is evidence: an exchange is between your own accounts by definition, so when
   the other number is not yet known (and is no one else's) the one live account held in that
-  currency is the other side. Two accounts in it, and nothing is guessed. A deal number glued to
+  currency is the other side. With several, the one with no numbers at all — none learned, and
+  none a notification on it printed as its own — is (since 1.2.1: an account with known numbers
+  would have been found by them), so it works before anything was approved; if any of them was
+  seen with that very number, or more than one has none, nothing is guessed.
+- **A number an exchange just placed names that account for the legs around it** (1.2.1). Salary
+  moved to a second USD account (••3203 → ••0010) and then sold from it (••0010 → PLN) arrives as
+  two notifications naming ••0010, which no account claims yet. Once the exchange has put its
+  inferred leg on an account, a leg within `PAIR_WINDOW_MINUTES` naming the same number goes to
+  that account too (`inferredHolder`), and the sweep repeats until nothing more pairs, so the
+  order the notifications came in does not matter. Approving teaches the account the number.
+- **"Keep as separate entries" undoes a pairing** (`separateTransfer`): the legs the app wrote are
+  deleted, the bank's own legs go back to a pending expense and income, and their `bank_ref` gains
+  `apart: true` so no sweep pairs them again. `undoSeparate` puts every row back. A deal number glued to
   letters ("FX103609077") or a rate ("4.0601") is never read as money.
 - **A repeat is dropped only on the balance.** The same notification delivered twice has the same
   closing balance; a second identical transfer does not. Without a balance on both, both are kept.
@@ -666,6 +682,10 @@ Y are you or a person. Since v29 every debt names its person (`debts.person_id`)
 holds the name, so an older build reads it. A debt between two friends carries the second one in
 `other_id` (then `direction` reads as if `other_id` were you — `debtSides`). Read the sides through
 `debtSides`, never off the columns. `listDebts` is your debts only; `listBetween` is everyone else's.
+A bill a friend paid writes one debt per person who owes, and since v33 they share
+`debts.bill_id`, so the statement (`statement`, `packages/core/src/statement.ts`) shows them as one
+bill. Older debts are grouped by day, note and creditor. `bill_id` is not in `ROW_DEFAULTS`: a backup
+from before v33 leaves the phone's alone.
 
 - **A person's balance is one number** (`personBalances`, `packages/core/src/people.ts`): their
   shares and repayments on your accounts (rule 23) plus what is left of every open debt with them.
@@ -824,10 +844,13 @@ still add up to what left the account.
   debts (rule 19): money lent is money gone until it comes back, so a share counts as spent and a
   repayment nets it off.
 - **What a friend owes is what their rows add up to** (`personBalances`), per currency, never across
-  them. Nothing is stored, so a repayment is pointed at the friend and covers whatever is oldest
-  rather than any one dinner.
-- **"Let it go" keeps the ids.** What is still owed — the newest shares, since repayments cover the
-  oldest — loses its person and takes the purchase's category (`letItGo`). A share only partly paid
+  them. Nothing is stored. A repayment covers the share of the purchase it is pointed at
+  (`share_of`) first, and whatever is left over covers the oldest (`coveredRows`).
+- **"Mark as paid back"** on a friend's part of a bill's receipt (`markSharePaid`) writes a repayment
+  of what is still open of that share, on the bill's account, pointed at that bill. A second tap
+  writes nothing, and Undo deletes the row.
+- **"Let it go" keeps the ids.** What is still owed — whatever `coveredRows` leaves open, newest
+  first — loses its person and takes the purchase's category (`letItGo`). A share only partly paid
   is split in two: the paid part stays theirs, and the rest is a new row of yours.
 - **A share never teaches a shop.** It carries the shop's name and no category, so payee history
   must not read it as "this shop has no category".
@@ -838,8 +861,20 @@ still add up to what left the account.
   (`debts.person_id`), so their page shows it beside their shares.
 - **`to_split = 1`** marks a payment to be split later (`toSplitQueue`); writing a split clears it.
   What was worked out before "Later" — who was there, who paid, whose each receipt line was — waits
-  in `transactions.split_draft` (v28, JSON `SplitDraft`, read through `splitDraft`, `bill.ts`) and is
-  cleared by the split. It is work in progress, not money: nothing counts it.
+  in `transactions.split_draft` (v28, JSON `SplitDraft`, read through `splitDraft`, `bill.ts`). Since
+  1.2.1 a split with friends keeps it on the purchase as how the bill was split, so opening the split
+  again shows who had which line. It is never money: nothing counts it.
+- **A bill split with friends is shown as one entry** (1.2.1). The list hides a friend's share whose
+  purchase is live (`NOT_FOLDED_SHARE`, `packages/core/src/statement.ts`) and shows the purchase at
+  what the bank took — your part plus the shares (`FRIENDS_OF_ROW`, `billMinor`); day totals and
+  sorting read the same figure. Budgets and every other total still read the rows one by one. Edit
+  on the purchase opens the whole bill: the shares are written back under their own ids (rule 1),
+  new friends' shares are created, and a removed friend's share goes through `removeShare`.
+- **Deleting a share keeps what was paid back** (`removeShare`, `people.ts`). A repayment covering it
+  (`coveredRows`; one pointed at its purchase is freed first, then the newest) would otherwise stay linked to the purchase with nothing left to
+  repay, and flip the balance into a debt the other way — the 1.2.0 bug that left a friend owing
+  0,25 forever. The covering repayment loses its person and link and stays as plain income, or is
+  cut down to the part that covered the deleted share. `undoRemoveShare` puts every row back.
 - **A receipt's lines are sorted between people** (`shareBill`, `bill.ts`): yours, a friend's, or
   everyone's. Everyone's, and whatever the receipt does not account for, is divided equally between
   you and every friend whose amount was not typed. Only the totals are written; a friend's lines go
@@ -850,8 +885,9 @@ still add up to what left the account.
   of theirs going in); they are still read and counted as before.
 - **A repayment belongs to a purchase.** Money back from a friend (`source = "repay"`, positive) and
   you paying one back (`"repay"`, negative) carry `share_of` = the oldest purchase still open that way
-  (`repayTarget`), so they are listed with it (`purchaseLinks`, the `shares/[id]` screen). Coverage is
-  oldest first (`coveredRows`), the same rule as the balance. The transaction list leaves out every
+  (`repayTarget`), or the bill it was marked on, so they are listed with it (`purchaseLinks`; the
+  bill's card shows what each friend paid back). Coverage is its own purchase first, then oldest
+  first (`coveredRows`), the same rule as the balance. The transaction list leaves out every
   repayment and every `"paid-by"` row (`NOT_REPAYMENT`); they are seen on the purchase and on the
   friend's page, and deleted there. A friend is deleted only when no live row and no debt names them
   (`removePerson`, `packages/core/src/people.ts`; from their page or by a swipe on Debts), or their rows
@@ -871,7 +907,10 @@ account is one into it). Its terms live on the account: `accounts.deposit`, JSON
 
 - **What it earns is worked out, never written.** The account page shows the interest to the end of
   the term (simple interest, `depositInterest`); Siriusia's "In 5 years" grows each deposit at its own
-  rate, renewed yearly (`depositIn`). The interest itself is income when the bank pays it.
+  rate, renewed yearly (`depositIn`). The interest itself is income when the bank pays it. "See how it grows" on
+  a deposit's page opens its growth screen (`deposit/[id]`: `depositPath`, `depositStats`), which tries
+  other times, rates, monthly top-ups, monthly compounding and a tax on interest (`afterTax`); its
+  sliders are a what-if and write nothing.
 - **Its end is a reminder.** `plannedDepositNotifications` asks for one a week before and one on the
   day, rebuilt with the other local notifications in one pass (`rescheduleRecurringNotifications`).
 - **Not in `ROW_DEFAULTS`**: a backup from before v28 leaves the phone's terms alone, and an older
