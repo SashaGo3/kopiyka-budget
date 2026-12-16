@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { AppState, Appearance } from "react-native";
 import { DEFAULT_THEME, SEASON_THEME, getMeta, inSeason, seasonStep, setMeta, themeOf, type ThemeId } from "@kopiyka/core";
 import { db } from "@/db";
+import { SCREENSHOT_BUILD } from "@/constants/features";
 import { NAMED_COLORS, applyThemePalette } from "@/constants/theme";
 import { onAfterWrite } from "@/store";
 import { beginThemeTransition, endThemeTransition, getAppIcon, setAppIcon, setThemeAppearance, setThemeColors, setWindowBackground } from "@/lib/bridge";
@@ -13,6 +14,7 @@ const BEFORE_SEASON_META_KEY = "theme_before_season";
 const SEASON_META_KEY = "theme_season";
 
 function applySeason(): boolean {
+  if (SCREENSHOT_BUILD) return false;
   try {
     const step = seasonStep({ theme: getMeta(db, THEME_META_KEY), before: getMeta(db, BEFORE_SEASON_META_KEY), applied: getMeta(db, SEASON_META_KEY) }, new Date());
     if (!step) return false;
