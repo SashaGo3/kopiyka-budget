@@ -607,6 +607,10 @@ section:first-of-type {
   gap: 16px;
 }
 
+.theme-grid:has(> [data-seasonal]:not([hidden])) {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
 .theme-tile {
   display: block;
   width: 100%;
@@ -1184,6 +1188,139 @@ h2 {
   .theme-switch,
   .strip-controls,
   .copy-btn {
+    display: none;
+  }
+}
+
+/* ---------- festive (the Santa theme only) ----------
+   Drawn by festive.js: a garland at the top of the page, under the header, a tree above the footer and one Santa who
+   floats down on a parachute as the page scrolls. Colours come from FESTIVE in
+   packages/core/src/themes.ts, like the app's. Under Reduce Motion nothing twinkles or falls. */
+:root:not([data-theme="santa"]) .festive {
+  display: none;
+}
+
+.festive-lights {
+  position: relative;
+  z-index: 1;
+  height: 38px;
+  margin-bottom: -38px;
+  pointer-events: none;
+}
+
+.festive-garland {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 38px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.festive-wire {
+  fill: none;
+  stroke: var(--festive-wire);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.festive-c0 { fill: var(--festive-bulb-0); }
+.festive-c1 { fill: var(--festive-bulb-1); }
+.festive-c2 { fill: var(--festive-bulb-2); }
+.festive-c3 { fill: var(--festive-bulb-3); }
+.festive-cap { fill: var(--festive-cap); }
+.festive-core { fill: var(--festive-core); }
+.festive-shine { fill: var(--festive-shine); }
+
+.festive-halo {
+  animation: festive-halo 2.4s linear infinite;
+}
+
+@keyframes festive-halo {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.festive-stand {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0 8px;
+}
+
+.festive-tree {
+  width: 120px;
+  height: 150px;
+}
+
+.festive-pine { fill: var(--festive-pine); }
+.festive-trunk { fill: var(--festive-trunk); }
+.festive-star { fill: var(--festive-star); }
+.festive-bauble-0 { fill: var(--festive-bauble-0); }
+.festive-bauble-1 { fill: var(--festive-bauble-1); }
+.festive-bauble-2 { fill: var(--festive-bauble-2); }
+.festive-bauble-3 { fill: var(--festive-bauble-3); }
+
+.festive-glow {
+  animation: festive-glow 2.4s linear infinite;
+}
+
+@keyframes festive-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.36; }
+}
+
+.festive-sky {
+  position: fixed;
+  top: 0;
+  right: max(12px, 3vw);
+  z-index: 40;
+  width: 110px;
+  pointer-events: none;
+  transform-origin: 50% 26%;
+  will-change: transform;
+}
+
+.festive-santa {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.festive-line {
+  stroke: var(--festive-wire);
+  stroke-width: 0.8;
+}
+
+.festive-santa-canopy { fill: var(--festive-santa-canopy); }
+.festive-santa-gore { fill: var(--festive-santa-gore); }
+.festive-santa-suit { fill: var(--festive-santa-suit); }
+.festive-santa-fur { fill: var(--festive-santa-fur); }
+.festive-santa-skin { fill: var(--festive-santa-skin); }
+.festive-santa-cheek { fill: var(--festive-santa-cheek); }
+.festive-santa-dark { fill: var(--festive-santa-dark); }
+.festive-santa-buckle { fill: var(--festive-santa-gold); }
+
+.festive-santa-arm {
+  fill: none;
+  stroke: var(--festive-santa-suit);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+@media (max-width: 720px) {
+  .festive-sky {
+    width: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive-halo,
+  .festive-glow {
+    animation: none;
+  }
+
+  .festive-sky {
     display: none;
   }
 }

@@ -82,6 +82,32 @@
   --accent-fill: #A60311;
 }
 
+:root {
+  --festive-bulb-0: #FF3346;
+  --festive-bulb-1: #FFD21F;
+  --festive-bulb-2: #2BF06E;
+  --festive-bulb-3: #38BDFF;
+  --festive-wire: #3E5647;
+  --festive-shine: #FFFFFFE6;
+  --festive-core: #FFFFFF59;
+  --festive-star: #F2C14E;
+  --festive-cap: #B27F49;
+  --festive-pine: #28604C;
+  --festive-trunk: #7A5233;
+  --festive-bauble-0: #E8434A;
+  --festive-bauble-1: #F2C14E;
+  --festive-bauble-2: #F6F0EA;
+  --festive-bauble-3: #8AB4F8;
+  --festive-santa-suit: #D42A2F;
+  --festive-santa-fur: #FFFFFF;
+  --festive-santa-skin: #F4C7A1;
+  --festive-santa-cheek: #E88A8A;
+  --festive-santa-dark: #2A1A14;
+  --festive-santa-gold: #F2C14E;
+  --festive-santa-canopy: #C8102E;
+  --festive-santa-gore: #F6F0EA;
+}
+
 [data-palette="graphite-dark"] {
   --bg: #0F1217;
   --card: #1A1F26;
@@ -227,5 +253,31 @@
     --green: #5BD27A;
     --orange: #FFA34A;
     --accent-fill: #A60311;
+  }
+
+  :root {
+    --festive-bulb-0: #FF3346;
+    --festive-bulb-1: #FFD21F;
+    --festive-bulb-2: #2BF06E;
+    --festive-bulb-3: #38BDFF;
+    --festive-wire: #7C9886;
+    --festive-shine: #FFFFFFE6;
+    --festive-core: #FFFFFF59;
+    --festive-star: #F2C14E;
+    --festive-cap: #F2C49B;
+    --festive-pine: #3E8A66;
+    --festive-trunk: #9C6B45;
+    --festive-bauble-0: #E8434A;
+    --festive-bauble-1: #F2C14E;
+    --festive-bauble-2: #F6F0EA;
+    --festive-bauble-3: #8AB4F8;
+    --festive-santa-suit: #D42A2F;
+    --festive-santa-fur: #FFFFFF;
+    --festive-santa-skin: #F4C7A1;
+    --festive-santa-cheek: #E88A8A;
+    --festive-santa-dark: #2A1A14;
+    --festive-santa-gold: #F2C14E;
+    --festive-santa-canopy: #C8102E;
+    --festive-santa-gore: #F6F0EA;
   }
 }

@@ -62,6 +62,19 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
 };
 
+export const FESTIVE = {
+  bulbs: ["#FF3346", "#FFD21F", "#2BF06E", "#38BDFF"],
+  wire: ["#3E5647", "#7C9886"],
+  shine: "#FFFFFFE6",
+  core: "#FFFFFF59",
+  star: "#F2C14E",
+  cap: ["#B27F49", "#F2C49B"],
+  pine: ["#28604C", "#3E8A66"],
+  trunk: ["#7A5233", "#9C6B45"],
+  baubles: ["#E8434A", "#F2C14E", "#F6F0EA", "#8AB4F8"],
+  santa: { suit: "#D42A2F", fur: "#FFFFFF", skin: "#F4C7A1", cheek: "#E88A8A", dark: "#2A1A14", gold: "#F2C14E", canopy: "#C8102E", gore: "#F6F0EA" },
+} as const;
+
 const RENAMED: Record<string, ThemeId> = { kopiyka: "graphite" };
 
 export function themeOf(id: string | null | undefined): Theme {

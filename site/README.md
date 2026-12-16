@@ -16,6 +16,7 @@ site/
   migrate.html      from docs/migrate-with-ai.md  uk/migrate.html   from docs/uk/migrate-with-ai.md
   styles.css        every style on the site; colours only as custom properties
   themes.css        generated from packages/core/src/themes.ts — the colour themes, light and dark
+  festive.js        the Santa theme's garland, tree and falling Santa (shown only in that theme)
   build.mjs         the build script
   img/              generated: shots/, ipad/, watch/ (WebP), icon-180.png, icon-512.png, og.png (PNG);
                     img/uk/ holds the Ukrainian copies once Ukrainian screenshots exist
