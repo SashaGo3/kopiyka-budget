@@ -32,18 +32,21 @@ export function iconColours(id: (typeof THEME_IDS)[number]) {
   return { bg, face, side: mix(bg, face, DEPTH) };
 }
 
-type Santa = { bg: string; side: string; face: string; hat: string; fur: string; stars: string };
+type Santa = { bg: string; side: string; face: string; hat: string; fold: string; fur: string; furShade: string; stars: string };
 const SANTA: Record<string, Santa> = {
-  pine: { bg: "#13241C", side: "#3E5647", face: "#F6F0EA", hat: "#D21F2B", fur: "#FFFFFF", stars: "#F2C49B" },
-  red: { bg: "#A60311", side: "#5A0610", face: "#F6F0EA", hat: "#1F6B45", fur: "#FFFFFF", stars: "#F2C49B" },
-  snow: { bg: "#F4EEE8", side: "#C9BFB4", face: "#1A2821", hat: "#C8102E", fur: "#FFFFFF", stars: "#B27F49" },
+  pine: { bg: "#13241C", side: "#3E5647", face: "#F6F0EA", hat: "#D21F2B", fold: "#A3121C", fur: "#FFFFFF", furShade: "#E4DED6", stars: "#F2C49B" },
+  red: { bg: "#A60311", side: "#5A0610", face: "#F6F0EA", hat: "#1F6B45", fold: "#124A2F", fur: "#FFFFFF", furShade: "#E4DED6", stars: "#F2C49B" },
+  gold: { bg: "#EFE2C8", side: "#CDB98F", face: "#1A2821", hat: "#C8102E", fold: "#930B20", fur: "#FFFFFF", furShade: "#E6D9C2", stars: "#A6762F" },
 };
 
 function santaSvg(source: string, v: Santa): string {
-  const hat = `<g transform="translate(287,176) rotate(-4) scale(0.84)">` +
-    `<path d="M -92,-18 C -86,-120 -10,-178 92,-176 C 150,-175 196,-150 214,-98 C 176,-128 128,-132 96,-108 C 78,-92 84,-50 92,-18 Z" fill="${v.hat}"/>` +
-    `<circle cx="214" cy="-92" r="40" fill="${v.fur}"/>` +
-    `<rect x="-112" y="-42" width="224" height="78" rx="39" fill="${v.fur}"/></g>`;
+  const hat = `<g transform="translate(287,180) rotate(-10) scale(0.9)">` +
+    `<path d="M -104,-30 C -104,-120 -60,-196 24,-200 C 104,-204 168,-150 186,-60 C 188,-48 186,-36 180,-28 C 168,-70 140,-118 108,-112 C 108,-84 106,-56 104,-30 Z" fill="${v.hat}"/>` +
+    `<path d="M 108,-112 C 140,-118 168,-70 180,-28 C 160,-60 136,-84 112,-88 Z" fill="${v.fold}"/>` +
+    `<path d="M -50,-140 C -20,-176 20,-188 56,-184 C 20,-170 -8,-148 -30,-112 Z" fill="${v.fold}" opacity="0.3"/>` +
+    `<circle cx="184" cy="-16" r="36" fill="${v.fur}"/><circle cx="192" cy="-6" r="17" fill="${v.furShade}" opacity="0.7"/>` +
+    `<path d="M -124,-14 C -126,-44 -64,-56 0,-56 C 64,-56 126,-44 124,-14 C 124,14 64,26 0,26 C -64,26 -124,14 -124,-14 Z" fill="${v.fur}"/>` +
+    `<path d="M -110,0 C -60,16 60,16 110,0 C 100,18 60,26 0,26 C -60,26 -100,18 -110,0 Z" fill="${v.furShade}"/></g>`;
   const stars = [[812, 210, 34], [880, 330, 20], [180, 860, 24]].map(([x, y, r]) =>
     `<path d="M ${x},${y - r} Q ${x},${y} ${x + r},${y} Q ${x},${y} ${x},${y + r} Q ${x},${y} ${x - r},${y} Q ${x},${y} ${x},${y - r} Z" fill="${v.stars}"/>`).join("");
   return source.replaceAll(ORIGINAL.bg, v.bg).replaceAll(ORIGINAL.side, v.side).replaceAll(ORIGINAL.face, v.face)

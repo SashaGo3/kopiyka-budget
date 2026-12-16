@@ -33,7 +33,7 @@ export function AppearancePicker() {
   );
 }
 
-const SEASON_ICONS = ["pine", "red", "snow"] as const;
+const SEASON_ICONS = ["pine", "red", "gold"] as const;
 
 const ICON_PREVIEW: Record<string, number> = {
   graphite: require("@/../assets/icons/preview/graphite.png"),
@@ -42,7 +42,7 @@ const ICON_PREVIEW: Record<string, number> = {
   catppuccin: require("@/../assets/icons/preview/catppuccin.png"),
   "santa-pine": require("@/../assets/icons/preview/santa-pine.png"),
   "santa-red": require("@/../assets/icons/preview/santa-red.png"),
-  "santa-snow": require("@/../assets/icons/preview/santa-snow.png"),
+  "santa-gold": require("@/../assets/icons/preview/santa-gold.png"),
 };
 
 function iconChoices(now: Date): { id: string; name: string }[] {
