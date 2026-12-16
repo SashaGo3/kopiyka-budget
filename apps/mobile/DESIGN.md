@@ -66,6 +66,7 @@ The user's standing rule, and `test/buttons.test.ts` holds buttons to it.
   choose shorter words. A slot whose size is fixed (a key, a grid cell, a segment) uses
   `ButtonText fit`, which shrinks and then clips but never prints "…". A chart's label in a fixed
   slot shrinks the same way (`adjustsFontSizeToFit`).
+- **A screen's large title shrinks to fit** (`native/KPLargeTitle.swift`): iOS cuts a long one with "…" and offers no way to wrap it, so every navigation bar sets a smaller large-title font, down to half size, for a title that does not fit. Nothing on a screen has to ask for it.
 - **A word is never split.** A word wider than its button is cut wherever the line runs out
   ("розташуванн / я"). `ButtonText` catches that (`lib/wordBreak.ts`) and shrinks the label until it
   breaks only between words, so a button's words always go through `ButtonText`. It is still a

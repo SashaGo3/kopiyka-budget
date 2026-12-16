@@ -29,6 +29,7 @@ final class KPBridgeModule: Module {
     OnCreate {
       KPRoundedFont.install()
       KPTextSize.install()
+      KPLargeTitle.install()
       if KPLaunch.didFinishLaunching == nil { KPLaunch.didFinishLaunching = Date().timeIntervalSince1970 * 1000 }
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) { WatchBridge.shared.activate() }
       self.observer = NotificationCenter.default.addObserver(forName: KP.externalChange, object: nil, queue: .main) { [weak self] _ in

@@ -18,7 +18,10 @@ function plain([light, dark]: ColorPair): ColorValue {
 }
 
 export const Festive = {
-  bulbs: ["#E8434A", "#F2C14E", "#3FBF6A", "#8AB4F8"],
+  bulbs: ["#FF3346", "#FFD21F", "#2BF06E", "#38BDFF"],
+  wire: plain(["#3E5647", "#7C9886"]),
+  shine: "#FFFFFFE6",
+  core: "#FFFFFF59",
   star: "#F2C14E",
   cap: plain(["#B27F49", "#F2C49B"]),
   pine: plain(["#28604C", "#3E8A66"]),
