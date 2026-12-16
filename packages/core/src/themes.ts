@@ -57,7 +57,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     id: "santa",
     light: { bg: "#EFE2C8", card: "#EEF3E6", text: "#21160C", muted: "#4E5A44", accent: "#A60311", onAccent: "#FFFFFF", border: "#D3DDC6", red: "#A8104A", green: "#1E7A4C", orange: "#B8650A",
       hues: { pink: "#B8235A", yellow: "#B27F49", teal: "#1E7A6E", blue: "#2F5E9E", purple: "#6B3D8F" } },
-    dark: { bg: "#1C0A0D", card: "#2A2F27", text: "#F8EEE8", muted: "#CFD3C8", accent: "#FF6F6A", fill: "#A60311", onAccent: "#FFFFFF", border: "#3F453B", red: "#FF7BA0", green: "#5BD27A", orange: "#FFA34A",
+    dark: { bg: "#0F1A15", card: "#1A2821", text: "#F6F0EA", muted: "#B5C2BA", accent: "#FF6F6A", fill: "#A60311", onAccent: "#FFFFFF", border: "#2C3B33", red: "#FF7BA0", green: "#5BD27A", orange: "#FFA34A",
       hues: { pink: "#FF86A6", yellow: "#F2C49B", teal: "#5ACFC0", blue: "#8AB4F8", purple: "#C29BEA" } },
   },
 };

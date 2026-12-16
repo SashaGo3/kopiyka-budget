@@ -68,7 +68,7 @@ export function FestiveTree() {
 const styles = themed(() => StyleSheet.create({
   garland: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: S.lg, height: 30 },
   bulb: { alignItems: "center" },
-  cap: { width: 5, height: 4, borderRadius: 1, backgroundColor: C.tertiary },
+  cap: { width: 5, height: 4, borderRadius: 1, backgroundColor: Festive.cap },
   glass: { width: 10, height: 13, borderRadius: R.pill },
   treeWrap: { alignItems: "center", paddingTop: S.xl },
   tree: { width: 80, alignItems: "center" },
