@@ -54,6 +54,7 @@ const CREATIVE_ONLY = flag("creative-only", false) === true;
 const IPAD = flag("no-ipad", false) !== true && !CREATIVE_ONLY;
 const BARE = flag("no-bare", false) !== true && !CREATIVE_ONLY;
 const CREATIVE = flag("no-creative", false) !== true;
+const BARE_PALETTE = typeof flag("bare-palette", null) === "string" ? flag("bare-palette", null) : null;
 
 const IPHONE_SIZES = [
   { dir: "iphone-6.9", w: 1320, h: 2868, label: '6.9" (iPhone 17 Pro Max)' },
@@ -1192,6 +1193,11 @@ function frameLanguage(shotList, lang) {
   console.log(`shots ${SHOTS_FILE}\n`);
 
   const frames = { phone: loadFrame(PHONE_FRAME, warnings), watch: loadFrame(WATCH_FRAME, warnings) };
+  if (BARE_PALETTE) {
+    renderBare();
+    for (const w of warnings) console.warn(`warn ${w}`);
+    return;
+  }
   const madeSixNine = [];
   const madeExtras = [];
 
@@ -1331,8 +1337,10 @@ function frameLanguage(shotList, lang) {
 
   function renderBare() {
     const phoneShots = [...(shots.iphone || []), ...(shots.extras || [])];
-    const outPhone = path.join(OUT_DIR, "bare", "iphone");
-    const outWatch = path.join(OUT_DIR, "bare", "watch");
+    const bareDir = BARE_PALETTE ? `bare-${BARE_PALETTE}` : "bare";
+    const bareTheme = (theme) => (BARE_PALETTE ? `${BARE_PALETTE}-${theme}` : theme);
+    const outPhone = path.join(OUT_DIR, bareDir, "iphone");
+    const outWatch = path.join(OUT_DIR, bareDir, "watch");
     if (!frames.phone) {
       warnings.push("bare iPhone set skipped: no bezel PNG (there is no drawn fallback for it)");
     } else {
@@ -1341,9 +1349,9 @@ function frameLanguage(shotList, lang) {
       for (const shot of phoneShots) {
         if (ONLY_SET && !ONLY_SET.has(shot.id)) continue;
         const theme = (shot.site ?? shot.theme) === "dark" ? "dark" : "light";
-        const rawFile = path.join(RAW_DIR, "iphone", theme, `${shot.id}.png`);
+        const rawFile = path.join(RAW_DIR, "iphone", bareTheme(theme), `${shot.id}.png`);
         if (!fs.existsSync(rawFile)) {
-          warnings.push(`skip bare/iphone/${shot.id}: missing raw ${short(rawFile)}`);
+          if (!BARE_PALETTE) warnings.push(`skip bare/iphone/${shot.id}: missing raw ${short(rawFile)}`);
           continue;
         }
         const { W, H, svg } = bareSvg("phone", { href: dataUri(rawFile), frameHref: frames.phone });
@@ -1359,15 +1367,15 @@ function frameLanguage(shotList, lang) {
     if (!IPAD || !fs.existsSync(ipadRaw)) {
       warnings.push(`bare iPad set skipped: nothing in ${short(ipadRaw)}`);
     } else {
-      const outIpad = path.join(OUT_DIR, "bare", "ipad");
+      const outIpad = path.join(OUT_DIR, bareDir, "ipad");
       fs.mkdirSync(outIpad, { recursive: true });
       for (const shot of phoneShots) {
         if (ONLY_SET && !ONLY_SET.has(shot.id)) continue;
         if (shot.layout === "phone-watch") continue;
         const theme = shot.theme === "dark" ? "dark" : "light";
-        const rawFile = path.join(ipadRaw, theme, `${shot.id}.png`);
+        const rawFile = path.join(ipadRaw, bareTheme(theme), `${shot.id}.png`);
         if (!fs.existsSync(rawFile)) {
-          warnings.push(`skip bare/ipad/${shot.id}: missing raw ${short(rawFile)}`);
+          if (!BARE_PALETTE) warnings.push(`skip bare/ipad/${shot.id}: missing raw ${short(rawFile)}`);
           continue;
         }
         const { W, H, svg } = bareIpadSvg({ href: dataUri(rawFile) });
@@ -1379,6 +1387,7 @@ function frameLanguage(shotList, lang) {
       }
     }
 
+    if (BARE_PALETTE) return;
     if (!frames.watch) {
       warnings.push("bare watch set skipped: no bezel PNG (there is no drawn fallback for it)");
       return;

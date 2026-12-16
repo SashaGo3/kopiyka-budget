@@ -164,6 +164,32 @@
     footer.parentNode.insertBefore(stand, footer);
   }
 
+  var lines = document.querySelectorAll('[data-santa]');
+  function words() {
+    var on = root.getAttribute('data-theme') === 'santa';
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (!line.hasAttribute('data-usual')) line.setAttribute('data-usual', line.textContent);
+      line.textContent = line.getAttribute(on ? 'data-santa' : 'data-usual');
+    }
+  }
+  var shots = document.querySelectorAll('img[data-santa-src]');
+  function pictures() {
+    var on = root.getAttribute('data-theme') === 'santa';
+    for (var i = 0; i < shots.length; i++) {
+      var img = shots[i];
+      if (!img.hasAttribute('data-usual-src')) img.setAttribute('data-usual-src', img.getAttribute('src'));
+      var want = img.getAttribute(on ? 'data-santa-src' : 'data-usual-src');
+      if (img.getAttribute('src') !== want) img.setAttribute('src', want);
+    }
+  }
+  function seasonal() {
+    pictures();
+    words();
+  }
+  seasonal();
+  new MutationObserver(seasonal).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
   var sky = document.createElement('div');
   sky.className = 'festive festive-sky';
   sky.setAttribute('aria-hidden', 'true');

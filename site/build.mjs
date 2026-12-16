@@ -269,11 +269,16 @@ function readStore(lang) {
   return Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('store.')).map(([k, v]) => [k, v.replace(/\s*\n\s*/g, ' ').replace(/\*/g, '')]));
 }
 
+const santaKey = (key) => `site.santa.${key.startsWith('site.') ? key.slice(5) : key}`;
+const inTag = (text, at) => text.lastIndexOf('<', at) > text.lastIndexOf('>', at);
+
 function fill(template, msgs, vars) {
-  return template.replace(/\{\{([A-Za-z][A-Za-z0-9_.]*)\}\}/g, (_, key) => {
+  return template.replace(/\{\{([A-Za-z][A-Za-z0-9_.]*)\}\}/g, (_, key, at, text) => {
     if (key.startsWith('site.') || key.startsWith('store.')) {
       const file = key.startsWith('site.') ? 'site.json' : 'store.json';
       if (!(key in msgs)) throw new Error(`no message "${key}" — add it to packages/i18n/locales/en/${file} and run bun run i18n`);
+      const santa = msgs[santaKey(key)];
+      if (santa && !inTag(text, at)) return `<span data-santa="${esc(santa)}">${esc(msgs[key])}</span>`;
       return esc(msgs[key]);
     }
     if (key in vars) return vars[key];
@@ -321,6 +326,15 @@ function chrome(lang, file, available) {
   };
 }
 
+const SANTA_DIR = 'santa';
+
+function santaShots(html, lang) {
+  return html.replace(/<img src="([^"]*img\/(?:[a-z]{2}\/)?)(shots|ipad)\/([a-z-]+\.webp)"/g, (whole, base, dir, name) => {
+    const santa = `${base}${SANTA_DIR}/${dir}/${name}`;
+    return existsSync(join(SITE, lang.dir, santa)) ? `${whole} data-santa-src="${santa}"` : whole;
+  });
+}
+
 function localizePaths(html, lang) {
   return html.replace(/(href|src)="([^"]+)"/g, (whole, attr, url) => {
     if (/^(https?:|mailto:|data:|#|\/\/|\.\.\/)/.test(url)) return whole;
@@ -337,7 +351,7 @@ function localizePaths(html, lang) {
 function render(template, lang, file, msgs, vars, available) {
   const c = chrome(lang, file, available);
   let html = fill(template, msgs, { ...c.vars, ...themeVars(themes, msgs), ...vars });
-  html = localizePaths(html, lang);
+  html = santaShots(localizePaths(html, lang), lang);
   html = html.replace('{{langSwitch}}', () => fill(c.langSwitch, msgs, {}));
   const out = join(SITE, lang.dir, file);
   mkdirSync(dirname(out), { recursive: true });
@@ -488,6 +502,20 @@ function buildImages() {
     { device: 'ipad', dir: 'ipad', width: 720, names: wanted([...(shots.iphone || []), ...(shots.extras || [])], 'ipad'), optional: true },
     { device: 'watch', dir: 'watch', width: 300, names: wanted(shots.watch, 'watch') },
   ];
+
+  for (const lang of LANGS) {
+    for (const set of sets.filter((x) => x.device !== 'watch')) {
+      const from = join(SHOTS, 'appstore', lang.appStore ?? '-', `bare-${SANTA_DIR}`, set.device);
+      const out = join(SITE, imgDir(lang), SANTA_DIR, set.dir);
+      if (existsSync(out)) rmSync(out, { recursive: true });
+      if (!existsSync(from)) continue;
+      mkdirSync(out, { recursive: true });
+      for (const id of set.names) {
+        const src = join(from, `${id}.png`);
+        if (existsSync(src)) magick([src, '-strip', '-resize', `${set.width}x`, '-quality', '82', '-define', 'webp:method=6', '-define', 'webp:alpha-quality=95', join(out, `${id}.webp`)]);
+      }
+    }
+  }
 
   for (const lang of LANGS) {
     const out = join(SITE, imgDir(lang));

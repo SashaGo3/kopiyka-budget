@@ -87,6 +87,14 @@ screenshots, and commit what it writes.
 
 ## Where the screenshots come from
 
+**The Santa season.** `img/santa/` (and `img/uk/santa/`) hold the same iPhone and iPad shots in the
+Santa theme, from `appstore/<lang>/bare-santa/`. Make them with
+`scripts/screenshots/capture.sh --phone --ipad --palette santa --lang en,uk`, then
+`node scripts/screenshots/frame.mjs --lang en,uk --bare-palette santa` (both in apps/mobile), then
+`bun run site`. The build gives each `<img>` with a Santa copy a `data-santa-src`, and `festive.js`
+swaps it in while the page is in the Santa theme, along with the holiday lines from `santa` in
+`site.json`.
+
 `site/img/shots/`, `site/img/ipad/` and `site/img/watch/` are resized from
 `apps/mobile/screenshots/appstore/<App Store language>/bare/` (`en-US`, and `uk` into `site/img/uk/`
 when it exists — `bareDir` in `build.mjs` is the one place that knows the layout) — the raw capture inside Apple's iPhone 17 Pro Max and

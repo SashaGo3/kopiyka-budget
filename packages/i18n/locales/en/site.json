@@ -261,5 +261,119 @@
       "message": "The conversion prompt",
       "note": "aria-label of the prompt block on the migration guide"
     }
+  },
+  "santa": {
+    "$comment": "The holiday copy: while the page is in the Santa theme (December and January), each line replaces the line at the same key (site.<key>, or store.<key> for a slide headline). Christmas and New Year, funny and a little satirical about holiday spending, never about alcohol. A language may leave this section out, and its page then keeps its usual text.",
+    "hero": {
+      "lede": "The keypad opens first, so the fourteenth gift is logged before the cashier asks if you need a bag. On iPhone, iPad and Apple Watch.",
+      "quiet": "Free and open source. No account. Only Santa is tracking you.",
+      "see": "Unwrap it"
+    },
+    "highlights": {
+      "title": "What's under the tree",
+      "shortcut": {
+        "text": "Pay by card and Shortcuts reads the amount and the shop from your bank's notification before you've hidden the receipt. A shop you've filed before files itself; a new one waits on the naughty list for a quick look."
+      },
+      "recurring": {
+        "text": "Tell it about Netflix once and it posts itself every month. So does the gym membership you buy on 1 January, long after you stop going."
+      },
+      "trip": {
+        "text": "Start an event (Christmas, New Year's Eve, a week at your in-laws), give it a budget and its days. Every gift, tangerine and emergency box of chocolates is counted against it, and January's budgets pretend none of it happened."
+      },
+      "insights": {
+        "text": "What's left until payday (spoiler: less than before the gifts), what's still unpaid, what your subscriptions cost a year, and how much went on essentials like a fourth string of lights."
+      },
+      "design": {
+        "text": "Big numbers, few buttons, no ads. Four cat themes all year, and in December a Santa one, which the cats tolerate for the tuna."
+      }
+    },
+    "features": {
+      "title": "Stocking fillers",
+      "split": {
+        "text": "Tangerines and a tree from one shop, each in its own category."
+      },
+      "friends": {
+        "text": "Their share of the party is theirs, not your spending. Remind for the forgetful, Let it go in the spirit of Christmas."
+      },
+      "forecast": {
+        "title": "Siriusia sees next year",
+        "text": "Your own pace, carried into the New Year: when the savings goal lands. She is a cat, so it is a forecast, not a New Year's resolution."
+      },
+      "worth": {
+        "text": "Mark what you can't live without and what you could drop tomorrow. Spoiler: not the tangerines."
+      },
+      "receipts": {
+        "text": "Hold + and the camera reads every line, right on the phone, even the two-metre receipt from the Christmas shop."
+      },
+      "shops": {
+        "text": "Biedronka, Lidl, Сільпо, АТБ and hundreds more, filed the first time. The North Pole isn't on the list: it doesn't take cards."
+      },
+      "data": {
+        "text": "On your phone and in your iCloud. Not on Santa's list: he has to guess, like everyone else."
+      }
+    },
+    "themes": {
+      "title": "Four themes and a Santa",
+      "intro": "Four cats all year: Pusik, Siriusia, Tadeusz, Kastuś & Limonek, and Una. In December and January Santa moves in, and the cats pretend not to mind."
+    },
+    "shots": {
+      "title": "More screens, freshly wrapped"
+    },
+    "watch": {
+      "title": "On the wrist, under the mitten"
+    },
+    "ipad": {
+      "title": "On the iPad you got for Christmas"
+    },
+    "openSource": {
+      "text": "MIT licence, React Native and a little Swift. Pull requests are accepted as gifts. No Android for now: ask Santa."
+    },
+    "bug": {
+      "title": "Found a bug in your stocking?",
+      "text": "Tell me and I'll fix it before next Christmas (probably sooner). If the app crashed, Settings → Diagnostics has a report worth attaching."
+    },
+    "coffee": {
+      "text": "It is free and it stays free, with no ads. If it saves you time, a coffee is the best gift. Cocoa also works."
+    },
+    "store": {
+      "shots": {
+        "log": {
+          "title": "Count every tangerine"
+        },
+        "shortcut": {
+          "title": "Your bank tells Santa"
+        },
+        "recurring": {
+          "title": "Netflix, Spotify, a gym from 1 January"
+        },
+        "trip": {
+          "title": "A budget for the holidays"
+        },
+        "insights": {
+          "title": "Charts of your festive mistakes"
+        },
+        "themes": {
+          "title": "Four cats and one Santa"
+        },
+        "watch": {
+          "subtitle": "Log the gifts without waking the cat"
+        },
+        "budgets": {
+          "title": "December starts on payday",
+          "subtitle": "Ends at the first gift shop"
+        },
+        "transactions": {
+          "title": "Third gingerbread latte today?",
+          "subtitle": "We don't judge. The cat and Santa do"
+        },
+        "debts": {
+          "title": "Who owes whom for the party.",
+          "subtitle": "Lent 20 for Secret Santa? It's written down, with a nudge in January."
+        },
+        "data": {
+          "title": "Only you see your balance after the holidays"
+        }
+      }
+    }
   }
 }
