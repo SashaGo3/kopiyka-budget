@@ -22,7 +22,7 @@ describe("press", () => {
   });
 
   test("the accent sits on deep, everything else on edge; text on a filled face is onTint", () => {
-    expect(raisedRoles("accent")).toEqual({ face: "tint", under: "deep", text: "onTint" });
+    expect(raisedRoles("accent")).toEqual({ face: "tintFill", under: "deep", text: "onTint" });
     expect(raisedRoles("plain")).toEqual({ face: "card", under: "edge", text: "label" });
     expect(raisedRoles("danger")).toEqual({ face: "red", under: "edge", text: "onTint" });
   });

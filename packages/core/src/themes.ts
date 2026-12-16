@@ -4,6 +4,7 @@ export interface ThemeSide {
   text: string;
   muted: string;
   accent: string;
+  fill?: string;
   onAccent: string;
   border: string;
   red: string;
@@ -20,9 +21,10 @@ export interface Theme {
   dark: ThemeSide;
 }
 
-export const THEME_IDS = ["graphite", "siri", "tadeusz", "catppuccin"] as const;
+export const THEME_IDS = ["graphite", "siri", "tadeusz", "catppuccin", "santa"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 export const DEFAULT_THEME: ThemeId = "graphite";
+export const SEASON_THEME: ThemeId = "santa";
 
 export const THEMES: Record<ThemeId, Theme> = {
   graphite: {
@@ -50,6 +52,13 @@ export const THEMES: Record<ThemeId, Theme> = {
       hues: { pink: "#B8235A", yellow: "#C08A14", teal: "#0D737B", blue: "#2660BE", purple: "#6B3D8F" } },
     dark: { bg: "#15121A", card: "#211C27", text: "#F5EFED", muted: "#B6AEB8", accent: "#5ED1CF", onAccent: "#15121A", border: "#352E3B", red: "#FF5C6E", green: "#5BD27A", orange: "#FFA34A",
       hues: { pink: "#FF7AA2", yellow: "#F2C14E", teal: "#5ED1CF", blue: "#86AEFF", purple: "#C49BEA" } },
+  },
+  santa: {
+    id: "santa",
+    light: { bg: "#EFE9E1", card: "#F9F5EF", text: "#111A15", muted: "#4E5A53", accent: "#A60311", onAccent: "#FFFFFF", border: "#DDD3C7", red: "#A8104A", green: "#1E7A4C", orange: "#B8650A",
+      hues: { pink: "#B8235A", yellow: "#B27F49", teal: "#1E7A6E", blue: "#2F5E9E", purple: "#6B3D8F" } },
+    dark: { bg: "#101B16", card: "#1A2821", text: "#F6F0EA", muted: "#B5C2BA", accent: "#FF6F6A", fill: "#A60311", onAccent: "#FFFFFF", border: "#2C3B33", red: "#FF7BA0", green: "#5BD27A", orange: "#FFA34A",
+      hues: { pink: "#FF86A6", yellow: "#F2C49B", teal: "#5ACFC0", blue: "#8AB4F8", purple: "#C29BEA" } },
   },
 };
 

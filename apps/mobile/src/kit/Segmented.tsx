@@ -107,7 +107,7 @@ const styles = themed(() => StyleSheet.create({
   track: { flexDirection: "row", padding: PAD, alignSelf: "stretch", borderRadius: R.pill, backgroundColor: C.fill },
   pill: { position: "absolute", top: PAD, bottom: PAD, left: PAD },
   under: { position: "absolute", left: E.x, top: E.y, right: 0, bottom: 0, borderRadius: R.pill, backgroundColor: C.deep },
-  face: { position: "absolute", left: 0, top: 0, right: E.x, bottom: E.y, borderRadius: R.pill, backgroundColor: C.tint },
+  face: { position: "absolute", left: 0, top: 0, right: E.x, bottom: E.y, borderRadius: R.pill, backgroundColor: C.tintFill },
   item: { flex: 1, minHeight: 40, paddingTop: 4, paddingBottom: 4 + E.y, paddingRight: S.sm + E.x, paddingLeft: S.sm, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: FLAT_PRESSED_OPACITY },
   row: { flexDirection: "row", alignItems: "center", gap: S.xs, flexShrink: 1 },

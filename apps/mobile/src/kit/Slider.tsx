@@ -83,7 +83,7 @@ const styles = themed(() => StyleSheet.create({
   root: { alignSelf: "stretch" },
   hit: { height: 44, justifyContent: "center" },
   track: { marginHorizontal: THUMB / 2 - TRACK / 2, height: TRACK, borderRadius: R.pill, backgroundColor: C.fill2, overflow: "hidden" },
-  fill: { height: TRACK, borderRadius: R.pill, backgroundColor: C.tint },
+  fill: { height: TRACK, borderRadius: R.pill, backgroundColor: C.tintFill },
   thumbWrap: { position: "absolute", left: 0, width: THUMB, height: THUMB },
   thumbUnder: { position: "absolute", left: E.x / 2, top: E.y / 2, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: C.edge },
   thumb: { width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },

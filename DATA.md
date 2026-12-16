@@ -252,7 +252,7 @@ pre-release 1.0.3 builds stored it as `kopiyka`, which `themeOf` still reads; 1.
 1.0.3's themes — `solarized`, `gruvbox`, `nord`, `tokyonight`, `rosepine`, `github` — and a phone or
 backup still holding one reads as the default, with nothing rewritten; ids keep their first names, so
 `catppuccin` is the theme called Una, with her own palette since 1.2.0), and a restore
-that carries one recolours the screens where they are (each screen's content re-mounts; the navigation stays). `appearance` joined on 2026-10-03:
+that carries one recolours the screens where they are (each screen's content re-mounts; the navigation stays). `santa` (1.2.2) is a seasonal theme: from 1 December to the end of January the app sets `theme` to it once per season, whatever was chosen, and keeps that choice in `theme_before_season`; from 1 February a `theme` still at `santa` goes back to it, or to the default (`seasonStep`, `packages/core/src/season.ts`). `theme_before_season` and `theme_season` (the season already applied, so a theme picked in December is left alone) describe this install and do not travel. `appearance` joined on 2026-10-03:
 `light` or `dark` keeps the theme on one side whatever the phone says, `""` (or absent) follows the
 phone. `recurring_dismissed` joined on 2026-10-15: the suggested regular payments a person said no
 to, as a JSON list of suggestion keys (`dismissSuggestion`, `packages/core/src/detect.ts`) — the

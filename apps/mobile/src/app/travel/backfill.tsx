@@ -66,6 +66,6 @@ const styles = themed(() => StyleSheet.create({
   search: { flex: 1 },
   input: {},
   filter: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 40, minWidth: 40, paddingHorizontal: 10, borderRadius: R.md, backgroundColor: C.fill, justifyContent: "center" },
-  filterOn: { backgroundColor: C.tint },
+  filterOn: { backgroundColor: C.tintFill },
   filterCount: { fontFamily: Fonts.rounded, color: C.onTint, fontSize: 15, fontWeight: "700" },
 }));

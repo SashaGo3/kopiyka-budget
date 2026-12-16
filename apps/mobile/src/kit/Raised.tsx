@@ -7,7 +7,7 @@ import { FLAT_PRESSED_OPACITY, PRESS_IN_MS, PRESS_OUT_MS, REDUCED_PRESS_OPACITY,
 
 const ease = Easing.out(Easing.quad);
 
-const colour = (role: "tint" | "card" | "red" | "deep" | "edge" | "onTint" | "label"): ColorValue => C[role];
+const colour = (role: "tint" | "tintFill" | "card" | "red" | "deep" | "edge" | "onTint" | "label"): ColorValue => C[role];
 
 export type Haptic = "light" | "selection" | "none";
 

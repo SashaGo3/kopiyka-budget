@@ -20,7 +20,13 @@
   },
   "icon": {
     "title": { "message": "App icon", "note": "Section header above the row of home-screen icons on Settings → Theme." },
-    "a11y": { "message": "{name} icon", "note": "VoiceOver label of one icon in that row; name is a theme name." }
+    "a11y": { "message": "{name} icon", "note": "VoiceOver label of one icon in that row; name is a theme name." },
+    "santa": {
+      "$comment": "The festive app icons, offered only from 1 December to 1 February: the app's К wearing a Santa hat.",
+      "pine": { "message": "Pine night", "note": "A white К with a red Santa hat on dark pine green. Icon name under its picture; keep short.", "max": 14 },
+      "red": { "message": "Santa red", "note": "A white К with a green hat on Santa red. Icon name under its picture; keep short.", "max": 14 },
+      "snow": { "message": "Snow", "note": "A dark green К with a red Santa hat on snow white. Icon name under its picture; keep short.", "max": 14 }
+    }
   },
   "name": {
     "$comment": "Theme names: every theme is named after a cat. Write the names as they sound.",
@@ -30,6 +36,7 @@
     },
     "siri": { "message": "Siriusia", "note": "A theme named after a grey-brown tabby cat called Siriusia: warm taupe with her olive-gold eyes." },
     "tadeusz": { "message": "Tadeusz, Kastuś & Limonek", "note": "A theme named after three ginger cats, Tadeusz, Kastuś and Limonek: cream and ginger." },
-    "catppuccin": { "message": "Una", "note": "A theme named after a calico cat called Una: grey and white, with the teal, crimson and gold of her embroidered hat." }
+    "catppuccin": { "message": "Una", "note": "A theme named after a calico cat called Una: grey and white, with the teal, crimson and gold of her embroidered hat." },
+    "santa": { "message": "Santa", "note": "A festive theme shown only from 1 December to 1 February: Santa red, pine green, snow and gold, for Christmas and the New Year. Use the name the language gives the winter gift-bringer." }
   }
 }

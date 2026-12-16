@@ -36,10 +36,10 @@ const THEME_KEY = 'kopiyka-budget.theme';
 async function loadThemes() {
   try {
     const m = await import(pathToFileURL(THEMES_TS).href);
-    return { ids: [...m.THEME_IDS], themes: m.THEMES, fallback: m.DEFAULT_THEME };
+    return { ids: m.THEME_IDS.filter((id) => id !== m.SEASON_THEME), themes: m.THEMES, fallback: m.DEFAULT_THEME };
   } catch {
     try {
-      const code = `const m = await import(${JSON.stringify(THEMES_TS)}); console.log(JSON.stringify({ ids: m.THEME_IDS, themes: m.THEMES, fallback: m.DEFAULT_THEME }))`;
+      const code = `const m = await import(${JSON.stringify(THEMES_TS)}); console.log(JSON.stringify({ ids: m.THEME_IDS.filter((id) => id !== m.SEASON_THEME), themes: m.THEMES, fallback: m.DEFAULT_THEME }))`;
       return JSON.parse(execFileSync('bun', ['-e', code], { stdio: ['ignore', 'pipe', 'inherit'] }).toString());
     } catch {
       warn('could not read packages/core/src/themes.ts (needs Node 23.6+ or Bun) — keeping site/themes.css and leaving the theme switcher out');

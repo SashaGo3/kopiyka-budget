@@ -32,7 +32,7 @@ export const Switch = memo(function Switch({ value, onValueChange, accessibility
 const K = SWITCH.knob;
 const styles = themed(() => StyleSheet.create({
   track: { width: SWITCH.width, height: SWITCH.height, borderRadius: SWITCH.height / 2, backgroundColor: C.fill2, justifyContent: "center", paddingHorizontal: SWITCH.pad },
-  fill: { borderRadius: SWITCH.height / 2, backgroundColor: C.tint },
+  fill: { borderRadius: SWITCH.height / 2, backgroundColor: C.tintFill },
   knobWrap: { width: K + SWITCH.depth, height: K + SWITCH.depth },
   knobUnder: { position: "absolute", left: SWITCH.depth, top: SWITCH.depth, width: K, height: K, borderRadius: K / 2, backgroundColor: C.edge },
   knob: { width: K, height: K, borderRadius: K / 2, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },

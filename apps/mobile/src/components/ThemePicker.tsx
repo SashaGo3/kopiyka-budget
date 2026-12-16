@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import { THEMES, THEME_IDS, type ThemeId, type ThemeSide } from "@kopiyka/core";
+import { SEASON_THEME, THEMES, THEME_IDS, inSeason, themeOffered, type ThemeId, type ThemeSide } from "@kopiyka/core";
 import { Image } from "expo-image";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { ButtonText, Card, Segmented, Tap } from "@/components/ui";
@@ -33,17 +33,33 @@ export function AppearancePicker() {
   );
 }
 
-const ICON_PREVIEW: Record<ThemeId, number> = {
+const SEASON_ICONS = ["pine", "red", "snow"] as const;
+
+const ICON_PREVIEW: Record<string, number> = {
   graphite: require("@/../assets/icons/preview/graphite.png"),
   siri: require("@/../assets/icons/preview/siri.png"),
   tadeusz: require("@/../assets/icons/preview/tadeusz.png"),
   catppuccin: require("@/../assets/icons/preview/catppuccin.png"),
+  "santa-pine": require("@/../assets/icons/preview/santa-pine.png"),
+  "santa-red": require("@/../assets/icons/preview/santa-red.png"),
+  "santa-snow": require("@/../assets/icons/preview/santa-snow.png"),
 };
+
+function iconChoices(now: Date): { id: string; name: string }[] {
+  const themes = THEME_IDS.filter((id) => id !== SEASON_THEME).map((id) => ({ id: id as string, name: themeName(id) }));
+  if (!inSeason(now)) return themes;
+  return [...SEASON_ICONS.map((v) => ({ id: `${SEASON_THEME}-${v}`, name: t(`theme.icon.santa.${v}`) })), ...themes];
+}
+
+function offeredThemes(now: Date): ThemeId[] {
+  const ids = THEME_IDS.filter((id) => themeOffered(id, now));
+  return [...ids.filter((id) => id === SEASON_THEME), ...ids.filter((id) => id !== SEASON_THEME)];
+}
 
 export function AppIconPicker() {
   const [icon, setIcon] = useState<string | null>(null);
   useEffect(() => { void getAppIcon().then(setIcon); }, []);
-  const pick = (id: ThemeId) => {
+  const pick = (id: string) => {
     if (id === icon) return;
     void Haptics.selectionAsync();
     const before = icon;
@@ -52,15 +68,15 @@ export function AppIconPicker() {
   };
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.icons}>
-      {THEME_IDS.map((id) => {
+      {iconChoices(new Date()).map(({ id, name }) => {
         const on = id === icon;
         return (
           <Tap key={id} onPress={() => pick(id)} accessibilityRole="button" accessibilityState={{ selected: on }}
-            accessibilityLabel={t("theme.icon.a11y", { name: themeName(id) })} style={styles.iconCell}>
+            accessibilityLabel={t("theme.icon.a11y", { name })} style={styles.iconCell}>
             <View style={[styles.iconRing, on && styles.iconRingOn]}>
               <Image source={ICON_PREVIEW[id]} style={styles.icon} />
             </View>
-            <ButtonText fit={3} style={[styles.iconName, on && styles.nameOn]}>{themeName(id)}</ButtonText>
+            <ButtonText fit={3} style={[styles.iconName, on && styles.nameOn]}>{name}</ButtonText>
           </Tap>
         );
       })}
@@ -79,7 +95,7 @@ function Preview({ side, label }: { side: ThemeSide; label: string }) {
           <View style={[tile.pill, { backgroundColor: side.green }]} />
         </View>
       </View>
-      <View style={[tile.button, { backgroundColor: side.accent }]}>
+      <View style={[tile.button, { backgroundColor: side.fill ?? side.accent }]}>
         <View style={[tile.line, { width: "44%", backgroundColor: side.onAccent }]} />
       </View>
     </View>
@@ -111,7 +127,7 @@ export function ThemePicker() {
     <>
     <AppearancePicker />
     <Card>
-      {THEME_IDS.map((id, i) => {
+      {offeredThemes(new Date()).map((id, i) => {
         const theme = THEMES[id];
         const on = id === picked;
         return (

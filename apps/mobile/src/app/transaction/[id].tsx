@@ -748,7 +748,7 @@ export default function TransactionSheet() {
             <View style={styles.pillRow}>
               {(
                 <Tap onPress={() => router.push({ pathname: "/pick/account", params: { key: keys.acc, selected: accountId } })} style={[styles.accountPill, { flexShrink: 1 }]} accessibilityRole="button" accessibilityLabel={t("transaction.entry.accountA11y", { name: acctName(account) ?? t("transaction.entry.accountNone") })}>
-                <View style={[styles.accountIcon, { backgroundColor: account?.color ?? (C.tint as unknown as string) }]}><SymbolView name={accountIcon(account?.type ?? "bank")} size={14} tintColor={account?.color ? "white" : C.onTint} /></View>
+                <View style={[styles.accountIcon, { backgroundColor: account?.color ?? (C.tintFill as unknown as string) }]}><SymbolView name={accountIcon(account?.type ?? "bank")} size={14} tintColor={account?.color ? "white" : C.onTint} /></View>
                 <ButtonText fit={1} style={styles.accountText} maxFontSizeMultiplier={1.3}>{acctName(account) ?? t("transaction.entry.chooseAccount")}</ButtonText>
                 <SymbolView name="chevron.down" size={12} tintColor={C.tertiary} />
               </Tap>
@@ -834,7 +834,7 @@ const styles = themed(() => StyleSheet.create({
   placeholder: { color: C.tertiary },
   photoLine: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 34 },
   photoMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  receiptBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, minHeight: 34, borderRadius: R.pill, backgroundColor: C.tint },
+  receiptBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, minHeight: 34, borderRadius: R.pill, backgroundColor: C.tintFill },
   receiptBtnText: { fontFamily: Fonts.rounded, color: C.onTint, fontSize: 15, fontWeight: "600" },
   thumb: { width: 28, height: 28, borderRadius: 6, backgroundColor: C.fill },
   accountRow: { alignItems: "flex-start", gap: S.sm, alignSelf: "stretch", marginTop: S.sm },

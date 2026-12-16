@@ -28,7 +28,7 @@ export default function AccountScreen() {
       <TransactionList rows={rows} header={
         <View style={styles.head}>
           <PressCard onPress={edit} style={styles.hero} accessibilityLabel={t("account.balanceA11y", { amount: `${secretMinor(acc.balance, acc.currency)} ${acc.currency}` })} accessibilityHint={t("account.screen.adjustHint")}>
-            <View style={[styles.heroIcon, { backgroundColor: acc.color ?? (C.tint as unknown as string) }]}>
+            <View style={[styles.heroIcon, { backgroundColor: acc.color ?? (C.tintFill as unknown as string) }]}>
               <SymbolView name={accountIcon(acc.type)} size={22} tintColor={C.onTint} />
             </View>
             <Text style={styles.label}>{groupName(acc.group_name) || t("account.screen.balance")}</Text>

@@ -73,8 +73,8 @@ export function sortByAmount(rows: TxRow[]): TxRow[] {
   return [...rows].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? billMinor(b) - billMinor(a) : Math.abs(billMinor(b)) - Math.abs(billMinor(a))));
 }
 
-export function TransactionList({ rows, header, empty, resetKey, flat, onScroll, selected, onToggle, onSelect, onSelectMany, keyboardDismissMode, incoming, enterFrom, scrollEnabled = true, flash, onFlashed }: {
-  rows: TxRow[]; header?: React.ReactElement; empty?: React.ReactElement; resetKey?: string; flat?: boolean; onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+export function TransactionList({ rows, header, footer, empty, resetKey, flat, onScroll, selected, onToggle, onSelect, onSelectMany, keyboardDismissMode, incoming, enterFrom, scrollEnabled = true, flash, onFlashed }: {
+  rows: TxRow[]; header?: React.ReactElement; footer?: React.ReactElement; empty?: React.ReactElement; resetKey?: string; flat?: boolean; onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   selected?: Set<string>; onToggle?: (id: string) => void; onSelect?: (id: string) => void;
   onSelectMany?: (ids: Set<string>) => void;
   keyboardDismissMode?: "none" | "on-drag" | "interactive";
@@ -170,6 +170,7 @@ export function TransactionList({ rows, header, empty, resetKey, flat, onScroll,
       drawDistance={DRAW_DISTANCE}
       contentContainerStyle={{ paddingBottom: 220 }}
       ListHeaderComponent={<><View ref={top} collapsable={false} />{header}</>}
+      ListFooterComponent={footer}
       ListEmptyComponent={<Animated.View key={resetKey} entering={entering}>{empty ?? <Empty title={t("transactions.empty.title")} hint={t("transactions.list.emptyHint")} />}</Animated.View>}
       stickySectionHeadersEnabled={false}
       renderSectionHeader={({ section }) => section.title ? <Animated.Text key={resetKey} entering={entering} style={styles.sh}>{section.title}</Animated.Text> : <View style={{ height: S.sm }} />}
@@ -488,7 +489,7 @@ const styles = themed(() => StyleSheet.create({
   first: { borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
   last: { borderBottomLeftRadius: R.card, borderBottomRightRadius: R.card },
   pressedBg: { backgroundColor: C.fill },
-  flashBg: { backgroundColor: C.tint },
+  flashBg: { backgroundColor: C.tintFill },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   pendingBg: { backgroundColor: C.orangeSoft },
   pendingBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3, backgroundColor: C.orange },
@@ -510,7 +511,7 @@ const styles = themed(() => StyleSheet.create({
   time: { fontSize: 13, color: C.secondary },
   slot: { flexShrink: 0, width: 12, alignItems: "center" },
   iconSlot: { width: 34, height: 34, flexShrink: 0 },
-  photoBadge: { position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: R.pill, backgroundColor: C.tint, borderWidth: 2, borderColor: C.card, alignItems: "center", justifyContent: "center" },
+  photoBadge: { position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: R.pill, backgroundColor: C.tintFill, borderWidth: 2, borderColor: C.card, alignItems: "center", justifyContent: "center" },
   check: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   incoming: { flex: 1, flexDirection: "row", alignItems: "center", gap: S.sm, minHeight: 40 },
   ghostIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: C.fill },

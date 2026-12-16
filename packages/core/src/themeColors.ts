@@ -3,7 +3,7 @@ import { DEFAULT_THEME, THEMES, THEME_IDS, type ExtraHue, type Theme, type Theme
 export type ColorRole =
   | "label" | "secondary" | "tertiary"
   | "bg" | "bgGrouped" | "card" | "fill" | "fill2" | "separator"
-  | "tint" | "onTint"
+  | "tint" | "tintFill" | "onTint"
   | "red" | "green" | "orange" | "redSoft" | "greenSoft" | "orangeSoft"
   | "ramp0" | "ramp1" | "ramp2" | "ramp3"
   | "deep" | "edge" | "line";
@@ -130,7 +130,7 @@ export const ICON_LC = 60;
 export const ON_ACCENT_MIN = 4.5;
 export const SURFACE_MIN = { card: 1.12, separator: 1.45 } as const;
 
-export const EXTRUSION = { deep: 0.58, edgeLight: 0.2, edgeDark: 0.14 } as const;
+export const EXTRUSION = { deep: 0.58, deepFill: 0.4, edgeLight: 0.2, edgeDark: 0.14 } as const;
 
 function surfaces(s: ThemeSide, dark: boolean): { bg: string; card: string; border: string } {
   const bg = dark ? s.bg : apart(s.bg, s.text, s.card, SURFACE_MIN.card);
@@ -147,7 +147,7 @@ function side(theme: Theme, s: ThemeSide, dark: boolean): Record<ColorRole, stri
     inBand(fg, grounds, dark ? b.loDark ?? b.lo : b.lo, dark ? b.hiDark ?? b.hi : b.hi, dark);
   const accentText = band(s.accent, TEXT_LC.coloured);
   const weakened = contrast(s.accent, grounds[0]!) > contrast(accentText, grounds[0]!);
-  const tint = weakened ? s.accent : contrast(s.onAccent, accentText) >= ON_ACCENT_MIN ? accentText : s.accent;
+  const tint = s.fill ? accentText : weakened ? s.accent : contrast(s.onAccent, accentText) >= ON_ACCENT_MIN ? accentText : s.accent;
   const fill = native ? "@tertiarySystemFill" : withAlpha(s.text, dark ? 0.16 : 0.09);
   return {
     label: band(s.text, TEXT_LC.label),
@@ -160,6 +160,7 @@ function side(theme: Theme, s: ThemeSide, dark: boolean): Record<ColorRole, stri
     fill2: native ? "@secondarySystemFill" : withAlpha(s.text, dark ? 0.24 : 0.14),
     separator: native ? "@separator" : border,
     tint,
+    tintFill: s.fill ?? tint,
     onTint: s.onAccent,
     red: band(vivid(s.red), TEXT_LC.coloured),
     green: band(vivid(s.green), TEXT_LC.coloured),
@@ -171,7 +172,7 @@ function side(theme: Theme, s: ThemeSide, dark: boolean): Record<ColorRole, stri
     ramp2: mixHex(s.accent, card, 0.35),
     ramp1: mixHex(s.accent, card, 0.68),
     ramp0: fill,
-    deep: mixHex(s.accent, s.bg, EXTRUSION.deep),
+    deep: s.fill ? mixHex(s.fill, s.bg, EXTRUSION.deepFill) : mixHex(s.accent, s.bg, EXTRUSION.deep),
     edge: mixHex(border, s.text, dark ? EXTRUSION.edgeDark : EXTRUSION.edgeLight),
     line: border,
   };

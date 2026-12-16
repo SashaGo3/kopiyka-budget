@@ -558,7 +558,7 @@ function Zone({ holder, label, children }: { holder: Holder; label: string; chil
 }
 
 const styles = themed(() => StyleSheet.create({
-  dockIcon: { width: 40, height: 40, borderRadius: R.pill, alignItems: "center", justifyContent: "center", backgroundColor: C.tint },
+  dockIcon: { width: 40, height: 40, borderRadius: R.pill, alignItems: "center", justifyContent: "center", backgroundColor: C.tintFill },
   lines: { paddingLeft: 30 + S.md, paddingBottom: S.xs },
   zoneOn: { borderRadius: R.card, backgroundColor: C.fill },
   zoneCard: { paddingVertical: S.md, gap: S.sm },
@@ -586,7 +586,7 @@ const styles = themed(() => StyleSheet.create({
   caption: { ...Type.footnote, color: C.secondary },
   remove: { width: 36, alignItems: "center", justifyContent: "center" },
   items: { height: 36, borderRadius: R.pill, backgroundColor: C.fill },
-  itemsOn: { backgroundColor: C.tint },
+  itemsOn: { backgroundColor: C.tintFill },
   add: { flexDirection: "row", alignItems: "center", gap: S.md, minHeight: 50, paddingLeft: 5 },
   addText: { ...Type.headline, color: C.tint },
   receipt: { flexGrow: 0, backgroundColor: C.card },

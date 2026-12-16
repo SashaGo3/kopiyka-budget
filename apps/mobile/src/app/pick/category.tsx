@@ -183,7 +183,7 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.xl, minHeight: 52, paddingVertical: 6 },
   indent: { paddingLeft: S.xl + S.lg },
   autoRow: { backgroundColor: C.fill },
-  autoBadge: { flexDirection: "row", alignItems: "center", gap: S.xs, backgroundColor: C.tint, borderRadius: R.pill, paddingHorizontal: S.sm, paddingVertical: S.xs },
+  autoBadge: { flexDirection: "row", alignItems: "center", gap: S.xs, backgroundColor: C.tintFill, borderRadius: R.pill, paddingHorizontal: S.sm, paddingVertical: S.xs },
   autoText: { ...Type.caption, fontFamily: Fonts.rounded, color: C.onTint },
   headerRow: { flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.xl, paddingTop: S.lg, paddingBottom: S.xs },
   header: { ...Type.section, color: C.secondary, flexShrink: 1 },

@@ -1,14 +1,44 @@
 import { useSyncExternalStore } from "react";
-import { Appearance } from "react-native";
-import { getMeta, setMeta, themeOf, type ThemeId } from "@kopiyka/core";
+import { AppState, Appearance } from "react-native";
+import { DEFAULT_THEME, SEASON_THEME, getMeta, inSeason, seasonStep, setMeta, themeOf, type ThemeId } from "@kopiyka/core";
 import { db } from "@/db";
 import { NAMED_COLORS, applyThemePalette } from "@/constants/theme";
 import { onAfterWrite } from "@/store";
-import { beginThemeTransition, endThemeTransition, setThemeAppearance, setThemeColors, setWindowBackground } from "@/lib/bridge";
+import { beginThemeTransition, endThemeTransition, getAppIcon, setAppIcon, setThemeAppearance, setThemeColors, setWindowBackground } from "@/lib/bridge";
 
 export const THEME_META_KEY = "theme";
 export const APPEARANCE_META_KEY = "appearance";
 export type AppearanceChoice = "" | "light" | "dark";
+const BEFORE_SEASON_META_KEY = "theme_before_season";
+const SEASON_META_KEY = "theme_season";
+
+function applySeason(): boolean {
+  try {
+    const step = seasonStep({ theme: getMeta(db, THEME_META_KEY), before: getMeta(db, BEFORE_SEASON_META_KEY), applied: getMeta(db, SEASON_META_KEY) }, new Date());
+    if (!step) return false;
+    if (step.before !== null) setMeta(db, BEFORE_SEASON_META_KEY, step.before);
+    if (step.applied) setMeta(db, SEASON_META_KEY, step.applied);
+    setMeta(db, THEME_META_KEY, step.theme);
+    return true;
+  } catch { return false; }
+}
+
+async function dropSeasonIcon(): Promise<void> {
+  if (inSeason(new Date())) return;
+  const icon = await getAppIcon().catch(() => null);
+  if (icon?.startsWith(`${SEASON_THEME}-`)) await setAppIcon(DEFAULT_THEME).catch(() => {});
+}
+
+applySeason();
+void dropSeasonIcon();
+AppState.addEventListener("change", (state) => {
+  if (state !== "active") return;
+  if (applySeason()) {
+    (require("@/lib/widget") as typeof import("@/lib/widget")).writeWidgetSnapshot(); // eslint-disable-line @typescript-eslint/no-require-imports
+    void reloadTheme();
+  }
+  void dropSeasonIcon();
+});
 
 let current: ThemeId = resolve();
 applyThemePalette(current);

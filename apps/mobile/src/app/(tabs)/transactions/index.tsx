@@ -20,6 +20,7 @@ import { PeriodPill, periodBar } from "@/components/PeriodPill";
 import { TripCard } from "@/components/TripCard";
 import { ScopePill } from "@/components/ScopePill";
 import { ButtonText, Chip, Empty, Money, StatPair, Tap } from "@/components/ui";
+import { FestiveTree, Garland, useFestive } from "@/components/Festive";
 import { IconButton, ownHeaderItems } from "@/kit/IconButton";
 import { scrollToTop } from "@/lib/bridge";
 import { C, Extrude, R, S, Type, themed, Fonts } from "@/constants/theme";
@@ -59,6 +60,7 @@ export default function TransactionsTab() {
 
 export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
   const p = useLocalSearchParams<Params>();
+  const festive = useFestive();
   const [period, setSharedPeriod] = usePeriod();
   const [enterFrom, setEnterFrom] = useState<"left" | "right" | null>(null);
   const enterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -377,8 +379,9 @@ export function TransactionsScreen({ isSearch }: { isSearch: boolean }) {
         headerSearchBarOptions: isSearch ? { ref: searchRef, hideNavigationBar: false, placeholder: t("transactions.searchPlaceholder"), hideWhenScrolling: false, autoFocus: typing,
           onChangeText: (e) => { const text = e?.nativeEvent?.text ?? ""; setFilter((f) => (f.q === text ? f : { ...f, q: text })); },
           onCancelButtonPress: () => setFilter((f) => (f.q ? { ...f, q: "" } : f)) } : undefined }} />
-      <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null, filterShape(filter, sort))} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} flash={flash} onFlashed={() => setFlash(null)} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} header={
+      <TransactionList scrollEnabled={!draggingLog} rows={sorted} flat={sortIsFlat(sort)} incoming={!isSearch && !custom} resetKey={listKey(sortGen, listPeriod?.start ?? null, filterShape(filter, sort))} enterFrom={enterFrom} onScroll={onScroll} selected={selected ?? undefined} onToggle={toggleRow} onSelect={startSelect} onSelectMany={selectMany} flash={flash} onFlashed={() => setFlash(null)} keyboardDismissMode={isSearch ? "on-drag" : undefined} empty={emptyList} footer={festive && !isSearch ? <FestiveTree /> : undefined} header={
         <>
+          {festive && !isSearch ? <Garland /> : null}
           {!custom && !isSearch ? (
             <View style={[styles.pills, selecting && styles.inert]} pointerEvents={selecting ? "none" : "auto"} importantForAccessibility={selecting ? "no-hide-descendants" : "auto"}>
               <PeriodPill period={period} onPrev={() => setPeriod(shiftPeriod(period, -1))} onNext={() => setPeriod(shiftPeriod(period, 1))} onReset={() => setPeriod(currentPeriod())}

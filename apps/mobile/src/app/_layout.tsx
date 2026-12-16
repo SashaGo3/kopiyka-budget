@@ -223,6 +223,6 @@ const errorStyles = themed(() => StyleSheet.create({
   screen: { flex: 1, alignItems: "center", justifyContent: "center", gap: S.md, padding: S.xl, backgroundColor: C.bgGrouped },
   title: { fontFamily: Fonts.rounded, fontSize: 20, fontWeight: "700", color: C.label },
   message: { fontSize: 15, color: C.secondary, textAlign: "center" },
-  button: { marginTop: S.md, paddingHorizontal: S.xl, paddingVertical: S.md, borderRadius: R.lg, backgroundColor: C.tint },
+  button: { marginTop: S.md, paddingHorizontal: S.xl, paddingVertical: S.md, borderRadius: R.lg, backgroundColor: C.tintFill },
   buttonText: { fontFamily: Fonts.rounded, fontSize: 17, fontWeight: "600", color: C.onTint },
 }));

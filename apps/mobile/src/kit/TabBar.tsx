@@ -255,7 +255,7 @@ const styles = themed(() => StyleSheet.create({
   measure: { position: "absolute", opacity: 0, left: 0, top: 0 },
   indicator: { position: "absolute", top: TAB_BAR.pad, bottom: TAB_BAR.pad, left: 0 },
   indicatorUnder: { position: "absolute", left: Extrude.control.x, top: Extrude.control.y, right: 0, bottom: 0, borderRadius: R.pill, backgroundColor: C.deep },
-  indicatorFace: { position: "absolute", left: 0, top: 0, right: Extrude.control.x, bottom: Extrude.control.y, borderRadius: R.pill, backgroundColor: C.tint },
+  indicatorFace: { position: "absolute", left: 0, top: 0, right: Extrude.control.x, bottom: Extrude.control.y, borderRadius: R.pill, backgroundColor: C.tintFill },
   item: { minHeight: TAB_BAR.itemHeight, alignItems: "center", justifyContent: "center", gap: 2, paddingLeft: TAB_BAR.labelPad / 2, paddingRight: TAB_BAR.labelPad / 2 + Extrude.control.x, paddingBottom: Extrude.control.y },
   itemFlex: { flex: 1 },
   labelWrap: { alignSelf: "stretch" },

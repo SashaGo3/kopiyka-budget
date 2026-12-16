@@ -2965,6 +2965,12 @@ export interface Messages {
   "theme.dark": undefined;
   /** VoiceOver label of one icon in that row; name is a theme name. */
   "theme.icon.a11y": { name: string | number };
+  /** A white К with a red Santa hat on dark pine green. Icon name under its picture; keep short. */
+  "theme.icon.santa.pine": undefined;
+  /** A white К with a green hat on Santa red. Icon name under its picture; keep short. */
+  "theme.icon.santa.red": undefined;
+  /** A dark green К with a red Santa hat on snow white. Icon name under its picture; keep short. */
+  "theme.icon.santa.snow": undefined;
   /** Section header above the row of home-screen icons on Settings → Theme. */
   "theme.icon.title": undefined;
   /** VoiceOver label of the light-mode preview tile of a theme. */
@@ -2973,6 +2979,8 @@ export interface Messages {
   "theme.name.catppuccin": undefined;
   /** The default theme, named after a white cat called Pusik: white with his blue-grey eyes. */
   "theme.name.graphite": undefined;
+  /** A festive theme shown only from 1 December to 1 February: Santa red, pine green, snow and gold, for Christmas and the New Year. Use the name the language gives the winter gift-bringer. */
+  "theme.name.santa": undefined;
   /** A theme named after a grey-brown tabby cat called Siriusia: warm taupe with her olive-gold eyes. */
   "theme.name.siri": undefined;
   /** A theme named after three ginger cats, Tadeusz, Kastuś and Limonek: cream and ginger. */

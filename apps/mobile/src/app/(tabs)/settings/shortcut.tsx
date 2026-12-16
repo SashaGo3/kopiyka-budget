@@ -92,7 +92,7 @@ const styles = themed(() => StyleSheet.create({
   hint: { color: C.tertiary, fontSize: 13, paddingHorizontal: S.xl, marginTop: S.lg },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.separator },
   step: { flexDirection: "row", alignItems: "flex-start", gap: S.md, paddingHorizontal: S.lg, paddingVertical: S.md },
-  num: { width: 24, height: 24, borderRadius: R.sm, backgroundColor: C.tint, alignItems: "center", justifyContent: "center" },
+  num: { width: 24, height: 24, borderRadius: R.sm, backgroundColor: C.tintFill, alignItems: "center", justifyContent: "center" },
   numText: { fontFamily: Fonts.rounded, color: C.onTint, fontSize: 13, fontWeight: "600" },
   stepTitle: { fontFamily: Fonts.rounded, color: C.label, fontSize: 17 },
   stepSub: { color: C.secondary, fontSize: 13, marginTop: 2, lineHeight: 18 },

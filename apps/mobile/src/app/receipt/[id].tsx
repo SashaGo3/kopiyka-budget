@@ -574,7 +574,7 @@ const styles = themed(() => StyleSheet.create({
   groupItem: { flexDirection: "row", alignItems: "baseline", gap: S.md },
   groupItemName: { ...Type.footnote, color: C.secondary, flex: 1 },
   groupItemAmount: { ...Type.footnote, fontFamily: Fonts.mono, color: C.secondary, fontVariant: ["tabular-nums"] },
-  self: { width: LEAD, height: LEAD, borderRadius: R.pill, backgroundColor: C.tint, alignItems: "center", justifyContent: "center" },
+  self: { width: LEAD, height: LEAD, borderRadius: R.pill, backgroundColor: C.tintFill, alignItems: "center", justifyContent: "center" },
   markPaid: { flexDirection: "row", paddingTop: S.xs, paddingBottom: S.xs },
   actions: { paddingHorizontal: S.lg },
   actionsRow: { flexDirection: "row", alignItems: "center" },

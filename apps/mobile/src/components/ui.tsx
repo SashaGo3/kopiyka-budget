@@ -96,7 +96,7 @@ const CHIP_SCALE = 1.5;
 
 export function CountBadge({ count, onAccent }: { count: number; onAccent?: boolean }) {
   return (
-    <View style={[styles.count, { backgroundColor: onAccent ? C.onTint : C.tint }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={[styles.count, { backgroundColor: onAccent ? C.onTint : C.tintFill }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Text style={[styles.countText, { color: onAccent ? C.tint : C.onTint }]} maxFontSizeMultiplier={1.3}>{count}</Text>
     </View>
   );
@@ -185,7 +185,7 @@ export function Row({ title, titleNode, subtitle, subtitleColor, left, right, on
   selected?: boolean;
   appear?: boolean;
 }) {
-  const tone = iconFill ? { fill: iconFill, glyph: "white" } : iconColor ? themeTone(iconColor) : { fill: C.tint, glyph: C.onTint };
+  const tone = iconFill ? { fill: iconFill, glyph: "white" } : iconColor ? themeTone(iconColor) : { fill: C.tintFill, glyph: C.onTint };
   const row = (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={toggled != null ? "switch" : onPress ? "button" : undefined} accessibilityState={toggled != null ? { checked: toggled } : selected != null ? { selected } : undefined} accessibilityLabel={[title, badge, subtitle].filter(Boolean).join(", ")} style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.fill }, style]}>
       {left ?? (icon ? <View style={[styles.iconBox, { backgroundColor: tone.fill }]}><SymbolView name={icon} size={16} tintColor={tone.glyph} /></View> : null)}
@@ -582,7 +582,7 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: S.md, paddingHorizontal: S.lg, paddingVertical: 8, minHeight: 50, backgroundColor: C.card },
   rowTitle: { ...Type.body, fontFamily: Fonts.rounded, color: C.label },
   rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
-  badge: { flexShrink: 0, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: C.tint },
+  badge: { flexShrink: 0, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: C.tintFill },
   badgeText: { fontFamily: Fonts.rounded, fontSize: 11, fontWeight: "700", color: C.onTint, textTransform: "uppercase", letterSpacing: 0.4 },
   rowSub: { ...Type.footnote, color: C.secondary, marginTop: 1 },
   iconBox: { width: 30, height: 30, borderRadius: R.sm, alignItems: "center", justifyContent: "center" },

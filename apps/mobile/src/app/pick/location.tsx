@@ -144,6 +144,6 @@ const styles = themed(() => StyleSheet.create({
   place: { color: C.secondary, fontSize: 15, paddingHorizontal: S.xs },
   row: { flexDirection: "row", gap: S.sm },
   btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48, paddingVertical: 6, paddingHorizontal: 14, flexShrink: 1, borderRadius: R.card, backgroundColor: C.card },
-  primary: { flex: 1, backgroundColor: C.tint },
+  primary: { flex: 1, backgroundColor: C.tintFill },
   btnText: { fontFamily: Fonts.rounded, color: C.tint, fontSize: 17, fontWeight: "600" },
 }));

@@ -52,8 +52,9 @@ test("button text on the accent stays readable", () => {
   for (const id of THEME_IDS) {
     const c = themeColors(THEMES[id]);
     for (const side of [0, 1] as const) {
-      const accent = THEMES[id][side ? "dark" : "light"].accent;
-      expect(contrast(c.onTint[side], c.tint[side])).toBeGreaterThanOrEqual(Math.min(4.5, contrast(c.onTint[side], accent)) - 0.01);
+      const s = THEMES[id][side ? "dark" : "light"];
+      const accent = s.fill ?? s.accent;
+      expect(contrast(c.onTint[side], c.tintFill[side])).toBeGreaterThanOrEqual(Math.min(4.5, contrast(c.onTint[side], accent)) - 0.01);
     }
   }
 });
@@ -96,7 +97,7 @@ test("the extrusion stands off what it is drawn on, in every theme and side", ()
       const where = `${id} ${side ? "dark" : "light"}`;
       const bg = THEMES[id][side ? "dark" : "light"].bg;
       expect(Math.abs(oklch(c.deep[side]).l - oklch(bg).l), `${where} deep vs page`).toBeGreaterThanOrEqual(0.1);
-      expect(Math.abs(oklch(c.deep[side]).l - oklch(c.tint[side].slice(0, 7)).l), `${where} deep vs tint`).toBeGreaterThanOrEqual(0.1);
+      expect(Math.abs(oklch(c.deep[side]).l - oklch(c.tintFill[side].slice(0, 7)).l), `${where} deep vs tint`).toBeGreaterThanOrEqual(0.1);
       expect(Math.abs(oklch(c.edge[side]).l - oklch(bg).l), `${where} edge vs page`).toBeGreaterThanOrEqual(0.06);
       expect(opaque(c.deep[side]) && opaque(c.edge[side]) && opaque(c.line[side]), where).toBe(true);
     }

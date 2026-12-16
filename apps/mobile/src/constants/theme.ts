@@ -17,6 +17,14 @@ function plain([light, dark]: ColorPair): ColorValue {
   return DynamicColorIOS({ light: fallback(light, false), dark: fallback(dark, true) });
 }
 
+export const Festive = {
+  bulbs: ["#E8434A", "#F2C14E", "#3FBF6A", "#8AB4F8"],
+  star: "#F2C14E",
+  pine: plain(["#28604C", "#3E8A66"]),
+  trunk: plain(["#7A5233", "#9C6B45"]),
+  baubles: ["#E8434A", "#F2C14E", "#F6F0EA", "#8AB4F8"],
+} as const;
+
 function table(): ThemeColorTable {
   const out: ThemeColorTable = {};
   for (const id of THEME_IDS) {
@@ -69,6 +77,7 @@ export const C = {
   get fill2(): ColorValue { return role("fill2"); },
   get separator(): ColorValue { return role("separator"); },
   get tint(): ColorValue { return role("tint"); },
+  get tintFill(): ColorValue { return role("tintFill"); },
   get onTint(): ColorValue { return role("onTint"); },
   get red(): ColorValue { return role("red"); },
   get green(): ColorValue { return role("green"); },

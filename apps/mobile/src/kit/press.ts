@@ -17,9 +17,9 @@ export function pressTravel(size: ExtrudeSize, reduced: boolean): { x: number; y
 }
 
 export type RaisedTone = "accent" | "plain" | "danger";
-export function raisedRoles(tone: RaisedTone): { face: "tint" | "card" | "red"; under: "deep" | "edge"; text: "onTint" | "label" } {
+export function raisedRoles(tone: RaisedTone): { face: "tintFill" | "card" | "red"; under: "deep" | "edge"; text: "onTint" | "label" } {
   switch (tone) {
-    case "accent": return { face: "tint", under: "deep", text: "onTint" };
+    case "accent": return { face: "tintFill", under: "deep", text: "onTint" };
     case "danger": return { face: "red", under: "edge", text: "onTint" };
     default: return { face: "card", under: "edge", text: "label" };
   }

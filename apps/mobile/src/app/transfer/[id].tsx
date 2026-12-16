@@ -301,7 +301,7 @@ function Leg({ side, account, label, amount, expr, whole, onWhole, onExpr, activ
       accessibilityActions={[{ name: "activate" }, { name: "pick", label: t("transfer.pickA11y", { role: side === "from" ? t("transfer.from") : t("transfer.to"), account: name ?? t("transfer.chooseAccount") }) }]}
       onAccessibilityAction={(e) => (e.nativeEvent.actionName === "pick" ? onPickAccount() : onPress())}
       accessibilityLabel={t("transfer.legA11y", { role: label, account: name ?? t("transfer.noAccount"), amount: amount ?? "0", currency })}>
-      <View style={[styles.bar, active && { backgroundColor: C.tint }]} />
+      <View style={[styles.bar, active && { backgroundColor: C.tintFill }]} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={styles.legHead}>
           <Tap onPress={onPickAccount} hitSlop={6} style={styles.account} accessibilityRole="button"

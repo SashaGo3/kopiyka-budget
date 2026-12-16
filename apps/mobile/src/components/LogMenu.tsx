@@ -46,7 +46,7 @@ export function LogMenu({ anchor, items, title, onClose }: { anchor: Anchor; ite
           {items.map((it) => (
             <Pressable key={it.key} onPress={() => pick(it)} accessibilityRole="button" accessibilityLabel={it.label}
               style={({ pressed }) => [styles.row, styles.line, pressed && styles.pressed]}>
-              <View style={[styles.icon, { backgroundColor: it.color ?? C.tint }]}><SymbolView name={it.icon} size={17} tintColor={C.onTint} weight="semibold" /></View>
+              <View style={[styles.icon, { backgroundColor: it.color ?? C.tintFill }]}><SymbolView name={it.icon} size={17} tintColor={C.onTint} weight="semibold" /></View>
               <ButtonText style={styles.label}>{it.label}</ButtonText>
             </Pressable>
           ))}

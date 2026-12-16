@@ -30,9 +30,9 @@ pale peach reads in a light theme and a deep navy in a dark one (2026-12-07). It
 
 ## 2. Colour has one job each
 
-- **`C.tint` is a fill or a link, and on it is always `C.onTint`.** In every dark theme the accent is
-  light and `onTint` is dark, so white on the accent disappears. `ConfirmBar`, `BigButton`, `Chip`
-  (active) and the picker's Done do this already; copy them.
+- **`C.tint` is a link or a tinted glyph; `C.tintFill` is the accent as a fill, and on it is always `C.onTint`.** They are one colour in every theme but Santa's dark side, where the fill is a deep red that would not read as
+  text. In most dark themes the accent is light and `onTint` is dark, so white on the accent disappears; never
+  assume either. `ConfirmBar`, `BigButton`, `Chip` (active) and the picker's Done do this already; copy them.
 - **No blue.** The accent is the theme's; system blue appears nowhere (CONTRIBUTING.md).
 - **Red is for money going out and for destroying things. Green is for money coming in. Orange is
   for a warning** (a budget gone over, Pending). None of them is ever used for decoration, and none

@@ -117,7 +117,7 @@ const styles = themed(() => StyleSheet.create({
   weekday: { fontFamily: Fonts.rounded, flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: C.tertiary, paddingBottom: 4 },
   cell: { flex: 1, height: 62, alignItems: "center", paddingTop: 3 },
   dot: { width: 34, height: 34, borderRadius: R.pill, alignItems: "center", justifyContent: "center" },
-  dotOn: { backgroundColor: C.tint },
+  dotOn: { backgroundColor: C.tintFill },
   dotToday: { borderWidth: 1.5, borderColor: C.tint },
   dayText: { fontFamily: Fonts.rounded, fontSize: 17, color: C.label, fontVariant: ["tabular-nums"] },
   dayQuiet: { color: C.secondary },
